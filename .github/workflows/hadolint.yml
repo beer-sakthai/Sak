@@ -8,7 +8,7 @@
 # positions 41–55, so Scorecard reported "0 commits out of 20 are checked with a
 # SAST tool" although CodeQL and Bandit pass on every PR. A configured
 # non-CodeQL SAST workflow scores the check 10 on its own; `sonarcloud.yml` did
-# that until #9 removed it, and Hadolint is one Scorecard recognises
+# that until #9 removed it, and Hadolint is one Scorecard recognizes
 # (`hadolint/hadolint-action`).
 #
 # Results are not uploaded to code scanning: findings appear as annotations on

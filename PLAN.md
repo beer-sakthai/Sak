@@ -439,7 +439,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 
 ### 38. Scorecard SAST Alert on `main` (2026-12-03)
 - [x] 2026-12-03 **Phase 1: Root cause** — Scorecard's SAST check (alert #5, score 7: "0 commits out of 20 are checked with a SAST tool") reads only the first 30 check suites of each merged PR's head commit (`checksToAnalyze = 30`, Scorecard v5.7.0). PRs here carry 45–69 suites and CodeQL's `github-advanced-security` suite lands at position 41–55, so no PR ever counts. The score was 10 until #9 deleted `sonarcloud.yml`, because any configured non-CodeQL SAST workflow short-circuits the check to 10.
-- [x] 2026-12-03 **Phase 2: Hadolint** — Add `hadolint.yml`, a Dockerfile linter Scorecard recognises (`hadolint/hadolint-action`), over all seven Dockerfiles, failing on `error` severity and uploading nothing to code scanning. Regenerate `docs/metrics-snapshot.json`.
+- [x] 2026-12-03 **Phase 2: Hadolint** — Add `hadolint.yml`, a Dockerfile linter Scorecard recognizes (`hadolint/hadolint-action`), over all seven Dockerfiles, failing on `error` severity and uploading nothing to code scanning. Regenerate `docs/metrics-snapshot.json`.
 - [/] **Phase 3: Verify** — Workflow tests, zizmor and the metrics check locally; the new workflow green on the PR. Code-Review, Branch-Protection, Maintained and CII-Best-Practices need repository settings, a second reviewer, time or an external badge, not a commit.
 
 ## 📋 Sub-Plans
