@@ -1,0 +1,40 @@
+name: Reusable Workflow Dispatch and Wait
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_workflow:
+        description: Workflow name or filename to trigger
+        required: false
+        default: lint-check.yml
+  workflow_call:
+    inputs:
+      target_workflow:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dispatch-wait:
+    name: Dispatch and Wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Trigger and wait
+        uses: the-actions-org/workflow-dispatch@3133c5d135c7dbe4be4f9793872b6ef331b53bc7 # v4.0.0
+        with:
+          workflow: ${{ inputs.target_workflow }}
+          token: ${{ github.token }}

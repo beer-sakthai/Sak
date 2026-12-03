@@ -1,0 +1,87 @@
+# .github/workflows/verify-assets.yml
+name: Verify Public Hugging Face Assets
+
+# Read-only by default. `issues: write` is granted on the one job that needs it
+# rather than here: a workflow-level grant is inherited by every job added later,
+# so the scope silently widens the next time someone adds a job to this file.
+permissions:
+  contents: read
+
+on:
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+  # Runs the check automatically every day at midnight UTC
+  schedule:
+    - cron: '0 0 * * *'
+
+  # You could also trigger this on a push to main, for example:
+  # push:
+  #   branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # for actions/checkout to fetch the code
+      issues: write # for the failure-flagging step below, gated to the nightly schedule run
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          python-version: '3.11'
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install sakthai package
+        # Locked, reproducible install (matches the rest of the repo's uv-based
+        # workflows) rather than an unpinned `pip install -e .`. No extras
+        # needed: the verification script only touches the stdlib.
+        run: uv sync --locked --no-dev
+
+      - name: Run verification script
+        run: |
+          uv run --locked python3 -m sakthai.scripts.verify_hf_upload \
+            https://huggingface.co/datasets/Nanthasit/sakthai-combined-v6 \
+            https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools \
+            https://huggingface.co/Nanthasit/sakthai-context-0.5b-merged
+        # The script will exit with a non-zero status code if any URL fails,
+        # which will automatically fail this step and the entire workflow.
+
+      - name: All assets verified
+        if: success()
+        run: echo "All public assets are available and accessible."
+
+      - name: Flag failure for visibility
+        # Scheduled runs fail silently unless someone checks the Actions tab;
+        # open (or reuse) a tracking issue so a broken public asset gets seen.
+        # Only runs on the unattended nightly trigger, not on manual dispatch.
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" \
+            --search 'in:title "Public Hugging Face asset verification failed"' \
+            --state open --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" \
+              --body "Still failing as of $(date -u +%F). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Public Hugging Face asset verification failed" \
+              --body "The scheduled verify-assets workflow failed on $(date -u +%F). One or more public HF datasets/models are unreachable. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi

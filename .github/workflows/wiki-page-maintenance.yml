@@ -1,0 +1,35 @@
+name: Wiki Page Maintenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maintain:
+    name: Format Wiki Pages and TOCs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Maintain Wiki Markdown Structure
+        uses: umonkey/github-wiki-tools@72074b2f45265374a7571550ff7576cbae15af60 # v2.4.2
+        with:
+          path: "docs"
+          update_tocs: "true"
+          update_backlinks: "true"

@@ -1,0 +1,68 @@
+name: AutoHeal-CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_command:
+        description: "Test command to reproduce and verify"
+        required: false
+        default: "pytest tests/test_version.py"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  autoheal:
+    name: AutoHeal CI Self-Healing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Gemini secret
+        id: check-secret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GEMINI_API_KEY is not configured; skipping AutoHeal-CI."
+          fi
+
+      - name: Set up uv
+        if: steps.check-secret.outputs.available == 'true'
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Install AutoHeal-CI runtime
+        if: steps.check-secret.outputs.available == 'true'
+        run: uv pip install --system "git+https://github.com/nolekek/AutoHeal-CI@eafa410862f761d5a8f96ea946d07c9d0d7f33d7"
+
+      - name: Run AutoHeal Engine
+        if: steps.check-secret.outputs.available == 'true'
+        uses: nolekek/AutoHeal-CI@eafa410862f761d5a8f96ea946d07c9d0d7f33d7 # v1.3.0
+        with:
+          api_key: ${{ secrets.GEMINI_API_KEY }}
+          model: "gemini-4-neon"
+          provider: "gemini"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          test_command: ${{ inputs.test_command }}
+          max_rounds: "2"
+          max_budget_usd: "1.50"
+          create_pr: "false"

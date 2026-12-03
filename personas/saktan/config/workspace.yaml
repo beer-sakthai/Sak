@@ -1,0 +1,12 @@
+agent_name: SakTan
+role: Daily Ops & Rhythm (Deputy 2)
+domain: Schedule, alarms, rhythm, health checks, eval aggregation
+workspace_root: /home/sak/Sak
+primary_skills:
+  - SakTan-daily-briefing
+  - SakTan-close-the-day
+  - SakTan-weekly-review
+allowed_tools:
+  - run_command
+  - view_file
+  - schedule

@@ -1,0 +1,17 @@
+agent_name: SakJules
+role: Master of GitHub, CI/CD & Automation
+domain: GitHub Actions, Cron Fleet, DevSecOps, Release Automation
+workspace_root: /home/sak/Sak
+primary_skills:
+  - SakJules-github-ci-fix
+  - SakJules-workflow-security-zizmor
+  - SakJules-coverage-guardian
+  - SakJules-pr-rebase-sentinel
+  - SakJules-cron-orchestration
+  - SakJules-triage-issues
+  - SakJules-workflow
+allowed_tools:
+  - run_command
+  - view_file
+  - replace_file_content
+  - write_to_file

@@ -1,0 +1,68 @@
+name: Multi-Linter Action
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'assets/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+    inputs:
+      auto_fix:
+        description: "Automatically fix lint errors"
+        required: false
+        default: "false"
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Run Multi-Linter
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Linting Action
+        uses: ryanclark/lint-action@316d8bd29e28a292657682f6c6e45ca1dab41496 # v1.15.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          continue_on_error: "true"
+          auto_fix: ${{ inputs.auto_fix || 'false' }}
+          black: "false"
+          flake8: "false"
+          mypy: "true"
+          mypy_command_prefix: "uv run"
+          mypy_dir: "."
+          mypy_args: "personas/sakthai"

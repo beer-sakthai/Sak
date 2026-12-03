@@ -1,0 +1,275 @@
+[build-system]
+requires = ["setuptools>=84.1.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sakthai-agent"
+version = "2.0.0"
+description = "Personal learning agent — persistent SQLite memory, explicit fact capture, a Claude/Gemini agent loop, and an MCP stdio server."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+authors = [{ name = "beer-sakthai" }]
+dependencies = [
+    "click>=8.4.2,<9.0",
+    "pyyaml>=6.0,<7.0",
+    "anthropic>=0.120.2,<2.0.0",
+    "httpx>=0.20.0",
+    "google-genai>=3.2.0",
+    "tenacity>=8.2.3,<9.2.0",
+    "python-telegram-bot==22.8",
+    "rich>=15.0.0,<16.0",
+    "prompt-toolkit>=3.0.53,<4.0",
+    "textual>=8.2.8,<9.0",
+    "launchdarkly-server-sdk-otel>=1.3.0",
+    "launchdarkly-server-sdk>=9.21.0",
+    "launchdarkly-server-sdk-ai>=1.0.0",
+    "opentelemetry-api>=1.45.2",
+    "launchdarkly-ai-server[otel]>=1.1.0; python_version >= '3.12'",
+    "launchdarkly-ai-claude-messages>=1.1.0; python_version >= '3.12'",
+    "mcp>=2.0.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.165.10",
+    "ruff>=0.16.1",
+    "mypy>=2.3.0",
+    "bandit[toml]>=1.9.4",
+]
+
+antigravity = [
+    "google-antigravity>=0.1.23",
+]
+
+# Mutation testing is a local quality gate, not a CI gate (a full run is far too
+# slow for CI). Kept out of `dev` so the CI install stays lean; `make mutation`
+# installs this extra on demand. See [tool.mutmut] below.
+mutation = [
+    "mutmut>=3.7.0",
+]
+
+all = ["sakthai-agent[dev,antigravity]"]
+
+[project.scripts]
+sak = "sakthai.cli:main"
+sakthai = "sakthai.cli:main"
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: tests that may hit real external endpoints (Ollama/Anthropic); CI runs them and they self-skip when the endpoint/credential is absent; deselect locally with -m 'not integration'",
+]
+
+[tool.coverage.run]
+source = ["sakthai"]
+omit = [
+    "*/telegram/bot.py",
+    "*/tests/*",
+    "*/skills/*",
+    "*/evolution/*",
+    "*/generate_report.py",
+]
+# Measure branch coverage too: line coverage alone hides untested conditional
+# paths (one side of an if/else). Setting it here rather than on the command
+# line means every invocation measures branches, CI's included -- ci.yml does
+# not pass --cov-branch itself.
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+# The suite currently measures 96.21%. NOTE: this key alone did not fail the
+# build -- ci.yml passes --cov-fail-under=96 on the command line, and that flag
+# is the real gate. Keep the two in step when changing either.
+fail_under = 96
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["scripts", "personas/*/skills", "personas/*/evolution", "personas/*/tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501", "SIM108"]
+
+[tool.ruff.lint.isort]
+# The package no longer lives at the repo root, so isort can't infer it from
+# the default src root; keep `import sakthai` classified as first-party.
+known-first-party = ["sakthai"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_return_any = true
+check_untyped_defs = true
+packages = ["sakthai"]
+mypy_path = "personas"
+exclude = [
+    "^personas/.*/(evolution|tests|skills|datasets)/",
+    "generate_report\\.py$",
+]
+
+# The Telegram bot is an early-stage, standalone prototype (see CLAUDE.md); it is
+# not held to the package's strict-typing bar. Exclude it from mypy rather than
+# restructuring its handlers just to satisfy the checker.
+[[tool.mypy.overrides]]
+module = "sakthai.telegram.*"
+ignore_errors = true
+
+[tool.bandit]
+exclude_dirs = ["tests", "skills", "evolution"]
+skips = ["B101", "B404", "B603", "B606", "B607"]
+
+# Mutation testing (local-only, via `make mutation`). Scoped to the core seam
+# modules where a surviving mutant most directly signals a weak assertion: the
+# memory store, the agent loop, the tool registry, and the built-in tools.
+# Keys follow mutmut >= 3.x (`source_paths`, not the deprecated `paths_to_mutate`).
+[tool.mutmut]
+source_paths = [
+    "personas/sakthai/memory/store.py",
+    "personas/sakthai/agent/loop.py",
+    "personas/sakthai/agent/tools.py",
+    "personas/sakthai/agent/registry.py",
+    "personas/sakthai/agent/guardrails.py",
+    "personas/sakthai/mcp/server.py",
+    "personas/sakthai/mcp/client.py",
+    "personas/sakthai/auth.py",
+    "personas/sakthai/sandbox.py",
+]
+# mutmut runs the suite from an isolated ``mutants/`` copy and drops the original
+# source from sys.path, so anything the mutated modules import at runtime must be
+# copied in too. ``source_paths`` only copies the files listed above, which left
+# ``mutants/sakthai`` a partial namespace package (``from . import providers``
+# failed with "unknown location") — mutation testing could not run at all. Copy
+# the whole package so imports resolve; ``create_mutants`` still mutates only the
+# ``source_paths`` files (it runs after the copy), so scope is unchanged.
+also_copy = [
+    "personas/sakthai",
+]
+# mutmut's stats phase runs the whole suite once with a trampoline that resolves
+# the (relative) ``source_paths`` against the *current* working directory on every
+# call into a mutated module. Tests that ``chdir`` into a tmp dir therefore crash
+# that phase ("No such file or directory: 'sakthai'"), aborting the whole run.
+# Deselect exactly those cwd-changing tests from the mutmut run (they exercise CLI
+# setup / web-server / read_file path handling, not the mutated core logic, so the
+# survivor list is unaffected in practice). A renamed/removed node id here degrades
+# to a harmless pytest warning rather than an error.
+pytest_add_cli_args_test_selection = [
+    "--deselect=tests/test_cli.py::test_serve_dashboard_starts_and_stops_on_interrupt",
+    "--deselect=tests/test_cli.py::test_dashboard_security_handler_sets_headers",
+    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_env_file_found_when_present",
+    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_env_file_missing_shows_error",
+    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_all_checks_passed_shows_success",
+    "--deselect=tests/test_cli_system.py::test_setup_interactive_create_env",
+    "--deselect=tests/test_cli_system.py::test_setup_interactive_set_api_key",
+    "--deselect=tests/test_cli_system.py::test_setup_interactive_empty_key_records_issue",
+    "--deselect=tests/test_cli_system.py::test_setup_no_interactive_skips_prompts",
+    "--deselect=tests/test_cli_system.py::test_setup_interactive_refuse_create_env",
+    "--deselect=tests/test_cli_system.py::test_setup_interactive_append_api_key",
+    "--deselect=tests/test_tools.py::test_read_file_within_cwd",
+    "--deselect=tests/test_tools.py::test_read_file_truncates_large_file",
+    "--deselect=tests/test_tools.py::test_read_file_missing_file_raises",
+    "--deselect=tests/test_tools.py::test_read_file_directory_is_not_a_regular_file",
+    "--deselect=tests/test_tools.py::test_read_file_oserror_on_resolve",
+    "--deselect=tests/test_tools.py::TestReadFileSymlink::test_symlink_to_outside_root_is_blocked",
+    "--deselect=tests/test_tools.py::TestReadFileSymlink::test_symlink_within_root_is_allowed",
+    "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_creates_httpserver_with_correct_args",
+    "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_custom_host_port",
+    "--deselect=tests/test_web_server.py::TestMainBlock::test_main_block_starts_server_and_exits_on_interrupt",
+    "--deselect=tests/test_web_server.py::TestStaticFileServe::test_serves_file_within_static_root",
+]
+
+# The canonical importable copy of the core package lives inside the SakThai
+# persona (personas/sakthai); the copies under the other five personas
+# are data, not build targets.
+[tool.setuptools]
+package-dir = {"sakthai" = "personas/sakthai"}
+packages = [
+    "sakthai",
+    "sakthai.agent",
+    "sakthai.agent.providers",
+    "sakthai.agent_platform",
+    "sakthai.cli",
+    "sakthai.client",
+    "sakthai.cycle",
+    "sakthai.dashboard",
+    "sakthai.extensions",
+    "sakthai.gateway",
+    "sakthai.lead",
+    "sakthai.learn",
+    "sakthai.mcp",
+    "sakthai.memory",
+    "sakthai.scripts",
+    "sakthai.team",
+    "sakthai.telegram",
+    "sakthai.web",
+]
+
+# --- Monorepo note --------------------------------------------------------
+# This repo is a monorepo (see top-level README). The core package is
+# sakthai-agent (this file), sourced from personas/sakthai. The other
+# co-located Python package, agent-self-evolution (one copy per persona;
+# personas/sakthai/agent-self-evolution is canonical for CI), is intentionally
+# NOT a uv workspace member: its dependency set (dspy/optuna/…) is disjoint and
+# heavy, and its `darwinian` extra references an unpublished package, so folding
+# it into this lock would bloat and break the core resolution. It is
+# built/installed on its own (see its README.md). infra/pw-poc is an npm project
+# and infra/vm-agents is config-only — neither is a Python build target.
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
+]
+# lm-evaluation-harness for the run-evals.yml workflow. Kept as its own group
+# (not a [project.optional-dependencies] extra) so `uv sync --all-extras` in
+# ci.yml/pylint.yml never pulls in torch/transformers — only run-evals.yml
+# opts in explicitly via `uv sync --group evals`.
+evals = [
+    "lm-eval[hf]>=0.4.12,<0.5",
+    # Declared explicitly (lm-eval[hf] only pulls torch in transitively) so the
+    # tool.uv.sources override below actually applies: uv only rewrites the
+    # index for packages the project depends on directly, not transitive deps.
+    "torch>=2.0",
+]
+
+[tool.uv]
+# lm-eval (evals group) declares rouge-score and sqlitedict as hard
+# dependencies, but its core imports neither: rouge-score (and nltk under it)
+# is only used by a few bundled tasks — cnn_dailymail, noreval, ifeval and
+# the like — and sqlitedict only by CachingLM behind --use_cache. run-evals.yml
+# runs none of those, and both carry advisories with no fixed release (nltk:
+# GHSA-8mgp-746c-j5xp, sqlitedict: PYSEC-2026-1939). The marker contradicts
+# requires-python, so uv drops both from uv.lock entirely (a made-up platform
+# such as sys_platform == 'never' would not: uv still resolves it). Drop an
+# entry before using a ROUGE/nltk task or --use_cache.
+override-dependencies = [
+    "rouge-score ; python_version < '3'",
+    "sqlitedict ; python_version < '3'",
+    "protobuf>=7.35",
+]
+
+[tool.uv.sources]
+# CPU-only torch wheel: GitHub-hosted runners have no GPU, and the default
+# PyPI torch wheel pulls in multi-GB CUDA dependencies that are both wasted
+# and slow to download.
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff.lint.extend-per-file-ignores]
+"personas/*/evolution/*" = ["E402", "F401", "B904", "SIM102", "F841"]
+"personas/*/tests/*" = ["E402", "F401", "B904", "SIM102", "F841"]
+"personas/*" = ["F841"]

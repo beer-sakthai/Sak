@@ -1,0 +1,44 @@
+name: Pull Request Review Verifier
+
+on:
+  # zizmor: ignore[dangerous-triggers]
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  # A newer PR synchronize/comment event supersedes an older check.
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: PR Review Verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify PR Status for Beer Review
+        if: github.event.pull_request != null || github.event.issue.pull_request != null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          echo "Automated merging is disabled per repository rules. Verifying PR #$PR_NUMBER for Beer's review."
+          gh pr edit "$PR_NUMBER" --add-label "ready-for-beer" || true

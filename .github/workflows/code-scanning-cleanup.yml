@@ -1,0 +1,139 @@
+# Retire code-scanning alerts left behind by a scanner that no longer runs.
+#
+# An alert is only ever closed by a newer analysis from the same tool that no
+# longer reports it. When a scanning workflow is deleted, its alerts lose their
+# producer and stay open on the Security tab forever — no commit, no PR and no
+# other scanner can clear them. Deleting the orphaned analyses is the supported
+# remedy. See docs/code-scanning-sweep-2026-08-12.md.
+#
+# This exists as a workflow because the permission required
+# ("Code scanning alerts" / security_events) is one the repository's own
+# GITHUB_TOKEN can be granted per job, so no personal access token is needed —
+# run it from the Actions tab rather than minting a PAT.
+#
+# Manual only, and read-only unless asked otherwise: with no inputs it just
+# reports what is on the dashboard. Deleting requires naming a tool *and*
+# ticking `apply`. Dismissing an alert no commit can close (accepted risk, see
+# docs/scorecard-accepted-risks.md) requires its number, a comment *and* `apply`.
+name: Code scanning cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: "Tool whose analyses to delete, exactly as the report spells it. Leave blank to only list."
+        required: false
+        type: string
+      category:
+        description: "Only delete this category of the tool, as the report's by-category table spells it ('(none)' for uncategorized). Leave blank for every category."
+        required: false
+        type: string
+      dismiss_alert:
+        description: "Alert number to dismiss as won't fix. Leave blank to dismiss nothing."
+        required: false
+        type: string
+      dismiss_comment:
+        description: "Why it is dismissed (at most 280 characters). Required with dismiss_alert."
+        required: false
+        type: string
+      apply:
+        description: "Actually delete or dismiss. Leave unchecked for a dry run."
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+# Serialise, and never cancel. This mutates code-scanning alert state; a run
+# killed halfway leaves the alert set in an arbitrary partial condition.
+concurrency:
+  group: code-scanning-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Code scanning cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Reading alerts needs this, and deleting analyses needs it at write.
+      security-events: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # Every input reaches the shell through the environment, never through
+      # ${{ }} interpolation inside a run block — an input expanded into the
+      # script text is a command-injection sink (actions/code-injection).
+      - name: Report what is on the dashboard
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TOOL: ${{ inputs.tool }}
+        run: python scripts/code_scanning_analyses.py list --alerts ${TOOL:+--tool "$TOOL"}
+
+      # Before the closed-alert report: that listing pages through thousands of
+      # alerts and can fail on a transient 503, which must not block this.
+      - name: Dismiss the named alert
+        if: ${{ inputs.dismiss_alert != '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ALERT: ${{ inputs.dismiss_alert }}
+          COMMENT: ${{ inputs.dismiss_comment }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            python scripts/code_scanning_analyses.py dismiss --alert "$ALERT" --comment "$COMMENT" --apply
+          else
+            python scripts/code_scanning_analyses.py dismiss --alert "$ALERT" --comment "$COMMENT"
+          fi
+
+      # An alert that stops appearing under `open` has either been fixed by a
+      # diff, dropped by a re-scoring scan, or dismissed as accepted risk, and
+      # the open listing cannot tell those apart. `closed` covers dismissed and
+      # fixed together and prints each alert's real state, which is what
+      # separates them. The 2026-08-13 read lost 29 PinnedDependenciesID alerts
+      # with no matching diff; a `dismissed`-only read showed zero Scorecard
+      # alerts, which is what widened this step to `closed`.
+      - name: Report what closed, and whether it was fixed or dismissed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TOOL: ${{ inputs.tool }}
+        run: python scripts/code_scanning_analyses.py list --alerts --state closed ${TOOL:+--tool "$TOOL"}
+
+      - name: Delete the named tool's analyses
+        if: ${{ inputs.tool != '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TOOL: ${{ inputs.tool }}
+          CATEGORY: ${{ inputs.category }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            python scripts/code_scanning_analyses.py delete --tool "$TOOL" ${CATEGORY:+--category "$CATEGORY"} --apply
+          else
+            python scripts/code_scanning_analyses.py delete --tool "$TOOL" ${CATEGORY:+--category "$CATEGORY"}
+          fi
+
+      - name: Report what remains
+        if: ${{ inputs.tool != '' && inputs.apply }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/code_scanning_analyses.py list

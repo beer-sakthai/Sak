@@ -1,0 +1,66 @@
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+# This workflow integrates open source static analysis tools with GitHub code
+# scanning, via microsoft/security-devops-action (MSDO) — the maintained
+# successor to github/ossar-action. OSSAR itself cannot run on this repo: it
+# is Windows-only and passes every *.py file to bandit as command-line
+# arguments, and the ~17k Python files here (six persona snapshots) overflow
+# the Windows 32KB command-line limit, so bandit fails before it starts.
+#
+# bandit is deliberately not run in this workflow: CI (ci.yml) already runs
+# bandit scoped to the core package (personas/sakthai), and CodeQL
+# Deprecated: Automated PR and push triggers retired in favor of
+# .github/workflows/microsoft-security-devops.yml (MSDO) to eliminate duplicate SARIF uploads.
+name: OSSAR (Retired)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Supersede in-flight runs for the same ref, but never cancel a run on main:
+# a code-scanning alert only closes when a newer analysis from the same tool
+# stops reporting it, so main's producers must always finish.
+concurrency:
+  group: ossar-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  OSSAR-Scan:
+    permissions:
+      contents: read # for actions/checkout to fetch code
+      security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
+      actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
+      id-token: write # required for MSDO OIDC token
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Harden Runner
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      with:
+        egress-policy: audit
+
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+      # Run open source static analysis tools
+    - name: Run Microsoft Security DevOps
+      # Pinned to a release tag (not @latest) so the workflow can't silently
+      # pick up a compromised or breaking action version; Dependabot bumps it.
+      uses: microsoft/security-devops-action@cf28f87c67770dbaa208cce3665fafc849f77507 # v1.12.1
+      id: msdo
+      with:
+        tools: trivy
+
+      # Upload results to the Security tab
+    - name: Upload results
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      with:
+        sarif_file: ${{ steps.msdo.outputs.sarifFile }}

@@ -1,0 +1,3294 @@
+{
+  "meta": {
+    "source_commit": "a5ac526",
+    "source_date": "2026-12-03T01:23:02Z",
+    "generator": "scripts/gen_system_snapshot.py"
+  },
+  "personas": [
+    {
+      "name": "sakking",
+      "lead": false,
+      "role": "General Assistant & Runner (Deputy 1)",
+      "domain": "TDD execution, CLI runner, utility refactoring, subagents",
+      "provider": "huggingface",
+      "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "skill_count": 64,
+      "mcp_servers": [
+        "chrome-devtools",
+        "gemini-api-docs",
+        "hf-media",
+        "microsoft-learn",
+        "microsoft365",
+        "playwright",
+        "stepsecurity"
+      ]
+    },
+    {
+      "name": "sakthai",
+      "lead": true,
+      "role": "Main Lead & HF Master",
+      "domain": "Hugging Face Hub, Model Lifecycle, 6-Stage Energy Cycle, QLoRA",
+      "provider": "huggingface",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "skill_count": 174,
+      "mcp_servers": [
+        "gemini-api-docs",
+        "huggingface",
+        "microsoft-learn"
+      ]
+    },
+    {
+      "name": "saksee",
+      "lead": false,
+      "role": "Web / Browser Specialist (Deputy 3)",
+      "domain": "Playwright, Live Web Scraping, Chrome DevTools, OCR & extraction",
+      "provider": "huggingface",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "skill_count": 98,
+      "mcp_servers": [
+        "chrome-devtools",
+        "gemini-api-docs",
+        "microsoft-learn",
+        "playwright"
+      ]
+    },
+    {
+      "name": "saksit",
+      "lead": false,
+      "role": "Social / Content Specialist",
+      "domain": "Brand Copy, Social Posts, Hub Dataset Cards, Storytelling",
+      "provider": "huggingface",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "skill_count": 50,
+      "mcp_servers": [
+        "gemini-api-docs",
+        "hf-media",
+        "microsoft-learn",
+        "microsoft365"
+      ]
+    },
+    {
+      "name": "sakjules",
+      "lead": false,
+      "role": "Master of GitHub, CI/CD & Automation",
+      "domain": "GitHub Actions, Cron Fleet, DevSecOps, Release Automation",
+      "provider": "huggingface",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "skill_count": 48,
+      "mcp_servers": [
+        "gemini-api-docs",
+        "github",
+        "microsoft-learn",
+        "stepsecurity"
+      ]
+    },
+    {
+      "name": "saktan",
+      "lead": false,
+      "role": "Daily Ops & Rhythm (Deputy 2)",
+      "domain": "Schedule, alarms, rhythm, health checks, eval aggregation",
+      "provider": "ollama",
+      "model": "sakthai",
+      "skill_count": 26,
+      "mcp_servers": [
+        "gemini-api-docs",
+        "microsoft-learn",
+        "microsoft365"
+      ]
+    }
+  ],
+  "package": [
+    {
+      "name": "agent",
+      "kind": "package",
+      "files": 37,
+      "lines": 15596
+    },
+    {
+      "name": "agent_platform",
+      "kind": "package",
+      "files": 9,
+      "lines": 1218
+    },
+    {
+      "name": "auth",
+      "kind": "module",
+      "files": 1,
+      "lines": 322
+    },
+    {
+      "name": "ci",
+      "kind": "package",
+      "files": 2,
+      "lines": 336
+    },
+    {
+      "name": "cli",
+      "kind": "package",
+      "files": 27,
+      "lines": 7975
+    },
+    {
+      "name": "client",
+      "kind": "package",
+      "files": 5,
+      "lines": 908
+    },
+    {
+      "name": "config",
+      "kind": "module",
+      "files": 1,
+      "lines": 732
+    },
+    {
+      "name": "cycle",
+      "kind": "package",
+      "files": 4,
+      "lines": 498
+    },
+    {
+      "name": "dashboard",
+      "kind": "package",
+      "files": 1,
+      "lines": 261
+    },
+    {
+      "name": "extensions",
+      "kind": "package",
+      "files": 2,
+      "lines": 577
+    },
+    {
+      "name": "gateway",
+      "kind": "package",
+      "files": 8,
+      "lines": 2751
+    },
+    {
+      "name": "giturl",
+      "kind": "module",
+      "files": 1,
+      "lines": 42
+    },
+    {
+      "name": "hf",
+      "kind": "module",
+      "files": 1,
+      "lines": 649
+    },
+    {
+      "name": "lead",
+      "kind": "package",
+      "files": 3,
+      "lines": 253
+    },
+    {
+      "name": "learn",
+      "kind": "package",
+      "files": 3,
+      "lines": 87
+    },
+    {
+      "name": "mcp",
+      "kind": "package",
+      "files": 11,
+      "lines": 3206
+    },
+    {
+      "name": "memory",
+      "kind": "package",
+      "files": 8,
+      "lines": 2199
+    },
+    {
+      "name": "sakking_skills",
+      "kind": "module",
+      "files": 1,
+      "lines": 329
+    },
+    {
+      "name": "sandbox",
+      "kind": "module",
+      "files": 1,
+      "lines": 168
+    },
+    {
+      "name": "scripts",
+      "kind": "package",
+      "files": 2,
+      "lines": 130
+    },
+    {
+      "name": "skills",
+      "kind": "module",
+      "files": 1,
+      "lines": 458
+    },
+    {
+      "name": "team",
+      "kind": "package",
+      "files": 8,
+      "lines": 2448
+    },
+    {
+      "name": "telegram",
+      "kind": "package",
+      "files": 7,
+      "lines": 623
+    },
+    {
+      "name": "web",
+      "kind": "package",
+      "files": 3,
+      "lines": 1873
+    }
+  ],
+  "tools": [
+    {
+      "name": "learn",
+      "summary": "Save a fact about the user into persistent SakThai memory.",
+      "mcp_only": false
+    },
+    {
+      "name": "huggingface_inference",
+      "summary": "Run a bounded text-generation request through the configured Hugging Face Inference Providers router.",
+      "mcp_only": false
+    },
+    {
+      "name": "ingest_document",
+      "summary": "Parse a markdown, CSV, or plain-text document into explicit memory facts.",
+      "mcp_only": false
+    },
+    {
+      "name": "capture_lead",
+      "summary": "Capture a customer lead with contact details and their query.",
+      "mcp_only": false
+    },
+    {
+      "name": "recall",
+      "summary": "List facts and observations currently stored in this persona's SakThai memory (this agent's own shard, not the whole family—use family_recall to span every per…",
+      "mcp_only": false
+    },
+    {
+      "name": "search",
+      "summary": "Search this persona's SakThai facts and observations for matching substrings (this agent's own shard, not the whole family—use family_search to span every pers…",
+      "mcp_only": false
+    },
+    {
+      "name": "search_sessions",
+      "summary": "Search past agent session logs by content (task, final answer, and tool calls).",
+      "mcp_only": false
+    },
+    {
+      "name": "forget",
+      "summary": "Delete a fact from SakThai memory by its integer id.",
+      "mcp_only": false
+    },
+    {
+      "name": "read_file",
+      "summary": "Read a local text file from disk.",
+      "mcp_only": false
+    },
+    {
+      "name": "edit_file",
+      "summary": "Perform a surgical search-and-replace edit on an existing local text file.",
+      "mcp_only": false
+    },
+    {
+      "name": "write_file",
+      "summary": "Create a new text file or overwrite an existing file on disk.",
+      "mcp_only": false
+    },
+    {
+      "name": "grep_search",
+      "summary": "Search workspace files for lines matching a regular expression or substring pattern.",
+      "mcp_only": false
+    },
+    {
+      "name": "glob_files",
+      "summary": "Find files in the workspace matching a glob pattern (e.g.",
+      "mcp_only": false
+    },
+    {
+      "name": "run_command",
+      "summary": "Execute a CLI command and return its output and exit code.",
+      "mcp_only": false
+    },
+    {
+      "name": "send_telegram_message",
+      "summary": "Send a text message to Telegram.",
+      "mcp_only": false
+    },
+    {
+      "name": "send_outlook_mail",
+      "summary": "Send an email through Microsoft Outlook / Microsoft 365.",
+      "mcp_only": false
+    },
+    {
+      "name": "read_outlook_mail",
+      "summary": "List recent messages from the Outlook inbox (subject, sender, preview).",
+      "mcp_only": false
+    },
+    {
+      "name": "list_calendar_events",
+      "summary": "List upcoming Outlook/Microsoft 365 calendar events.",
+      "mcp_only": false
+    },
+    {
+      "name": "create_calendar_event",
+      "summary": "Create an Outlook/Microsoft 365 calendar event.",
+      "mcp_only": false
+    },
+    {
+      "name": "run_agent_loop",
+      "summary": "Run a high-level task through the full SakThai agent loop (which can execute commands, read files, learn preferences, and recall memory to solve the task).",
+      "mcp_only": true
+    },
+    {
+      "name": "family_recall",
+      "summary": "Recall facts and top observations across the entire Sak Family memory shards.",
+      "mcp_only": false
+    },
+    {
+      "name": "family_search",
+      "summary": "Search facts and observations across all Sak Family personas' memory shards.",
+      "mcp_only": false
+    },
+    {
+      "name": "delegate_to_persona",
+      "summary": "Delegate a focused subtask to another Sak Family persona (sakking, sakthai, saksee, saksit, sakjules, saktan) in-process and return their response.",
+      "mcp_only": false
+    },
+    {
+      "name": "hf_inspect_repo",
+      "summary": "Inspect a Hugging Face repository (model, dataset, or Space) and return structured metadata including downloads, likes, pipeline tag, tags, and commit SHA.",
+      "mcp_only": false
+    },
+    {
+      "name": "hf_portfolio_summary",
+      "summary": "Aggregate and summarize Hugging Face portfolio metrics across all models, datasets, and spaces for the configured owner (default 'Nanthasit').",
+      "mcp_only": false
+    },
+    {
+      "name": "hf_scaffold_card",
+      "summary": "Scaffold a production-grade Hugging Face README card with valid YAML frontmatter for datasets, spaces, or models using domain presets.",
+      "mcp_only": false
+    },
+    {
+      "name": "resolve_family_conflict",
+      "summary": "Resolve and clear sibling inter-agent conflicts carrying the '--tag conflict' marker in shared family memory, recording SakThai's official resolution.",
+      "mcp_only": false
+    },
+    {
+      "name": "decompose_and_dispatch",
+      "summary": "Decompose a high-level goal into structured stages and auto-dispatch subtasks to specialist personas (sakthai, sakking, saksee, saksit, sakjules, saktan), pers…",
+      "mcp_only": false
+    },
+    {
+      "name": "generate_model_card_assets",
+      "summary": "Generate SVG banner art, badges, benchmark tables, and markdown README snippets for Hugging Face model cards, persisting generated artifacts locally and in mem…",
+      "mcp_only": false
+    },
+    {
+      "name": "web_fetch_resilient",
+      "summary": "Fetch web content with automatic domain rate-limit circuit breaking, retry backoff, and dual-engine fallback (primary HTTP engine + reader/markdown fallback).",
+      "mcp_only": false
+    },
+    {
+      "name": "inspect_circuit_breaker",
+      "summary": "Inspect domain error circuit breaker status, failure counts, cooldown timers, and trip states across tracked web domains.",
+      "mcp_only": false
+    },
+    {
+      "name": "synthesize_ci_feedback",
+      "summary": "Synthesize and prioritize CI/CD build logs, security findings, and PR review comments into an actionable remediation checklist with severity grading.",
+      "mcp_only": false
+    },
+    {
+      "name": "vacuum_family_databases",
+      "summary": "Execute SQLite WAL truncation and VACUUM compaction across all 6 family memory databases, reclaiming disk space and preventing WAL file bloat.",
+      "mcp_only": false
+    },
+    {
+      "name": "check_fleet_drift",
+      "summary": "Inspect fleet configuration integrity, SOUL definitions, skill counts, and database states across all 6 House of Sak personas to detect operational drift.",
+      "mcp_only": false
+    },
+    {
+      "name": "read_url_content",
+      "summary": "Fetch and distill live web page content from an HTTP/HTTPS URL into semantic Markdown, stripping navigation and script boilerplate and wrapping in <untrusted_w…",
+      "mcp_only": false
+    }
+  ],
+  "cli": {
+    "name": "sakthai",
+    "help": "Sak (House of Sak) — a personal learning agent and autonomous agent platform with persistent memory.",
+    "commands": [
+      {
+        "name": "chat",
+        "help": "Open an interactive multi-turn chat session with a Sak Family persona."
+      },
+      {
+        "name": "ci",
+        "help": "CI/CD pipeline and GitHub Actions workflow management.",
+        "commands": [
+          {
+            "name": "audit",
+            "help": "Audit all GitHub Actions workflows for security, concurrency, and performance."
+          }
+        ]
+      },
+      {
+        "name": "client",
+        "help": "ServiceQuoteBot client provisioning, management, and verification.",
+        "commands": [
+          {
+            "name": "list",
+            "help": "List all provisioned ServiceQuoteBot clients."
+          },
+          {
+            "name": "onboard",
+            "help": "Provision a new client workspace and ingest their price book."
+          },
+          {
+            "name": "show",
+            "help": "Show details and paths for a provisioned client."
+          },
+          {
+            "name": "test",
+            "help": "Run pre-flight verification tests for a provisioned client."
+          }
+        ]
+      },
+      {
+        "name": "cycle",
+        "help": "Track and advance the 6-stage Dream → Growth cycle.",
+        "commands": [
+          {
+            "name": "list",
+            "help": "List all six stages, marking the current one."
+          },
+          {
+            "name": "next",
+            "help": "Advance to the next stage."
+          },
+          {
+            "name": "set",
+            "help": "Jump to a specific STAGE (dream, hope, care, joy, trust, growth)."
+          },
+          {
+            "name": "status",
+            "help": "Show the current stage and its guidance."
+          }
+        ]
+      },
+      {
+        "name": "dashboard",
+        "help": "Manage, test, build, and run the Next.js agent dashboard.",
+        "commands": [
+          {
+            "name": "build",
+            "help": "Build the production Next.js dashboard bundle."
+          },
+          {
+            "name": "dev",
+            "help": "Start the Next.js development server for the dashboard."
+          },
+          {
+            "name": "gen-types",
+            "help": "Regenerate TypeScript data types from agent schemas."
+          },
+          {
+            "name": "install",
+            "help": "Install Node.js dependencies for the dashboard."
+          },
+          {
+            "name": "test",
+            "help": "Run vitest and workflow tests in the dashboard."
+          }
+        ]
+      },
+      {
+        "name": "doctor",
+        "help": "Report environment, paths, memory, and credential status."
+      },
+      {
+        "name": "eval",
+        "help": "Inspect local model evaluation / MLOps metrics and persona readiness.",
+        "commands": [
+          {
+            "name": "agents",
+            "help": "Evaluate persona AGENTS.md alignment with workspace requirements, models, skills, and tools."
+          },
+          {
+            "name": "audit",
+            "help": "Execute deep 5-pillar evaluation audit (Readiness, Soul, Skills, Memory, Safety)."
+          },
+          {
+            "name": "bench",
+            "help": "Run benchmark evaluation suite or legacy model benchmark."
+          },
+          {
+            "name": "capability",
+            "help": "Evaluate Frontier AI R&D capabilities across model lifecycle phases."
+          },
+          {
+            "name": "extensions",
+            "help": "Evaluate extensions health: 8-factor rubric across registry, containment, schema, and isolation."
+          },
+          {
+            "name": "personas",
+            "help": "Audit the 6 working files, v9 self-eval rubric, intro line, and skills for each persona."
+          },
+          {
+            "name": "safety",
+            "help": "Evaluate secret redaction, DLP rules, and guardrail compliance."
+          },
+          {
+            "name": "skills",
+            "help": "Evaluate persona skill fleet: 10-dimension rubric, schemas, and multi-run reliability."
+          },
+          {
+            "name": "soul",
+            "help": "Evaluate persona intro line and behavioral soul alignment with SOUL.md."
+          },
+          {
+            "name": "summary",
+            "help": "Summarize latency, tokens, and error rate over recent agent runs."
+          },
+          {
+            "name": "tasks",
+            "help": "List registered lm-eval task definitions in evaluation_tasks/."
+          },
+          {
+            "name": "tools",
+            "help": "Evaluate built-in and persona tools: 6-factor rubric, schemas, validation, and repeatability."
+          }
+        ]
+      },
+      {
+        "name": "extensions",
+        "help": "Install and manage SakThai extensions from git.",
+        "commands": [
+          {
+            "name": "info",
+            "help": "Show detailed metadata and discovered assets for an extension."
+          },
+          {
+            "name": "install",
+            "help": "Clone and register an extension from a git URL."
+          },
+          {
+            "name": "list",
+            "help": "List installed extensions."
+          },
+          {
+            "name": "remove",
+            "help": "Remove an installed extension by NAME."
+          },
+          {
+            "name": "update",
+            "help": "Pull latest updates from git and refresh registered skills & MCP servers."
+          },
+          {
+            "name": "validate",
+            "help": "Validate containment, manifest schema, and skills for installed extensions."
+          }
+        ]
+      },
+      {
+        "name": "gateway",
+        "help": "Manage the OpenAI-compatible and REST API Runtime Gateway.",
+        "commands": [
+          {
+            "name": "bench",
+            "help": "Run high-concurrency performance and TTFT benchmarks against the Gateway."
+          },
+          {
+            "name": "chat",
+            "help": "Send a chat completion request to the Runtime Gateway."
+          },
+          {
+            "name": "models",
+            "help": "List models and personas served by the Runtime Gateway."
+          },
+          {
+            "name": "serve",
+            "help": "Start the live Runtime Gateway HTTP server."
+          },
+          {
+            "name": "status",
+            "help": "Check the health and operational status of a Runtime Gateway."
+          }
+        ]
+      },
+      {
+        "name": "hf",
+        "help": "Hugging Face Hub operations.",
+        "commands": [
+          {
+            "name": "download",
+            "help": "Download HF model REPO_ID into local SakThai cache."
+          },
+          {
+            "name": "info",
+            "help": "Show HF model info for REPO_ID."
+          },
+          {
+            "name": "scaffold-card",
+            "help": "Scaffold a production-grade Hugging Face card with valid YAML frontmatter."
+          },
+          {
+            "name": "validate-card",
+            "help": "Validate YAML frontmatter metadata in a Hugging Face README card."
+          }
+        ]
+      },
+      {
+        "name": "lead",
+        "help": "Manage customer leads, quoting status, and revenue tracking.",
+        "commands": [
+          {
+            "name": "capture",
+            "help": "Capture a new customer lead."
+          },
+          {
+            "name": "list",
+            "help": "List customer leads stored in memory."
+          },
+          {
+            "name": "stats",
+            "help": "Show lead conversion and revenue metrics (pipeline, won revenue, MRR)."
+          },
+          {
+            "name": "update",
+            "help": "Update lead status, deal value, or MRR."
+          }
+        ]
+      },
+      {
+        "name": "learn",
+        "help": "Add a fact (or a file of facts) to persistent memory."
+      },
+      {
+        "name": "mcp",
+        "help": "Serve or inspect Model Context Protocol (MCP) integrations.",
+        "commands": [
+          {
+            "name": "list",
+            "help": "List configured external MCP servers."
+          },
+          {
+            "name": "ping",
+            "help": "Ping configured MCP servers to verify responsiveness."
+          },
+          {
+            "name": "registry",
+            "help": "Sync and search the MCP registry.",
+            "commands": [
+              {
+                "name": "check",
+                "help": "Report configured servers the registry marks deprecated or deleted."
+              },
+              {
+                "name": "search",
+                "help": "Search the cached registry listing."
+              },
+              {
+                "name": "sync",
+                "help": "Fetch the registry listing into the local cache."
+              }
+            ]
+          },
+          {
+            "name": "serve",
+            "help": "Serve the memory tools over MCP (stdio JSON-RPC)."
+          },
+          {
+            "name": "tools",
+            "help": "List tools exposed by configured external MCP servers."
+          }
+        ]
+      },
+      {
+        "name": "memory",
+        "help": "Inspect and manage persistent memory.",
+        "commands": [
+          {
+            "name": "backup",
+            "help": "Write a timestamped backup of the memory database."
+          },
+          {
+            "name": "consolidate",
+            "help": "Fold older facts into a single observation."
+          },
+          {
+            "name": "consolidate-sessions",
+            "help": "Mine local session logs for durable facts and learn them."
+          },
+          {
+            "name": "deduplicate",
+            "help": "Find and remove duplicate facts and observations."
+          },
+          {
+            "name": "export",
+            "help": "Write a snapshot of facts + observations to PATH."
+          },
+          {
+            "name": "family",
+            "help": "Show the merged, deduplicated view across every persona's memory shard."
+          },
+          {
+            "name": "forget",
+            "help": "Delete a fact by id."
+          },
+          {
+            "name": "forget-obs",
+            "help": "Delete an observation by id."
+          },
+          {
+            "name": "healthcheck",
+            "help": "Run a SQLite integrity check."
+          },
+          {
+            "name": "import",
+            "help": "Restore facts + observations from a JSON snapshot at PATH."
+          },
+          {
+            "name": "pull",
+            "help": "Fetch a Git remote and merge its facts/observations into local memory."
+          },
+          {
+            "name": "search",
+            "help": "Search facts and observations for QUERY."
+          },
+          {
+            "name": "show",
+            "help": "List recent facts and top observations."
+          },
+          {
+            "name": "stats",
+            "help": "Show aggregate counts and distributions over memory."
+          },
+          {
+            "name": "sync",
+            "help": "Synchronize memory to a remote Git repository or HTTP endpoint."
+          }
+        ]
+      },
+      {
+        "name": "platform",
+        "help": "Unified AI agent platform, safety guardrails & spec bridge.",
+        "commands": [
+          {
+            "name": "antigravity",
+            "help": "Run an autonomous Google Antigravity Agent with safety guardrails."
+          },
+          {
+            "name": "check-safety",
+            "help": "Inspect shell command or SQL query for accidental data loss risk."
+          },
+          {
+            "name": "detect-deps",
+            "help": "Detect isolated Python dependency managers (uv, poetry, conda, etc.)."
+          },
+          {
+            "name": "export-harness",
+            "help": "Export a production-ready Harness v1 Agent YAML specification."
+          },
+          {
+            "name": "skills",
+            "help": "Discover skills with progressive disclosure metadata."
+          },
+          {
+            "name": "wrap-cmd",
+            "help": "Wrap command with detected isolated runner (uv, poetry, conda, etc.)."
+          }
+        ]
+      },
+      {
+        "name": "quota",
+        "help": "Google AI Studio Quota Sentinel & Adaptive Rate Limiter.",
+        "commands": [
+          {
+            "name": "status",
+            "help": "Display real-time Free-Tier quota consumption, RPM/TPM meters, and reset countdown."
+          }
+        ]
+      },
+      {
+        "name": "recall",
+        "help": "Recall facts (and observations) matching QUERY, or filter by --tag."
+      },
+      {
+        "name": "repo",
+        "help": "Discover, inspect, and run repository-wide scripts and tasks.",
+        "commands": [
+          {
+            "name": "list",
+            "help": "List registered repository scripts and tasks."
+          },
+          {
+            "name": "map",
+            "help": "Show top-level repository areas and CLI task coverage."
+          },
+          {
+            "name": "run",
+            "help": "Run a registered repository task by name."
+          }
+        ]
+      },
+      {
+        "name": "run",
+        "help": "Run TASK through the standalone SakThai agent."
+      },
+      {
+        "name": "sessions",
+        "help": "Manage past agent sessions.",
+        "commands": [
+          {
+            "name": "clean",
+            "help": "Delete old session log files."
+          },
+          {
+            "name": "list",
+            "help": "List past agent sessions."
+          },
+          {
+            "name": "search",
+            "help": "Search past sessions by content (task, final answer, and tool calls)."
+          },
+          {
+            "name": "show",
+            "help": "Show detailed log of a session by its ID."
+          }
+        ]
+      },
+      {
+        "name": "setup",
+        "help": "Check the .env file, env vars, memory DB, and virtualenv."
+      },
+      {
+        "name": "skills",
+        "help": "Discover and inspect SakThai skills.",
+        "commands": [
+          {
+            "name": "create",
+            "help": "Scaffold a new skill directory with a template SKILL.md under skills/."
+          },
+          {
+            "name": "list",
+            "help": "List skills grouped by category."
+          },
+          {
+            "name": "show",
+            "help": "Show full metadata and body of skill NAME."
+          },
+          {
+            "name": "sync-sakking",
+            "help": "Import skills SakKing has learned into skills/ as sakthai- skills."
+          },
+          {
+            "name": "validate",
+            "help": "Validate skill frontmatter; exit 1 if any errors are found."
+          }
+        ]
+      },
+      {
+        "name": "status",
+        "help": "A high-level health summary of everything needed to start."
+      },
+      {
+        "name": "team",
+        "help": "Multi-agent team orchestration and declarative pipelines.",
+        "commands": [
+          {
+            "name": "gh",
+            "help": "GitHub CLI dynamic subagents and workflow automation.",
+            "commands": [
+              {
+                "name": "audit",
+                "help": "Run pull request and workflow audit pipeline via GitHub subagent."
+              },
+              {
+                "name": "maintenance",
+                "help": "Run weekly maintenance and backlog sync pipeline via GitHub subagent."
+              },
+              {
+                "name": "security",
+                "help": "Run repository security and governance audit via GitHub subagent."
+              }
+            ]
+          },
+          {
+            "name": "list",
+            "help": "List available multi-agent team pipelines."
+          },
+          {
+            "name": "run",
+            "help": "Execute a team workflow pipeline on a task."
+          },
+          {
+            "name": "show",
+            "help": "Show details of a team workflow pipeline."
+          }
+        ]
+      },
+      {
+        "name": "telegram",
+        "help": "Manage Telegram bot gateways, message sending, and VM agents.",
+        "commands": [
+          {
+            "name": "send",
+            "help": "Send an ad-hoc message or alert through Telegram."
+          },
+          {
+            "name": "serve",
+            "help": "Run the live Telegram bot gateway."
+          },
+          {
+            "name": "setup-vm",
+            "help": "Provision systemd / background services for VM Telegram agents."
+          },
+          {
+            "name": "verify",
+            "help": "Verify live status of background VM Telegram bot agents."
+          }
+        ]
+      },
+      {
+        "name": "tools",
+        "help": "List the built-in agent/MCP tools."
+      },
+      {
+        "name": "train",
+        "help": "Inspect model training runs, prepare datasets, and launch fine-tuning.",
+        "commands": [
+          {
+            "name": "dataset",
+            "help": "Build and format fine-tuning datasets (v12 corpus or synthetic tool-calling)."
+          },
+          {
+            "name": "deploy",
+            "help": "Plan or provision cloud TGI endpoint via training/serving/deploy_hf_endpoint.py."
+          },
+          {
+            "name": "eval",
+            "help": "Evaluate tool-calling fidelity on fine-tuned models via training/serving/eval_toolcalling.py."
+          },
+          {
+            "name": "export",
+            "help": "Merge LoRA adapter and export Ollama Modelfile via training/serving/export_ollama.py."
+          },
+          {
+            "name": "list",
+            "help": "List available model fine-tuning runs and datasets under training/."
+          },
+          {
+            "name": "openenv",
+            "help": "Run OpenEnv RL (GRPO) training, contract checks, baselines, and tests.",
+            "commands": [
+              {
+                "name": "a2a",
+                "help": "Launch the OpenEnv 8-catalog A2A protocol server."
+              },
+              {
+                "name": "baselines",
+                "help": "Run CPU heuristic baseline policy competition and GRPO reward-variance checks."
+              },
+              {
+                "name": "benchmark",
+                "help": "Run the deterministic Evaluation Manager Agent rubric benchmark."
+              },
+              {
+                "name": "grpo",
+                "help": "Launch GRPO training across OpenEnv custom or catalog environments."
+              },
+              {
+                "name": "status",
+                "help": "Inspect openenv-rl-training workspace discovery and readiness."
+              },
+              {
+                "name": "test",
+                "help": "Execute openenv-rl-training pytest suites with isolated CPU stubs."
+              },
+              {
+                "name": "verify",
+                "help": "Run CPU-only OpenEnv RL environment_factory contract verification."
+              }
+            ]
+          },
+          {
+            "name": "sft",
+            "help": "Launch SFT QLoRA fine-tuning run using the specified recipe."
+          }
+        ]
+      },
+      {
+        "name": "web",
+        "help": "Web server commands.",
+        "commands": [
+          {
+            "name": "regen-token",
+            "help": "Regenerate the Web API bearer token."
+          },
+          {
+            "name": "serve",
+            "help": "Serve the read-only web API."
+          },
+          {
+            "name": "setup",
+            "help": "Initialize web API authentication and display the token."
+          }
+        ]
+      },
+      {
+        "name": "wiki",
+        "help": "Manage House of Sak documentation, GitHub Wiki, and LLM Knowledge Base.",
+        "commands": [
+          {
+            "name": "ingest",
+            "help": "Ingest a source document into the LLM Knowledge Base."
+          },
+          {
+            "name": "init",
+            "help": "Scaffold wiki documentation and LLM Knowledge Base structure."
+          },
+          {
+            "name": "lint",
+            "help": "Check documentation for broken wikilinks, malformed syntax, or orphaned pages."
+          },
+          {
+            "name": "query",
+            "help": "Search documentation and LLM Knowledge Base for matching topics."
+          },
+          {
+            "name": "status",
+            "help": "Display documentation, wiki pages, and knowledge base statistics."
+          },
+          {
+            "name": "sync",
+            "help": "Synchronize docs/ to GitHub Wiki with link transformation."
+          }
+        ]
+      },
+      {
+        "name": "write",
+        "help": "Assist with writing, rewriting, summarizing, and drafting using LaunchDarkly AgentControl."
+      }
+    ]
+  },
+  "workflows": [
+    {
+      "file": "actionlint-review.yml",
+      "name": "Actionlint Workflow Code Review",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Actionlint Code Review"
+      ]
+    },
+    {
+      "file": "actions-ai.yml",
+      "name": "Actions AI",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Execute Actions AI"
+      ]
+    },
+    {
+      "file": "actions-usage-audit.yml",
+      "name": "GitHub Actions Usage Audit",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit Actions Minutes Usage"
+      ]
+    },
+    {
+      "file": "actions-version-updater.yml",
+      "name": "GitHub Actions Version Updater",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Check and Update GitHub Actions"
+      ]
+    },
+    {
+      "file": "add-badges.yml",
+      "name": "Add Badges",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Add README Badges"
+      ]
+    },
+    {
+      "file": "add-reviewers.yml",
+      "name": "Add Reviewers to GitHub PR",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Add Reviewers to PR"
+      ]
+    },
+    {
+      "file": "agent-self-evolution.yml",
+      "name": "agent-self-evolution",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "test"
+      ]
+    },
+    {
+      "file": "agent-skills-doctor.yml",
+      "name": "Agent Skills Doctor",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit Agent Skills"
+      ]
+    },
+    {
+      "file": "agentic_commands.yml",
+      "name": "Agentic Commands",
+      "triggers": [
+        "discussion",
+        "discussion_comment",
+        "issue_comment",
+        "issues",
+        "pull_request",
+        "pull_request_review_comment"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "route"
+      ]
+    },
+    {
+      "file": "agentics-maintenance.yml",
+      "name": "Agentic Maintenance",
+      "triggers": [
+        "schedule",
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Apply safe outputs",
+        "Cleanup cache memory",
+        "Close agentic workflows issues",
+        "Close expired discussions",
+        "Close expired issues",
+        "Close expired pull requests",
+        "Create labels",
+        "Run maintenance operation",
+        "Update pull request branches",
+        "Validate workflows",
+        "activity report",
+        "forecast report"
+      ]
+    },
+    {
+      "file": "ai-code-guard.yml",
+      "name": "AI Code Guard",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run AI Code Guard"
+      ]
+    },
+    {
+      "file": "ai-moderator.yml",
+      "name": "AI Issue and Comment Moderator",
+      "triggers": [
+        "issue_comment",
+        "issues",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Moderate Issues & Comments"
+      ]
+    },
+    {
+      "file": "ai-pr-opener-bot.yml",
+      "name": "AI PR Opener Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Open AI Pull Request"
+      ]
+    },
+    {
+      "file": "ai-pr-reviewer.yml",
+      "name": "PR-Agent Pro — Automated AI PR Reviewer",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "AI PR Reviewer & Security Auditor"
+      ]
+    },
+    {
+      "file": "anchore-sbom.yml",
+      "name": "Anchore SBOM",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Generate SBOM"
+      ]
+    },
+    {
+      "file": "apps.yml",
+      "name": "Apps",
+      "triggers": [
+        "pull_request",
+        "push"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "agent_workflow_framework",
+        "contract types in sync",
+        "sak_agent_dashboard"
+      ]
+    },
+    {
+      "file": "attest-build-provenance.yml",
+      "name": "Attest Build Provenance",
+      "triggers": [
+        "push",
+        "release",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Attest Build Provenance"
+      ]
+    },
+    {
+      "file": "auto-assign.yml",
+      "name": "Auto Assign Reviewers and Assignees",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto Assign Issues and PRs"
+      ]
+    },
+    {
+      "file": "auto-cancel-redundant.yml",
+      "name": "Auto Cancel Redundant Workflows",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Cancel Redundant Runs"
+      ]
+    },
+    {
+      "file": "auto-close-fixed-issues.yml",
+      "name": "Auto Close Fixed Issues",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Auto Close Fixed Issues"
+      ]
+    },
+    {
+      "file": "auto-close-issues.yml",
+      "name": "Auto Close Issues",
+      "triggers": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto Close Inactive Issues"
+      ]
+    },
+    {
+      "file": "auto-contrib-pr.yml",
+      "name": "Automatic Contrib PRs",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Open CONTRIBUTING.md in Repositories"
+      ]
+    },
+    {
+      "file": "auto-issue-bot.yml",
+      "name": "Auto Issue Bot Triage",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Auto Issue Bot Triage"
+      ]
+    },
+    {
+      "file": "auto-label-merge-conflicts.yml",
+      "name": "Auto Label Merge Conflicts",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto Label Merge Conflicts"
+      ]
+    },
+    {
+      "file": "auto-merge-bot.yml",
+      "name": "Pull Request Review Verifier",
+      "triggers": [
+        "issue_comment",
+        "pull_request_target",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "PR Review Verifier"
+      ]
+    },
+    {
+      "file": "auto-request-review.yml",
+      "name": "Auto Request Review",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto Request Reviewers"
+      ]
+    },
+    {
+      "file": "auto-reviewer-assign.yml",
+      "name": "Auto Reviewer Assign (Manual)",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Automatically Assign Reviewers"
+      ]
+    },
+    {
+      "file": "auto-update-branch.yml",
+      "name": "Auto Update Out-of-Date Branches",
+      "triggers": [
+        "issue_comment",
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Auto Update PR Branches"
+      ]
+    },
+    {
+      "file": "autodocs.yml",
+      "name": "Markdown Autodocs",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "autodocs"
+      ]
+    },
+    {
+      "file": "autofix.yml",
+      "name": "autofix.ci",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Autofix CI"
+      ]
+    },
+    {
+      "file": "autoheal-ci.yml",
+      "name": "AutoHeal-CI",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "AutoHeal CI Self-Healing"
+      ]
+    },
+    {
+      "file": "automated-pr-maintenance.yml",
+      "name": "Automated Maintenance PR",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "maintenance-pr"
+      ]
+    },
+    {
+      "file": "automerge-pr.yml",
+      "name": "Pre-Merge PR Verification",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify PR"
+      ]
+    },
+    {
+      "file": "autoupdate-branches.yml",
+      "name": "Auto Update Branches (Manual)",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto-update Pull Request Branches"
+      ]
+    },
+    {
+      "file": "awesome-lint.yml",
+      "name": "Awesome Lint",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Awesome Lint"
+      ]
+    },
+    {
+      "file": "bandit.yml",
+      "name": "Bandit",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Bandit"
+      ]
+    },
+    {
+      "file": "bot-check-action.yml",
+      "name": "Bot Check Action",
+      "triggers": [
+        "issues",
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Check Creator Authenticity"
+      ]
+    },
+    {
+      "file": "branch-cleanup.yml",
+      "name": "Branch cleanup",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sweep merged branches"
+      ]
+    },
+    {
+      "file": "branch-sync.yml",
+      "name": "Branch Sync",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "sync"
+      ]
+    },
+    {
+      "file": "build.yml",
+      "name": "ci",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "docker"
+      ]
+    },
+    {
+      "file": "cache-cleanup.yml",
+      "name": "Cleanup PR Caches",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Purge closed PR caches"
+      ]
+    },
+    {
+      "file": "checkbox-trigger.yml",
+      "name": "Checkbox Workflow Trigger",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Evaluate Checkbox Triggers"
+      ]
+    },
+    {
+      "file": "ci-doctor.yml",
+      "name": "CI Doctor",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit Workflows"
+      ]
+    },
+    {
+      "file": "ci-dokumentor.yml",
+      "name": "CI Dokumentor",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate CI Workflow Documentation"
+      ]
+    },
+    {
+      "file": "ci.yml",
+      "name": "CI",
+      "triggers": [
+        "pull_request",
+        "push"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "AutoHeal-CI recovery",
+        "Docker Build Cloud",
+        "test"
+      ]
+    },
+    {
+      "file": "clean-engine.yml",
+      "name": "Clean — Automated Draft PR & Fix Engine",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Clean Engine"
+      ]
+    },
+    {
+      "file": "codacy.yml",
+      "name": "Codacy Security Scan",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Codacy Security Scan"
+      ]
+    },
+    {
+      "file": "code-review.yml",
+      "name": "Gemini AI Code Reviewer",
+      "triggers": [
+        "issue_comment"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "gemini-code-review"
+      ]
+    },
+    {
+      "file": "code-scanning-cleanup.yml",
+      "name": "Code scanning cleanup",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Code scanning cleanup"
+      ]
+    },
+    {
+      "file": "codeowners-bot.yml",
+      "name": "CODEOWNERS Bot Generator",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Compile Monorepo CODEOWNERS"
+      ]
+    },
+    {
+      "file": "codeql.yml",
+      "name": "CodeQL Advanced",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Analyze (${{ matrix.language }})"
+      ]
+    },
+    {
+      "file": "config-git-actions-bot.yml",
+      "name": "Config Git Actions Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Configure Git Bot Committer"
+      ]
+    },
+    {
+      "file": "continuous-benchmark.yml",
+      "name": "Continuous Benchmark",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "benchmark"
+      ]
+    },
+    {
+      "file": "continuous-security.yml",
+      "name": "Continuous Security Scan",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "devsecops-scan"
+      ]
+    },
+    {
+      "file": "contrast-ai-smartfix.yml",
+      "name": "Contrast AI SmartFix",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Contrast AI SmartFix"
+      ]
+    },
+    {
+      "file": "copilot-cli.yml",
+      "name": "GitHub Copilot CLI",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Copilot CLI"
+      ]
+    },
+    {
+      "file": "copilot-setup-steps.yml",
+      "name": "Copilot Setup Steps",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Copilot Setup Steps"
+      ]
+    },
+    {
+      "file": "daily-actions-security-audit.yml",
+      "name": "Daily Actions Security and Concurrency Audit",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit workflow security and concurrency"
+      ]
+    },
+    {
+      "file": "daily-pr-review.yml",
+      "name": "Daily PR review and branch cleanup",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Review PRs and clean no-op branches"
+      ]
+    },
+    {
+      "file": "daily-workspace-status.yml",
+      "name": "Daily workspace status and PR conflict monitor",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Report branches and reconcile PR conflicts"
+      ]
+    },
+    {
+      "file": "dependabot-auto-merge-cli.yml",
+      "name": "Dependabot PR Review CLI",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify Dependabot PR"
+      ]
+    },
+    {
+      "file": "dependabot-auto-merge.yml",
+      "name": "Dependabot Review & Verification",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Dependabot Review"
+      ]
+    },
+    {
+      "file": "dependabot-automerge.yml",
+      "name": "Dependabot Review & Labeler",
+      "triggers": [
+        "pull_request_target"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Verify Dependabot PR"
+      ]
+    },
+    {
+      "file": "dependabot-fetch-metadata.yml",
+      "name": "Dependabot Fetch Metadata",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Fetch Dependabot PR Metadata"
+      ]
+    },
+    {
+      "file": "dependabot-helper.yml",
+      "name": "Dependabot Helper",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Dependabot Helper"
+      ]
+    },
+    {
+      "file": "dependabot-issue.yml",
+      "name": "Dependabot Issue for PRs",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Create Issue for Dependabot PR"
+      ]
+    },
+    {
+      "file": "dependabot-lockfile-fixer.yml",
+      "name": "Dependabot Lockfile Fixer",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "fix-lockfiles"
+      ]
+    },
+    {
+      "file": "dependabot-risk-report.yml",
+      "name": "Dependabot Risk Report",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Dependabot Risk Report"
+      ]
+    },
+    {
+      "file": "dependabot-workflow.yml",
+      "name": "Dependabot Workflow Action",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Dependabot In Workflow"
+      ]
+    },
+    {
+      "file": "dependafix-ai-remediation.yml",
+      "name": "DependaFix AI Remediation",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "DependaFix AI Remediation Agent"
+      ]
+    },
+    {
+      "file": "dependencies-autoupdate.yml",
+      "name": "Dependencies Autoupdate",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dependencies Autoupdate"
+      ]
+    },
+    {
+      "file": "dependency-audit.yml",
+      "name": "Dependency Audit",
+      "triggers": [
+        "pull_request",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "pip-audit"
+      ]
+    },
+    {
+      "file": "dependency-review.yml",
+      "name": "Dependency Review",
+      "triggers": [
+        "pull_request"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Review dependency changes"
+      ]
+    },
+    {
+      "file": "dependfix-security-auto-fix.yml",
+      "name": "Dependfix Security Auto Fix",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dependfix Security Remediation"
+      ]
+    },
+    {
+      "file": "docker-sync-repos.yml",
+      "name": "Docker Repository Sync",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sync Docker Repositories"
+      ]
+    },
+    {
+      "file": "enable-automerge-dependabot.yml",
+      "name": "Dependabot Review Verification",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Verify Dependabot PR"
+      ]
+    },
+    {
+      "file": "fixed-issues-labeler.yml",
+      "name": "Fixed Issues Labeler",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Label Fixed Issues"
+      ]
+    },
+    {
+      "file": "gemini-actions.yml",
+      "name": "Gemini Actions",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Gemini Actions Meta-Package"
+      ]
+    },
+    {
+      "file": "gemini-code-review-action.yml",
+      "name": "Gemini AI Code Review",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Review PR with Gemini AI"
+      ]
+    },
+    {
+      "file": "gemini-review-bot.yml",
+      "name": "Gemini Review Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Gemini Review Bot"
+      ]
+    },
+    {
+      "file": "generate-roadmap.yml",
+      "name": "Generate Roadmap",
+      "triggers": [
+        "milestone",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Roadmap from Milestones & Issues"
+      ]
+    },
+    {
+      "file": "generator-generic-ossf-slsa3-publish.yml",
+      "name": "SLSA generic generator",
+      "triggers": [
+        "release",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "build",
+        "provenance"
+      ]
+    },
+    {
+      "file": "genshdoc.yml",
+      "name": "Generate Documentation",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Shell Documentation"
+      ]
+    },
+    {
+      "file": "gh-actions-auto-docs.yml",
+      "name": "GitHub Actions Auto-Docs",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Action Documentation"
+      ]
+    },
+    {
+      "file": "gh-actions-docs.yml",
+      "name": "GH Actions Docs",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Action Documentation"
+      ]
+    },
+    {
+      "file": "gh-actions-documenter.yml",
+      "name": "GitHub Actions Documenter",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Action & Workflow Documentation"
+      ]
+    },
+    {
+      "file": "git-as-github-actions-bot.yml",
+      "name": "Git as GitHub Actions Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Configure Git User as Bot"
+      ]
+    },
+    {
+      "file": "git-auto-commit.yml",
+      "name": "Git Auto Commit",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto Commit Changed Files"
+      ]
+    },
+    {
+      "file": "git-flow-action.yml",
+      "name": "Git Flow Action",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Execute Git Flow Automation"
+      ]
+    },
+    {
+      "file": "git-pr-release.yml",
+      "name": "Git PR Release",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "pr-release"
+      ]
+    },
+    {
+      "file": "gitflow-lifecycle.yml",
+      "name": "GitFlow Lifecycle Automation",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Manage GitFlow Release Branches"
+      ]
+    },
+    {
+      "file": "github-bot-auto-answer.yml",
+      "name": "GitHub Bot Auto-Answer",
+      "triggers": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Auto-Acknowledge Issue"
+      ]
+    },
+    {
+      "file": "github-ci-bot.yml",
+      "name": "GitHub CI Bot Commands & Automation",
+      "triggers": [
+        "issue_comment",
+        "pull_request_target",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Run GitHub CI Bot"
+      ]
+    },
+    {
+      "file": "github-code-review-assistant.yml",
+      "name": "GitHub Code Review Assistant",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Code Review Assistant"
+      ]
+    },
+    {
+      "file": "github-workflow-sync.yml",
+      "name": "GitHub Workflow Sync",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sync Workflows Across Repositories"
+      ]
+    },
+    {
+      "file": "google-chat-notification.yml",
+      "name": "Google Chat Dispatcher",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dispatch Google Chat Card"
+      ]
+    },
+    {
+      "file": "hf-hub-sync.yml",
+      "name": "Hugging Face Hub Sync",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sync to Hugging Face Hub"
+      ]
+    },
+    {
+      "file": "huggingface-integration.yml",
+      "name": "Hugging Face integration",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "live-inference"
+      ]
+    },
+    {
+      "file": "issue-bot.yml",
+      "name": "Issue Bot Automation",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Scheduled Issue"
+      ]
+    },
+    {
+      "file": "labeler.yml",
+      "name": "Labeler",
+      "triggers": [
+        "pull_request_target",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "labeler"
+      ]
+    },
+    {
+      "file": "licensed-audit.yml",
+      "name": "Licensed License Compliance Audit",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit Dependencies Licenses"
+      ]
+    },
+    {
+      "file": "lint-check.yml",
+      "name": "Lint Action",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "lint"
+      ]
+    },
+    {
+      "file": "manual.yml",
+      "name": "Manual workflow",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "approval-gate",
+        "greet"
+      ]
+    },
+    {
+      "file": "merge-pr-action.yml",
+      "name": "Verify PR for Merge Readiness",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify PR Action"
+      ]
+    },
+    {
+      "file": "merge-pr.yml",
+      "name": "Verify Pull Request for Manual Merge",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify PR"
+      ]
+    },
+    {
+      "file": "microsoft-security-devops.yml",
+      "name": "Microsoft Security DevOps",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Microsoft Security DevOps Analysis"
+      ]
+    },
+    {
+      "file": "misspell-review.yml",
+      "name": "Misspell Code Review",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Misspell Review"
+      ]
+    },
+    {
+      "file": "multi-lint-action.yml",
+      "name": "Multi-Linter Action",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Run Multi-Linter"
+      ]
+    },
+    {
+      "file": "no-free-usage.yml",
+      "name": "No Free Usage Guard",
+      "triggers": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify Contributor Engagement"
+      ]
+    },
+    {
+      "file": "npm-audit-fix.yml",
+      "name": "npm Audit Fix",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run npm Audit Fix"
+      ]
+    },
+    {
+      "file": "npm-audit.yml",
+      "name": "npm Audit Action",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Run npm Audit"
+      ]
+    },
+    {
+      "file": "ossar.yml",
+      "name": "OSSAR (Retired)",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "OSSAR-Scan"
+      ]
+    },
+    {
+      "file": "patchbot-scanner.yml",
+      "name": "Patchbot Vulnerability Scanner",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Patchbot Scan"
+      ]
+    },
+    {
+      "file": "pipeline-healer.yml",
+      "name": "Pipeline Healer",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run DevOps Pipeline Healer"
+      ]
+    },
+    {
+      "file": "playwright-ci-debugger.yml",
+      "name": "Playwright CI Debugger",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Playwright CI Debugger"
+      ]
+    },
+    {
+      "file": "playwright-test-failure-triage-bot.yml",
+      "name": "Playwright Test Failure Triage Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Triage Playwright Failure"
+      ]
+    },
+    {
+      "file": "pr-automation.yml",
+      "name": "PR Automation",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run PR Automation"
+      ]
+    },
+    {
+      "file": "pr-codename.yml",
+      "name": "House of Sak PR codename",
+      "triggers": [
+        "pull_request"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Assign House of Sak PR codename"
+      ]
+    },
+    {
+      "file": "pr-comment-trigger.yml",
+      "name": "PR Comment Trigger",
+      "triggers": [
+        "issue_comment"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "check-comment"
+      ]
+    },
+    {
+      "file": "pr-label-checker.yml",
+      "name": "PR Label Checker",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Check Labels"
+      ]
+    },
+    {
+      "file": "pr-lint.yml",
+      "name": "PR Lint",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Lint PR Title"
+      ]
+    },
+    {
+      "file": "pr-rules-checker.yml",
+      "name": "PR Rules Checker",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Check PR Rules"
+      ]
+    },
+    {
+      "file": "pr-triage-bot.yml",
+      "name": "PR Triage Bot",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Triage Pull Request"
+      ]
+    },
+    {
+      "file": "pull-request-code-review-bot.yml",
+      "name": "Pull Request Code Review Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Review Pull Request"
+      ]
+    },
+    {
+      "file": "pylint.yml",
+      "name": "Pylint",
+      "triggers": [
+        "pull_request",
+        "push"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "build"
+      ]
+    },
+    {
+      "file": "python-lint-sarif.yml",
+      "name": "Python Lint Code Scanning",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Python Lint SARIF"
+      ]
+    },
+    {
+      "file": "rational-test-server.yml",
+      "name": "Rational Test Automation Server",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run RTAS Test Suite"
+      ]
+    },
+    {
+      "file": "reconstruction.yml",
+      "name": "GitHub Actions Reconstruction Audit",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Authorize manual reconstruction",
+        "Reconstruct workflow inventory and audit races"
+      ]
+    },
+    {
+      "file": "release-from-tag.yml",
+      "name": "Release from Tag",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "release"
+      ]
+    },
+    {
+      "file": "renovate.yml",
+      "name": "Renovate",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "renovate"
+      ]
+    },
+    {
+      "file": "repo-file-sync.yml",
+      "name": "Repository File Sync",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sync Repository Files"
+      ]
+    },
+    {
+      "file": "repository-security-quality.yml",
+      "name": "Repository Security and Quality",
+      "triggers": [
+        "pull_request"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Quality gates",
+        "Security gates",
+        "Validate repository skills"
+      ]
+    },
+    {
+      "file": "reusable-app-token.yml",
+      "name": "Reusable App Token",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "token-generator"
+      ]
+    },
+    {
+      "file": "reusable-artifact-attestation.yml",
+      "name": "Reusable Artifact Attestation",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Attest Artifacts"
+      ]
+    },
+    {
+      "file": "reusable-comment-pr.yml",
+      "name": "Reusable PR Comment Helper",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Post PR Comment"
+      ]
+    },
+    {
+      "file": "reusable-deployment.yml",
+      "name": "Reusable Deployment",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "deploy-record"
+      ]
+    },
+    {
+      "file": "reusable-dispatch-method.yml",
+      "name": "Reusable Dispatch Method",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dispatch Workflow Event"
+      ]
+    },
+    {
+      "file": "reusable-manual-approval-gate.yml",
+      "name": "Reusable Manual Approval Gate",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "gate"
+      ]
+    },
+    {
+      "file": "reusable-pr-deploy.yml",
+      "name": "Reusable PR Deploy",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "deploy",
+        "teardown"
+      ]
+    },
+    {
+      "file": "reusable-stepsecurity-token.yml",
+      "name": "Reusable StepSecurity Token",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "mint-token"
+      ]
+    },
+    {
+      "file": "reusable-trigger-workflow-wait.yml",
+      "name": "Reusable Trigger Workflow and Wait",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Trigger and Wait"
+      ]
+    },
+    {
+      "file": "reusable-update-pr-branches.yml",
+      "name": "Reusable update pull request branches",
+      "triggers": [
+        "workflow_call"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Update open pull requests"
+      ]
+    },
+    {
+      "file": "reusable-workflow-dispatch-wait.yml",
+      "name": "Reusable Workflow Dispatch and Wait",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dispatch and Wait"
+      ]
+    },
+    {
+      "file": "reusable-workflow-dispatch.yml",
+      "name": "Reusable Workflow Dispatch",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Dispatch Workflow"
+      ]
+    },
+    {
+      "file": "reviewdog-suggester.yml",
+      "name": "Reviewdog Code Suggestions",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Code Suggestions"
+      ]
+    },
+    {
+      "file": "run-evals.yml",
+      "name": "Run Evals",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "aggregate-results",
+        "check-regressions",
+        "post-summary",
+        "run-evaluations"
+      ]
+    },
+    {
+      "file": "runner-disk-cleaner.yml",
+      "name": "Runner Disk Cleaner",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Free Runner Disk Space"
+      ]
+    },
+    {
+      "file": "safe-dependabot.yml",
+      "name": "Safe Dependabot Policy",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Validate Dependabot Configuration"
+      ]
+    },
+    {
+      "file": "sak-family-agent-contract.yml",
+      "name": "Sak Family agent contract",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Validate agent and persona contracts"
+      ]
+    },
+    {
+      "file": "scorecard.yml",
+      "name": "Scorecard supply-chain security",
+      "triggers": [
+        "branch_protection_rule",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Scorecard analysis"
+      ]
+    },
+    {
+      "file": "secret-scan.yml",
+      "name": "Secret Scan",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Branch sweep",
+        "gitleaks"
+      ]
+    },
+    {
+      "file": "self-approve.yml",
+      "name": "GitHub Repository Review Verifier",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Verify PR Review Readiness"
+      ]
+    },
+    {
+      "file": "semantic-tagging.yml",
+      "name": "Automated Semantic Tagging",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Calculate and push semantic tag"
+      ]
+    },
+    {
+      "file": "set-bot-github-user.yml",
+      "name": "Set Bot Git User Identity",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Set Bot User"
+      ]
+    },
+    {
+      "file": "setup-agent-skills.yml",
+      "name": "Setup Agent Skills",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Setup Agent Skills"
+      ]
+    },
+    {
+      "file": "setup-github-actions-bot.yml",
+      "name": "Setup GitHub Actions Bot Identity",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Configure Bot Git Identity"
+      ]
+    },
+    {
+      "file": "setup-github-app-as-bot.yml",
+      "name": "Setup GitHub App as Bot",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Setup GitHub App Identity"
+      ]
+    },
+    {
+      "file": "snyk-infrastructure.yml",
+      "name": "Snyk Infrastructure as Code",
+      "triggers": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "snyk"
+      ]
+    },
+    {
+      "file": "sonarcloud.yml",
+      "name": "SonarCloud analysis",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Analysis"
+      ]
+    },
+    {
+      "file": "stale.yml",
+      "name": "Mark stale issues and pull requests",
+      "triggers": [
+        "schedule"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "stale"
+      ]
+    },
+    {
+      "file": "step-ci.yml",
+      "name": "Step CI API Testing",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run Step CI Tests"
+      ]
+    },
+    {
+      "file": "subprojects.yml",
+      "name": "Sub-project tests",
+      "triggers": [
+        "pull_request",
+        "push"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "sak-mcp-gateway",
+        "teams-copilot-mcp"
+      ]
+    },
+    {
+      "file": "summary.yml",
+      "name": "Summarize new issues",
+      "triggers": [
+        "issues"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "summary"
+      ]
+    },
+    {
+      "file": "sync-branch-action.yml",
+      "name": "Sync Branch Action",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Sync Branch Runner"
+      ]
+    },
+    {
+      "file": "the-auditor.yml",
+      "name": "The Auditor PR Reviewer",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Run The Auditor PR Reviewer"
+      ]
+    },
+    {
+      "file": "update-pr-branches-from-main.yml",
+      "name": "Update pull request branches from protected bases",
+      "triggers": [
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Select protected base branches",
+        "Synchronize pull request branches"
+      ]
+    },
+    {
+      "file": "update-pr-reminder.yml",
+      "name": "Update PR Reminder",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Remind Stale PRs"
+      ]
+    },
+    {
+      "file": "verified-bot-commit.yml",
+      "name": "Verified Bot Commit",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Create Verified Commit"
+      ]
+    },
+    {
+      "file": "verify-assets.yml",
+      "name": "Verify Public Hugging Face Assets",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "verify"
+      ]
+    },
+    {
+      "file": "wait-for-workflow.yml",
+      "name": "Wait for Workflow Conclusion",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Poll Workflow Completion"
+      ]
+    },
+    {
+      "file": "weekly-maintenance.yml",
+      "name": "Weekly House of Sak Maintenance & Fleet Audit",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Fleet Maintenance & Security Audit"
+      ]
+    },
+    {
+      "file": "weekly-workflow-sync-validation.yml",
+      "name": "Weekly workflow and synchronization validation",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Validate workflows and synchronization status"
+      ]
+    },
+    {
+      "file": "weekly-workflow-validation.yml",
+      "name": "Weekly workflow validation and synchronization status",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Report synchronization statuses",
+        "Validate repository workflows"
+      ]
+    },
+    {
+      "file": "wiki-page-maintenance.yml",
+      "name": "Wiki Page Maintenance",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Format Wiki Pages and TOCs"
+      ]
+    },
+    {
+      "file": "wiki-reverse-sync.yml",
+      "name": "Wiki Reverse Sync",
+      "triggers": [
+        "gollum",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "reverse-sync"
+      ]
+    },
+    {
+      "file": "wiki-sync.yml",
+      "name": "Wiki Sync",
+      "triggers": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "sync"
+      ]
+    },
+    {
+      "file": "workflow-conclusion.yml",
+      "name": "Workflow Conclusion Evaluator",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Evaluate Job Conclusions",
+        "Upstream Task"
+      ]
+    },
+    {
+      "file": "workflow-doctor.yml",
+      "name": "Workflow Doctor",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Audit Workflows"
+      ]
+    },
+    {
+      "file": "workflow-immortality.yml",
+      "name": "Workflow Immortality Keepalive",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Prevent Inactivity Workflow Disabling"
+      ]
+    },
+    {
+      "file": "workflow-queue.yml",
+      "name": "Workflow Queue",
+      "triggers": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Synchronize Workflow Queue"
+      ]
+    },
+    {
+      "file": "workflow-run-wait.yml",
+      "name": "Workflow Run Wait",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Wait for Workflow Runs"
+      ]
+    },
+    {
+      "file": "workflow-status-indicator.yml",
+      "name": "Workflow Status Indicator",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Generate Workflow Status"
+      ]
+    }
+  ],
+  "tests": {
+    "coverage_floor": 96.0,
+    "test_functions": 3763,
+    "trees": [
+      {
+        "name": "sakthai (tests/)",
+        "path": "tests",
+        "files": 262,
+        "runner": "ci.yml"
+      },
+      {
+        "name": "workflow_engine",
+        "path": "apps/sak_agent_dashboard/workflow_engine/tests",
+        "files": 7,
+        "runner": "apps.yml"
+      },
+      {
+        "name": "sak_agent_dashboard",
+        "path": "apps/sak_agent_dashboard/src/tests",
+        "files": 27,
+        "runner": "apps.yml"
+      },
+      {
+        "name": "teams-copilot-mcp",
+        "path": "services/teams-copilot-mcp/tests",
+        "files": 3,
+        "runner": "subprojects.yml"
+      }
+    ]
+  },
+  "skills": {
+    "shared": [
+      "Sak-auto-cycle-loop",
+      "Sak-cycle-care",
+      "Sak-cycle-dream",
+      "Sak-cycle-growth",
+      "Sak-cycle-hope",
+      "Sak-cycle-joy",
+      "Sak-cycle-trust",
+      "Sak-dogfood",
+      "Sak-google-workspace",
+      "Sak-nano-pdf",
+      "Sak-ocr-and-documents",
+      "Sak-opencode",
+      "Sak-plan",
+      "Sak-repository-quality",
+      "Sak-repository-security",
+      "Sak-requesting-code-review",
+      "Sak-skill-authoring-and-validation",
+      "Sak-spike",
+      "Sak-yuanbao"
+    ],
+    "library_categories": [
+      {
+        "name": "memory",
+        "skills": 4
+      }
+    ]
+  }
+}

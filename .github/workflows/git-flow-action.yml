@@ -1,0 +1,47 @@
+name: Git Flow Action
+
+on:
+  workflow_dispatch:
+    inputs:
+      enable_git_push:
+        description: "Whether to push git tags/releases"
+        required: false
+        default: "false"
+        type: string
+      log_level:
+        description: "Logging verbosity (INFO, DEBUG, ERROR)"
+        required: false
+        default: "INFO"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitflow:
+    name: Execute Git Flow Automation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Git Flow Action
+        uses: kvendingoldo/git-flow-action@ca756ba150c376eb9bf35e3ff3ed591913bb7f11 # v2.16.0
+        with:
+          enable_git_push: ${{ inputs.enable_git_push || 'false' }}
+          log_level: ${{ inputs.log_level || 'INFO' }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}

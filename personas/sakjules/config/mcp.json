@@ -1,0 +1,33 @@
+{
+  "_comment": "SakJules — Master of Automation & CI/CD. Load with SAKTHAI_MCP_CONFIG=personas/sakjules/config/mcp.json.",
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github@2025.4.8"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      }
+    },
+    "stepsecurity": {
+      "url": "https://agent.api.stepsecurity.io/v1/mcp?customer=beer-sakthai",
+      "headers": {
+        "Authorization": "Bearer ${STEP_SECURITY_API_KEY}"
+      }
+    },
+    "microsoft-learn": {
+      "url": "https://learn.microsoft.com/api/mcp",
+      "tools": [
+        "microsoft_docs_search",
+        "microsoft_code_sample_search",
+        "microsoft_docs_fetch"
+      ]
+    },
+    "gemini-api-docs": {
+      "url": "https://gemini-api-docs-mcp.dev",
+      "tools": [
+        "gemini_search_docs",
+        "gemini_get_doc"
+      ]
+    }
+  }
+}

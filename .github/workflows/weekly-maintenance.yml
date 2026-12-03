@@ -1,0 +1,149 @@
+name: Weekly House of Sak Maintenance & Fleet Audit
+
+on:
+  schedule:
+    # 02:00 UTC every Sunday
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      run_fleet_audit:
+        description: "Run 5-pillar persona fleet evaluation audit"
+        required: true
+        default: true
+        type: boolean
+      vacuum_shards:
+        description: "Run SQLite database integrity check and vacuum"
+        required: true
+        default: true
+        type: boolean
+      run_security_audit:
+        description: "Run repository governance and security audit"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-maintenance
+  cancel-in-progress: false
+
+env:
+  UV_HTTP_TIMEOUT: "120"
+  UV_HTTP_RETRIES: "5"
+
+jobs:
+  maintenance:
+    name: Fleet Maintenance & Security Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    timeout-minutes: 25
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv sync --locked --all-extras
+
+      - name: Restore Persona Memory Shards Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sakthai
+          key: sakthai-memory-shards-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            sakthai-memory-shards-${{ runner.os }}-
+
+      - name: Initialize Family Persona Shards if Missing
+        run: |
+          uv run python3 - <<'PY'
+          from sakthai.config import PERSONA_NAMES, persona_memory_db_path
+          from sakthai.memory.store import MemoryStore
+
+          for persona in PERSONA_NAMES:
+              if not (db_path := persona_memory_db_path(persona)).exists():
+                  with MemoryStore(db_path):
+                      pass
+          PY
+
+      - name: Run Memory Shard Vacuum & Integrity
+        if: ${{ github.event_name == 'schedule' || inputs.vacuum_shards }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run sakthai team gh maintenance --vacuum
+
+      - name: Run 5-Pillar Persona Fleet Audit
+        if: ${{ github.event_name == 'schedule' || inputs.run_fleet_audit }}
+        run: |
+          uv run sakthai eval audit
+
+      - name: Run Repository Security Audit
+        if: ${{ github.event_name == 'schedule' || inputs.run_security_audit }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run sakthai team gh security
+
+      - name: Fetch Open GitHub Milestones
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if ! gh api --paginate --slurp \
+            "repos/${REPOSITORY}/milestones?state=open&per_page=100" \
+            > "$RUNNER_TEMP/open-milestones.json"; then
+            echo "null" > "$RUNNER_TEMP/open-milestones.json"
+            echo "::warning::Could not fetch open GitHub milestones"
+          fi
+
+      - name: Publish Step Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo "### 🛡️ Weekly House of Sak Maintenance & Security Report"
+            echo "Captured maintenance checks and backlog status for this run."
+            if [ "$JOB_STATUS" = "success" ]; then
+              echo "- **Maintenance status:** All requested maintenance steps completed."
+            else
+              echo "- **Maintenance status:** Attention needed; one or more tasks failed."
+            fi
+            echo "- **Run URL:** [View Run]($SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f scripts/weekly_maintenance_report.py ] \
+            && [ -f "$RUNNER_TEMP/open-milestones.json" ]; then
+            python3 scripts/weekly_maintenance_report.py \
+              --plan "$GITHUB_WORKSPACE/PLAN.md" \
+              --milestones "$RUNNER_TEMP/open-milestones.json" \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Backlog snapshot unavailable because repository checkout failed." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi

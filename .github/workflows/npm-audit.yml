@@ -1,0 +1,63 @@
+name: npm Audit Action
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "apps/sak_agent_dashboard/package.json"
+      - "apps/sak_agent_dashboard/package-lock.json"
+      - ".github/workflows/npm-audit.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/sak_agent_dashboard/package.json"
+      - "apps/sak_agent_dashboard/package-lock.json"
+      - ".github/workflows/npm-audit.yml"
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: Run npm Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/sak_agent_dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: apps/sak_agent_dashboard
+        run: npm ci --ignore-scripts --no-audit --no-fund --workspaces=false
+
+      # The root package.json declares `workspaces: ["apps/*"]` but the only
+      # lockfile lives in apps/sak_agent_dashboard. `--workspaces=false` keeps
+      # npm from walking up to the workspace root and failing with ENOLOCK.
+      - name: Run npm audit
+        working-directory: apps/sak_agent_dashboard
+        run: npm audit --audit-level=high --omit=dev --workspaces=false

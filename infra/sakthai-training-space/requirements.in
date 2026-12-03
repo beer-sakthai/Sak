@@ -1,0 +1,33 @@
+# Top-level pins for the training image. requirements.lock is generated from
+# this file; never edit the lock by hand (the command is in its header).
+--extra-index-url https://download.pytorch.org/whl/cu130
+
+# Core ML stack (CUDA 13.0 wheels, matching the CUDA 13 base image). No
+# torchaudio: its last release (2.11.0) pins torch 2.11, and nothing here
+# imports it.
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
+transformers==5.19.0
+datasets==5.0.1
+accelerate==1.15.0
+peft==0.21.2
+bitsandbytes==0.50.2
+evaluate==0.4.3
+wandb==0.19.1
+tensorboard
+scipy
+scikit-learn
+ninja
+
+# DeepSpeed + TRL (resolved together to avoid ABI/version drift)
+deepspeed==0.19.7
+trl[deepspeed]>=1.15.0,<1.16.0
+sentencepiece
+protobuf
+
+# Security constraints (CVE remediations)
+certifi>=2026.10.18
+filelock>=4.2.1
+gitpython>=3.2.1
+pillow>=13.0.0
+setuptools>=84.1.0

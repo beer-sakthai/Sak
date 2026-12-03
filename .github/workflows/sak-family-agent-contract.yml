@@ -1,0 +1,115 @@
+name: Sak Family agent contract
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".claude/agents/**"
+      - "docs/sak-family-agent-github-actions-guide.md"
+      - "personas/**/SOUL.md"
+      - "personas/**/config/**"
+      - "personas/**/skills/**"
+      - "personas/shared/**"
+      - "scripts/compose_persona.py"
+      - "scripts/diagnose_personas.py"
+      - "scripts/export_agent_repo.py"
+      - "scripts/validate_agent_definition.py"
+      - "tests/test_soul_consistency.py"
+      - "tests/test_compose_persona.py"
+      - "tests/test_export_agent_repo.py"
+      - "tests/test_persona_guardrails_parity.py"
+      - "tests/test_persona_security_config.py"
+      - ".github/workflows/sak-family-agent-contract.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".claude/agents/**"
+      - "docs/sak-family-agent-github-actions-guide.md"
+      - "personas/**/SOUL.md"
+      - "personas/**/config/**"
+      - "personas/**/skills/**"
+      - "personas/shared/**"
+      - "scripts/compose_persona.py"
+      - "scripts/diagnose_personas.py"
+      - "scripts/export_agent_repo.py"
+      - "scripts/validate_agent_definition.py"
+      - "tests/test_soul_consistency.py"
+      - "tests/test_compose_persona.py"
+      - "tests/test_export_agent_repo.py"
+      - "tests/test_persona_guardrails_parity.py"
+      - "tests/test_persona_security_config.py"
+      - ".github/workflows/sak-family-agent-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sak-family-agent-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Validate agent and persona contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked --all-extras --dev
+
+      - name: Validate Claude agent definition
+        run: python scripts/validate_agent_definition.py .claude/agents/sak-family-agent-developer.md
+
+      # Only meaningful on a pull request. This workflow also runs on `push` and
+      # `workflow_dispatch`, where `github.event.pull_request.base.sha` is empty
+      # and the range collapses to `...HEAD` (i.e. `HEAD...HEAD`) -- always
+      # clean, so the gate silently passed on two of its three triggers.
+      - name: Check commit whitespace
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --check "$BASE_SHA...HEAD"
+
+      - name: Compose all persona skill trees
+        run: make compose-personas
+
+      - name: Export all standalone persona snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          for persona in sakking sakthai saksee saksit saktan sakjules; do
+            python scripts/export_agent_repo.py "$persona" --out "build/agent-repos/$persona"
+            test -s "build/agent-repos/$persona/README.md"
+            test -s "build/agent-repos/$persona/AGENTS.md"
+          done
+
+      - name: Run persona contract tests
+        run: >-
+          uv run --locked pytest -q
+          tests/test_soul_consistency.py
+          tests/test_compose_persona.py
+          tests/test_export_agent_repo.py
+          tests/test_persona_guardrails_parity.py
+          tests/test_persona_security_config.py
+          tests/test_persona_structure_parity.py

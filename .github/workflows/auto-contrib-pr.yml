@@ -1,0 +1,52 @@
+name: Automatic Contrib PRs
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_org:
+        description: 'Target organization or repository owner'
+        required: false
+        default: 'Siam-Thai'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  open-contrib-pr:
+    name: Open CONTRIBUTING.md in Repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ensure repos manifest exists
+        run: |
+          if [ ! -f repos.json ]; then
+            echo "Initializing repos.json manifest for repository"
+            echo '[{"name": "Sak"}]' > repos.json
+          fi
+
+      - name: Open pull request for missing CONTRIBUTING.md
+        uses: github/automatic-contrib-prs@fbb93799968fd54783c29339b95e9fcf888c8709 # v2.1.8
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORGANIZATION: ${{ inputs.target_org || github.repository_owner }}
+          PR_TITLE: 'docs: add CONTRIBUTING.md guidelines'
+          PR_BODY: 'Standardized CONTRIBUTING.md guidelines for repository development and contribution workflows.'
+          REPOS_JSON_LOCATION: 'repos.json'

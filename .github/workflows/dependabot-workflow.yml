@@ -1,0 +1,60 @@
+name: Dependabot Workflow Action
+
+on:
+  workflow_dispatch:
+    inputs:
+      directory:
+        description: "Target directory to run checks"
+        required: false
+        default: "./"
+      branch:
+        description: "Target branch for update pull requests"
+        required: false
+        default: "main"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependabot-workflow:
+    name: Run Dependabot In Workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Authentication Token
+        id: check-token
+        env:
+          DEPENDABOT_TOKEN: ${{ secrets.DEPENDABOT_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$DEPENDABOT_TOKEN" ]; then
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice ::No authentication token provided; skipping Dependabot workflow update."
+          fi
+
+      - name: Run Dependabot Action
+        if: steps.check-token.outputs.has_token == 'true'
+        uses: GavinMeierSonos/dependabot-action@a0789e7b36fd4cf0ba2906e77568ae5deae85f95 # v1.10-beta
+        with:
+          repo-name: ${{ github.repository }}
+          github-token: ${{ secrets.DEPENDABOT_PAT || secrets.GITHUB_TOKEN }}
+          registry-token: ${{ secrets.DEPENDABOT_PAT || secrets.GITHUB_TOKEN }}
+          directory: ${{ inputs.directory || './' }}
+          branch: ${{ inputs.branch || 'main' }}

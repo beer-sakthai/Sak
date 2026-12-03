@@ -1,0 +1,38 @@
+[Unit]
+Description=Sak Family Telegram Agent (%i)
+
+# This service depends on the Docker daemon and network connectivity.
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=simple
+
+# Define the container and image names.
+# Assumes the image is hosted on GitHub Container Registry.
+Environment="CONTAINER_NAME=sakthai-telegram-%i"
+Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:latest"
+
+# Before starting, pull the latest image and clean up any old container.
+# The `|| true` ensures that the commands don't fail if the container doesn't exist.
+ExecStartPre=-/usr/bin/docker pull ${IMAGE_NAME}
+ExecStartPre=-/usr/bin/docker stop ${CONTAINER_NAME}
+ExecStartPre=-/usr/bin/docker rm ${CONTAINER_NAME}
+
+# Run the agent inside a Docker container.
+ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
+  --env-file %h/.config/sak-family-agents/common.env \
+  --env-file %h/.config/sak-family-agents/%i.env \
+  -v %h/Sak:%h/Sak:ro \
+  -v %h/.sakthai:%h/.sakthai \
+  ${IMAGE_NAME}
+
+# When stopping the service, also stop the container.
+ExecStop=/usr/bin/docker stop ${CONTAINER_NAME}
+
+# Let systemd handle restarts if the container exits unexpectedly.
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

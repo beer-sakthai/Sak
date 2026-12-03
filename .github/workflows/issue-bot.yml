@@ -1,0 +1,40 @@
+name: Issue Bot Automation
+
+on:
+  schedule:
+    - cron: '0 8 * * 1' # Weekly on Monday at 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  issue-bot:
+    name: Generate Scheduled Issue
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Issue Bot
+        uses: imjohnbo/issue-bot@3188c6ce06249206709d3b1f274d0d4c5a521601 # v3.4.5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          title: 'Weekly House of Sak Maintenance & Backlog Sync'
+          body: 'Automated weekly maintenance tracker for House of Sak monorepo. Please review PLAN.md and active milestones.'
+          labels: 'maintenance,automation'
+          close-previous: true

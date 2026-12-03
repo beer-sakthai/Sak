@@ -1,0 +1,51 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, example configs, and instructional docs"
+# The generic-api-key detector misclassifies this instructional tool-list sentence
+# as a credential. Match the exact line only; do not suppress other findings in
+# docs/reference/hf-learnings.md.
+regexTarget = "line"
+paths = [
+  # Anchored to a real ``tests/`` path segment so it can't allowlist an
+  # unrelated path that merely contains the substring "tests".
+  '''(^|/)tests/''',
+  '''\.env\.example$''',
+  '''README\.md$''',
+  # Persona/library skill files are instructional Markdown that contain
+  # illustrative (placeholder) credentials by design — not real secrets. This
+  # is intentionally broad; do not paste real secrets into persona docs.
+  '''^personas/.*\.md$''',
+  # Security documentation with redacted/placeholder credentials for instructional
+  # purposes. Real credentials are documented separately (see audit report).
+  '''^security/.*\.md$''',
+  # Backup archives bundled by the HF Learn cron — not real secrets.
+  '''\.curator_backups/''',
+  # PR-preview deploy copies on the `gh-pages` branch. These are rendered
+  # snapshots of docs/*.md generated per-PR by the preview action. The
+  # original source files on main are still scanned in full — allowlisting
+  # the preview copy loses no coverage and prevents every new PR preview
+  # from re-triggering the same false positives on a new path.
+  '''^pr-preview/''',
+]
+regexes = [
+  # Exact instructional sentence falsely detected as a generic API key.
+  '''Access via: Hub web UI, `hf` CLI, `huggingface_hub` Python API, S3-compatible API \(AWS CLI, boto3, s5cmd\)$''',
+  # Documentation placeholders like `sk-xxxxxxxxxxxxxxxx`.
+  '''sk-x{8,}''',
+  # Mock API token placeholder for DLP/eval testing.
+  '''mockapikeytoken''',
+  # Skill-bundle integrity hash (`github-auth:<md5>` in `.bundled_manifest`) —
+  # a content digest, not a credential, so allowlisting it hides nothing secret.
+  '''2a2ad52aedb7cb9019df9cab263845f0''',
+  #
+  # NOTE: the previously allowlisted Composio consumer key (`ck_…`) and Mistral
+  # API key (`H9hh…`) were removed here on purpose. They are real credentials,
+  # scrubbed from the working tree but still in git history. Value-allowlisting
+  # them only hid them from the scanner — it did NOT invalidate them. They must
+  # be REVOKED at their providers (see docs/security-hardening.md). Removing the
+  # allowlist lets gitleaks flag them if they are ever reintroduced into a
+  # commit. Their historical hits are baselined by fingerprint in
+  # .gitleaksignore, which matches those exact lines only.
+]

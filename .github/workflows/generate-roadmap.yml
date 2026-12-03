@@ -1,0 +1,46 @@
+name: Generate Roadmap
+
+on:
+  milestone:
+    types: [created, closed, edited]
+  workflow_dispatch:
+    inputs:
+      output_path:
+        description: 'File path for generated roadmap markdown'
+        required: false
+        default: 'ROADMAP.md'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  roadmap:
+    name: Generate Roadmap from Milestones & Issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: read
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate Mermaid Roadmap
+        uses: inat-get/action-is-roadmap@9fecd4863d39e5033e9c641a381e00d9c1a21265 # v2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          output_type: 'file'
+          output_path: ${{ inputs.output_path || 'ROADMAP.md' }}
+          config_file: '.github/roadmap-styles.yml'

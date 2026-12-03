@@ -1,0 +1,88 @@
+version: 2.1
+
+# Mirrors the GitHub Actions gates: pytest with the 96% coverage floor,
+# Ruff check/format, and Bandit. Python range is >=3.11,<3.13.
+
+commands:
+  install-uv:
+    description: Install uv and restore its download cache
+    steps:
+      - restore_cache:
+          keys:
+            - uv-cache-v1-{{ checksum "uv.lock" }}
+            - uv-cache-v1-
+      - run:
+          name: Install uv
+          command: |
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Sync dependencies
+          command: ~/.local/bin/uv sync --locked --all-extras --group dev
+      - save_cache:
+          key: uv-cache-v1-{{ checksum "uv.lock" }}
+          paths:
+            - ~/.cache/uv
+
+jobs:
+  test:
+    parameters:
+      python-version:
+        type: string
+    docker:
+      - image: cimg/python:<< parameters.python-version >>
+    resource_class: medium
+    steps:
+      - checkout
+      - install-uv
+      - run:
+          name: Run tests with Smarter Testing
+          command: circleci testsuite run "tests"
+      - run:
+          # Coverage must run on the full suite, not on per-atom reruns (which
+          # cover only 5-10% of the codebase and always fail the 96% floor).
+          # when: always ensures coverage reports even when Smarter Testing reruns fail.
+          name: Coverage check (full suite)
+          when: always
+          command: |
+            ~/.local/bin/uv run pytest tests/ --no-header -q --tb=short \
+              --cov=sakthai --cov-branch \
+              --cov-report=xml --cov-report=term-missing \
+              --cov-fail-under=96
+      - store_artifacts:
+          path: coverage.xml
+
+  lint:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    steps:
+      - checkout
+      - install-uv
+      - run:
+          name: Ruff check
+          command: ~/.local/bin/uv run --locked ruff check personas/sakthai tests
+      - run:
+          name: Ruff format check
+          command: ~/.local/bin/uv run --locked ruff format --check personas/sakthai tests
+
+  security:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    steps:
+      - checkout
+      - install-uv
+      - run:
+          name: Bandit
+          command: ~/.local/bin/uv run --locked bandit -c pyproject.toml -r personas/sakthai
+
+workflows:
+  ci:
+    jobs:
+      - test:
+          matrix:
+            parameters:
+              python-version: ["3.11", "3.12"]
+      - lint
+      - security

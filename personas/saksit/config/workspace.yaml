@@ -1,0 +1,12 @@
+agent_name: SakSit
+role: Social / Content Specialist
+domain: Brand Copy, Social Posts, Hub Dataset Cards, Storytelling
+workspace_root: /home/sak/Sak
+primary_skills:
+  - SakSit-ai-seo-content-strategy-2026
+  - SakSit-b2b-saas-brand-journalism-storytelling-2026
+  - SakSit-hf-hub-model-card-seo-social-meta-tags
+allowed_tools:
+  - view_file
+  - write_to_file
+  - replace_file_content

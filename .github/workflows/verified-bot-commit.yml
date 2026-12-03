@@ -1,0 +1,57 @@
+name: Verified Bot Commit
+
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'File path pattern to commit'
+        required: false
+        default: 'docs/*.md'
+      message:
+        description: 'Commit message'
+        required: false
+        default: 'chore: automated verified bot commit'
+  workflow_call:
+    inputs:
+      files:
+        description: 'File path pattern to commit'
+        required: false
+        type: string
+        default: 'docs/*.md'
+      message:
+        description: 'Commit message'
+        required: false
+        type: string
+        default: 'chore: automated verified bot commit'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verified-commit:
+    name: Create Verified Commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create Verified Bot Commit
+        uses: IAreKyleW00t/verified-bot-commit@3a1e72c2443cce5574f76a9b2bb36e355d667743 # v2.3.7
+        with:
+          files: ${{ inputs.files || 'docs/*.md' }}
+          message: "${{ inputs.message || 'chore: automated verified bot commit' }}"
+          token: ${{ secrets.GITHUB_TOKEN }}
+          if-no-commit: ignore

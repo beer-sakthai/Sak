@@ -1,0 +1,65 @@
+# Git PR Release Workflow
+# Automatically aggregates merged PRs into a release candidate Pull Request
+
+name: Git PR Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_branch:
+        description: 'Target base branch for release (e.g., main or production)'
+        required: true
+        default: 'main'
+        type: string
+      head_branch:
+        description: 'Candidate head branch (e.g., staging or develop)'
+        required: true
+        default: 'staging'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: git-pr-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pr-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Validate Release Branches
+        id: check_branches
+        env:
+          HEAD_BRANCH: ${{ inputs.head_branch }}
+        run: |
+          if ! git ls-remote --exit-code --heads origin "$HEAD_BRANCH" >/dev/null 2>&1; then
+            echo "Head branch '$HEAD_BRANCH' does not exist on remote. Skipping release PR creation."
+            echo "branches_ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "branches_ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate Release Pull Request
+        if: steps.check_branches.outputs.branches_ready == 'true'
+        uses: bakunyo/git-pr-release-action@035b7151a53745c03b85c6274ab1ae4bc734eccd # v1.4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GIT_PR_RELEASE_BRANCH_PRODUCTION: ${{ inputs.base_branch }}
+          GIT_PR_RELEASE_BRANCH_STAGING: ${{ inputs.head_branch }}

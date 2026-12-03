@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sak-agent-self-evolution"
+version = "0.1.0"
+description = "Evolutionary self-improvement for Sak Family Agents — optimize skills, prompts, tool descriptions, and code using DSPy + GEPA"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Beer SakThai", email = "beer@sakthai.local"},
+]
+keywords = ["llm", "optimization", "evolution", "dspy", "gepa", "sakthai", "agent"]
+
+dependencies = [
+    "dspy>=3.0.0",
+    "openai>=1.0.0",
+    "pyyaml>=6.0",
+    "click>=8.0",
+    "rich>=13.0",
+    "optuna>=3.0",
+    "reportlab",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+]
+darwinian = [
+    "darwinian-evolver",
+]
+
+[project.urls]
+Homepage = "https://github.com/beer-sakthai/Sak"
+Repository = "https://github.com/beer-sakthai/Sak"
+
+[tool.setuptools.packages.find]
+include = ["evolution*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]

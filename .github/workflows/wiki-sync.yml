@@ -1,0 +1,69 @@
+# Synchronize documentation from docs/ to GitHub Wiki (.wiki.git)
+# Triggers on push to main affecting docs/
+
+name: Wiki Sync
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/wiki-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked --all-extras
+
+      - name: Prepare Wiki Documentation Structure
+        run: |
+          mkdir -p build/wiki
+          uv run --locked python scripts/sync_wiki.py --docs-dir docs --lint
+          uv run --locked python scripts/sync_wiki.py --docs-dir docs --wiki-dir build/wiki
+
+      - name: Check if Wiki is initialized
+        id: check_wiki
+        run: |
+          if git ls-remote --exit-code "https://github.com/${{ github.repository }}.wiki.git" HEAD >/dev/null 2>&1; then
+            echo "wiki_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "GitHub Wiki git repository is not initialized yet. Skipping sync until initial wiki page is created."
+            echo "wiki_ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy Documentation to Wiki
+        if: steps.check_wiki.outputs.wiki_ready == 'true'
+        uses: Andrew-Chen-Wang/github-wiki-action@1bbb4280446f9630e8e21a18012cbacf3b0f992e # v5
+        with:
+          path: build/wiki
+          strategy: clone

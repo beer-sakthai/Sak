@@ -1,0 +1,44 @@
+name: CI Dokumentor
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_workflow:
+        description: "Workflow source path to document"
+        required: false
+        default: ".github/workflows/ci.yml"
+        type: string
+      dry_run:
+        description: "Whether to execute as dry-run"
+        required: false
+        default: "true"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  document:
+    name: Generate CI Workflow Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Document CI Workflows
+        uses: hoverkraft-tech/ci-dokumentor@93a10eb9c637d6b06ef394f12d60189b192b87c2 # 0.6.1
+        with:
+          source: ${{ inputs.source_workflow || '.github/workflows/ci.yml' }}
+          dry-run: ${{ inputs.dry_run || 'true' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}

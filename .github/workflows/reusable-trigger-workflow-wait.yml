@@ -1,0 +1,42 @@
+name: Reusable Trigger Workflow and Wait
+
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_file:
+        description: Target workflow file
+        required: false
+        default: lint-check.yml
+  workflow_call:
+    inputs:
+      workflow_file:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trigger-wait:
+    name: Trigger and Wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Trigger remote workflow
+        uses: convictional/trigger-workflow-and-wait@f69fa9eedd3c62a599220f4d5745230e237904be # v1.6.5
+        with:
+          owner: Siam-Thai
+          repo: Sak
+          github_token: ${{ github.token }}
+          workflow_file_name: ${{ inputs.workflow_file }}

@@ -1,0 +1,62 @@
+name: agent-self-evolution
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "personas/sakthai/evolution/**"
+      - "personas/sakthai/tests/**"
+      - "personas/sakthai/evolve_agent.sh"
+      - ".github/workflows/agent-self-evolution.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "personas/sakthai/evolution/**"
+      - "personas/sakthai/tests/**"
+      - "personas/sakthai/evolve_agent.sh"
+      - ".github/workflows/agent-self-evolution.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Standalone package (not a uv workspace member — see CLAUDE.md), so it gets its
+# own install + pytest run rather than joining ci.yml, which is scoped to the
+# sakthai core only. Each persona carries a copy; personas/sakthai's is the
+# canonical one CI tests.
+# A newer push to the same ref supersedes any run still in flight.
+concurrency:
+  group: agent-self-evolution-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: personas/sakthai
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Tests (pytest)
+        run: pytest tests/ -q

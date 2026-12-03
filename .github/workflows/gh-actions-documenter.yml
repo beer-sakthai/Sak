@@ -1,0 +1,34 @@
+name: GitHub Actions Documenter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-actions-documenter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  document:
+    name: Generate Action & Workflow Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Document Workflows
+        uses: gizumon/github-actions-documenter@843a0f92e66b5db20f76d3c707beb0329b48c628 # v0.2.2
+        with:
+          target-filepaths: ".github/workflows"
+          should-skip-generate-agenda: "false"
