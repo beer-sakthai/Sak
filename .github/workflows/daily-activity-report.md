@@ -5,6 +5,10 @@ intent: Provide a daily repository activity digest of new issues, merged pull re
 on:
   schedule: daily
   workflow_dispatch:
+concurrency:
+  group: "gh-aw-${{ github.workflow }}"
+  cancel-in-progress: false
+
 permissions:
   contents: read
   copilot-requests: write

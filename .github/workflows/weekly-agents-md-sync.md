@@ -6,6 +6,10 @@ on:
   schedule: weekly
   workflow_dispatch:
   skip-if-match: 'is:pr is:open in:title "[agents-md-sync] "'
+concurrency:
+  group: "gh-aw-${{ github.workflow }}"
+  cancel-in-progress: false
+
 permissions:
   contents: read
   copilot-requests: write

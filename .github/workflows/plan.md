@@ -18,6 +18,7 @@ permissions:
   pull-requests: read
 engine: gemini
 concurrency:
+  group: "gh-aw-${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}"
   job-discriminator: ${{ github.run_id }}
 network:
   allowed:
