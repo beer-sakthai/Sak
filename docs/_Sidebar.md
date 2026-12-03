@@ -62,7 +62,6 @@
 - [[CI/CD Analytics & Fleet Optimization|ci-cd-analytics]]
 - [[Dependency Security Guide|manage-your-dependency-security]]
 - [[Security Hardening Specs|security-hardening]]
-- [[StepSecurity Integration|stepsecurity-integration]]
 - [[GitHub Actions Guide|sak-family-agent-github-actions-guide]]
 - [[Marketplace Actions Catalog|marketplace-actions-catalog]]
 - [[Manual Approval Gates|manual-workflow-approval]]

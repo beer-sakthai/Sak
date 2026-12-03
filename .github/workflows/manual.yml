@@ -42,10 +42,6 @@ jobs:
     permissions:
       issues: write
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
       - name: Manual Workflow Approval
         uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
         with:
@@ -67,10 +63,6 @@ jobs:
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-    - name: Harden Runner
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-      with:
-        egress-policy: audit
     # Runs a single command using the runners shell
     # The input is passed through `env:` rather than interpolated into the
     # script body. A `${{ }}` expression is substituted into the shell source

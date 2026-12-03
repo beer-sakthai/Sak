@@ -1,11 +1,9 @@
-# Builds and tests the two projects under apps/, which ci.yml does not cover.
+# Builds and tests the dashboard and embedded workflow engine under apps/,
+# which ci.yml does not cover.
 #
-# ci.yml scopes ruff/mypy/bandit/pytest to personas/sakthai and tests/,
-# and pyproject sets testpaths = ["tests"] and mypy.files to the package — so
-# apps/ has had no CI at all. Dependabot has been opening npm PRs against the
-# dashboard that nothing verified.
-#
-# Path-filtered so this stays off every Python-only change.
+# pull_request triggers on every PR to main without a top-level `paths:` filter
+# so the required `sak_agent_dashboard` status check in ruleset `Heart` always
+# reports success (fast-passing in seconds when no app/contract files change).
 name: Apps
 
 on:
@@ -20,16 +18,7 @@ on:
       - "docs/images/personas/**"
       - ".github/workflows/apps.yml"
   pull_request:
-    paths:
-      - "apps/**"
-      - "personas/sakthai/web/contracts.py"
-      - "scripts/gen_dashboard_types.py"
-      # The dashboard serves copies of the README's persona portraits;
-      # persona-avatar.test.tsx fails when the two sets drift.
-      - "docs/images/personas/**"
-      - ".github/workflows/apps.yml"
-      - "package*.json"
-      - "tsconfig*.json"
+    branches: [main]
 
 permissions:
   contents: read
@@ -39,42 +28,84 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - name: Checkout repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect changed app paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE_SHA...HEAD" | grep -qE '^(apps/|personas/sakthai/web/contracts\.py$|scripts/gen_dashboard_types\.py$|docs/images/personas/|\.github/workflows/apps\.yml$|package.*\.json$|tsconfig.*\.json$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   dashboard:
     name: sak_agent_dashboard
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: apps/sak_agent_dashboard
+    permissions:
+      contents: read
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
+      - name: Skip when no app files changed
+        if: needs.changes.outputs.relevant != 'true' && github.event_name == 'pull_request'
+        run: echo "No dashboard or contract files changed — fast-passing required check."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/sak_agent_dashboard/package-lock.json
 
       - name: Install
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
         run: npm ci --no-workspaces
 
       - name: Lint
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
         run: npm run lint
 
       # Build before typecheck: next-env.d.ts imports ./.next/types/*.d.ts,
       # which only exists once a build has generated it, so a cold
       # `tsc --noEmit` fails on a clean checkout.
       - name: Build
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
         run: npm run build
 
       - name: Typecheck
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
         # `-p typescript` names the package providing the `tsc` binary. Without
         # it, `npx tsc` resolves by binary name alone and falls back to the
         # unrelated squat package `tsc@2.0.4` when the local `tsc` is hoisted
@@ -84,12 +115,18 @@ jobs:
         run: npx -p typescript tsc --noEmit
 
       - name: Test
+        if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
         run: npm test
 
   workflow-framework:
     name: agent_workflow_framework
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: apps/sak_agent_dashboard/workflow_engine
@@ -106,13 +143,7 @@ jobs:
       # parses YAML workflow definitions); everything else it imports is stdlib.
       #
       # Hash-locked (see .github/apps-requirements.in/.lock, regenerate with
-      # the command in the lock's header). A bare `pip install pytest pyyaml`
-      # resolves whatever the index serves at run time, which is both a
-      # Scorecard Pinned-Dependencies finding and a real supply-chain hole.
-      #
-      # The lock path is absolute: this job sets defaults.run.working-directory
-      # to apps/agent_workflow_framework, so a repo-relative path would resolve
-      # inside that package rather than at the repo root.
+      # the command in the lock's header).
       - name: Install test dependencies
         run: |
           python -m pip install --disable-pip-version-check \
@@ -125,8 +156,12 @@ jobs:
 
   contracts:
     name: contract types in sync
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,10 +171,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Same hash-locked set as the agent_workflow_framework job above; it
-      # carries pytest too, which this job does not use but which costs one
-      # small wheel to install. This job has no working-directory default, but
-      # the path is spelled absolutely to match, and to survive one being added.
       - name: Install PyYAML
         run: |
           python -m pip install --disable-pip-version-check \

@@ -37,17 +37,9 @@ rules:
 
   archived-uses:
     ignore:
-      # SonarSource/sonarcloud-github-action is archived upstream, superseded by
-      # SonarSource/sonarqube-scan-action. The finding is correct and the
-      # migration is real work that is deliberately NOT bundled into the
-      # workflow-quality change that added this config — it alters what gets
-      # analysed and can only be validated against a live SONAR_TOKEN.
-      #
-      # Tracked, not forgotten. Remove this entry together with the migration.
-      - sonarcloud.yml
       # technote-space/auto-cancel-redundant-workflow and convictional/trigger-workflow-and-wait
       # are verified marketplace actions whose upstream repositories were archived.
-      # They are pinned to immutable commit SHAs with StepSecurity Harden-Runner runtime protection.
+      # They are pinned to immutable commit SHAs.
       - auto-cancel-redundant.yml
       - reusable-trigger-workflow-wait.yml
 

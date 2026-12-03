@@ -78,11 +78,6 @@ jobs:
       attestation-id: ${{ steps.attest.outputs.attestation-id }}
       attestation-url: ${{ steps.attest.outputs.attestation-url }}
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
       - name: Attest Artifacts
         id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
