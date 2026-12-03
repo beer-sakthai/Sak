@@ -144,3 +144,22 @@ def test_wiki_sync_cli(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0
     assert (wiki_dir / "Home.md").exists()
+
+
+def test_wiki_lint_file_url_repo_relative_prefixes(tmp_path: Path) -> None:
+    docs_dir = tmp_path / "docs"
+    scripts_dir = tmp_path / "scripts"
+    docs_dir.mkdir()
+    scripts_dir.mkdir()
+    (scripts_dir / "health.py").write_text("print('ok')\n", encoding="utf-8")
+    (docs_dir / "Plan.md").write_text(
+        "# Plan\n\n"
+        "- [sak-link](file:///nonexistent/Sak/scripts/health.py)\n"
+        "- [legacy-link](file:///nonexistent/Sak-Family-Agent/scripts/health.py)\n",
+        encoding="utf-8",
+    )
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["wiki", "lint", "--docs-dir", str(docs_dir)])
+    assert result.exit_code == 0
+    assert "0 broken links" in result.output

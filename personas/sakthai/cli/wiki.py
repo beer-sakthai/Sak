@@ -147,12 +147,13 @@ def validate_wikilinks(docs_dir: Path) -> dict[str, Any]:
                     if Path(file_path_str).exists():
                         continue
                     # Check relative if file_path_str contains repo name
+                    rel_after_repo: str | None = None
                     if "Sak/" in file_path_str:
                         rel_after_repo = file_path_str.split("Sak/")[-1]
                     elif "Sak-Family-Agent/" in file_path_str:
                         rel_after_repo = file_path_str.split("Sak-Family-Agent/")[-1]
-                        if (repo_root / rel_after_repo).exists():
-                            continue
+                    if rel_after_repo and (repo_root / rel_after_repo).exists():
+                        continue
 
                 # Resolve relative to current doc parent
                 resolved_rel = (doc.parent / url_clean).resolve()

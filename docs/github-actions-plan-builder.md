@@ -2,7 +2,7 @@ SakJules · Master of Automation & CI/CD.
 
 # GitHub Actions Workflow Plan Builder
 
-**Repository:** `beer-sakthai/Sak`  
+**Repository:** `beer-sakthai/Sak`
 **Default branch:** `main`  
 **Inventory basis:** `.github/workflows/` on 2026-11-18  
 **Workflow-related files:** 158 total — 144 ordinary YAML workflows, 7 generated gh-aw lockfiles, and 7 gh-aw source Markdown workflows.
