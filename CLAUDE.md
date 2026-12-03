@@ -213,8 +213,10 @@ Rules that are easy to break:
 - **The gate is `--cov-fail-under=96` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
   the step. Keep the two in step.
-- **`precision = 2` in `[tool.coverage.report]` makes the check exact.** Without
-  it, the total was rounded to a whole percent, and 95.5% passed.
+- **`precision = 4` in `[tool.coverage.report]` makes the check exact.** The
+  check rounds the total before comparing: at the default of 0, 95.5% passed,
+  and at 2, 95.9996% did. Four decimals hold while the suite has under 80,000
+  statements+branches.
 - **Home isolation:** `tests/conftest.py` has an autouse `_isolate_home` fixture
   that points `HOME`, `USERPROFILE` and `SAKTHAI_HOME` at a per-test temp
   directory, and `tests/test_home_isolation.py` guards it.
@@ -444,8 +446,11 @@ below are relative to `personas/sakthai/`.
 `security_audit.py` is a helper, not a test module.
 
 - **Hermetic.** Tests use no network and no GCP credentials. Tests marked
-  `@pytest.mark.integration` self-skip without credentials; `ci.yml` does not
-  pass `-m "not integration"`.
+  `@pytest.mark.integration` self-skip when their credential or endpoint
+  (`ANTHROPIC_API_KEY`, `OLLAMA_HOST`, `LOCAL_API_BASE`, …) is unset or
+  unreachable, so a set `OLLAMA_HOST` makes `uv run pytest tests/` call a real
+  local model. `ci.yml` does not pass `-m "not integration"`; pass it yourself
+  for a guaranteed offline run.
 - **New tests:** inject `MemoryStore(":memory:")`, mock the provider client at
   the boundary, and use `tmp_path` for files.
 - **Repo invariants have tests too:**
