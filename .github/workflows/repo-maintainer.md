@@ -6,6 +6,10 @@ on:
   schedule: daily
   workflow_dispatch:
   skip-if-match: 'is:pr is:open in:title "[maintainer] "'
+concurrency:
+  group: "gh-aw-${{ github.workflow }}"
+  cancel-in-progress: false
+
 permissions:
   contents: read
   copilot-requests: write

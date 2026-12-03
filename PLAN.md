@@ -430,6 +430,12 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-12-03 **Phase 2: Condense & Correct `CLAUDE.md`** — Fix stale counts (tests, tools, coverage headroom), drop the removed `sakthai-chat-cli/` and `apps/agent_workflow_framework/`, document `gateway/`, `agent_platform/`, `ci/`, the pre-push and `-q` gotchas and the never-merge rule, add the caveman reply style from `.cursor/rules/caveman.mdc`, and cut the file to about a third of its size.
 - [x] 2026-12-03 **Phase 3: Verify & Deliver** — Full pytest with coverage on 3.11 and 3.12, check every path cited in `CLAUDE.md` exists, and open a draft PR.
 
+### 37. Fix Failing CI on `main` and the Dependabot PRs (2026-12-03)
+- [x] 2026-12-03 **Phase 1: Daily actions audit** — `daily-actions-security-audit.yml` fails on 8 HIGH findings: the gh-aw sources `code-simplifier.md`, `daily-activity-report.md`, `daily-doc-sync.md`, `issue-triage.md`, `plan.md`, `repo-maintainer.md`, `skill-pr-reviewer.md` and `weekly-agents-md-sync.md` are write-capable with no `concurrency.group`. Add one to each; `scripts/audit_workflow_concurrency.py --fail-on-high` must exit 0.
+- [x] 2026-12-03 **Phase 2: CODEOWNERS bot** — `codeowners-bot.yml` fails with `no CODEOWNER rules found`: `gmolau/codeowners` compiles per-directory `CODEOWNERS` files, and the repo has only `.github/CODEOWNERS`. Skip the bot when there is nothing to compile, and trigger on the workflow file itself so the fix re-runs.
+- [x] 2026-12-03 **Phase 3: Dependabot PR titles** — `pr-lint.yml` fails on every Dependabot PR (#2–#5) because "Bump x from a to b" is not Conventional Commits. Set `commit-message: prefix: chore, include: scope` on every `.github/dependabot.yml` entry, and retitle the open PRs.
+- [/] **Phase 4: Verify & Merge** — Workflow tests and the audit locally; CI green on the fix PR; approve the `action_required` runs on #2/#3; merge per Beer's explicit request on 2026-12-03 (overrides `AGENTS.md` rule 5 for this request only).
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
