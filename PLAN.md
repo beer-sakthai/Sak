@@ -425,6 +425,11 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-12-02 **Phase 1: Remediate Failing Workflows & Metrics Snapshot** `[SakJules]` — Regenerate `docs/metrics-snapshot.json` (`gen_readme_metrics.py`), fix `continuous-benchmark.yml` editable install (`uv sync --locked --all-extras --dev` / `-e .`), fix `weekly-workflow-sync-validation.yml` bash escaping (`$'\t'`, `\n`, backticks), and fix `dependfix-security-auto-fix.yml` pnpm setup.
 - [x] 2026-12-02 **Phase 2: Full Verification & PR CI Green Check** `[SakJules]` — Run `make lint`, `audit_repo_security.py`, `gen_readme_metrics.py --check`, `pytest`, push to PR #1, and verify CI runs pass cleanly.
 
+### 36. CLAUDE.md Refresh & Exact Coverage Gate (2026-12-03)
+- [x] 2026-12-03 **Phase 1: Exact Coverage Gate** — Add `precision = 4` to `[tool.coverage.report]` so `--cov-fail-under=96` stops rounding (95.5% currently passes; see §8). Review on PR #6 showed `precision = 2` still passes 95.9996% (19870/20698); a brute force over coverage's `should_fail_under` shows 4 decimals fail every below-96% total up to 80,023 statements+branches. Verify the suite clears 96.00% on Python 3.11 and 3.12 first. Measured 96.07% (3.11) and 96.06% (3.12); 4,723 passed, 9 skipped on both.
+- [x] 2026-12-03 **Phase 2: Condense & Correct `CLAUDE.md`** — Fix stale counts (tests, tools, coverage headroom), drop the removed `sakthai-chat-cli/` and `apps/agent_workflow_framework/`, document `gateway/`, `agent_platform/`, `ci/`, the pre-push and `-q` gotchas and the never-merge rule, add the caveman reply style from `.cursor/rules/caveman.mdc`, and cut the file to about a third of its size.
+- [x] 2026-12-03 **Phase 3: Verify & Deliver** — Full pytest with coverage on 3.11 and 3.12, check every path cited in `CLAUDE.md` exists, and open a draft PR.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
