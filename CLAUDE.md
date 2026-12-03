@@ -248,7 +248,7 @@ with `SAKTHAI_HOME`):
 4. **MCP server.** `sakthai mcp` over stdio, plus Streamable HTTP at
    `POST /v1/mcp` through the gateway.
 
-Non-obvious behaviour:
+Non-obvious behavior:
 
 - **Persona flags.** `--persona` is a *group-level* option on `memory`
   (`sakthai memory --persona X stats`). `memory sync` and `memory pull` reject
@@ -325,7 +325,7 @@ below are relative to `personas/sakthai/`.
 - **Where shards live.** Each persona has its own shard at
   `~/.sakthai/<persona>/memory.db`, separate from the legacy unscoped
   `~/.sakthai/memory.db`.
-- **Two path functions.** `memory_db_path()` honours `SAKTHAI_HOME`; the VM runs
+- **Two path functions.** `memory_db_path()` honors `SAKTHAI_HOME`; the VM runs
   each persona with `SAKTHAI_HOME=$HOME/.sakthai/$AGENT`.
   `config.persona_memory_db_path()` resolves from `Path.home()`, independent of
   `SAKTHAI_HOME`.
@@ -499,11 +499,11 @@ below are relative to `personas/sakthai/`.
 `security/SECURITY_FIXES_PLAN.md`, `personas/*/PLAN.md`, and
 `docs/superpowers/plans/`. Link, don't duplicate.
 
-## Environment variables with non-obvious behaviour
+## Environment variables with non-obvious behavior
 
 The full set is defined in `config.py`. These are the ones that surprise people:
 
-| Variable | Behaviour |
+| Variable | Behavior |
 |---|---|
 | `SAKTHAI_HOME` | Moves `~/.sakthai` (memory, sessions, extensions, eval log), but not `--persona` shards, which follow `HOME` |
 | `SAKTHAI_PERSONA` | Persona identity for systemd/Telegram launches; scopes skill discovery |
