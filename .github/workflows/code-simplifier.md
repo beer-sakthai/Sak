@@ -2,6 +2,10 @@
 on:
   schedule: daily
 
+concurrency:
+  group: "gh-aw-${{ github.workflow }}"
+  cancel-in-progress: false
+
 permissions:
   contents: read
   copilot-requests: write

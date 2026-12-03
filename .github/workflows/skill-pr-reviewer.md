@@ -11,6 +11,10 @@ on:
     name: skill-pr-reviewer
     strategy: decentralized
   workflow_dispatch:
+concurrency:
+  group: "gh-aw-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}"
+  cancel-in-progress: true
+
 permissions:
   contents: read
   issues: read
