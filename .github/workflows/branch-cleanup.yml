@@ -52,10 +52,6 @@ jobs:
       # Read-only: an open pull request's head branch is never eligible.
       pull-requests: read
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
       # fetch-depth 0 is what populates refs/remotes/origin/* with every branch,
       # which the classification step below iterates. Credentials are not
       # persisted: the deletions go through the API step, so the git remote never

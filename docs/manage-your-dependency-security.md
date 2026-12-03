@@ -256,5 +256,4 @@ uv run pytest tests/test_dependency_security.py
 - [`.github/dependency-review-config.yml`](../.github/dependency-review-config.yml) — Dependency Review Action configuration.
 - [`.github/dependabot.yml`](../.github/dependabot.yml) — Dependabot multi-ecosystem configuration.
 - [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) — OpenSSF Scorecard & advisory accepted risks.
-- [`docs/stepsecurity-integration.md`](./stepsecurity-integration.md) — Runtime network egress guard documentation.
 - [`docs/marketplace-actions-catalog.md`](./marketplace-actions-catalog.md) — Pinned Marketplace actions catalog.

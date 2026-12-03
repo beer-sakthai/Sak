@@ -167,7 +167,6 @@ def test_root_uv_workflows_use_locked_execution() -> None:
     """Prevent CI from silently rewriting or relocking the root environment."""
     root_uv_workflows = {
         "ci.yml",
-        "continuous-security.yml",
         "huggingface-integration.yml",
         "pylint.yml",
         "repository-security-quality.yml",
@@ -495,15 +494,22 @@ def test_docker_actions_have_dockerfile() -> None:
     )
 
 
-def test_core_workflows_have_harden_runner_and_timeouts() -> None:
-    """Ensure core pipeline workflows include Harden-Runner and explicit timeouts."""
-    harden_runner_action = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
-    core_workflows = ["ci.yml", "apps.yml", "wiki-sync.yml", "semantic-tagging.yml"]
-    for filename in core_workflows:
-        content = (WORKFLOWS_DIR / filename).read_text(encoding="utf-8")
-        assert harden_runner_action in content, f"{filename} must integrate Harden-Runner"
-        assert "egress-policy: audit" in content, (
-            f"{filename} must configure 'egress-policy: audit'"
+def test_core_workflows_exclude_harden_runner_and_have_timeouts() -> None:
+    """Ensure workflows exclude removed Harden-Runner, declare timeouts, and never deadlock required checks."""
+    for yml_path in sorted(WORKFLOWS_DIR.glob("*.yml")):
+        content = yml_path.read_text(encoding="utf-8")
+        assert "step-security/harden-runner" not in content, (
+            f"{yml_path.name} must not reference removed step-security/harden-runner"
+        )
+
+    # Required status-check workflows must trigger on every PR to main without
+    # top-level pull_request.paths filters (they use in-workflow skip-pass checks).
+    for filename in ("apps.yml", "sak-family-agent-contract.yml"):
+        wf_data = yaml.safe_load((WORKFLOWS_DIR / filename).read_text(encoding="utf-8"))
+        on_clause = wf_data.get("on") or wf_data.get(True) or {}
+        pr_clause = on_clause.get("pull_request") or {}
+        assert "paths" not in pr_clause, (
+            f"{filename} must not use top-level pull_request.paths filter when required in ruleset Heart"
         )
 
     cr_data = yaml.safe_load((WORKFLOWS_DIR / "code-review.yml").read_text(encoding="utf-8"))

@@ -27,7 +27,6 @@
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml?query=branch%3Amain"><img alt="CodeQL" src="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml?query=branch%3Amain"><img alt="Secret Scan" src="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml/badge.svg?branch=main"></a>
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/beer-sakthai/Sak"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/beer-sakthai/Sak/badge"></a>
-  <a href="https://app.stepsecurity.io"><img alt="StepSecurity" src="https://img.shields.io/badge/StepSecurity-Harden--Runner-blue?logo=security"></a>
   <br>
   <a href="pyproject.toml"><img alt="Package version 2.0.0 — no GitHub Release has been published yet" src="https://img.shields.io/badge/package_version-2.0.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
@@ -58,7 +57,7 @@
 | **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
 | **Evaluation Framework** | 5-Pillar Persona Readiness & Fleet Audit (`sakthai eval`) | `🟢 5-PILLAR PARITY` | Soul, Skills, Memory, Safety & Audit composite scoring |
 | **Optimizer & Graders** | Evaluator-Optimizer Engine & Unified Graders (`sakthai run --optimize`, `eval bench`) | `🟢 INTEGRATED` | Iterative refinement rubrics, CodeGrader & ModelGrader |
-| **CI/CD Automation** | StepSecurity, AutoHeal-CI, Daily Dependabot & PR Automations | `⚙️ HARDENED` | Egress audit, daily dependency updates (`interval: "daily"`) & manual user review |
+| **CI/CD Automation** | SHA-Pinned Workflows, AutoHeal-CI, Daily Dependabot & PR Automations | `⚙️ HARDENED` | Zero-secret native scanners, daily dependency updates (`interval: "daily"`) & manual user review |
 
 ---
 

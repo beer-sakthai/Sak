@@ -23,8 +23,8 @@
 
 header:
   schema-version: "2.0.0"
-  last-updated: "2026-12-02"
-  last-reviewed: "2026-12-02"
+  last-updated: "2026-12-03"
+  last-reviewed: "2026-12-03"
   url: https://github.com/beer-sakthai/Sak/blob/main/SECURITY-INSIGHTS.yml
   comment: |
     Sak — six AI agent personas sharing one Python package
@@ -126,8 +126,7 @@ repository:
         type: SAST
         comment: |
           Runs as a gate in ci.yml with `-c pyproject.toml` over the installed
-          package. Note this publishes no SARIF: the workflow that uploaded
-          Bandit results to code scanning is not currently on main.
+          package, and bandit.yml uploads Bandit SARIF results to GitHub Code Scanning.
         rulesets:
           - pyproject.toml [tool.bandit]
         integration: { adhoc: true, ci: true, release: false }
@@ -148,7 +147,7 @@ repository:
         comment: |
           dependency-audit.yml, over uv.lock, on pull requests that touch the
           dependency manifests and weekly. Dependabot covers five ecosystems
-          alongside it.
+          daily alongside it.
         rulesets:
           - PyPI Advisory Database
         integration: { adhoc: true, ci: true, release: false }
@@ -164,26 +163,6 @@ repository:
         integration: { adhoc: true, ci: true, release: false }
         results: {}
 
-      - name: SonarCloud
-        type: SAST
-        comment: |
-          sonarcloud.yml, on pushes to main and on pull requests (skipped on a
-          fork's PR, which has no SONAR_TOKEN).
-        rulesets:
-          - SonarCloud default quality profile
-        integration: { adhoc: true, ci: true, release: false }
-        results: {}
-
-      - name: StepSecurity Harden-Runner
-        type: runtime
-        comment: |
-          Monitors network egress, prevents command injection / tampering, and enforces
-          least-privilege runtime security across GitHub Actions workflows.
-        rulesets:
-          - default
-        integration: { adhoc: false, ci: true, release: true }
-        results: {}
-
       - name: OpenSSF Scorecard
         type: posture
         comment: |
@@ -197,10 +176,11 @@ repository:
       - name: Zizmor
         type: SAST
         comment: |
-          zizmor.yml analyzes GitHub Actions workflows for security anti-patterns,
+          repository-security-quality.yml runs zizmor (configured via .github/zizmor.yml)
+          on every PR to analyze GitHub Actions workflows for security anti-patterns,
           privilege escalation, and credential exposure.
         rulesets:
-          - default
+          - .github/zizmor.yml
         integration: { adhoc: true, ci: true, release: false }
         results: {}
 

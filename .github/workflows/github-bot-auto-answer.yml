@@ -20,11 +20,6 @@ jobs:
       contents: read
       issues: write
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
       - name: Auto-Respond to Contributor
         uses: jmaxdev/automatic-answer@18cb23e840a04d7b2644a767f6246cc850475885 # v1.0.1
         with:

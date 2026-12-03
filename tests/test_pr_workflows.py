@@ -45,8 +45,6 @@ PR_SETUP_WORKFLOW_FILES = [
     "auto-reviewer-assign.yml",
 ]
 
-HARDEN_RUNNER_ACTION = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
-
 
 def test_pr_workflows_exist_and_valid_yaml() -> None:
     """Ensure all PR and setup workflow files exist and parse as valid YAML."""
@@ -65,16 +63,13 @@ def test_pr_workflows_have_concurrency() -> None:
         assert "concurrency" in data, f"{filename} is missing a top-level concurrency declaration"
 
 
-def test_pr_workflows_have_harden_runner() -> None:
-    """Ensure every job in PR workflows includes StepSecurity Harden-Runner with audit policy."""
+def test_pr_workflows_exclude_harden_runner() -> None:
+    """Ensure PR and setup workflows do not invoke removed step-security/harden-runner."""
     for filename in PR_SETUP_WORKFLOW_FILES:
         path = WORKFLOWS_DIR / filename
         content = path.read_text(encoding="utf-8")
-        assert HARDEN_RUNNER_ACTION in content, (
-            f"{filename} must integrate StepSecurity Harden-Runner pinned to {HARDEN_RUNNER_ACTION}"
-        )
-        assert "egress-policy: audit" in content, (
-            f"{filename} Harden-Runner must configure 'egress-policy: audit'"
+        assert "step-security/harden-runner" not in content, (
+            f"{filename} must not reference removed step-security/harden-runner"
         )
 
 
@@ -134,7 +129,9 @@ def test_skipped_workflows_unblocked() -> None:
         "secret-scan.yml branch-sweep must not be restricted to schedule-only"
     )
     secret_scan_text = (WORKFLOWS_DIR / "secret-scan.yml").read_text(encoding="utf-8")
-    assert HARDEN_RUNNER_ACTION in secret_scan_text, "secret-scan.yml must include Harden-Runner"
+    assert "step-security/harden-runner" not in secret_scan_text, (
+        "secret-scan.yml must not reference removed step-security/harden-runner"
+    )
 
     # 2. ci.yml autoheal must never run from attacker-controlled pull requests.
     ci_data = yaml.safe_load((WORKFLOWS_DIR / "ci.yml").read_text(encoding="utf-8"))

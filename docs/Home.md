@@ -148,7 +148,6 @@ make test                        # Execute pytest suite (enforces >= 96% coverag
 - [[Security Policy|SECURITY]] — Vulnerability reporting, token sanitization, and security gates.
 - [[CI/CD Analytics & Fleet Optimization|ci-cd-analytics]] — Comprehensive 190-workflow audit and PR bottleneck optimization.
 - [[Dependency Security Guide|manage-your-dependency-security]] — GitHub supply chain security implementation.
-- [[StepSecurity Integration|stepsecurity-integration]] — Outbound network hardening and CI telemetry.
 - [[Marketplace Actions Catalog|marketplace-actions-catalog]] — Immutable SHA-pinned action registry.
 
 ---

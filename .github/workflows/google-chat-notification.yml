@@ -27,11 +27,6 @@ jobs:
     name: Dispatch Google Chat Card
     runs-on: ubuntu-latest
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
       - name: Send Google Chat Notification
         if: env.GOOGLE_CHAT_WEBHOOK != ''
         uses: dtherhtun/google-chat-action@dec309966ac02aa06cf79fb930096919ed8d7baf # v0.9

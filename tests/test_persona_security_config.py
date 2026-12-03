@@ -50,7 +50,6 @@ _ENV_REFERENCE = re.compile(r"^(\w+ )?\$\{[A-Z][A-Z0-9_]*\}$")
 #: step — do it in the same change that adds the server, and say why.
 _ALLOWED_MCP_HOSTS = frozenset(
     {
-        "agent.api.stepsecurity.io",  # StepSecurity supply-chain agent
         "microsoft365.mcp.claude.com",  # Microsoft 365 connector (read-only tool set)
         "learn.microsoft.com",  # Microsoft Learn docs, unauthenticated
         "gemini-api-docs-mcp.dev",  # Gemini API docs, unauthenticated
