@@ -28,6 +28,7 @@ name: Repository Security and Quality
 on:
   pull_request:
     branches: ["main"]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read

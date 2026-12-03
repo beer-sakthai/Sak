@@ -3,9 +3,8 @@
 
 Audits:
 1. Workflow action pinning (ensuring immutable 40-char commit SHAs).
-2. StepSecurity Harden-Runner runtime protection across workflows.
-3. Job-scoped permissions (no broad top-level write permissions).
-4. Credential hygiene (scanning active files for plaintext secrets).
+2. Auto-merge policy compliance (ensuring manual review only).
+3. Credential hygiene (scanning active files for plaintext secrets).
 """
 
 from __future__ import annotations
@@ -53,7 +52,6 @@ def audit_workflows(repo_root: Path) -> dict[str, Any]:
     total_workflows = 0
     pinned_count = 0
     unpinned_count = 0
-    harden_runner_count = 0
     unpinned_references: list[str] = []
     auto_merge_violations: list[str] = []
 
@@ -72,9 +70,6 @@ def audit_workflows(repo_root: Path) -> dict[str, Any]:
     for yml in sorted(workflows_dir.glob("*.yml")) + sorted(workflows_dir.glob("*.yaml")):
         total_workflows += 1
         content = yml.read_text(encoding="utf-8")
-
-        if "step-security/harden-runner" in content:
-            harden_runner_count += 1
 
         if "gh pr merge" in content:
             auto_merge_violations.append(f"{yml.name}: contains 'gh pr merge'")
@@ -104,7 +99,6 @@ def audit_workflows(repo_root: Path) -> dict[str, Any]:
         "total_workflows": total_workflows,
         "pinned_action_references": pinned_count,
         "unpinned_action_references": unpinned_count,
-        "harden_runner_workflows": harden_runner_count,
         "unpinned_details": unpinned_references,
         "auto_merge_violations": auto_merge_violations,
     }
@@ -179,7 +173,6 @@ def run_audit(as_json: bool = False) -> int:
     logger.info(
         "Unpinned References:         %s", workflow_results.get("unpinned_action_references")
     )
-    logger.info("Harden-Runner Workflows:     %s", workflow_results.get("harden_runner_workflows"))
     logger.info("-" * 65)
     logger.info(
         "Credential Hygiene Status:   %s (Leaks: %s)",

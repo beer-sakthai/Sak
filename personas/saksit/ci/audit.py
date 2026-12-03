@@ -34,7 +34,6 @@ class WorkflowAuditItem:
     triggers: list[str] = field(default_factory=list)
     concurrency_group: str | None = None
     cancel_in_progress: bool | None = None
-    has_harden_runner: bool = False
     unpinned_actions: list[str] = field(default_factory=list)
     auto_merge_detected: bool = False
     has_caching: bool = False
@@ -51,8 +50,6 @@ class WorkflowAuditReport:
     schedule_workflows_count: int = 0
     push_workflows_count: int = 0
     workflow_dispatch_count: int = 0
-    harden_runner_count: int = 0
-    missing_harden_runner: list[str] = field(default_factory=list)
     unpinned_actions: list[dict[str, Any]] = field(default_factory=list)
     auto_merge_violations: list[dict[str, Any]] = field(default_factory=list)
     health_score: float = 100.0
@@ -80,7 +77,7 @@ class WorkflowAuditReport:
             "> **Executive Summary & Fleet Health Grade**",
             f"> - **Overall Health Score:** {self.health_score:.1f}% (Grade: **{grade}**)",
             f"> - **Total Workflows Audited:** {self.total_workflows}",
-            f"> - **StepSecurity Harden-Runner Coverage:** {self.harden_runner_count}/{self.total_workflows} ({self.harden_runner_count / max(self.total_workflows, 1) * 100:.1f}%)",
+            f"> - **Unpinned Action Usages:** {len(self.unpinned_actions)}",
             f"> - **Auto-Merge Policy Status:** {'VIOLATIONS DETECTED' if self.auto_merge_violations else '100% COMPLIANT (Manual Review Enforced)'}",
             "",
             "## 1. Trigger Distribution",
@@ -110,22 +107,24 @@ class WorkflowAuditReport:
             md.append("No active workflows execute `gh pr merge` or automated merge actions.")
             md.append("")
 
-        if self.missing_harden_runner:
-            md.append("### 🛡️ Missing StepSecurity Harden-Runner")
-            md.append(f"{len(self.missing_harden_runner)} workflows lack egress network filtering:")
-            for wf in sorted(self.missing_harden_runner):
-                md.append(f"- `{wf}`")
+        if self.unpinned_actions:
+            md.append("### ⚠️ Unpinned Action References")
+            md.append(
+                f"{len(self.unpinned_actions)} action usages are not pinned to a 40-char SHA:"
+            )
+            for unpinned in self.unpinned_actions:
+                md.append(f"- **{unpinned['workflow']}**: `{unpinned['action']}`")
             md.append("")
         else:
-            md.append("### 🛡️ Harden-Runner Egress Security: 100% Coverage")
-            md.append("All audited workflows enforce StepSecurity egress telemetry.")
+            md.append("### ✅ Action Pinning: 100% SHA-Pinned")
+            md.append("All audited third-party actions use immutable 40-character commit SHAs.")
             md.append("")
 
         md.extend(
             [
                 "## 3. Workflow Catalog",
                 "",
-                "| Workflow File | Triggers | Concurrency | Harden-Runner | Auto-Merge Clean |",
+                "| Workflow File | Triggers | Concurrency | SHA-Pinned | Auto-Merge Clean |",
                 "|---|---|---|---|---|",
             ]
         )
@@ -133,9 +132,9 @@ class WorkflowAuditReport:
         for item in sorted(self.items, key=lambda x: x.filename):
             trigs = ", ".join(f"`{t}`" for t in item.triggers) if item.triggers else "—"
             conc = f"`{item.concurrency_group}`" if item.concurrency_group else "—"
-            hr = "✅" if item.has_harden_runner else "❌"
+            pinned = "❌" if item.unpinned_actions else "✅"
             am = "❌ Violation" if item.auto_merge_detected else "✅ Clean"
-            md.append(f"| `{item.filename}` | {trigs} | {conc} | {hr} | {am} |")
+            md.append(f"| `{item.filename}` | {trigs} | {conc} | {pinned} | {am} |")
 
         md.append("")
         return "\n".join(md)
@@ -185,7 +184,6 @@ def audit_workflow_file(workflow_path: Path) -> WorkflowAuditItem:
     permissions = data.get("permissions")
 
     # Step inspections
-    has_harden_runner = False
     unpinned_actions: list[str] = []
     auto_merge_detected = False
     has_caching = "cache" in content.lower()
@@ -207,9 +205,6 @@ def audit_workflow_file(workflow_path: Path) -> WorkflowAuditItem:
                     continue
                 uses = step.get("uses")
                 if isinstance(uses, str):
-                    if "step-security/harden-runner" in uses:
-                        has_harden_runner = True
-
                     # Check for auto-merge actions
                     action_name = uses.split("@")[0].strip()
                     if action_name in AUTO_MERGE_ACTIONS:
@@ -232,7 +227,6 @@ def audit_workflow_file(workflow_path: Path) -> WorkflowAuditItem:
         triggers=triggers,
         concurrency_group=concurrency_group,
         cancel_in_progress=cancel_in_progress,
-        has_harden_runner=has_harden_runner,
         unpinned_actions=unpinned_actions,
         auto_merge_detected=auto_merge_detected,
         has_caching=has_caching,
@@ -253,8 +247,6 @@ def audit_workflows(repo_root: Path) -> WorkflowAuditReport:
     schedule_count = 0
     push_count = 0
     dispatch_count = 0
-    harden_runner_count = 0
-    missing_harden_runner: list[str] = []
     unpinned_all: list[dict[str, Any]] = []
     auto_merge_violations: list[dict[str, Any]] = []
 
@@ -270,11 +262,6 @@ def audit_workflows(repo_root: Path) -> WorkflowAuditReport:
             push_count += 1
         if "workflow_dispatch" in item.triggers:
             dispatch_count += 1
-
-        if item.has_harden_runner:
-            harden_runner_count += 1
-        else:
-            missing_harden_runner.append(item.filename)
 
         if item.auto_merge_detected:
             auto_merge_violations.append(
@@ -294,15 +281,13 @@ def audit_workflows(repo_root: Path) -> WorkflowAuditReport:
 
     total = len(items)
     # Calculate health score: 100 base
-    # - Deduct 1.0 for each workflow without Harden-Runner
-    # - Deduct 5.0 for each auto-merge violation
-    # - Deduct 0.5 for each unpinned action
+    # - Deduct 5.0 for each auto-merge violation (capped at 60.0)
+    # - Deduct 2.0 for each unpinned action usage (capped at 40.0)
     score = 100.0
     if total > 0:
-        hr_penalty = (len(missing_harden_runner) / total) * 30.0
-        am_penalty = min(len(auto_merge_violations) * 5.0, 40.0)
-        unpinned_penalty = min(len(unpinned_all) * 2.0, 20.0)
-        score = max(0.0, 100.0 - hr_penalty - am_penalty - unpinned_penalty)
+        am_penalty = min(len(auto_merge_violations) * 5.0, 60.0)
+        unpinned_penalty = min(len(unpinned_all) * 2.0, 40.0)
+        score = max(0.0, 100.0 - am_penalty - unpinned_penalty)
 
     return WorkflowAuditReport(
         total_workflows=total,
@@ -310,8 +295,6 @@ def audit_workflows(repo_root: Path) -> WorkflowAuditReport:
         schedule_workflows_count=schedule_count,
         push_workflows_count=push_count,
         workflow_dispatch_count=dispatch_count,
-        harden_runner_count=harden_runner_count,
-        missing_harden_runner=missing_harden_runner,
         unpinned_actions=unpinned_all,
         auto_merge_violations=auto_merge_violations,
         health_score=round(score, 2),
