@@ -7,7 +7,7 @@
 # disposition" for the full rationale.
 #
 # Run this from a terminal with a `gh` login that holds the `security_events`
-# scope (or a classic PAT exported as GH_TOKEN). The Sak-Family-Agent session
+# scope (or a classic PAT exported as GH_TOKEN). The Sak session
 # agent cannot run it because its proxy blocks /secret-scanning/alerts.
 #
 # Usage: scripts/dismiss-historic-secret-alerts.sh

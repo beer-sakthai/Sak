@@ -97,7 +97,7 @@ flowchart TD
 
 ## Vision
 
-A standalone optimization pipeline that systematically improves SakTan Agent's performance by evolving skills, prompts, tool descriptions, and agent configurations using automated optimization loops. Lives at `personas/saktan/` inside the Sak-Family-Agent monorepo.
+A standalone optimization pipeline that systematically improves SakTan Agent's performance by evolving skills, prompts, tool descriptions, and agent configurations using automated optimization loops. Lives at `personas/saktan/` inside the Sak monorepo.
 
 Three complementary engines, unified under one workflow:
 
@@ -228,7 +228,7 @@ Human Review & Merge
 
 ### Where It Lives
 
-Sak Agent Self-Evolution lives under `personas/<persona>/evolution/`, integrated into each persona in `beer-sakthai/Sak-Family-Agent`.
+Sak Agent Self-Evolution lives under `personas/<persona>/evolution/`, integrated into each persona in `beer-sakthai/Sak`.
 
 ```
 sak-agent-self-evolution/                # Self-evolution package
@@ -266,8 +266,8 @@ sak-agent-self-evolution/                # Self-evolution package
 
 ```bash
 # Clone and install
-git clone https://github.com/beer-sakthai/Sak-Family-Agent.git
-cd Sak-Family-Agent
+git clone https://github.com/beer-sakthai/Sak.git
+cd Sak
 pip install -e "personas/sakthai[dev]"
 
 # Point at your agent data dir (optional override)

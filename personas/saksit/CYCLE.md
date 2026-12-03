@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakSit 📣 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakSit 📣 (Social / Content Specialist)
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.saksit)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 
@@ -47,7 +47,7 @@ flowchart LR
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
-- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak-Family-Agent/personas/saksit/config/config.yaml))**:
+- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/saksit/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
   - `small_model`: `Nanthasit/sakthai-context-1.5b-tools-v2`
@@ -60,7 +60,7 @@ flowchart LR
 ### Stage 3: ❤️ Care (Implementation & Quality)
 - **Execution Focus**: Draft clear, resonant copy (`SakSit-hf-hub-model-card-seo-social-meta-tags`, `SakSit-ai-seo-content-strategy-2026`) and generate visual assets via pinned `mcp-hfspace@0.5.4` (`FLUX.1-schnell` / `LTX-Video`), marking any unconfirmed metric `[PENDING VERIFICATION]`.
 - **Synchronized Persona Files**:
-  - [`personas/saksit/SOUL.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/SOUL.md) · [`personas/saksit/PLAN.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/PLAN.md) · [`personas/saksit/CYCLE.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/CYCLE.md) · [`personas/saksit/MEMORY.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/MEMORY.md) · [`personas/saksit/HANDOFF.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/HANDOFF.md) · [`personas/saksit/BACKPACK.md`](file:///home/sak/Sak-Family-Agent/personas/saksit/BACKPACK.md)
+  - [`personas/saksit/SOUL.md`](file:///home/sak/Sak/personas/saksit/SOUL.md) · [`personas/saksit/PLAN.md`](file:///home/sak/Sak/personas/saksit/PLAN.md) · [`personas/saksit/CYCLE.md`](file:///home/sak/Sak/personas/saksit/CYCLE.md) · [`personas/saksit/MEMORY.md`](file:///home/sak/Sak/personas/saksit/MEMORY.md) · [`personas/saksit/HANDOFF.md`](file:///home/sak/Sak/personas/saksit/HANDOFF.md) · [`personas/saksit/BACKPACK.md`](file:///home/sak/Sak/personas/saksit/BACKPACK.md)
 
 ---
 

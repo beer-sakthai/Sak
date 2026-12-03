@@ -514,7 +514,7 @@ Triggers workflows and polls for final status conclusion:
   uses: convictional/trigger-workflow-and-wait@f69fa9eedd3c62a599220f4d5745230e237904be # v1.6.5
   with:
     owner: beer-sakthai
-    repo: Sak-Family-Agent
+    repo: Sak
     github_token: ${{ github.token }}
     workflow_file_name: ${{ inputs.workflow_file }}
 ```
@@ -575,7 +575,7 @@ Synchronizes GitHub Actions workflow files across repositories:
   uses: varunsridharan/action-github-workflow-sync@3c60cce5ee8e615a7c68ac75fc14893dcac62d49 # 3.5
   with:
     GITHUB_TOKEN: ${{ github.token }}
-    REPOSITORIES: beer-sakthai/Sak-Family-Agent
+    REPOSITORIES: beer-sakthai/Sak
     WORKFLOW_FILES: lint-check.yml
 ```
 

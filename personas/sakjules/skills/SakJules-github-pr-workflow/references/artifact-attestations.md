@@ -94,17 +94,17 @@ Downstream consumers, deployment gates, and security scanners can verify generat
 
 ```bash
 # Verify Python wheel or source distribution package provenance
-gh attestation verify dist/sakthai_agent-*.whl --repo beer-sakthai/Sak-Family-Agent
+gh attestation verify dist/sakthai_agent-*.whl --repo beer-sakthai/Sak
 
 # Verify SBOM attestation
 gh attestation verify dist/sakthai_agent-*.whl \
-  --repo beer-sakthai/Sak-Family-Agent \
+  --repo beer-sakthai/Sak \
   --predicate-type https://spdx.dev/Document
 
 # Verify with strict signer workflow constraint
 gh attestation verify dist/sakthai_agent-*.whl \
-  --repo beer-sakthai/Sak-Family-Agent \
-  --cert-identity "https://github.com/beer-sakthai/Sak-Family-Agent/.github/workflows/attest-build-provenance.yml@refs/heads/main"
+  --repo beer-sakthai/Sak \
+  --cert-identity "https://github.com/beer-sakthai/Sak/.github/workflows/attest-build-provenance.yml@refs/heads/main"
 ```
 
 ---

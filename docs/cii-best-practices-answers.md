@@ -23,7 +23,7 @@ Scorecard's CII-Best-Practices alert (#15462) stays open until the badge
 reaches passing. See [`scorecard-accepted-risks.md`](scorecard-accepted-risks.md).
 
 Links below are relative to
-`https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/`.
+`https://github.com/beer-sakthai/Sak/blob/main/`.
 
 ## Basics
 
@@ -47,7 +47,7 @@ Links below are relative to
 
 | Criterion | Level | Suggested | Justification and evidence |
 |---|---|---|---|
-| `repo_public` | MUST | Met (already) | <https://github.com/beer-sakthai/Sak-Family-Agent> |
+| `repo_public` | MUST | Met (already) | <https://github.com/beer-sakthai/Sak> |
 | `repo_track` | MUST | Met (already) | git records who changed what, and when. |
 | `repo_interim` | MUST | Met | Every change lands through a pull request on `main`, so interim states are public, not just final releases. |
 | `repo_distributed` | SUGGESTED | Met (already) | git |

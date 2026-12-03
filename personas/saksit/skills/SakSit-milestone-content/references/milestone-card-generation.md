@@ -15,7 +15,7 @@ def generate_stat_card(number_str: str, label_str: str, output_path: str = "mile
     draw.text((100, 550), label_str, fill=(241, 245, 249))     # Slate 100
 
     # Branding footer
-    draw.text((100, 950), "Sak-Family-Agent · Beer (@beer-sakthai)", fill=(148, 163, 184))
+    draw.text((100, 950), "Sak · Beer (@beer-sakthai)", fill=(148, 163, 184))
     img.save(output_path)
 ```
 

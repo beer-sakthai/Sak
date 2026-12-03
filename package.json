@@ -1,5 +1,5 @@
 {
-  "name": "sak-family-agent",
+  "name": "sak",
   "private": true,
   "workspaces": [
     "apps/*"

@@ -7,7 +7,7 @@ date: "2026-11-28"
 
 # 👤 Beer (`beer-sakthai`)
 
-Beer is the primary human maintainer, creator, and guiding force behind the **House of Sak** (`Sak-Family-Agent`) workspace.
+Beer is the primary human maintainer, creator, and guiding force behind the **House of Sak** (`Sak`) workspace.
 
 ## Values & Principles
 - **No-Cost / Low-Risk:** Prioritizes free-tier or local capabilities before incurring paid API costs.

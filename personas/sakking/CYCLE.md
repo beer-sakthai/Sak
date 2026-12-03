@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakKing 👑 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakKing 👑 (General Assistant & Runner (Deputy 1))
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.sakking)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 

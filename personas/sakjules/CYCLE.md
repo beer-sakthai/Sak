@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakJules 🔧 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakJules 🔧 (Master of GitHub, CI/CD & Automation)
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.sakjules)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 
@@ -31,7 +31,7 @@ flowchart LR
 
 | Stage | Thai | Family Goal (`sakthai cycle list`) | SakJules's Domain Execution (`SOUL.md`) | Status | Evidence |
 |:---|:---|:---|:---|:---:|:---|
-| 💭 **Dream** | ฝัน | Define the vision or task | Automate every CI/CD gate, security scan, VM deployment, and cron workflow across `Sak-Family-Agent` with 100% deterministic tests and $0.00 USD spend. | [ ] | Pre-task memory reads |
+| 💭 **Dream** | ฝัน | Define the vision or task | Automate every CI/CD gate, security scan, VM deployment, and cron workflow across `Sak` with 100% deterministic tests and $0.00 USD spend. | [ ] | Pre-task memory reads |
 | 🌟 **Hope** | หวัง | Engineer a solution | Check `gh pr list --state open` first (never open a duplicate PR — `-20%` charge penalty), read SakTan's `schedule-request` tags, and inspect failing workflow logs. | [ ] | Config & gate check |
 | ❤️ **Care** | ใส่ใจ | Refine quality & implementation | Implement surgical fixes in `personas/sakthai/` (and sync parity files `guardrails.py` & `web/server.py` to all persona copies), adding regression tests for every bug or security bypass. | [ ] | Guarded execution |
 | 🎉 **Joy** | ปีติ | Package, verify and ship | Run the full local quality gate (`ruff`, `mypy`, `bandit`, `pytest` >= 96% coverage) and confirm green CI checks. | [ ] | Verified output |
@@ -41,13 +41,13 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
-- **Vision**: Automate every CI/CD gate, security scan, VM deployment, and cron workflow across `Sak-Family-Agent` with 100% deterministic tests and $0.00 USD spend.
+- **Vision**: Automate every CI/CD gate, security scan, VM deployment, and cron workflow across `Sak` with 100% deterministic tests and $0.00 USD spend.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona sakjules`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
-- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak-Family-Agent/personas/sakjules/config/config.yaml))**:
+- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/sakjules/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
   - `small_model`: `Nanthasit/sakthai-context-1.5b-tools-v2`
@@ -60,7 +60,7 @@ flowchart LR
 ### Stage 3: ❤️ Care (Implementation & Quality)
 - **Execution Focus**: Implement surgical fixes in `personas/sakthai/` (and sync parity files `guardrails.py` & `web/server.py` to all persona copies), adding regression tests for every bug or security bypass.
 - **Synchronized Persona Files**:
-  - [`personas/sakjules/SOUL.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/SOUL.md) · [`personas/sakjules/PLAN.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/PLAN.md) · [`personas/sakjules/CYCLE.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/CYCLE.md) · [`personas/sakjules/MEMORY.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/MEMORY.md) · [`personas/sakjules/HANDOFF.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/HANDOFF.md) · [`personas/sakjules/BACKPACK.md`](file:///home/sak/Sak-Family-Agent/personas/sakjules/BACKPACK.md)
+  - [`personas/sakjules/SOUL.md`](file:///home/sak/Sak/personas/sakjules/SOUL.md) · [`personas/sakjules/PLAN.md`](file:///home/sak/Sak/personas/sakjules/PLAN.md) · [`personas/sakjules/CYCLE.md`](file:///home/sak/Sak/personas/sakjules/CYCLE.md) · [`personas/sakjules/MEMORY.md`](file:///home/sak/Sak/personas/sakjules/MEMORY.md) · [`personas/sakjules/HANDOFF.md`](file:///home/sak/Sak/personas/sakjules/HANDOFF.md) · [`personas/sakjules/BACKPACK.md`](file:///home/sak/Sak/personas/sakjules/BACKPACK.md)
 
 ---
 

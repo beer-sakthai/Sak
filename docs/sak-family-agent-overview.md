@@ -1,10 +1,10 @@
-# 🚀 Sak-Family-Agent: Comprehensive System Documentation
+# 🚀 Sak: Comprehensive System Documentation
 
 ---
 
 ## 1. Executive Summary & Core Philosophy
 
-**Sak-Family-Agent** is an autonomous, multi-agent software engineering framework powered by Gemini CLI. Designed for high-reliability environments, it enforces a strict **Research → Strategy → Execution** lifecycle backed by fail-closed safety, git checkpointing, and rigorous verification gates.
+**Sak** is an autonomous, multi-agent software engineering framework powered by Gemini CLI. Designed for high-reliability environments, it enforces a strict **Research → Strategy → Execution** lifecycle backed by fail-closed safety, git checkpointing, and rigorous verification gates.
 
 ### Core Principles
 - **Context Efficiency:** Strategic tool usage and sub-agent delegation to minimize token consumption and maintain clean session histories.
@@ -16,7 +16,7 @@
 ## 2. System Architecture & Directory Structure
 
 ```
-Sak-Family-Agent/
+Sak/
 ├── .agent/workflows/       # Orchestration workflows (cook, quickfix, feature, etc.)
 ├── docs/                   # Persistent knowledge base and documentation
 │   ├── solutions/          # Solved problems and patterns
@@ -31,7 +31,7 @@ Sak-Family-Agent/
 
 ## 3. Core Tooling Reference
 
-Sak-Family-Agent interacts with the workspace and external environment through granular, purpose-built tools:
+Sak interacts with the workspace and external environment through granular, purpose-built tools:
 
 | Category | Tools | Purpose |
 |----------|-------|---------|

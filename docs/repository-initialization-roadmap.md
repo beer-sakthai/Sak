@@ -1,4 +1,4 @@
-# Sak-Family-Agent Repository Initialization Roadmap
+# Sak Repository Initialization Roadmap
 
 **Status:** Draft implementation plan  
 **Initializer:** [`scripts/initialize_repository.sh`](../scripts/initialize_repository.sh)  
@@ -6,7 +6,7 @@
 
 ## Objective
 
-Initialize a clean or partially provisioned Sak-Family-Agent checkout without overwriting persona definitions, memory databases, credentials, generated assets, or user configuration. The process must be repeatable on a new development machine and safe to rerun after an interrupted setup.
+Initialize a clean or partially provisioned Sak checkout without overwriting persona definitions, memory databases, credentials, generated assets, or user configuration. The process must be repeatable on a new development machine and safe to rerun after an interrupted setup.
 
 The deployment boundary is intentionally split:
 
@@ -19,8 +19,8 @@ The deployment boundary is intentionally split:
 **Goal:** Confirm that initialization is happening in the intended checkout.
 
 ```bash
-git clone https://github.com/beer-sakthai/Sak-Family-Agent.git
-cd Sak-Family-Agent
+git clone https://github.com/beer-sakthai/Sak.git
+cd Sak
 git status --short --branch
 ./scripts/initialize_repository.sh --check
 ```

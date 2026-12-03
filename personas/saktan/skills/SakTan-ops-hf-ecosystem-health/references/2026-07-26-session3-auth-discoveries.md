@@ -34,7 +34,7 @@ with open('/opt/data/.git-credentials') as f:
 - Previous report: CI RED with 2 consecutive failures
 - Fix commit: `fix: add missing version fields to SakSee skills, fix SakKing-playwright name`
 - Now: 3 consecutive CI runs all success on both Python 3.11 and 3.12
-- 9,531 total all-time workflow runs in Sak-Family-Agent repo
+- 9,531 total all-time workflow runs in Sak repo
 
 ## Cron Infrastructure: HEALTHY via `hermes cron list`
 Previous file-based check found empty cron stores → reported as "CRITICAL: missing".

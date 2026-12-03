@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/beer-sakthai/Sak-Family-Agent/docs/schemas/inter-agent-handoff.schema.json",
+  "$id": "https://github.com/beer-sakthai/Sak/docs/schemas/inter-agent-handoff.schema.json",
   "title": "InterAgentHandoffEnvelope",
-  "description": "Standard handoff envelope schema for the House of Sak (Sak-Family-Agent) ecosystem",
+  "description": "Standard handoff envelope schema for the House of Sak (Sak) ecosystem",
   "type": "object",
   "required": [
     "protocol_version",

@@ -38,7 +38,7 @@ source_datasets:
   <a href="https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02"><img src="https://img.shields.io/badge/🏠-SakThai%20Family-6644cc" alt="Collection"/></a>
 </p>
 
-> The v7 training set behind the **SakThai agent model family** — tool-calling, multi-turn dialogue, irrelevance detection, and safety edge cases in OpenAI chat JSONL format. Part of the [House of Sak](https://huggingface.co/Nanthasit), built with ❤️ on a **$0 budget** from a shelter in Cork, Ireland. [Read the full story →](https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/HOUSE_OF_SAK.md)
+> The v7 training set behind the **SakThai agent model family** — tool-calling, multi-turn dialogue, irrelevance detection, and safety edge cases in OpenAI chat JSONL format. Part of the [House of Sak](https://huggingface.co/Nanthasit), built with ❤️ on a **$0 budget** from a shelter in Cork, Ireland. [Read the full story →](https://github.com/beer-sakthai/Sak/blob/main/HOUSE_OF_SAK.md)
 
 ---
 
@@ -143,7 +143,7 @@ dataset = load_dataset("Nanthasit/sakthai-combined-v7", split="train")
 - **Training notebook:** `notebooks/train_sakthai_v7_1.5b_colab.ipynb`
 - **Training script:** `scripts/train_sakthai_v7_1.5b_hf_jobs.py`
 - **Full ecosystem:** [SakThai Model Family Collection](https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02)
-- **The story:** [House of Sak](https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/HOUSE_OF_SAK.md)
+- **The story:** [House of Sak](https://github.com/beer-sakthai/Sak/blob/main/HOUSE_OF_SAK.md)
 
 ---
 

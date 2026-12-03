@@ -45,7 +45,7 @@ PR_SETUP_WORKFLOW_FILES = [
     "auto-reviewer-assign.yml",
 ]
 
-HARDEN_RUNNER_ACTION = "step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c"
+HARDEN_RUNNER_ACTION = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
 
 
 def test_pr_workflows_exist_and_valid_yaml() -> None:
@@ -169,11 +169,18 @@ def test_skipped_workflows_unblocked() -> None:
                     "github.event.pull_request.user.login == 'dependabot[bot]'"
                 ), f"{filename} job if must allow repository PRs to execute verification"
 
-    # 5. skill-pr-reviewer.lock.yml activates on pull requests
-    lock_text = (WORKFLOWS_DIR / "skill-pr-reviewer.lock.yml").read_text(encoding="utf-8")
-    assert "github.event_name == 'pull_request'" in lock_text, (
-        "skill-pr-reviewer.lock.yml must activate on pull_request events"
-    )
+    # 5. skill-pr-reviewer activates on pull requests (check compiled lock.yml if present, else source .md)
+    lock_path = WORKFLOWS_DIR / "skill-pr-reviewer.lock.yml"
+    if lock_path.is_file():
+        lock_text = lock_path.read_text(encoding="utf-8")
+        assert "github.event_name == 'pull_request'" in lock_text, (
+            "skill-pr-reviewer.lock.yml must activate on pull_request events"
+        )
+    else:
+        md_text = (WORKFLOWS_DIR / "skill-pr-reviewer.md").read_text(encoding="utf-8")
+        assert "pull_request:" in md_text, (
+            "skill-pr-reviewer.md must activate on pull_request events"
+        )
 
 
 def test_labeler_and_conflict_resolver_configs() -> None:

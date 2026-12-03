@@ -1,7 +1,7 @@
 ---
 name: Sak-repository-security
 version: 1.0.0
-description: Review, implement, and verify security-sensitive changes in Sak-Family-Agent.
+description: Review, implement, and verify security-sensitive changes in Sak.
   Use when work touches guardrails, credentials, authentication, filesystem or shell
   execution, MCP or external integrations, dependencies, CI security controls, or
   a suspected vulnerability.
@@ -30,9 +30,9 @@ metadata:
     - Sak-repository-quality
 ---
 
-# Sak-Family-Agent Security
+# Sak Security
 
-Use this skill for a security review or implementation in `beer-sakthai/Sak-Family-Agent`. Keep changes small, evidence-based, and fail-closed. Do not weaken a control, suppress a finding, relax a test threshold, or bypass branch protection to make a change appear green.
+Use this skill for a security review or implementation in `beer-sakthai/Sak`. Keep changes small, evidence-based, and fail-closed. Do not weaken a control, suppress a finding, relax a test threshold, or bypass branch protection to make a change appear green.
 
 ## Start with the authoritative sources
 

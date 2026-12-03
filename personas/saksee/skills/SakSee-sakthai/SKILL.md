@@ -27,16 +27,16 @@ Repo on this machine: `/home/sakthai/sakthai-agent-v2`.
 
 - Save or retrieve durable facts/preferences that should persist across sessions.
 - Run the `sakthai` agent loop on a task, or smoke-test/verify the CLI.
-Repo on this machine: `/opt/data/Sak-Family-Agent/.claude/skills/run-sakthai-agent-v2` and `/opt/data/Sak-Family-Agent/personas/sakthai/sakthai/`.
+Repo on this machine: `/opt/data/Sak/.claude/skills/run-sakthai-agent-v2` and `/opt/data/Sak/personas/sakthai/sakthai/`.
 
-The sakthai-agent-v2 is not a separate repository but a component of the Sak-Family-Agent repository. The main package is located at `personas/sakthai/sakthai/` and the skill for running it is at `.claude/skills/run-sakthai-agent-v2/`.
+The sakthai-agent-v2 is not a separate repository but a component of the Sak repository. The main package is located at `personas/sakthai/sakthai/` and the skill for running it is at `.claude/skills/run-sakthai-agent-v2/`.
 
 ## Prerequisites & setup
 
 Python ≥ 3.11. The `sakthai` binary is available after installing dependencies:
 
 ```bash
-cd /opt/data/Sak-Family-Agent
+cd /opt/data/Sak
 uv sync --all-extras     # creates .venv with `sakthai` + dev deps
 sakthai --version
 ```
@@ -87,7 +87,7 @@ A throwaway-home driver checks the CLI, the zero-cost agent preflight, the
 dashboard export, and a live MCP roundtrip — no API key or network:
 
 ```bash
-cd /opt/data/Sak-Family-Agent
+cd /opt/data/Sak
 uv run python .claude/skills/run-sakthai-agent-v2/driver.py   # 11 [PASS] lines → "OK: all checks passed"
 uv run pytest tests/ -q -m "not integration"                          # hermetic test suite
 ```

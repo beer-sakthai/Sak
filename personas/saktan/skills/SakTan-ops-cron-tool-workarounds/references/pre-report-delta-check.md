@@ -77,7 +77,7 @@ if ds_dl != prev_ds:
     exit(0)
 
 # Check 3: CI status (quick HEAD request)
-req = urllib.request.Request('https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=1',
+req = urllib.request.Request('https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=1',
     headers={'User-Agent': 'Mozilla/5.0'})
 with urllib.request.urlopen(req, timeout=10) as r:
     ci = json.loads(r.read())

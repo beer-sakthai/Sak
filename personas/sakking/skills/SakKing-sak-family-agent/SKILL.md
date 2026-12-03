@@ -1,9 +1,9 @@
 ---
 name: SakKing-sak-family-agent
 version: 1.0.0
-description: '>-   Cheatsheet for developing in the Sak-Family-Agent monorepo. Covers
+description: '>-   Cheatsheet for developing in the Sak monorepo. Covers
   persona   registration patterns, SOUL.md structure, lint gotchas, build commands,
-  and   the 6-agent family architecture. Activate when working in /home/beern/Sak-Family-Agent.'
+  and   the 6-agent family architecture. Activate when working in /home/beern/Sak.'
 category: productivity
 tags:
 - agent
@@ -12,7 +12,7 @@ tags:
 - sak
 ---
 
-# Sak-Family-Agent Developer Skill
+# Sak Developer Skill
 
 ## Repo Quick Facts
 - **Core package**: `personas/sakthai/sakthai/` (NOT repo root — no root-level `sakthai/`)

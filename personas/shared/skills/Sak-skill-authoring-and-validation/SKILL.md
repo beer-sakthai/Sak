@@ -1,7 +1,7 @@
 ---
 name: Sak-skill-authoring-and-validation
 version: 1.0.0
-description: Use when creating or editing a skill in Sak-Family-Agent, especially
+description: Use when creating or editing a skill in Sak, especially
   when choosing ownership, writing SKILL.md frontmatter, validating composition, or
   preparing a skill pull request.
 category: utilities

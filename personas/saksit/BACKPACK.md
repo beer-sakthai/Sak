@@ -2,7 +2,7 @@
 
 > **Agent**: SakSit 📣 (Social / Content Specialist)
 > **Bot Handle**: `@saksit_agent_bot`
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (Base: ~/.sakthai · Shard: ~/.sakthai/saksit/memory.db)
 > **Cost Policy**: **$0.00 USD Financial Spend** (100% Local & Free Tier Execution)
 > **Fleet Comparison**: See [Fleet-Wide Comparison Matrix](../../docs/capabilities.md#fleet-wide-persona-comparison-matrix)

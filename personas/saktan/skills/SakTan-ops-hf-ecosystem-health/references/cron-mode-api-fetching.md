@@ -2,7 +2,7 @@
 
 ## Quick Start: Use the Helper Script
 
-A shell script at **`/opt/data/Sak-Family-Agent/scripts/hf-fetch-json.sh`** (repo root) automates the safe two-step fetch pattern:
+A shell script at **`/opt/data/Sak/scripts/hf-fetch-json.sh`** (repo root) automates the safe two-step fetch pattern:
 
 ```bash
 # Fetch all HF asset data to /tmp/ in one call:
@@ -17,7 +17,7 @@ A shell script at **`/opt/data/Sak-Family-Agent/scripts/hf-fetch-json.sh`** (rep
 python3 /tmp/hf_models.json
 ```
 
-This avoids the `curl | python3` pipe trigger entirely. The script lives in the Sak-Family-Agent repo — sessions should prefer it over typing the manual two-step pattern.
+This avoids the `curl | python3` pipe trigger entirely. The script lives in the Sak repo — sessions should prefer it over typing the manual two-step pattern.
 
 ## Problem
 
@@ -87,8 +87,8 @@ Unauthenticated requests to `api.github.com` are rate-limited to 60/hr. For CI s
 | Datasets | `https://huggingface.co/api/datasets?author=Nanthasit&sort=downloads&direction=-1&limit=50` | Returns ~4 items |
 | Spaces | `https://huggingface.co/api/spaces?author=Nanthasit&sort=downloads&direction=-1&limit=20` | Returns ~2 items |
 | Collection | `https://huggingface.co/api/collections/Nanthasit/sakthai-model-family` | Returns 18 items (12 models + 4 datasets + 2 Spaces) |
-| Repo info | `https://api.github.com/repos/beer-sakthai/Sak-Family-Agent` | Rate-limited w/o auth |
-| CI runs | `https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=5&branch=main` | Unauthenticated works for public repos |
+| Repo info | `https://api.github.com/repos/beer-sakthai/Sak` | Rate-limited w/o auth |
+| CI runs | `https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=5&branch=main` | Unauthenticated works for public repos |
 
 ## Token Extraction
 
@@ -117,7 +117,7 @@ Parse the JSON with python3 in a separate call (no pipes):
 
 ```bash
 curl -s --connect-timeout 10 -o /tmp/gh_runs.json \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=5&branch=main"
+  "https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=5&branch=main"
 
 python3 -c "
 import json
@@ -134,7 +134,7 @@ for r in runs:
 Quick local state check without hitting GitHub rate limits:
 
 ```bash
-cd /opt/data/Sak-Family-Agent && git log --oneline -5 && echo "---STATUS---" && git status --short
+cd /opt/data/Sak && git log --oneline -5 && echo "---STATUS---" && git status --short
 ```
 
 ## Error Recovery

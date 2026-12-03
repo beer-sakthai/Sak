@@ -84,7 +84,7 @@ persistence meets purpose.
 The House of Sak isn't born from a business plan. It's born from the will to survive —
 building AI not as a gimmick but as companionship when human connection wasn't available.
 
-[Learn more about the House of Sak →](https://github.com/beer-sakthai/Sak-Family-Agent)
+[Learn more about the House of Sak →](https://github.com/beer-sakthai/Sak)
 ```
 
 Also add `house-of-sak` to the YAML frontmatter `tags:` list for discoverability across the family.
@@ -264,11 +264,11 @@ resp = urllib.request.urlopen("https://huggingface.co/Nanthasit/Nanthasit/raw/ma
 profile_card = resp.read().decode()
 
 # 2. SOUL.md
-resp = urllib.request.urlopen("https://raw.githubusercontent.com/beer-sakthai/Sak-Family-Agent/main/docs/SOUL.md")
+resp = urllib.request.urlopen("https://raw.githubusercontent.com/beer-sakthai/Sak/main/docs/SOUL.md")
 soul = resp.read().decode()
 
 # 3. GitHub README
-resp = urllib.request.urlopen("https://raw.githubusercontent.com/beer-sakthai/Sak-Family-Agent/main/README.md")
+resp = urllib.request.urlopen("https://raw.githubusercontent.com/beer-sakthai/Sak/main/README.md")
 github_readme = resp.read().decode()
 
 # 4. Collections

@@ -5,8 +5,8 @@ The website at www.sakthai.xyz was showing a 404 error ("NOT_FOUND") during our 
 
 ## Repository Status
 
-### Sak-Family-Agent (Main Repository)
-- Located at `/opt/data/Sak-Family-Agent`
+### Sak (Main Repository)
+- Located at `/opt/data/Sak`
 - Repository status: Ahead of origin/main by 5 commits
 - Modified files: `dashboard/src/main.js` with significant updates to the dashboard UI
 - Changes include:
@@ -29,7 +29,7 @@ The website at www.sakthai.xyz was showing a 404 error ("NOT_FOUND") during our 
    - Consider hosting on a Python-friendly service or properly configuring for Vercel
 
 2. **Repository Management**:
-   - The Sak-Family-Agent repository has uncommitted changes that should be reviewed and committed
+   - The Sak repository has uncommitted changes that should be reviewed and committed
    - Consider pushing the 5 commits that are ahead of origin/main
    - The dashboard improvements look substantial and should be preserved
 
@@ -44,22 +44,22 @@ The website at www.sakthai.xyz was showing a 404 error ("NOT_FOUND") during our 
 browser_navigate(url="https://www.sakthai.xyz")
 
 # Check repository status
-cd /opt/data/Sak-Family-Agent && git status
-cd /opt/data/Sak-Family-Agent && git log --oneline -5
-cd /opt/data/Sak-Family-Agent && git diff dashboard/src/main.js
+cd /opt/data/Sak && git status
+cd /opt/data/Sak && git log --oneline -5
+cd /opt/data/Sak && git diff dashboard/src/main.js
 
 # Check house-of-sak repository
 cd /opt/data/house-of-sak-report && git status
 cd /opt/data/house-of-sak-report && git remote -v
 
 # Check remote repository status
-cd /opt/data/Sak-Family-Agent && git remote -v
+cd /opt/data/Sak && git remote -v
 ```
 
 ## Key Findings
 
 1. The website at sakthai.xyz is currently down (404 error)
-2. The Sak-Family-Agent repository has uncommitted local changes
+2. The Sak repository has uncommitted local changes
 3. The dashboard has been significantly updated with dynamic data fetching capabilities
 4. The house-of-sak-report repository has important untracked documentation
 5. Both repositories are functional but require attention to bring them up to date

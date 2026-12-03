@@ -25,9 +25,9 @@ ps -p 32117 -o pid,ppid,cmd --no-headers
 ```
 
 ### Key Findings
-1. The dashboard was running as part of the Sak-Family-Agent repository, not sakthai-agent-v2 as initially assumed
-2. The dashboard directory was located at `/opt/data/Sak-Family-Agent/dashboard/`
-3. The repository was cloned from `https://github.com/beer-sakthai/Sak-Family-Agent.git`
+1. The dashboard was running as part of the Sak repository, not sakthai-agent-v2 as initially assumed
+2. The dashboard directory was located at `/opt/data/Sak/dashboard/`
+3. The repository was cloned from `https://github.com/beer-sakthai/Sak.git`
 
 ### Lessons Learned
 - Always verify repository locations when investigating processes

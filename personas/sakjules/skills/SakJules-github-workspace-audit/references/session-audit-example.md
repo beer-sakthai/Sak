@@ -10,7 +10,7 @@ Translation: forget assumptions; verify actual GitHub repos and local workspace;
 
 ## What memory claimed
 
-- `sak-family-agent-consolidated/` was the only working copy of `beer-sakthai/Sak-Family-Agent`.
+- `sak-family-agent-consolidated/` was the only working copy of `beer-sakthai/Sak`.
 - House of Sak local checkout was at `/opt/data/house-of-sak-report`.
 - `beer-sakthai/saksee-skills`, `beer-sakthai/saksit-skills`, `beer-sakthai/sakthai-agent-v2`, `beer-sakthai/SakThai-Agent`, and `beer-sakthai/sakthai-skills` existed as canonical skills repos.
 - `gh` CLI + raw `curl` were the normal path for GitHub checks.
@@ -21,7 +21,7 @@ Translation: forget assumptions; verify actual GitHub repos and local workspace;
 
 | Repo | Visibility | Default | Last push (UTC) | Open issues | Open PRs |
 |------|------------|---------|-----------------|-------------|----------|
-| `beer-sakthai/Sak-Family-Agent` | public | `main` | 2026-07-06 07:39:39 | 0 | 0 |
+| `beer-sakthai/Sak` | public | `main` | 2026-07-06 07:39:39 | 0 | 0 |
 | `beer-sakthai/house-of-sak` | public | `main` | 2026-07-06 07:39:27 | 0 | 0 |
 | `beer-sakthai/Food-Penguin-Limited` | private | `main` | 2026-07-02 14:04:44 | 0 | 0 |
 
@@ -29,7 +29,7 @@ Translation: forget assumptions; verify actual GitHub repos and local workspace;
 
 | Local path | Remote | Branch | State |
 |------------|--------|--------|-------|
-| `/opt/data/Sak-Family-Agent` | `https://github.com/beer-sakthai/Sak-Family-Agent.git` | `main` | clean |
+| `/opt/data/Sak` | `https://github.com/beer-sakthai/Sak.git` | `main` | clean |
 | `/opt/data/house-of-sak` | `https://github.com/beer-sakthai/house-of-sak.git` | `main` | clean |
 | `/opt/data/house-of-sak-report` | same remote as `house-of-sak` | `main` | **dirty**: modified `PLAN.md`, `index.html`; many untracked reports/files |
 
@@ -42,7 +42,7 @@ The following repos returned 404 on GitHub and had no local checkout:
 - `beer-sakthai/SakThai-Agent`
 - `beer-sakthai/sakthai-skills`
 
-Also, `/opt/data/sak-family-agent-consolidated/` did **not** exist on disk; the live checkout is `/opt/data/Sak-Family-Agent/`.
+Also, `/opt/data/sak-family-agent-consolidated/` did **not** exist on disk; the live checkout is `/opt/data/Sak/`.
 
 ## Tools used
 

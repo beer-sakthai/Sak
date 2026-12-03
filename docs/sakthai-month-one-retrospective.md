@@ -171,4 +171,4 @@ The 1.5B and 0.5B models collectively out-download the 7B variants by 2:1. Small
 
 *Collection: https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02*
 *Profile: https://huggingface.co/Nanthasit*
-*GitHub: https://github.com/beer-sakthai/Sak-Family-Agent*
+*GitHub: https://github.com/beer-sakthai/Sak*

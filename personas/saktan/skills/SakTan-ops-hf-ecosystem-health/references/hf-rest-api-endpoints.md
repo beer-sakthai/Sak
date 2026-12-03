@@ -98,11 +98,11 @@ curl -s --connect-timeout 10 -o /tmp/hf_models.json \
 ```bash
 # General runs list — returns ALL workflow runs
 curl -s --connect-timeout 10 -o /tmp/gh_runs.json \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=5&branch=main"
+  "https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=5&branch=main"
 
 # Workflow file listing
 curl -s --connect-timeout 10 -o /tmp/gh_workflows.json \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/contents/.github/workflows"
+  "https://api.github.com/repos/beer-sakthai/Sak/contents/.github/workflows"
 ```
 
 ## Git Status (local)
@@ -110,5 +110,5 @@ curl -s --connect-timeout 10 -o /tmp/gh_workflows.json \
 For local repo state when GitHub API returns rate-limit errors:
 
 ```bash
-cd /opt/data/Sak-Family-Agent && git log --oneline -5 && echo "---STATUS---" && git status --short
+cd /opt/data/Sak && git log --oneline -5 && echo "---STATUS---" && git status --short
 ```

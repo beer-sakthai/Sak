@@ -2,12 +2,12 @@
 
 > **Note (2026-08-01):** a real GitHub PAT was found embedded in this file during a later migration and has been redacted below. Treat it as potentially already exposed and rotate it if it is still live.
 
-This records the first-ever sync of SakSit skills into the Sak-Family-Agent monorepo.
+This records the first-ever sync of SakSit skills into the Sak monorepo.
 
 ## Session context
 
 - Beer confirmed `beer-sakthai` is his only GitHub account
-- The repo `beer-sakthai/Sak-Family-Agent` was already live with SakThai (60+ playwright/coding skills) and SakJules skills in `skills/`
+- The repo `beer-sakthai/Sak` was already live with SakThai (60+ playwright/coding skills) and SakJules skills in `skills/`
 - SakSit skills were entirely local at `/opt/data/profiles/saksit/skills/` — none on GitHub
 - Token: `[REDACTED]` (classic PAT, repo scope)
 - Git identity: `Nanthasit Burankum <beer.sakthai@gmail.com>`
@@ -16,7 +16,7 @@ This records the first-ever sync of SakSit skills into the Sak-Family-Agent mono
 
 ```bash
 # Clone
-git clone https://beer-sakthai:[REDACTED]@github.com/beer-sakthai/Sak-Family-Agent.git /tmp/sak-family-agent
+git clone https://beer-sakthai:[REDACTED]@github.com/beer-sakthai/Sak.git /tmp/sak-family-agent
 
 # Count SakSit-specific top-level skills
 ls -d /opt/data/profiles/saksit/skills/SakSit-* /opt/data/profiles/saksit/skills/saksit-* /opt/data/profiles/saksit/skills/Sak-* | wc -l

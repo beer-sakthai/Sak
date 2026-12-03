@@ -1,7 +1,7 @@
 ---
 name: SakKing-family-agent-knowledge
 version: 1.0.0
-description: Monorepo navigation, architectural knowledge, persona roles, and setup guidelines for Sak-Family-Agent.
+description: Monorepo navigation, architectural knowledge, persona roles, and setup guidelines for Sak.
 category: productivity
 tags:
 - agent
@@ -15,7 +15,7 @@ tags:
 
 ## Overview
 
-Provides repository navigation, architectural context, persona specialization rules, and operational guidelines for the **Sak-Family-Agent** monorepo (`beer-sakthai/Sak-Family-Agent`).
+Provides repository navigation, architectural context, persona specialization rules, and operational guidelines for the **Sak** monorepo (`beer-sakthai/Sak`).
 
 Operated by **SakKing** (`@sakking_agent_bot`), Deputy 1 and General Assistant/Runner of the House of Sak.
 

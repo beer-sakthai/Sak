@@ -2,12 +2,12 @@
 
 ## Key Finding
 
-The sakthai-agent-v2 is not a separate repository located at `/home/sakthai/sakthai-agent-v2` as previously assumed, but rather a component of the Sak-Family-Agent repository.
+The sakthai-agent-v2 is not a separate repository located at `/home/sakthai/sakthai-agent-v2` as previously assumed, but rather a component of the Sak repository.
 
 ## Actual Location
 
-- Main package: `/opt/data/Sak-Family-Agent/personas/sakthai/sakthai/`
-- Skill for running it: `/opt/data/Sak-Family-Agent/.claude/skills/run-sakthai-agent-v2/`
+- Main package: `/opt/data/Sak/personas/sakthai/sakthai/`
+- Skill for running it: `/opt/data/Sak/.claude/skills/run-sakthai-agent-v2/`
 
 ## Investigation Commands Used
 
@@ -16,21 +16,21 @@ The sakthai-agent-v2 is not a separate repository located at `/home/sakthai/sakt
 find /opt/data -type d -name "*sakthai*" 2>/dev/null
 
 # Check the skill directory
-ls -la /opt/data/Sak-Family-Agent/.claude/skills/ | grep sakthai
+ls -la /opt/data/Sak/.claude/skills/ | grep sakthai
 
 # Check the actual package location
-ls -la /opt/data/Sak-Family-Agent/personas/sakthai/sakthai/
+ls -la /opt/data/Sak/personas/sakthai/sakthai/
 ```
 
 ## Key Learning Points
 
-1. **Repository Structure**: The sakthai-agent-v2 is integrated into the Sak-Family-Agent repository rather than being a standalone repository.
+1. **Repository Structure**: The sakthai-agent-v2 is integrated into the Sak repository rather than being a standalone repository.
 
-2. **Package Location**: The actual sakthai package is located at `personas/sakthai/sakthai/` within the Sak-Family-Agent repository, not at a root-level `sakthai/` directory.
+2. **Package Location**: The actual sakthai package is located at `personas/sakthai/sakthai/` within the Sak repository, not at a root-level `sakthai/` directory.
 
-3. **Running Sakthai**: The correct way to run sakthai-agent-v2 is using the skill at `.claude/skills/run-sakthai-agent-v2/` within the Sak-Family-Agent repository.
+3. **Running Sakthai**: The correct way to run sakthai-agent-v2 is using the skill at `.claude/skills/run-sakthai-agent-v2/` within the Sak repository.
 
-4. **Setup Process**: Use `uv sync --all-extras` from the Sak-Family-Agent repository root rather than navigating to a separate sakthai-agent-v2 directory.
+4. **Setup Process**: Use `uv sync --all-extras` from the Sak repository root rather than navigating to a separate sakthai-agent-v2 directory.
 
 ## Best Practices for Future Investigations
 

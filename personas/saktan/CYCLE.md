@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakTan 📗 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakTan 📗 (Daily Ops & Rhythm (Deputy 2))
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.saktan)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 

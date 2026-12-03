@@ -336,7 +336,7 @@ Standard CTA section to add at the end of a model card, before the collection fo
 Building AI from a shelter in Cork, Ireland with US$0 budget. Every contribution counts:
 
 - ⭐ **Star the [collection](https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02)** — it costs nothing and helps others discover the family
-- 🐛 **Report issues** on [GitHub](https://github.com/beer-sakthai/Sak-Family-Agent/issues) — bugs, feature requests, or ideas
+- 🐛 **Report issues** on [GitHub](https://github.com/beer-sakthai/Sak/issues) — bugs, feature requests, or ideas
 - 📢 **Share the models** — with friends, study groups, or online communities
 - 📊 **Run and share benchmarks** — community evals help everyone understand what works
 
@@ -365,7 +365,7 @@ For YAML-specific checks, split on `---` first to isolate the frontmatter sectio
 
 **Method A — `cat >>` (bash heredoc, preferred):**
 ```bash
-cat >> /opt/data/Sak-Family-Agent/LEARNING_JOURNAL.md << 'ENTRY'
+cat >> /opt/data/Sak/LEARNING_JOURNAL.md << 'ENTRY'
 
 ## 2026-07-29 — Title
 
@@ -378,7 +378,7 @@ ENTRY
 ```python
 patch(
     mode='replace',
-    path='/opt/data/Sak-Family-Agent/LEARNING_JOURNAL.md',
+    path='/opt/data/Sak/LEARNING_JOURNAL.md',
     old_string='---',  # must be the trailing separator or last line
     new_string='<full new entry appended after the separator>\\n---',
 )
@@ -405,15 +405,15 @@ The fix instruction ("use `cat >>`, not `write_file`") has been recorded in the 
 
 If you accidentally overwrite LEARNING_JOURNAL.md:
 
-1. **Restore from sibling repo copy (fastest)** — the Sak-Family-Agent repo maintains its own copy at the repo root. Copy it directly to your profile's location:
+1. **Restore from sibling repo copy (fastest)** — the Sak repo maintains its own copy at the repo root. Copy it directly to your profile's location:
    ```bash
-   cp /opt/data/Sak-Family-Agent/LEARNING_JOURNAL.md /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
+   cp /opt/data/Sak/LEARNING_JOURNAL.md /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
    ```
    This is faster than GitHub (no network), and often more recent because the repo copy syncs regularly. Verify with `wc -l` — should be 900+ lines (July 2026 baseline).
 
 2. **Restore from GitHub backup** (fallback if sibling copy is stale or missing):
    ```bash
-   curl -s "https://raw.githubusercontent.com/beer-sakthai/Sak-Family-Agent/main/LEARNING_JOURNAL.md" > /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
+   curl -s "https://raw.githubusercontent.com/beer-sakthai/Sak/main/LEARNING_JOURNAL.md" > /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
    ```
 
 3. **Reconstruct in-session entries** from your read history — the `read_file` calls earlier in this conversation still have the content in your context. Use `cat >>` to append:

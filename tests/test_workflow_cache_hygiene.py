@@ -497,7 +497,7 @@ def test_docker_actions_have_dockerfile() -> None:
 
 def test_core_workflows_have_harden_runner_and_timeouts() -> None:
     """Ensure core pipeline workflows include Harden-Runner and explicit timeouts."""
-    harden_runner_action = "step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c"
+    harden_runner_action = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
     core_workflows = ["ci.yml", "apps.yml", "wiki-sync.yml", "semantic-tagging.yml"]
     for filename in core_workflows:
         content = (WORKFLOWS_DIR / filename).read_text(encoding="utf-8")

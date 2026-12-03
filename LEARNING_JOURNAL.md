@@ -785,7 +785,7 @@ Analyze how trending algorithms work on GitHub, Hugging Face, and Kaggle — and
 **GitHub (`beer-sakthai` org, 5 repos):**
 | Repo | Stars | Forks | On Trending? |
 |------|:----:|:-----:|:-----------:|
-| Sak-Family-Agent | 0 | 0 | ❌ |
+| Sak | 0 | 0 | ❌ |
 | sakthai-chat-cli | 0 | 0 | ❌ |
 | house-of-sak | 0 | 0 | ❌ |
 | Food-Penguin-Limited | 0 | 0 | ❌ |
@@ -1284,7 +1284,7 @@ present.
 ### Gap
 `Nanthasit/sakthai-context-7b-merged` (744 dl, flagship) had verified eval data in `.eval_results/` (workbench 8/8 checks passed on Tesla T4, 2026-07-07; Selection Accuracy 57.0) but **no `model-index`** in the card frontmatter. The benchmark widget on the model card never rendered. Sibling `sakthai-context-7b-tools` already carried the same 57.0 Selection Accuracy in its model-index — the merged card was the odd one out despite being the highest-download 7B.
 
-Delta check: 20 models live (all with pipeline tags, 0 phantoms), 13 datasets, 4 Spaces; models dl_total 5,875. CI: Sak-Family-Agent "Continuous Security Scan" failing on PR #445 merge (2 runs) — pre-existing, flagged, not this cycle's scope.
+Delta check: 20 models live (all with pipeline tags, 0 phantoms), 13 datasets, 4 Spaces; models dl_total 5,875. CI: Sak "Continuous Security Scan" failing on PR #445 merge (2 runs) — pre-existing, flagged, not this cycle's scope.
 
 ### Fix applied
 Promoted eval results into the card frontmatter via `HfApi.upload_file`:

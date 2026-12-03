@@ -28,7 +28,7 @@ Diagnoses and repairs failed GitHub Actions workflows in a Python monorepo. Read
 
 - Repository cloned under `/opt/data` with write access.
 - `gh` CLI installed and authenticated (`gh auth status`).
-- For the Sak-Family-Agent repo: Python venv with `uv sync --all-extras` done.
+- For the Sak repo: Python venv with `uv sync --all-extras` done.
 
 ## How to Run
 
@@ -46,7 +46,7 @@ Diagnoses and repairs failed GitHub Actions workflows in a Python monorepo. Read
 gh run list --branch main --status failure --limit 5
 gh run view <run-id> --log
 
-# Local reproduction (Sak-Family-Agent)
+# Local reproduction (Sak)
 uv sync --all-extras
 uv run ruff check personas/sakthai/sakthai tests
 uv run ruff format --check personas/sakthai/sakthai tests
@@ -75,7 +75,7 @@ If `gh` is unavailable, use the GitHub check-runs API instead:
 
 ```bash
 curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/main/check-runs \
+  https://api.github.com/repos/beer-sakthai/Sak/commits/main/check-runs \
   | python3 -c "import json,sys; [print(c['name'],c['conclusion']) for c in json.load(sys.stdin)['check_runs']]"
 ```
 
@@ -102,7 +102,7 @@ Run the exact command from the workflow. For the main CI workflow (`ci.yml`):
 
 ```bash
 # Install deps
-cd /opt/data/Sak-Family-Agent
+cd /opt/data/Sak
 uv sync --all-extras
 
 # Lint check
@@ -160,6 +160,6 @@ gh run list --branch main --limit 1
 Or check via API:
 
 ```bash
-curl -s https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/main/check-runs \
+curl -s https://api.github.com/repos/beer-sakthai/Sak/commits/main/check-runs \
   | python3 -c "import json,sys; cr=json.load(sys.stdin)['check_runs']; [print(f'{\"✅\" if c[\"conclusion\"]==\"success\" else \"❌\"} {c[\"name\"]}: {c[\"conclusion\"]}') for c in cr]"
 ```

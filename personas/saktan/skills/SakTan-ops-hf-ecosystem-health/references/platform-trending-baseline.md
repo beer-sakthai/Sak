@@ -39,7 +39,7 @@ All-languages top:
 **Threshold for all-languages top 10:** ~100+ stars/day.
 
 ### Our presence
-- **Owner:** `beer-sakthai` — 2 repos (Sak-Family-Agent, sakthai-chat-cli), all 0 stars, 0 forks
+- **Owner:** `beer-sakthai` — 2 repos (Sak, sakthai-chat-cli), all 0 stars, 0 forks
 - **Topics:** None set — invisible to `topic:ai` or `topic:agent` search filters
 - **Appearing?** ❌ Not on any trending page
 - **Gap:** 3+ orders of magnitude

@@ -82,7 +82,7 @@ Ideal for local VM daemons, local Ollama execution, and offline scheduled tasks:
 
   [Service]
   Type=oneshot
-  WorkingDirectory=%h/beer-sakthai/Sak-Family-Agent
+  WorkingDirectory=%h/beer-sakthai/Sak
   ExecStart=/usr/local/bin/uv run sak run "Run daily briefing" --persona saktan
   StandardOutput=journal
   StandardError=journal

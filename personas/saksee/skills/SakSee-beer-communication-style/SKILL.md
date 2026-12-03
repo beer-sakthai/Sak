@@ -32,7 +32,7 @@ Do not use this to override explicit requests for detail. If Beer asks for a ful
 
 1. **Lead with the answer.**
    - Bad: “I checked GitHub and found the following repositories...”
-   - Good: “7 repos. 2 updated today. `Sak-Family-Agent` pushed at 02:46 UTC.”
+   - Good: “7 repos. 2 updated today. `Sak` pushed at 02:46 UTC.”
 
 2. **Keep tables for dense data only.**
    - Use a table when the user needs to compare 3+ items with 2+ attributes.

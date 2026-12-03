@@ -1,7 +1,7 @@
 ---
 name: Sak-repository-quality
 version: 1.0.0
-description: Plan, implement, test, and integrate high-quality changes in Sak-Family-Agent.
+description: Plan, implement, test, and integrate high-quality changes in Sak.
   Use for repository maintenance, code review, tests, documentation, skill content,
   dashboard work, generated contracts, CI validation, pull requests, and release-ready
   verification.
@@ -30,7 +30,7 @@ metadata:
     - Sak-repository-security
 ---
 
-# Sak-Family-Agent Quality
+# Sak Quality
 
 Use this skill to deliver a small, complete, reviewable repository change. Follow the repository's canonical commands and documentation rather than guessing from a generic stack. Treat a green local command as evidence for that command only; distinguish it from live pull-request status.
 

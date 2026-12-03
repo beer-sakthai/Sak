@@ -16,15 +16,15 @@ The deployment shape is intentionally simple:
 ## Prerequisites
 
 - Python 3.11 or newer
-- the Sak-Family-Agent repository cloned on the host
+- the Sak repository cloned on the host
 - a Telegram bot token
 - an Anthropic API key for the model used by `sakthai run`
 - the customer price book in Markdown, CSV, or plain text
 
 ## Files
 
-- Systemd unit template: [`infra/servicequotebot/systemd/servicequotebot.service`](/home/beerthai/Sak-Family-Agent/infra/servicequotebot/systemd/servicequotebot.service)
-- Bootstrap script: [`scripts/setup_servicequotebot.py`](/home/beerthai/Sak-Family-Agent/scripts/setup_servicequotebot.py)
+- Systemd unit template: [`infra/servicequotebot/systemd/servicequotebot.service`](/home/beerthai/Sak/infra/servicequotebot/systemd/servicequotebot.service)
+- Bootstrap script: [`scripts/setup_servicequotebot.py`](/home/beerthai/Sak/scripts/setup_servicequotebot.py)
 
 ## Setup flow
 
@@ -32,7 +32,7 @@ The deployment shape is intentionally simple:
 
 ```bash
 python scripts/setup_servicequotebot.py \
-  --repo-root /opt/Sak-Family-Agent \
+  --repo-root /opt/Sak \
   --target-dir /etc/servicequotebot/acme-plumbing \
   --price-book /srv/customer/acme-plumbing/price-book.md \
   --anthropic-api-key sk-ant-... \

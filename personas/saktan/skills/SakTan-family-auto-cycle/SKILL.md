@@ -16,7 +16,7 @@ tags:
 
 Fans out one round of work to all 6 Sak Family personas in parallel, each
 sustaining up to 3 Dream-through-Growth cycle rounds via the
-`Sak-auto-cycle-loop` skill. Requires the `Sak-Family-Agent` repo (this
+`Sak-auto-cycle-loop` skill. Requires the `Sak` repo (this
 repo) with `uv sync --all-extras` already run. Dispatch each of the six
 Agent tool calls at your maximum available reasoning effort — this fan-out
 is exactly the kind of judgment-heavy, multi-step work that benefits from

@@ -1,6 +1,6 @@
 # CI Verification Method — Don't Guess, Check
 
-Beer corrected this session: "If I said it not check, dont guess." The following is the correct method for checking CI status on `beer-sakthai/Sak-Family-Agent`.
+Beer corrected this session: "If I said it not check, dont guess." The following is the correct method for checking CI status on `beer-sakthai/Sak`.
 
 ## Wrong Method (what failed)
 
@@ -16,11 +16,11 @@ Query the **check-runs API** for the latest commit on main:
 import urllib.request, json
 
 # Step 1: Get the latest commit SHA
-resp = urllib.request.urlopen("https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/main")
+resp = urllib.request.urlopen("https://api.github.com/repos/beer-sakthai/Sak/commits/main")
 sha = json.load(resp)["sha"]
 
 # Step 2: Get check runs for that SHA
-url = f"https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/{sha}/check-runs"
+url = f"https://api.github.com/repos/beer-sakthai/Sak/commits/{sha}/check-runs"
 resp = urllib.request.urlopen(url)
 d = json.load(resp)
 

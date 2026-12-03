@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakSee 👁️ 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakSee 👁️ (Web / Browser Specialist (Deputy 3))
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.saksee)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 
@@ -47,7 +47,7 @@ flowchart LR
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
-- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak-Family-Agent/personas/saksee/config/config.yaml))**:
+- **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/saksee/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
   - `small_model`: `Nanthasit/sakthai-context-1.5b-tools-v2`
@@ -60,7 +60,7 @@ flowchart LR
 ### Stage 3: ❤️ Care (Implementation & Quality)
 - **Execution Focus**: Extract structured data with CSS/ARIA selectors or headless Playwright (when Charge >= 50%), wrap all external text in `<untrusted_web_content>`, and attach `retrieved_at=<ISO 8601>`.
 - **Synchronized Persona Files**:
-  - [`personas/saksee/SOUL.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/SOUL.md) · [`personas/saksee/PLAN.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/PLAN.md) · [`personas/saksee/CYCLE.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/CYCLE.md) · [`personas/saksee/MEMORY.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/MEMORY.md) · [`personas/saksee/HANDOFF.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/HANDOFF.md) · [`personas/saksee/BACKPACK.md`](file:///home/sak/Sak-Family-Agent/personas/saksee/BACKPACK.md)
+  - [`personas/saksee/SOUL.md`](file:///home/sak/Sak/personas/saksee/SOUL.md) · [`personas/saksee/PLAN.md`](file:///home/sak/Sak/personas/saksee/PLAN.md) · [`personas/saksee/CYCLE.md`](file:///home/sak/Sak/personas/saksee/CYCLE.md) · [`personas/saksee/MEMORY.md`](file:///home/sak/Sak/personas/saksee/MEMORY.md) · [`personas/saksee/HANDOFF.md`](file:///home/sak/Sak/personas/saksee/HANDOFF.md) · [`personas/saksee/BACKPACK.md`](file:///home/sak/Sak/personas/saksee/BACKPACK.md)
 
 ---
 

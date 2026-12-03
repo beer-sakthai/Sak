@@ -6,9 +6,9 @@ The SakThai ecosystem had **three divergent LEARNING_JOURNAL.md files**:
 
 | Path | Used By | Status |
 |------|---------|--------|
-| `/opt/data/Sak-Family-Agent/personas/sakthai/LEARNING_JOURNAL.md` | Cron reports #003-#005, ecosystem assessments | **CANONICAL** — all new entries go here |
-| `/opt/data/Sak-Family-Agent/LEARNING_JOURNAL.md` | Some later crons (#006-#008+fixes) | **DEPRECATED** — no new entries |
-| `/opt/data/Sak-Family-Agent/docs/LEARNING_JOURNAL.md` | Older pre-cron sessions | **DEPRECATED** — no new entries |
+| `/opt/data/Sak/personas/sakthai/LEARNING_JOURNAL.md` | Cron reports #003-#005, ecosystem assessments | **CANONICAL** — all new entries go here |
+| `/opt/data/Sak/LEARNING_JOURNAL.md` | Some later crons (#006-#008+fixes) | **DEPRECATED** — no new entries |
+| `/opt/data/Sak/docs/LEARNING_JOURNAL.md` | Older pre-cron sessions | **DEPRECATED** — no new entries |
 
 ## Root Cause
 
@@ -16,7 +16,7 @@ The `hf-ecosystem-health-check` skill originally referenced `LEARNING_JOURNAL.md
 
 ## Resolution (2026-07-26)
 
-1. **Canonical path declared**: `/opt/data/Sak-Family-Agent/personas/sakthai/LEARNING_JOURNAL.md` — all reports and improvement records MUST go here.
+1. **Canonical path declared**: `/opt/data/Sak/personas/sakthai/LEARNING_JOURNAL.md` — all reports and improvement records MUST go here.
 2. **Skill SKILL.md patched**: All path references in `hf-ecosystem-health-check` updated to the canonical path.
 3. **Pitfalls section updated**: The write_file recovery guidance now directs to the canonical path instead of listing divergent copies equally.
 

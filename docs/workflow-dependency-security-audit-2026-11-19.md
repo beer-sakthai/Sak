@@ -1,6 +1,6 @@
 # GitHub Actions dependency security audit
 
-**Repository:** `beer-sakthai/Sak-Family-Agent`
+**Repository:** `beer-sakthai/Sak`
 **Audit date:** 2026-11-19
 **Scope:** all 179 workflow files under `.github/workflows/`, including generated `.lock.yml` workflows.
 

@@ -2,7 +2,7 @@
 
 Skill followed: `.claude/skills/Sak-family-auto-cycle/SKILL.md`
 Date: 2026-08-28
-Repo root: `/home/user/Sak-Family-Agent`
+Repo root: `/home/user/Sak`
 
 ---
 
@@ -94,7 +94,7 @@ Agent(
   description: "SakThai auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the sakthai persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakThai, Main Lead of the House, own the guardrail parity issue end to end. tests/test_persona_guardrails_parity.py currently passes: all six personas/<name>/sakthai/agent/guardrails.py copies are byte-identical. The issue is the mechanism, not a live drift. Establish the authoritative picture: (1) confirm which personas are real directories, which are symlinks to ../shared/sakthai, and which are partial real dirs shadowing a sakthai~origin_main symlink; (2) run diff -rq personas/shared/sakthai personas/sakthai/sakthai and characterize the divergence, separating files that must be identical for security from files that legitimately differ; (3) decide and record the reconciliation approach — single source of truth plus generation, or continued copy-with-parity-test — with the tradeoff stated; (4) name the owner and the next concrete step for each sibling persona. Break the deadlock; do not defer the decision." \
     --persona sakthai \
@@ -117,7 +117,7 @@ Agent(
   description: "SakKing auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the sakking persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakKing, Runner and Deputy 1, execute the mechanical verification of guardrail parity cleanly and without fuss. Hash every personas/<name>/sakthai/agent/guardrails.py across all six personas plus personas/shared/sakthai/agent/guardrails.py and report the table. Run uv run pytest tests/test_persona_guardrails_parity.py -q and report the exact result. Then produce the runbook: the precise cp commands that re-sync every copy from the canonical personas/sakthai/sakthai/agent/guardrails.py, including personas/shared/ and the personas the test does not check, and the verification command to run after. Do not modify any file — deliver the verified runbook." \
     --persona sakking \
@@ -140,7 +140,7 @@ Agent(
   description: "SakJules auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the sakjules persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakJules, Master of CI/CD, audit the CI enforcement gap behind the guardrail parity issue. tests/test_persona_guardrails_parity.py hard-codes PERSONAS = ['sakthai','sakjules','sakking','saksee','saksit'] — saktan is not checked — and it compares only agent/guardrails.py, leaving config.py redaction sets, guardrails_hardened.py and security_hardening.py unguarded. Determine exactly which workflow runs this test and whether a failure actually blocks a PR (note the documented finding that ci.yml's test step reports success even when the coverage floor fails, and check whether the same reporting weakness could mask a parity failure). Specify the change: the widened PERSONAS list, the widened file list, and whether a dedicated fast parity job belongs in ci.yml. Do not open a PR; deliver the diff plan and the CI evidence." \
     --persona sakjules \
@@ -163,7 +163,7 @@ Agent(
   description: "SakSee auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the saksee persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakSee, the web eyes of the House, audit the parity issue on the surfaces that face outward. personas/sakking, personas/saksee and personas/saksit each carry a partial real sakthai/ directory that shadows the shared copy, and web/server.py is one of the files in it — so the auth-bearing HTTP surface is copied per persona with no parity test at all. Diff every persona's sakthai/web/server.py against personas/sakthai/sakthai/web/server.py and report whether the bearer-token enforcement, the loopback-bind refusal and the static-path canonicalization are identical in all copies. Also check the stale cli/ snapshots under personas/saksee and personas/saksit that still register a removed dashboard command. Report drift as findings with file and line; change nothing." \
     --persona saksee \
@@ -186,7 +186,7 @@ Agent(
   description: "SakSit auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the saksit persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakSit, the voice of the House, own how the guardrail parity issue is written down. The persona-package section of CLAUDE.md and docs/security-hardening.md are what every future agent reads before touching guardrails.py, and they currently under-describe the problem: the parity test's five-persona scope reads as six, saktan's exclusion is unstated, and the shared-vs-sakthai divergence list is dated and goes stale on every change. Draft the corrected wording — the exact replacement paragraphs — stating what the test does and does not cover, which personas are symlinked versus shadowed, and the regenerate-don't-trust instruction for the divergence list. Verified claims only; nothing about capabilities that is not true on disk. Draft only, do not edit the files, and nothing goes public without Beer's approval." \
     --persona saksit \
@@ -209,7 +209,7 @@ Agent(
   description: "SakTan auto-cycle: guardrail parity",
   prompt: """
 You are dispatching work for the saktan persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "As SakTan, keeper of rhythm and daily flow, design the operational routine that catches guardrail drift between CI runs — and note that you personally are the persona tests/test_persona_guardrails_parity.py does not check, so drift in your own copy is invisible to CI today. Specify a daily drift check: what it hashes (all six agent/guardrails.py plus personas/shared/), where it runs (a scheduled workflow versus infra/vm-agents systemd timers, which already set SAKTHAI_HOME=\\$HOME/.sakthai/\\$AGENT per persona), what it alerts on, and to whom. Specify the cron schedule precisely but do not install it — SakJules implements cron jobs, and only ones you have approved. Deliver the specification and the escalation path." \
     --persona saktan \

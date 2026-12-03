@@ -1,6 +1,6 @@
 # Sak Family Agent — Project Rules
 
-Rules specific to the `Sak-Family-Agent` repository. These supplement global rules.
+Rules specific to the `Sak` repository. These supplement global rules.
 
 ---
 

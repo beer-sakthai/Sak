@@ -12,7 +12,7 @@ The journal fragmentation is far worse than previously documented. The two large
 | `~/.sakthai/LEARNING_JOURNAL.md` | 39 | 42KB | What append_journal.py targets — stale copy, only 3 titles shared with canonical |
 | `/opt/data/personas/sakthai/LEARNING_JOURNAL.md` | ~20 | 81KB | Divergent repo copy |
 | `/opt/data/profiles/sakthai/LEARNING_JOURNAL.md` | ~15 | 70KB | Divergent profile copy |
-| `/opt/data/Sak-Family-Agent/LEARNING_JOURNAL.md` | ~12 | 45KB | Git repo copy |
+| `/opt/data/Sak/LEARNING_JOURNAL.md` | ~12 | 45KB | Git repo copy |
 | Others (8+ more) | var. | 1-30KB | Various stale copies |
 
 **Critical: The two largest copies share ZERO overlapping entry titles.** Every entry in both files is unique to that copy. ~73 total entries exist but no session can see them all.

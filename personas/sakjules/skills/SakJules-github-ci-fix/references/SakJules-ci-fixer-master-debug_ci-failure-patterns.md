@@ -1,4 +1,4 @@
-# Common CI Failure Patterns — Sak-Family-Agent
+# Common CI Failure Patterns — Sak
 
 ## Pattern 1: Root `skills/` dir breaks validation
 
@@ -67,7 +67,7 @@ The GitHub log-download endpoint requires token auth. Use:
 ```bash
 TOKEN=$(cat ~/.git-credentials | grep -oP '(?<=x-access-token:)[^@]+(?=@github\.com)')
 curl -sL -H "Authorization: token $TOKEN" \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs/<RUN_ID>/logs"
+  "https://api.github.com/repos/beer-sakthai/Sak/actions/runs/<RUN_ID>/logs"
 ```
 
 If the token lacks the `actions:read` scope, inspect the failing step's output from the GitHub Actions web UI instead (visible without auth).

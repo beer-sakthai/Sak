@@ -2,7 +2,7 @@
 
 > **Agent**: SakThai 🤗 (Main Lead & HF Master)
 > **Bot Handle**: `@sakthai_agent_bot`
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (Base: ~/.sakthai · Shard: ~/.sakthai/sakthai/memory.db)
 > **Cost Policy**: **$0.00 USD Financial Spend** (100% Local & Free Tier Execution)
 > **Fleet Comparison**: See [Fleet-Wide Comparison Matrix](../../docs/capabilities.md#fleet-wide-persona-comparison-matrix)

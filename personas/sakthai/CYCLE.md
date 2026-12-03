@@ -1,7 +1,7 @@
 # 🔄 CYCLE.md — SakThai 🤗 6-Stage Growth Cycle Workflow Record
 
 > **Agent**: SakThai 🤗 (Main Lead & HF Master)
-> **Repository**: `Sak-Family-Agent`
+> **Repository**: `Sak`
 > **Runtime**: Standalone sakthai (SAKTHAI_HOME=~/.sakthai)
 > **Cycle Target**: >75% Benchmark Accuracy & $0.00 USD Financial Spend
 

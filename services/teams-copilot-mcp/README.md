@@ -6,7 +6,7 @@ operations as tools, so SakThai and the Sak family agents can drive Teams direct
 ## Direction
 
 This is the "agent calls Teams+Copilot" leg. It does **not** expose
-Sak-Family-Agent's own tools *to* Copilot/Teams — Copilot Studio and Teams
+Sak's own tools *to* Copilot/Teams — Copilot Studio and Teams
 apps need a remote HTTPS endpoint to call into, which a local stdio process
 can't provide. See `docs/superpowers/specs/2026-08-03-cowork-plugin-design.md`
 for that reverse leg (Copilot Cowork connectors).

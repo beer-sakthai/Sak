@@ -7,7 +7,7 @@
 > **Runtime**: Standalone `sakthai` (Base: `~/.sakthai` · Shard: `~/.sakthai/sakking/memory.db`)
 
 > The lead, **SakThai**, coordinates the family and runs standalone via `sakthai`.
-> Source of truth for repo export is the `Sak-Family-Agent` workspace and its
+> Source of truth for repo export is the `Sak` workspace and its
 > `personas/` directory tree.
 
 ---

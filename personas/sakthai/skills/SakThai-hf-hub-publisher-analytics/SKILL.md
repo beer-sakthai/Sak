@@ -29,6 +29,6 @@ See `references/hf-learnings.md` for the full deep-dive covering:
 - Enterprise Plus: unique downloader detection via request-level logs
 - Comparison with public Models Download Stats
 - Zero-cost patterns for individual publishers
-- Practical use cases for the Sak-Family-Agent org
+- Practical use cases for the Sak org
 
 **Zero-cost:** Publisher Analytics is included in Team & Enterprise plans. For individual/personal accounts, public download stats are available via the model page and `huggingface_hub` API at no cost.
