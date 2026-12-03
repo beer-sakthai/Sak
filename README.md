@@ -636,7 +636,7 @@ To maintain rock-solid reliability, security, and human-in-the-loop oversight ac
    - Mypy static type verification on core (`uv run mypy personas/sakthai`).
    - Bandit security vulnerability scanning (`uv run bandit -c pyproject.toml -r personas/sakthai`).
    - GitHub Actions workflow static analysis (`zizmor`).
-3. **Hardened Supply Chain**: All GitHub Actions are pinned to full immutable 40-character commit SHAs and secured via [StepSecurity Harden-Runner](https://stepsecurity.io) with outbound network egress filtering (`block` / `audit`).
+3. **Hardened Supply Chain**: All GitHub Actions are pinned to full immutable 40-character commit SHAs, scoped to least-privilege job permissions, audited with `zizmor`, and gated by 7 required status checks in ruleset `Heart`.
 
 ---
 

@@ -66,9 +66,6 @@ def audit_command(
         click.echo(f"Pull Request Triggers:    {result.pr_workflows_count}")
         click.echo(f"Scheduled (Cron) Triggers:{result.schedule_workflows_count}")
         click.echo(f"Push Triggers:            {result.push_workflows_count}")
-        click.echo(
-            f"Harden-Runner Coverage:   {result.harden_runner_count}/{result.total_workflows}"
-        )
         click.echo(f"Auto-Merge Violations:    {len(result.auto_merge_violations)}")
         click.echo(f"Unpinned Action Usages:   {len(result.unpinned_actions)}")
         click.echo("-" * 64)

@@ -38,7 +38,7 @@ All changes must satisfy our automated quality and security gates prior to openi
    - `uv run bandit -c pyproject.toml -r personas/sakthai`: Zero high- or medium-severity security issues.
    - `gitleaks`: Zero committed secrets, keys, or credentials across git history.
 5. **Workflow Security**:
-   - All GitHub Actions workflows are pinned to full 40-character commit SHAs, audited via `zizmor`, and protected with [StepSecurity Harden-Runner](https://stepsecurity.io) egress monitoring.
+   - All GitHub Actions workflows are pinned to full 40-character commit SHAs, scoped to least-privilege job permissions, audited via `zizmor`, and enforced by 7 required checks in ruleset `Heart`.
 
 ---
 
