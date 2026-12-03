@@ -6,6 +6,10 @@ on:
   issues:
     types: [opened]
   roles: all
+concurrency:
+  group: "gh-aw-${{ github.workflow }}-${{ github.event.issue.number }}"
+  cancel-in-progress: false
+
 permissions:
   contents: read
   copilot-requests: write

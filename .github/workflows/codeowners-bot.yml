@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '**/CODEOWNERS'
+      - '.github/workflows/codeowners-bot.yml'
   workflow_dispatch:
 
 permissions:
@@ -31,7 +32,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # The bot compiles per-directory CODEOWNERS files into the root one and
+      # exits 1 ("no CODEOWNER rules found") when there are none to compile,
+      # as while the repository keeps only a hand-written .github/CODEOWNERS.
+      - name: Find per-directory CODEOWNERS files
+        id: find
+        run: |
+          nested=$(git ls-files | grep -E '(^|/)CODEOWNERS$' | grep -vx '.github/CODEOWNERS' || true)
+          if [ -n "$nested" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Only .github/CODEOWNERS exists: nothing to compile."
+          fi
+
       - name: Run CODEOWNERS Bot
+        if: steps.find.outputs.found == 'true'
         uses: gmolau/codeowners@efba36333e402884498dc49d216d2f9612bd69a8 # v0.1.5
 
       - name: Verify Root CODEOWNERS
