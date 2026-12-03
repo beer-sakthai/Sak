@@ -1,0 +1,65 @@
+# Hadolint — the Dockerfile linter — over every Dockerfile in the repository.
+#
+# It also keeps Scorecard's SAST check honest about this repository. That check
+# counts a merged PR as SAST-checked only if a code-scanning or SonarCloud suite
+# is among the first 30 suites on the PR's head commit (`checksToAnalyze = 30`
+# in Scorecard v5.7.0). PRs here carry 45–69 suites, and CodeQL's
+# `github-advanced-security` suite is created after the workflow suites, at
+# positions 41–55, so Scorecard reported "0 commits out of 20 are checked with a
+# SAST tool" although CodeQL and Bandit pass on every PR. A configured
+# non-CodeQL SAST workflow scores the check 10 on its own; `sonarcloud.yml` did
+# that until #9 removed it, and Hadolint is one Scorecard recognises
+# (`hadolint/hadolint-action`).
+#
+# Results are not uploaded to code scanning: findings appear as annotations on
+# the PR, and only `error`-severity rules fail the job.
+name: Hadolint
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - '**/Dockerfile*'
+      - '.github/workflows/hadolint.yml'
+  pull_request:
+    branches: ["main"]
+    paths:
+      - '**/Dockerfile*'
+      - '.github/workflows/hadolint.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hadolint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hadolint:
+    name: Hadolint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # With `recursive`, the action lints `**/<dockerfile>` with the name
+      # quoted, so a wildcard never expands: this step covers every file named
+      # exactly `Dockerfile`, and the next one covers `Dockerfile.sandbox`.
+      - name: Lint every Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+          recursive: true
+          failure-threshold: error
+
+      - name: Lint Dockerfile.sandbox
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile.sandbox
+          failure-threshold: error
