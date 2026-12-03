@@ -84,10 +84,15 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-# The suite currently measures 96.21%. NOTE: this key alone did not fail the
-# build -- ci.yml passes --cov-fail-under=96 on the command line, and that flag
-# is the real gate. Keep the two in step when changing either.
+# NOTE: this key alone did not fail the build -- ci.yml passes
+# --cov-fail-under=96 on the command line, and that flag is the real gate. Keep
+# the two in step when changing either.
 fail_under = 96
+# The fail-under check rounds the total to this many decimals before comparing.
+# At 0, 95.5% rounds to 96 and passes; at 2, 95.9996% still does. At 4, every
+# total below 96% fails while the suite has under 80,000 statements+branches
+# (25,062 on 2026-12-03).
+precision = 4
 
 [tool.ruff]
 line-length = 100
