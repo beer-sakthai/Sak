@@ -1,6 +1,6 @@
 # Repository Audit & Cleanup Plan — 2026-08-08
 
-Audit of `beer-sakthai/Sak-Family-Agent` at commit `cc6a2572`.
+Audit of `beer-sakthai/Sak` at commit `cc6a2572`.
 
 > **Status: executed 2026-08-08.** [§6](#6-execution-commands) has been applied to
 > the repository; [§7](#7-verification-results) records the result. The commands

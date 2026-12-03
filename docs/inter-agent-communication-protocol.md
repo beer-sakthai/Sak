@@ -1,4 +1,4 @@
-# Sak-Family-Agent Inter-Agent Communication Protocol
+# Sak Inter-Agent Communication Protocol
 
 **Status:** Draft for review  
 **Protocol version:** `1.0.0-draft`  

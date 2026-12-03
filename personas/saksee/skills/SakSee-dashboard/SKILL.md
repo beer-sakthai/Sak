@@ -10,9 +10,9 @@ tags:
 
 > **⚠️ Distinction:** This skill covers the **SakThai-Agent Mission Control dashboard** (React + Vite analytics app). Beer's "dashboard" on GitHub refers to the **House of Sak landing page** at `beer-sakthai/house-of-sak` (static HTML/CSS site). These are separate projects — use this skill for the analytics dashboard, and the `vercel-deploy` + `github-repo-management` skills for the House of Sak site.
 
-> **⚠️ Repository Confusion:** The dashboard may be located in different repositories depending on the context. In our session, we found the dashboard in the `Sak-Family-Agent` repository (`/opt/data/Sak-Family-Agent/dashboard/`) rather than the `sakthai-agent-v2` repository. Always verify the actual repository location before proceeding with dashboard operations.
+> **⚠️ Repository Confusion:** The dashboard may be located in different repositories depending on the context. In our session, we found the dashboard in the `Sak` repository (`/opt/data/Sak/dashboard/`) rather than the `sakthai-agent-v2` repository. Always verify the actual repository location before proceeding with dashboard operations.
 
-> **⚠️ Static File Location:** The web server expects built files in `/opt/data/Sak-Family-Agent/personas/sakthai/sakthai/dashboard/dist`, but the build process creates files in `/opt/data/Sak-Family-Agent/dashboard/dist`. After building, the files must be copied to the correct location for the server to find them.
+> **⚠️ Static File Location:** The web server expects built files in `/opt/data/Sak/personas/sakthai/sakthai/dashboard/dist`, but the build process creates files in `/opt/data/Sak/dashboard/dist`. After building, the files must be copied to the correct location for the server to find them.
 
 > **⚠️ Server Process Management:** The web server (`python -m sakthai.web.server`) is a long-running process that may die unexpectedly. Always start it as a background process with `notify_on_complete=true` and verify it's accessible with `curl -I http://localhost:3001/` after starting. If the process dies, restart it.
 

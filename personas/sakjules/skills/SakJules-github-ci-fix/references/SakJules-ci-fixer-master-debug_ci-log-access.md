@@ -1,6 +1,6 @@
 # CI Log Access Patterns
 
-GitHub log access is tricky. Here are the working patterns for `beer-sakthai/Sak-Family-Agent`.
+GitHub log access is tricky. Here are the working patterns for `beer-sakthai/Sak`.
 
 ## API Token Extraction
 
@@ -21,25 +21,25 @@ with open('/root/.git-credentials') as f:
 ### Check runs API (most reliable)
 Shows ALL checks including CI, gitleaks, SonarCloud:
 ```
-GET /repos/beer-sakthai/Sak-Family-Agent/commits/{sha}/check-runs
+GET /repos/beer-sakthai/Sak/commits/{sha}/check-runs
 ```
 
 Response includes `status` (completed/in_progress) and `conclusion` (success/failure) for each check. No auth needed for public repos.
 
 ### Workflow runs API
 ```
-GET /repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=5&status=completed
+GET /repos/beer-sakthai/Sak/actions/runs?per_page=5&status=completed
 ```
 
 ### Job logs (requires token with actions:read scope)
 ```
-GET /repos/beer-sakthai/Sak-Family-Agent/actions/jobs/{job_id}/logs
+GET /repos/beer-sakthai/Sak/actions/jobs/{job_id}/logs
 ```
 This returns a redirect (302) to a signed URL. The token must have `actions:read` scope. The `x-access-token` format from `~/.git-credentials` may NOT have this scope — test with `curl -I` first.
 
 ### Commit status API (less reliable)
 ```
-GET /repos/beer-sakthai/Sak-Family-Agent/commits/{sha}/status
+GET /repos/beer-sakthai/Sak/commits/{sha}/status
 ```
 Returns "pending" when checks are still running. Empty `statuses` array means no checks reported — use check-runs API instead.
 

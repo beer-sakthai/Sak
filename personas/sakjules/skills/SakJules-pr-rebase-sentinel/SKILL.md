@@ -13,7 +13,7 @@ tags:
 
 # PR & Rebase Sentinel
 
-Use this skill before starting any feature work, when preparing a pull request, and before opening or updating PRs in the `Sak-Family-Agent` repository.
+Use this skill before starting any feature work, when preparing a pull request, and before opening or updating PRs in the `Sak` repository.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Use this skill before starting any feature work, when preparing a pull request, 
 
 ## Prerequisites
 
-- `git` and `gh` CLI authenticated for `beer-sakthai/Sak-Family-Agent`
+- `git` and `gh` CLI authenticated for `beer-sakthai/Sak`
 
 ## Step-by-Step Workflow
 

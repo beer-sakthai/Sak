@@ -1,6 +1,6 @@
 # Sak Family auto-cycle — dispatch plan
 
-Repo root: `/home/user/Sak-Family-Agent`
+Repo root: `/home/user/Sak`
 Date: 2026-08-28
 
 ---
@@ -86,7 +86,7 @@ Agent(
   description: "SakKing auto-cycle round",
   prompt: """
 You are dispatching work for the sakking persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds: re-derive the shared-vs-canonical package divergence with 'diff -rq personas/shared/sakthai personas/sakthai/sakthai', and report which entries in CLAUDE.md's divergence list are now stale and which files it omits. Report only - change no files." \
     --persona sakking \
@@ -113,7 +113,7 @@ Agent(
   description: "SakThai auto-cycle round",
   prompt: """
 You are dispatching work for the sakthai persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds on Phase 1 of docs/hf-cards-improvement-plan.md (root PLAN.md marks it in progress, awaiting approval to start): inventory the broken and skeleton Hugging Face repos the phase targets and report exactly what a Phase 1 fix would touch. Inventory and report only - push nothing to the Hub." \
     --persona sakthai \
@@ -140,7 +140,7 @@ Agent(
   description: "SakSee auto-cycle round",
   prompt: """
 You are dispatching work for the saksee persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds on Phase 1 of personas/saksee/PLAN.md: Task 1.1 (Playwright Chromium and Comet executable audit) and Task 1.2 (local GGUF browser model and vision API health check). Report which acceptance criteria pass, which fail, and why." \
     --persona saksee \
@@ -167,7 +167,7 @@ Agent(
   description: "SakSit auto-cycle round",
   prompt: """
 You are dispatching work for the saksit persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds: audit docs/capabilities.md against the 18 tools in personas/sakthai/sakthai/agent/tools.py and the real CLI surface. The 2026-08-28 freshness audit found it lists 8 of 18 tools and still documents a 'sakthai dashboard' Streamlit view removed in v2. Draft the corrections as a proposed diff. Draft only - publish nothing." \
     --persona saksit \
@@ -194,7 +194,7 @@ Agent(
   description: "SakTan auto-cycle round",
   prompt: """
 You are dispatching work for the saktan persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds: assemble today's family daily briefing from the open items in the root PLAN.md (the three in-progress rows and the one 'Not done') plus personas/saksee/PLAN.md and personas/sakjules/PLAN.md, surfacing what needs attention today rather than dumping the full agenda. Then verify the cron-watchdog-self-heal sub-skill under the persona skill trees still describes a live schedule." \
     --persona saktan \
@@ -222,7 +222,7 @@ Agent(
   description: "SakJules auto-cycle round",
   prompt: """
 You are dispatching work for the sakjules persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   SAKTHAI_HOME=$(mktemp -d) uv run sakthai run "Run up to 3 Dream-through-Growth rounds on the one open 'Not done' item in root PLAN.md: wiring --cov-fail-under=96 into .github/workflows/ci.yml so the coverage floor actually gates the build instead of printing FAIL and still reporting success. Report the current measured gap against the floor and propose the exact diff. Propose only - do not commit, push, or open a PR." \
     --persona sakjules \

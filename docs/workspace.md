@@ -1,6 +1,6 @@
 # House of Sak Workspace Layout & Developer Guide
 
-This document describes the repository layout, development toolchain, testing setup, and MCP details for the `Sak-Family-Agent` monorepo.
+This document describes the repository layout, development toolchain, testing setup, and MCP details for the `Sak` monorepo.
 
 ---
 

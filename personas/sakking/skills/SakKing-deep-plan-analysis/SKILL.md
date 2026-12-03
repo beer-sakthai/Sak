@@ -92,8 +92,8 @@ Use the classification from the plan-inventory-audit reference:
 
 | Type | Description | Example Path |
 |------|-------------|-------------|
-| `canonical-master` | Root-level project PLAN.md | `Sak-Family-Agent/PLAN.md` |
-| `canonical-sub` | Sub-area plan within the repo | `Sak-Family-Agent/product/PLAN.md` |
+| `canonical-master` | Root-level project PLAN.md | `Sak/PLAN.md` |
+| `canonical-sub` | Sub-area plan within the repo | `Sak/product/PLAN.md` |
 | `self-evolution` | Agent skill-evolution plan | `personas/*/agent-self-evolution/PLAN.md` |
 | `profile-plan` | Per-agent operational plan | `profiles/sakjules/PLAN.md` |
 | `business-doc` | Marketing/outreach plan | `house-of-sak-report/*PLAN*` |
@@ -130,7 +130,7 @@ through the `claude-code` skill. Two modes:
 
 ```python
 terminal(
-    command="claude -p 'Read /opt/data/Sak-Family-Agent/product/PLAN.md and diagnose issues: stale dates, inconsistent markers, unverified claims, missing cross-links. Output a structured diagnosis with severity levels.' --allowedTools 'Read' --max-turns 3",
+    command="claude -p 'Read /opt/data/Sak/product/PLAN.md and diagnose issues: stale dates, inconsistent markers, unverified claims, missing cross-links. Output a structured diagnosis with severity levels.' --allowedTools 'Read' --max-turns 3",
     timeout=60
 )
 ```

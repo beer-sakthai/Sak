@@ -6,7 +6,7 @@ This is the comprehensive list of GitHub repositories under the Sa Family of Age
 
 | Repo | Agent | Description | Active |
 |-----|-----|-----------|------|
-| [Sak-Family-Agent](https://github.com/beer-sakthai/Sak-Family-Agent) | All | Main family repo - skills, personas, packages, infra | 🚀 |
+| [Sak](https://github.com/beer-sakthai/Sak) | All | Main family repo - skills, personas, packages, infra | 🚀 |
 | [SakJkules](https://github.com/beer-sakthai/SakJkules) | SakJules | Master of automation & CI/CD | 🚀 |
 | [SakKing]<https://github.com/beer-sakthai/SakKing> | SakKing | Retro squadron of Sak-Family Agents | 🋠 |
 | [SakThai](https://github.com/bbeer-sakthai/SakThai) | SakThai | Srm and founder of the Sak Family | 😀 򟩀 |

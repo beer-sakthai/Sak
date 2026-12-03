@@ -16,9 +16,9 @@ In this session, we investigated a dashboard process that was running on the sys
 
 ## Key Findings
 
-1. The dashboard was actually running from the `Sak-Family-Agent` repository, not `sakthai-agent-v2` as initially assumed
-2. The dashboard directory was located at `/opt/data/Sak-Family-Agent/dashboard/`
-3. The repository was cloned from `https://github.com/beer-sakthai/Sak-Family-Agent.git`
+1. The dashboard was actually running from the `Sak` repository, not `sakthai-agent-v2` as initially assumed
+2. The dashboard directory was located at `/opt/data/Sak/dashboard/`
+3. The repository was cloned from `https://github.com/beer-sakthai/Sak.git`
 4. The `lsof` command was not available on the system, requiring alternative investigation methods
 
 ## Commands Used
@@ -37,10 +37,10 @@ lsof -i :3001,:3002 -P -n
 ps -p 32117 -o pid,ppid,cmd --no-headers
 
 # Check the git repository information
-cd /opt/data/Sak-Family-Agent && git remote -v
+cd /opt/data/Sak && git remote -v
 
 # Check repository details
-ls -la /opt/data/Sak-Family-Agent/dashboard/
+ls -la /opt/data/Sak/dashboard/
 ```
 
 ## Lessons Learned
@@ -53,6 +53,6 @@ ls -la /opt/data/Sak-Family-Agent/dashboard/
 ## Memory Updates
 
 The following facts were confirmed and should be stored in memory:
-- Dashboard is running from Sak-Family-Agent repository, not sakthai-agent-v2
-- Dashboard directory is at `/opt/data/Sak-Family-Agent/dashboard/`
-- Repository is cloned from `https://github.com/beer-sakthai/Sak-Family-Agent.git`
+- Dashboard is running from Sak repository, not sakthai-agent-v2
+- Dashboard directory is at `/opt/data/Sak/dashboard/`
+- Repository is cloned from `https://github.com/beer-sakthai/Sak.git`

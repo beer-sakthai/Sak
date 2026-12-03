@@ -60,7 +60,7 @@ The repository provides [`.github/workflows/reusable-stepsecurity-token.yml`](..
 ```yaml
 jobs:
   get-token:
-    uses: beer-sakthai/Sak-Family-Agent/.github/workflows/reusable-stepsecurity-token.yml@main
+    uses: beer-sakthai/Sak/.github/workflows/reusable-stepsecurity-token.yml@main
     with:
       customer: 'beer-sakthai'
       audience: 'beer-sakthai.api.stepsecurity.io'

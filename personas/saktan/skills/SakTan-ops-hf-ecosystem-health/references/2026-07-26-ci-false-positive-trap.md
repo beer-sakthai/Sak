@@ -47,7 +47,7 @@ When CI fails (step is "Run tests with coverage"):
 
 1. Check the failed job's job logs for the specific assertion/error
 2. Look for the test file and test name in the error message
-3. Common root causes for Sak-Family-Agent:
+3. Common root causes for Sak:
    - Skill renaming (SakKing→SakThai) breaks `test_sakking_skills.py` assertions
    - Model path changes break mock expectations in test fixtures
    - Dependency version bumps introduce behavioral changes in test environment

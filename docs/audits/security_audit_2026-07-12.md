@@ -1,4 +1,4 @@
-# Sak-Family-Agent — Security, Resiliency & Documentation Audit
+# Sak — Security, Resiliency & Documentation Audit
 
 **Date:** 2026-07-12
 **Scope:** `personas/sakthai/sakthai/` core package (agent loop, tools, guardrails,

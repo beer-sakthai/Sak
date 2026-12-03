@@ -163,7 +163,7 @@ result = client.<method>(&quot;input&quot;, model=&quot;<author>/<repo>&quot;)
 
 <h2>Links</h2>
 <p><a href="https://house-of-sak.vercel.app">House of Sak</a> &#xB7;
-<a href="https://github.com/beer-sakthai/Sak-Family-Agent">GitHub</a> &#xB7;
+<a href="https://github.com/beer-sakthai/Sak">GitHub</a> &#xB7;
 <a href="https://huggingface.co/<author>">All models</a></p>
 
 <hr />

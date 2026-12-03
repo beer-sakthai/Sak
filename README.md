@@ -334,7 +334,7 @@ Because the 5 training workspaces carry distinct pinsets (SFT pins `trl==0.19.1`
 [ Data Augmentation (10 Cycles) ] ──> [ SFT (QLoRA 0.5B/1.5B/7B) ] ──> [ Nanthasit/sakthai-context-7b-tools ]
                                                                                    │
                                                                                    ▼
-[ Sak-Family-Agent Runtime (Ollama / TGI / HF Router) ] <── [ GRPO + OpenEnv RL (sakthai-context-7b-tools-grpo) ]
+[ Sak Runtime (Ollama / TGI / HF Router) ] <── [ GRPO + OpenEnv RL (sakthai-context-7b-tools-grpo) ]
 ```
 
 ### What `openenv-rl-training` Can Do Inside `Sak`

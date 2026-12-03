@@ -39,7 +39,7 @@ The commit status API (`/commits/{sha}/status`) returns `pending` when ANY check
 ## Quick check command
 
 ```bash
-curl -sL "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/{SHA}/check-runs" \
+curl -sL "https://api.github.com/repos/beer-sakthai/Sak/commits/{SHA}/check-runs" \
   | python3 -c "
 import sys, json
 d = json.load(sys.stdin)

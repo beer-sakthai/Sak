@@ -36,14 +36,14 @@ or `ls` probe resolves the ambiguity.
 Example from session: user gave
 `/opt/data/sakthai-skills-repo/personas/sakking/skills/` which did not
 exist. Searching revealed the actual skills at
-`/opt/data/Sak-Family-Agent/personas/sakking/skills/`.
+`/opt/data/Sak/personas/sakking/skills/`.
 
 ## Two-copy divergence (runtime vs repo)
 
 Hermes skills exist in two copies that can independently diverge:
 - **Runtime copy** at `~/.hermes/skills/<category>/<name>/` — loaded
   every session, affects agent behavior.
-- **Repo copy** under version control (e.g. Sak-Family-Agent repo)
+- **Repo copy** under version control (e.g. Sak repo)
   — may have different content, version number, or stale references.
 
 A fix applied to the repo copy is not automatically reflected in the

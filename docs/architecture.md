@@ -1,6 +1,6 @@
 # Architecture
 
-House of Sak (`Sak-Family-Agent`) is a local-first, layered multi-agent architecture built in Python 3.11+. The core engine (`sakthai`) lives under `personas/sakthai/` — not at the repo root — and is editable-installed across the workspace. Above the core sits the web presentation layer (stdlib HTTP API) and the unified Next.js dashboard (`apps/sak_agent_dashboard/`) with its embedded durable workflow engine.
+House of Sak (`Sak`) is a local-first, layered multi-agent architecture built in Python 3.11+. The core engine (`sakthai`) lives under `personas/sakthai/` — not at the repo root — and is editable-installed across the workspace. Above the core sits the web presentation layer (stdlib HTTP API) and the unified Next.js dashboard (`apps/sak_agent_dashboard/`) with its embedded durable workflow engine.
 
 ```text
    ┌─────────────────────────────────────────────────────────────────────────────────┐

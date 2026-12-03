@@ -27,7 +27,7 @@ The evolution pipeline lives in each agent's profile dir under `sak-family-agent
 └── reports/            # Validation reports
 ```
 
-NOTE: The standalone Sak-Family-Agent monorepo at `/opt/data/` was removed 2026-07-09.
+NOTE: The standalone Sak monorepo at `/opt/data/` was removed 2026-07-09.
 Only per-profile copies survived. Verify existence before evolving for non-saksit agents.
 
 ## Notes

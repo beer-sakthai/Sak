@@ -1,6 +1,6 @@
 # Sak Family Agent Monorepo Architecture & Commands Reference
 
-This reference details the monorepo directory layout, core development commands, testing guidelines, and persona relationships for `Sak-Family-Agent`.
+This reference details the monorepo directory layout, core development commands, testing guidelines, and persona relationships for `Sak`.
 
 ---
 
@@ -23,7 +23,7 @@ This reference details the monorepo directory layout, core development commands,
 ## 2. Monorepo Directory Architecture
 
 ```
-Sak-Family-Agent/
+Sak/
 ├── apps/sak_agent_dashboard/    # Next.js web dashboard & workflow engine
 ├── personas/                    # 6 distinct agent personas
 │   ├── sakthai/                 # Lead & Hugging Face Master (canonical core)

@@ -71,9 +71,9 @@ init();
 After updating `src/main.js`:
 
 ```bash
-cd /opt/data/Sak-Family-Agent/dashboard
+cd /opt/data/Sak/dashboard
 npm run build
-cp -r dist/* /opt/data/Sak-Family-Agent/personas/sakthai/sakthai/dashboard/dist/
+cp -r dist/* /opt/data/Sak/personas/sakthai/sakthai/dashboard/dist/
 ```
 
 Then restart the web server for changes to take effect.

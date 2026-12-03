@@ -1,6 +1,6 @@
 # Sak Family auto-cycle — dispatch plan
 
-**Repo root:** `/home/user/Sak-Family-Agent`
+**Repo root:** `/home/user/Sak`
 **Skill:** `.claude/skills/Sak-family-auto-cycle/SKILL.md`
 **Date:** 2026-08-28
 
@@ -98,7 +98,7 @@ Agent(
   description="SakKing live auto-cycle",
   prompt="""
 You are dispatching work for the sakking persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog: the Hermes profile scaffold repair tracked as in-progress in root PLAN.md. Re-verify the 11 restored files under infra/hermes-agents/{default,profiles/*} against debd90de, confirm scripts/diagnose_personas.py passes 6/6 hermes-profile-scaffold checks using .venv/bin/python3 (system python3 cannot import sakthai and will give a false failure on the MCP-load subcheck), and confirm both regressed checks in diagnose_personas.py and export_agent_repo.py are sakthai-keyed rather than sakking-keyed. Leave the work staged and report exactly what a commit would contain; do not commit. Record findings to memory." \\
     --persona sakking \\
@@ -123,7 +123,7 @@ Agent(
   description="SakThai live auto-cycle",
   prompt="""
 You are dispatching work for the sakthai persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog as HF master: root PLAN.md marks 'HF Ecosystem Improvement' in progress with Phase 1 (broken/skeleton repo fixes) next, per docs/hf-cards-improvement-plan.md. Audit the Hub repos against that plan's global rules — no hardcoded download counts, one family table per card, story only on the profile card, honest eval labelling, canonical counts — and identify every broken or skeleton repo. Also re-check the recorded caveat that an automated promotion process re-committed the old funnel to sakthai-combined-v6, and whether it has run again. Produce the Phase 1 work order; make no Hub writes without confirming they match the plan. Record findings to memory." \\
     --persona sakthai \\
@@ -148,7 +148,7 @@ Agent(
   description="SakSee live auto-cycle",
   prompt="""
 You are dispatching work for the saksee persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog from personas/saksee/PLAN.md, Phases 1 and 2 in order. Task 1.1: verify the Playwright Chromium binary at ~/.cache/ms-playwright/chromium-1155 and the Comet executable at COMET_EXE_PATH exist. Task 1.2: verify the local GGUF browser model hf.co/Nanthasit/sakthai-coder-browser-gguf is present in Ollama and that the vision API answers. Task 2.1: verify the cua-driver daemon socket. Task 2.2: audit the chrome-devtools-mcp stdio command. Every result you write must carry a retrieved_at ISO timestamp. Record findings to memory with the monitoring-result tag so no sibling has to re-check them." \\
     --persona saksee \\
@@ -173,7 +173,7 @@ Agent(
   description="SakSit live auto-cycle",
   prompt="""
 You are dispatching work for the saksit persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog on the content layer of the HF ecosystem push. Using the global rules in docs/hf-cards-improvement-plan.md, find the cards still sitting at Thin tier, draft the enrichment copy to bring them to Rich tier, and strip any surviving funnel sections, hardcoded download numbers, duplicated family tables, or repeated personal-story blocks that belong only on the profile card. Nothing goes public without Beer's approval and nothing about capabilities goes on the Hub without verification — write each draft to memory tagged hub-draft and awaiting-review, and hand the queue to SakThai to push. Record findings to memory." \\
     --persona saksit \\
@@ -198,7 +198,7 @@ Agent(
   description="SakJules live auto-cycle",
   prompt="""
 You are dispatching work for the sakjules persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog: root PLAN.md's freshness audit lists exactly one item as 'Not done' — adding --cov-fail-under=96 to ci.yml so the coverage floor actually gates the build. Per docs/test-coverage-audit-2026-08-27.md the suite sits at 95.849% locally and 95.88% in CI against fail_under = 96, and CI reports the test step as success while printing the failure line, so the floor is currently decorative. Reproduce that mechanism before diagnosing it, then close the ~0.15pp gap with real tests on the named uncovered paths (web-auth rejection branches, team/engine.py parallel failures, the SAKTHAI_* env readers) and only then wire the gate. Do not open a second PR if one already exists. Record findings to memory." \\
     --persona sakjules \\
@@ -223,7 +223,7 @@ Agent(
   description="SakTan live auto-cycle",
   prompt="""
 You are dispatching work for the saktan persona of the Sak Family agent.
-Run this exact command from the repo root (/home/user/Sak-Family-Agent):
+Run this exact command from the repo root (/home/user/Sak):
 
   uv run sakthai run "Work your backlog on the ops lane: the family's shared daily briefing format and today's ops surface. Read shared memory first for Beer's routines, preferences and energy levels rather than dumping a full agenda. Reconcile product/TODO.md against root PLAN.md's in-progress items and surface only what genuinely needs attention today, naming which sibling owns each. Stay in your lane — you keep the day running, you do not set technical direction, drive the web, write content or touch CI. Record the briefing and the ops rhythm to memory." \\
     --persona saktan \\

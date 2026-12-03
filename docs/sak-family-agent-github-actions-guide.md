@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This guide explains how to integrate `.claude/agents/sak-family-agent-developer.md` into GitHub Actions for the `beer-sakthai/Sak-Family-Agent` repository. The integration has two distinct layers:
+This guide explains how to integrate `.claude/agents/sak-family-agent-developer.md` into GitHub Actions for the `beer-sakthai/Sak` repository. The integration has two distinct layers:
 
 1. **Deterministic validation**, which must remain the merge gate. It validates the agent definition, persona invariants, skill composition, exports, linting, typing, security, and tests without requiring an LLM or external credentials.
 2. **Optional AI-assisted review**, which may provide additional analysis or draft changes. It must not replace deterministic checks, and it must run with narrowly scoped permissions and explicit secret handling.
@@ -309,6 +309,6 @@ uv run pytest --cov=sakthai --cov-report=xml --cov-fail-under=96 tests/
 
 [5]: https://github.com/anthropics/claude-code-action "Anthropic Claude Code Action"
 
-[6]: https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/.github/workflows/ci.yml "Sak Family Agent primary CI workflow"
+[6]: https://github.com/beer-sakthai/Sak/blob/main/.github/workflows/ci.yml "Sak Family Agent primary CI workflow"
 
-[7]: https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/.github/workflows/agent-self-evolution.yml "Sak Family Agent self-evolution workflow"
+[7]: https://github.com/beer-sakthai/Sak/blob/main/.github/workflows/agent-self-evolution.yml "Sak Family Agent self-evolution workflow"

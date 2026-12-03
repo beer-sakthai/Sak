@@ -7,7 +7,7 @@ description: Dispatch all six Sak Family personas (SakKing/SakThai/SakSee/SakSit
 
 Fans out one round of work to all six Sak Family personas in parallel, each
 sustaining up to 3 Dream-through-Growth rounds via the `Sak-auto-cycle-loop`
-skill. Requires this repo (`Sak-Family-Agent`) with `uv sync --all-extras`
+skill. Requires this repo (`Sak`) with `uv sync --all-extras`
 already run.
 
 Dispatch the six Agent calls at your maximum available reasoning effort —

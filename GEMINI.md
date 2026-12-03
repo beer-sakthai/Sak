@@ -1,4 +1,4 @@
-# GEMINI.md - House of Sak / Sak-Family-Agent Instructions
+# GEMINI.md - House of Sak / Sak Instructions
 
 This document serves as the foundational context and instructional guide for operating within the **House of Sak (Sak)** workspace.
 

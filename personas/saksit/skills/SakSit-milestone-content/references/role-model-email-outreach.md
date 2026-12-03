@@ -68,7 +68,7 @@ Beer
 
 House of Sak — https://house-of-sak.vercel.app
 🤗 huggingface.co/Nanthasit
-🐙 github.com/beer-sakthai/Sak-Family-Agent
+🐙 github.com/beer-sakthai/Sak
 🏆 Google Skills Diamond (top 1%) · MS Learn L12
 ```
 
@@ -128,7 +128,7 @@ Beer
 
 🏆 Google Skills Diamond (top 1%) · MS Learn L12
 🤗 huggingface.co/Nanthasit
-🐙 github.com/beer-sakthai/Sak-Family-Agent
+🐙 github.com/beer-sakthai/Sak
 ```
 
 - **Use `GMAIL_REPLY_TO_THREAD`** with the existing `threadId` (NOT `GMAIL_SEND_EMAIL` — that starts a new thread)

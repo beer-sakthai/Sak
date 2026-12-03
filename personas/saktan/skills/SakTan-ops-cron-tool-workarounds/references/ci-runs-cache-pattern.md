@@ -2,7 +2,7 @@
 
 ## What It Is
 
-`/opt/data/ci_runs.json` is a local snapshot of the GitHub Actions workflow runs endpoint. It stores the raw API response for `GET /repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=50` (or similar), saved as JSON.
+`/opt/data/ci_runs.json` is a local snapshot of the GitHub Actions workflow runs endpoint. It stores the raw API response for `GET /repos/beer-sakthai/Sak/actions/runs?per_page=50` (or similar), saved as JSON.
 
 **Structure** (from the GitHub API response):
 
@@ -19,7 +19,7 @@
       "created_at": "2026-07-29T12:40:21Z",
       "updated_at": "2026-07-29T12:40:39Z",
       "run_number": 1114,
-      "html_url": "https://github.com/beer-sakthai/Sak-Family-Agent/actions/runs/30452569439",
+      "html_url": "https://github.com/beer-sakthai/Sak/actions/runs/30452569439",
       "display_title": "Merge pull request #437 ..."
     }
   ]
@@ -98,7 +98,7 @@ When you do hit the GitHub API, save the response to `ci_runs.json` so the next 
 curl -s -H "Accept: application/vnd.github+json" \
   -H "Authorization: token $GITHUB_TOKEN" \
   -H "User-Agent: sakthai-cron/1.0" \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=10&status=completed" \
+  "https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=10&status=completed" \
   -o /opt/data/ci_runs.json
 ```
 

@@ -41,7 +41,7 @@ Every component in this family shares one identity and one mission: to be a comp
 ### Key Links
 
 - **HF Collection**: [SakThai Model Family](https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02)
-- **GitHub**: [Sak-Family-Agent](https://github.com/beer-sakthai/Sak)
+- **GitHub**: [Sak](https://github.com/beer-sakthai/Sak)
 - **Leaderboard**: [SakThai Model Leaderboard](https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard)
 - **TTS Demo**: [SakThai TTS](https://huggingface.co/spaces/Nanthasit/sakthai-tts)
 

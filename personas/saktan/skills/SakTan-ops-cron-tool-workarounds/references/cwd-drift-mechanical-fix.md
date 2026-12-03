@@ -4,7 +4,7 @@
 
 ## Discovery (2026-07-30, 10:48 UTC)
 
-All 17 sakthai cron jobs had `workdir: /opt/data` set. Yet the "Assistant Excellence" cron session at 10:48 launched in `/opt/data/Sak-Family-Agent` — proving the field has no effect on the spawned process's CWD.
+All 17 sakthai cron jobs had `workdir: /opt/data` set. Yet the "Assistant Excellence" cron session at 10:48 launched in `/opt/data/Sak` — proving the field has no effect on the spawned process's CWD.
 
 **The claim that "setting workdir prevents it permanently" (v1.36 of cron-tool-workarounds) was false.** Verified by live observation.
 

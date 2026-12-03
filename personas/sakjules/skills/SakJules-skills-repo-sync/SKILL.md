@@ -45,7 +45,7 @@ python3 personas/sakjules/skills/SakJules-skills-repo-sync/scripts/sync-skills.p
 
 ### Method B: Self-Evolution Wrapper
 
-You can also use [`evolve_agent.sh`](file:///home/antigravity/beer-sakthai/Sak-Family-Agent/personas/sakjules/evolve_agent.sh) to bootstrap or sync:
+You can also use [`evolve_agent.sh`](file:///home/antigravity/beer-sakthai/Sak/personas/sakjules/evolve_agent.sh) to bootstrap or sync:
 
 ```bash
 ./evolve_agent.sh sakjules --bootstrap

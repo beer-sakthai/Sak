@@ -1,4 +1,4 @@
-# Sak-Family-Agent Audit (2026-07-04)
+# Sak Audit (2026-07-04)
 
 Concrete example of auditing a 6-agent family monorepo for Beer (`beer-sakthai`).
 
@@ -6,7 +6,7 @@ Concrete example of auditing a 6-agent family monorepo for Beer (`beer-sakthai`)
 
 | Field | Value |
 |-------|-------|
-| Owner/Repo | `beer-sakthai/Sak-Family-Agent` |
+| Owner/Repo | `beer-sakthai/Sak` |
 | Branch | `main` |
 | Language | Python |
 | Size | ~72MB |

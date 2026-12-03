@@ -17,7 +17,7 @@ Then use:
 curl -s -H "Authorization: token $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" \
   -H "User-Agent: sakthai-cron/1.0" \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs?per_page=5" -o /tmp/gh.json
+  "https://api.github.com/repos/beer-sakthai/Sak/actions/runs?per_page=5" -o /tmp/gh.json
 ```
 
 ### When to use
@@ -29,7 +29,7 @@ curl -s -H "Authorization: token $GITHUB_TOKEN" \
 ```bash
 curl -s -H "Authorization: token $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" \
-  "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent" -o /tmp/gh_test.json && \
+  "https://api.github.com/repos/beer-sakthai/Sak" -o /tmp/gh_test.json && \
 python3 -c "import json, sys; d=json.load(open('/tmp/gh_test.json')); sys.stdout.write(d.get('full_name','FAIL') + '\n')"
 ```
 
@@ -71,7 +71,7 @@ A Python script named `gh` lives at `/opt/data/.local/bin/gh` but is **not the r
 gh: error: unrecognized arguments: auth status
 
 # Attempting gh run list:
-gh: error: unrecognized arguments: run list --repo beer-sakthai/Sak-Family-Agent --limit 5
+gh: error: unrecognized arguments: run list --repo beer-sakthai/Sak --limit 5
 ```
 
 **Detection — check what `gh` resolves to:**

@@ -13,7 +13,7 @@ The core Python package lives at `personas/sakthai/` (editable install). Environ
 ```bash
 # 1. Clone repository and install full environment with all extras
 git clone https://github.com/beer-sakthai/Sak.git
-cd Sak-Family-Agent
+cd Sak
 uv sync --all-extras --dev
 
 # 2. Configure environment credentials

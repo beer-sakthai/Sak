@@ -8,7 +8,7 @@ This eliminates narrative drift between assets — the single most common consis
 
 ## File
 
-`HOUSE_OF_SAK.md` at the repository root (`Sak-Family-Agent/HOUSE_OF_SAK.md`).
+`HOUSE_OF_SAK.md` at the repository root (`Sak/HOUSE_OF_SAK.md`).
 
 Example structure used in the House of Sak:
 
@@ -61,7 +61,7 @@ Every model card should carry the following in its body (after technical content
 
 Part of the **House of Sak** — [brief one-liner].
 
-[Learn more about the House of Sak →](https://github.com/beer-sakthai/Sak-Family-Agent/blob/main/HOUSE_OF_SAK.md)
+[Learn more about the House of Sak →](https://github.com/beer-sakthai/Sak/blob/main/HOUSE_OF_SAK.md)
 ```
 
 Plus the YAML tag: `- house-of-sak`

@@ -12,7 +12,7 @@ ps aux | grep dashboard
 
 # Output showed:
 # hermes        12  0.1  1.7 567244 138300 ?       Sl   Jul06   1:19 /opt/hermes/.venv/bin/python3 /opt/hermes/.venv/bin/hermes dashboard --host 0.0.0.0 --port 4860 --no-open --skip-build
-# root         979  0.0  0.7 23781304 60372 pts/2  Sl+  Jul06   0:00 node /opt/data/Sak-Family-Agent/dashboard/node_modules/.bin/vite --host
+# root         979  0.0  0.7 23781304 60372 pts/2  Sl+  Jul06   0:00 node /opt/data/Sak/dashboard/node_modules/.bin/vite --host
 # hermes     32751  0.0  0.0   3888  2080 ?        S    02:30   0:00 grep dashboard
 ```
 
@@ -22,11 +22,11 @@ We then checked the repository information:
 
 ```bash
 # Check the git repository information
-cd /opt/data/Sak-Family-Agent && git remote -v
+cd /opt/data/Sak && git remote -v
 
 # Output showed:
-# origin	https://github.com/beer-sakthai/Sak-Family-Agent.git (fetch)
-# origin	https://github.com/beer-sakthai/Sak-Family-Agent.git (push)
+# origin	https://github.com/beer-sakthai/Sak.git (fetch)
+# origin	https://github.com/beer-sakthai/Sak.git (push)
 ```
 
 ### Dashboard Directory Verification
@@ -35,14 +35,14 @@ We also checked the dashboard directory specifically:
 
 ```bash
 # Check the dashboard directory
-ls -la /opt/data/Sak-Family-Agent/dashboard/
+ls -la /opt/data/Sak/dashboard/
 
-# Output showed the dashboard is part of the Sak-Family-Agent repository
+# Output showed the dashboard is part of the Sak repository
 ```
 
 ### Key Learning
 
-The dashboard was running from the `Sak-Family-Agent` repository rather than the initially assumed `sakthai-agent-v2` repository. This highlights the importance of:
+The dashboard was running from the `Sak` repository rather than the initially assumed `sakthai-agent-v2` repository. This highlights the importance of:
 
 1. Always verifying the actual repository location before proceeding with operations
 2. Checking process details to understand the exact path and repository

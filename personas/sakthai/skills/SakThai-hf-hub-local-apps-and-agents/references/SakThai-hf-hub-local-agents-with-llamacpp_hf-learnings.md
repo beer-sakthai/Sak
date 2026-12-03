@@ -623,7 +623,7 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF --webui
 # - System prompt editor
 ```
 
-#### Key Takeaways for Sak-Family-Agent
+#### Key Takeaways for Sak
 
 1. **llama.cpp WebUI** means Beer can run a full chat interface without Gradio — useful for quick demos or testing on low-resource machines
 2. **Shared HF cache** means models downloaded via `-hf` are immediately available to Python tooling — no duplication, no manual symlinks

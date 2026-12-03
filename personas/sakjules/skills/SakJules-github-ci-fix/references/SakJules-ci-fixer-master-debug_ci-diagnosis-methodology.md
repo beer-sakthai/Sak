@@ -11,10 +11,10 @@ Assumed it was "just a delay" without reading the actual checks.
 
 ```bash
 # DON'T — this can show "pending" even when CI is running
-curl -sL "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/<SHA>/status"
+curl -sL "https://api.github.com/repos/beer-sakthai/Sak/commits/<SHA>/status"
 
 # DO — this shows every check with exact status
-curl -sL "https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/commits/<SHA>/check-runs"
+curl -sL "https://api.github.com/repos/beer-sakthai/Sak/commits/<SHA>/check-runs"
 ```
 
 The check-runs API returns per-check details:

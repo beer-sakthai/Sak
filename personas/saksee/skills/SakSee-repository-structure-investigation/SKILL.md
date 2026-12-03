@@ -51,7 +51,7 @@ ps aux | grep <process_name>
 find /opt/data -type d -name "*sakthai*" 2>/dev/null
 
 # Check skill directories
-ls -la /opt/data/Sak-Family-Agent/.claude/skills/ | grep sakthai
+ls -la /opt/data/Sak/.claude/skills/ | grep sakthai
 ```
 
 ### 2. Repository Structure Analysis
@@ -94,13 +94,13 @@ Confirm the actual structure and location:
 
 ```bash
 # Verify the actual package location
-ls -la /opt/data/Sak-Family-Agent/personas/sakthai/sakthai/
+ls -la /opt/data/Sak/personas/sakthai/sakthai/
 
 # Check the skill that drives the component
-ls -la /opt/data/Sak-Family-Agent/.claude/skills/run-sakthai-agent-v2/
+ls -la /opt/data/Sak/.claude/skills/run-sakthai-agent-v2/
 
 # Verify setup instructions
-cat /opt/data/Sak-Family-Agent/.claude/skills/run-sakthai-agent-v2/SKILL.md
+cat /opt/data/Sak/.claude/skills/run-sakthai-agent-v2/SKILL.md
 ```
 
 ## Pitfalls

@@ -1,7 +1,7 @@
 ---
 name: SakJules-triage-issues
 version: 1.1.0
-description: "Triage GitHub issues for Sak-Family-Agent and connected repositories: propose labels (type, priority, area, status), check duplicates, verify bug reproduction details, and draft maintainer triage recommendations."
+description: "Triage GitHub issues for Sak and connected repositories: propose labels (type, priority, area, status), check duplicates, verify bug reproduction details, and draft maintainer triage recommendations."
 category: devops
 tags:
 - automation
@@ -24,7 +24,7 @@ Given an issue number (or several), deliver a clear triage recommendation:
 
 ## Prerequisites
 
-- `gh` CLI authenticated for the target repository (default: current repository or `beer-sakthai/Sak-Family-Agent`).
+- `gh` CLI authenticated for the target repository (default: current repository or `beer-sakthai/Sak`).
 
 ## Workflow
 

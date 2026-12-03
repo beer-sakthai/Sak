@@ -15,7 +15,7 @@ In this workspace:
 - The proper Saksee persona files are:
   - `/opt/data/personas/saksee/SOUL.md` ← canonical path referenced by the system prompt
   - `/opt/data/profiles/saksee/SOUL.md`
-  - `/opt/data/Sak-Family-Agent/personas/saksee/SOUL.md` ← repo copy
+  - `/opt/data/Sak/personas/saksee/SOUL.md` ← repo copy
 
 ### Safe update procedure
 

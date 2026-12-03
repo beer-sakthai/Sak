@@ -117,7 +117,7 @@ flowchart TD
   - **Action**: Verified top deprecation/upgrade notice in `sakthai-context-1.5b-merged` directing users to `sakthai-context-1.5b-merged-v2`.
 
 - [x] **Task 4.3: Deploy Continuous Portfolio Health Cron / Script**
-  - **Action**: Created [hf-portfolio-health.py](file:///home/sak/Sak-Family-Agent/scripts/hf-portfolio-health.py) to audit all models, spaces, licenses, and download statistics programmatically.
+  - **Action**: Created [hf-portfolio-health.py](../scripts/hf-portfolio-health.py) to audit all models, spaces, licenses, and download statistics programmatically.
   - **Verification**: Verified 18/18 models healthy (100.0% health score).
 
 ---

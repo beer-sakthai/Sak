@@ -45,7 +45,7 @@ Upload evaluation results to model repos as `.eval_results/*.yaml`:
   value: 0.80
   date: "2026-07-25"
   source:
-    url: https://github.com/beer-sakthai/Sak-Family-Agent
+    url: https://github.com/beer-sakthai/Sak
     name: SakThai Growth Cycle — Trust Stage
     user: Nanthasit
     org: Nanthasit

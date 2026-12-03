@@ -191,7 +191,7 @@ You can register your own library's query files by opening a PR to the Hugging F
 
 ---
 
-## 8. Practical Use Cases for Sak-Family-Agent
+## 8. Practical Use Cases for Sak
 
 ### Tracking Beer's model family downloads
 Since Beer owns 11 models (6 text-gen, 1 embedding, 1 code GGUF, 1 vision, 1 TTS, 1 multilingual) across account `Nanthasit`, Publisher Analytics would provide:

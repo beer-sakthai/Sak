@@ -48,7 +48,7 @@ Search for patterns in the extracted log:
 - `AssertionError` or `assert` — the specific assertion
 - `##[error]Process completed with exit code 1.` — hard failure marker
 
-## Known Failure Signatures for Sak-Family-Agent
+## Known Failure Signatures for Sak
 
 ### Signature A: YAML frontmatter validation
 
@@ -74,7 +74,7 @@ token = open('/tmp/gh_token').read().strip()
 
 # Get jobs to find the failing step
 req = urllib.request.Request(
-    f'https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs/{run_id}/jobs',
+    f'https://api.github.com/repos/beer-sakthai/Sak/actions/runs/{run_id}/jobs',
     headers={'Authorization': f'token {token}', 'User-Agent': 'hermes'})
 with urllib.request.urlopen(req) as resp:
     jobs = json.load(resp)['jobs']
@@ -84,7 +84,7 @@ for job in jobs:
         print(f'Failing job: {job["name"]}')
         # Download logs
         log_req = urllib.request.Request(
-            f'https://api.github.com/repos/beer-sakthai/Sak-Family-Agent/actions/runs/{run_id}/logs',
+            f'https://api.github.com/repos/beer-sakthai/Sak/actions/runs/{run_id}/logs',
             headers={'Authorization': f'token {token}', 'User-Agent': 'hermes'})
         with urllib.request.urlopen(log_req) as log_resp:
             z = zipfile.ZipFile(io.BytesIO(log_resp.read()))
