@@ -1,12 +1,10 @@
 name: Update pull request branches from protected bases
 
+# Manual dispatch only. Required checks in ruleset "Heart" use strict=false, so
+# a PR branch need not be up to date with its base to merge. Updating every open
+# PR on each push to a base pushed a github-actions[bot] commit to each one, and
+# each such commit left its runs waiting for approval (PLAN.md §39 Phase 1).
 on:
-  push:
-    branches: ["main", "staging", "develop"]
-  schedule:
-    # Run a weekly reconciliation so open PR branches stay current even when
-    # no protected-base push event was observed.
-    - cron: "30 3 * * 1"
   workflow_dispatch:
     inputs:
       base_branch:
@@ -39,23 +37,16 @@ jobs:
       - name: Select synchronization scope
         id: select
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          TRIGGER_BRANCH: ${{ github.ref_name }}
-          REQUESTED_BASE: ${{ inputs.base_branch || '' }}
+          REQUESTED_BASE: ${{ inputs.base_branch }}
         run: |
           set -euo pipefail
 
-          # A push to main keeps every protected development line current.
-          # Pushes to staging/develop and manual single-base runs only update
-          # pull requests targeting that selected base.
-          if [[ "${EVENT_NAME}" == "push" && "${TRIGGER_BRANCH}" == "main" ]] \
-            || [[ "${EVENT_NAME}" == "schedule" ]] \
-            || [[ "${REQUESTED_BASE}" == "all" ]]; then
+          # "all" updates pull requests on every protected base; otherwise only
+          # those targeting the selected base.
+          if [[ "${REQUESTED_BASE}" == "all" ]]; then
             echo "base_branches=main,staging,develop" >> "${GITHUB_OUTPUT}"
-          elif [[ -n "${REQUESTED_BASE}" ]]; then
-            echo "base_branches=${REQUESTED_BASE}" >> "${GITHUB_OUTPUT}"
           else
-            echo "base_branches=${TRIGGER_BRANCH}" >> "${GITHUB_OUTPUT}"
+            echo "base_branches=${REQUESTED_BASE}" >> "${GITHUB_OUTPUT}"
           fi
 
   update-branches:

@@ -1,0 +1,14 @@
+{
+  "description": "Status checks that ruleset \"Heart\" requires on main. Keep this list in step with the ruleset: tests/test_ci_consolidation_guards.py checks that each one has exactly one unconditional pull_request producer.",
+  "ruleset": "Heart",
+  "ruleset_id": 28639326,
+  "contexts": [
+    "Quality gates",
+    "Security gates",
+    "Validate repository skills",
+    "gitleaks",
+    "Review dependency changes",
+    "sak_agent_dashboard",
+    "Validate agent and persona contracts"
+  ]
+}

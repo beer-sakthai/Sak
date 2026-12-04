@@ -1,29 +1,15 @@
 name: Auto Update Out-of-Date Branches
 
+# Only on request: the `/update` comment command or a manual dispatch. Required
+# checks in ruleset "Heart" use strict=false, so a PR branch need not be up to
+# date with its base to merge. Automatic updates pushed a github-actions[bot]
+# commit to every open PR, and each such commit left its runs waiting for
+# approval (PLAN.md §39 Phase 1).
 on:
-  push:
-    branches:
-      - main
-      - staging
-      - develop
-  pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
-      - labeled
-    branches:
-      - main
-      - staging
-      - develop
   # zizmor: ignore[dangerous-triggers]
   issue_comment:
     types:
       - created
-  schedule:
-    # Periodically reconcile active pull requests so branches stay up to date
-    - cron: "0 */3 * * *"
   workflow_dispatch:
     inputs:
       base_branch:
@@ -50,7 +36,7 @@ on:
 permissions: {}
 
 concurrency:
-  # A newer PR event or scheduled reconciliation supersedes stale branch work.
+  # A newer request for the same PR supersedes stale branch work.
   group: auto-update-branch-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
