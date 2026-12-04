@@ -188,6 +188,21 @@ def test_read_file_blocks_outside_roots(tmp_path: Path, store) -> None:
         tool_by_name("read_file").handler({"path": str(secret)}, store)
 
 
+def test_read_file_blocks_sibling_dir_sharing_cwd_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    # cwd is ``proj``; ``proj-secrets`` starts with the same characters but is
+    # outside it.
+    cwd = tmp_path / "proj"
+    cwd.mkdir()
+    sibling = tmp_path / "proj-secrets"
+    sibling.mkdir()
+    (sibling / "notes.txt").write_text("private", encoding="utf-8")
+    monkeypatch.chdir(cwd)
+    with pytest.raises(PermissionError):
+        tool_by_name("read_file").handler({"path": "../proj-secrets/notes.txt"}, store)
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -998,6 +1013,16 @@ class TestPathUnderAnyRoot:
         root = tmp_path / "root"
         sibling = tmp_path / "other"
         root.mkdir()
+        assert not _path_under_any_root(sibling, [root])
+
+    def test_sibling_sharing_name_prefix_rejected(self, tmp_path: Path) -> None:
+        # Containment is by path component, not by string prefix: a root of
+        # ``proj`` must not admit ``proj-secrets``. A ``str.startswith`` check
+        # would pass every other test in this class.
+        root = tmp_path / "proj"
+        sibling = tmp_path / "proj-secrets" / "x.txt"
+        root.mkdir()
+        sibling.parent.mkdir()
         assert not _path_under_any_root(sibling, [root])
 
     def test_empty_roots_always_returns_false(self, tmp_path: Path) -> None:

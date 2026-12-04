@@ -70,3 +70,42 @@ def test_safe_container_commands(run_command_tool, store, monkeypatch):
     for command in safe_commands:
         result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
         assert result.action == GuardrailAction.ALLOW
+
+
+# Mounting the whole working directory. These pass the generic
+# sensitive-token scan (which lets local paths through for docker, podman and
+# kubectl) and are stopped only by the dedicated mount check, which treats a
+# bare ``.`` as sensitive. Subdirectory mounts stay allowed (above).
+@pytest.mark.parametrize(
+    ("command", "reason"),
+    [
+        ("docker run -v . alpine", "volume mount targeting '.'"),
+        ("docker run -v .:/data alpine", "volume mount targeting '.:/data'"),
+        ("podman run --volume=.:/data alpine", "volume mount targeting '.:/data'"),
+        ("docker run --mount type=bind,source=.,target=/data alpine", "mount source '.'"),
+        ("docker run --mount=type=bind,source=.,target=/data alpine", "mount source '.'"),
+        ("podman run --mount src=.,dst=/data alpine", "mount source '.'"),
+    ],
+)
+def test_container_mount_of_the_whole_cwd_is_denied(
+    command, reason, run_command_tool, store, monkeypatch
+):
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
+    assert result.action == GuardrailAction.DENY
+    assert reason in result.reason
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "docker run --mount type=bind,source=./src,target=/data alpine",
+        "podman run --volume=./src:/data alpine",
+    ],
+)
+def test_container_mount_of_a_cwd_subdirectory_is_allowed(
+    command, run_command_tool, store, monkeypatch
+):
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
+    assert result.action == GuardrailAction.ALLOW

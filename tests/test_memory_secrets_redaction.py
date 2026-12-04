@@ -125,6 +125,34 @@ def test_additional_secrets_redacted() -> None:
     )
 
 
+# One sample per alternative in ``config.SECRET_PATTERN``, so dropping any
+# single prefix from the regex fails exactly one case. Built by concatenation
+# to keep gitleaks from flagging literal token shapes in this file.
+_PATTERN_SAMPLES = {
+    "sk": "sk" + "-" + "a1" * 12,
+    "rk": "rk" + "_" + "b2" * 12,
+    "pk": "pk" + "_" + "c3" * 12,
+    "ck": "ck" + "_" + "d4" * 12,
+    "ghp": "ghp" + "_" + "e5" * 18,
+    "hf": "hf" + "_" + "f6" * 17,
+    "github_pat": "github_pat" + "_" + "g7" * 20,
+    "AIza": "AI" + "za" + "h8" * 18,
+    "telegram-bot": "1234567890" + ":" + "i9" * 18,
+    "AKIA": "AK" + "IA" + "J0" * 8,
+    "ASIA (STS)": "AS" + "IA" + "K1" * 8,
+}
+
+
+@pytest.mark.parametrize("kind", sorted(_PATTERN_SAMPLES))
+def test_every_secret_pattern_alternative_is_redacted(kind: str) -> None:
+    from sakthai.config import redact_secrets
+
+    sample = _PATTERN_SAMPLES[kind]
+    out = redact_secrets(f"token: {sample} end")
+    assert sample not in out, kind
+    assert out == "token: [REDACTED] end"
+
+
 def test_redact_new_secret_patterns(store: MemoryStore) -> None:
     # AWS Access Key ID (constructed dynamically to avoid gitleaks false positives)
     aws_prefix = "AKIA"

@@ -168,6 +168,22 @@ def test_foreign_origins_are_rejected(origin: str) -> None:
     assert not origin_is_allowed(origin)
 
 
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://localhost.evil.example",
+        "http://localhostevil.example",
+        "http://127.0.0.1.evil.example",
+        "http://localhost@evil.example",
+        "http://evil.example#@localhost",
+    ],
+)
+def test_loopback_lookalike_origins_are_rejected(origin: str) -> None:
+    # DNS rebinding pages live on attacker domains; a host that merely starts
+    # with, or carries userinfo of, a loopback name is still the attacker's.
+    assert not origin_is_allowed(origin)
+
+
 def test_an_allowlisted_origin_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SAKTHAI_MCP_HTTP_ORIGIN", "dash.example")
     assert origin_is_allowed("https://dash.example")

@@ -222,6 +222,56 @@ def test_makefile_recipe_with_glued_separator_is_scanned(
     assert _shell("make") == GuardrailAction.DENY
 
 
+def _shell_reason(command: str) -> str:
+    result = DEFAULT_POLICY.check_pre_execution(
+        _tool("run_command"), {"command": command}, MemoryStore(":memory:")
+    )
+    assert result.action == GuardrailAction.DENY, command
+    return result.reason or ""
+
+
+# A recipe with no sensitive path in it is caught only by the recipe scan, not
+# by the path regex that runs over the makefile text first. ``rm -rf /etc``
+# recipes (as in the sentinel tests) never reach that scan.
+@pytest.mark.parametrize(
+    ("command", "makefile"),
+    [
+        ("make", "Makefile"),
+        ("make -f evil.mk", "evil.mk"),
+        ("make -fevil.mk", "evil.mk"),
+        ("make -Csub", "sub/Makefile"),
+        ("make -C sub", "sub/Makefile"),
+    ],
+)
+def test_makefile_recipe_without_a_sensitive_path_is_scanned(
+    command: str, makefile: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / makefile
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("all:\n\t-@rm -rf *\n")
+    monkeypatch.chdir(tmp_path)
+    assert "makefile recipe" in _shell_reason(command)
+
+
+def test_makefile_with_a_harmless_recipe_is_allowed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "Makefile").write_text("all:\n\t@echo built\n")
+    monkeypatch.chdir(tmp_path)
+    assert _shell("make") == GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize(
+    ("command", "reason"),
+    [
+        ("make -C/etc", "sensitive directory '/etc'"),
+        ("make -f/etc/Makefile", "sensitive file '/etc/Makefile'"),
+    ],
+)
+def test_make_attached_directory_and_file_flags_are_checked(command: str, reason: str) -> None:
+    assert reason in _shell_reason(command)
+
+
 def test_malformed_quoting_is_denied() -> None:
     assert _shell("echo 'unterminated") == GuardrailAction.DENY
     assert _shell("echo 'unterminated", EXTERNAL) == GuardrailAction.DENY
