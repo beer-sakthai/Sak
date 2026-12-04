@@ -284,6 +284,24 @@ def test_run_in_sandbox_forwards_gemini_free_only_and_ollama_api_key(tmp_path: P
     docker_cmd = mock_run.call_args_list[1][0][0]
     env_vars = [docker_cmd[i + 1] for i, tok in enumerate(docker_cmd[:-1]) if tok == "-e"]
     assert "GEMINI_FREE_ONLY" in env_vars
-    assert "OLLAMA_API_KEY" in env_vars
+    assert "OLLAMA_API_KEY" not in env_vars
     assert "--model" not in docker_cmd
     assert docker_cmd[docker_cmd.index("--provider") + 1] == "google"
+
+    # Explicit --provider ollama and unspecified provider both forward OLLAMA_API_KEY.
+    for argv in (
+        ["run", "--sandbox", "--provider", "ollama", "--model", "sakthai", "hello"],
+        ["run", "--sandbox", "hello"],
+    ):
+        with (
+            patch("sakthai.sandbox.shutil.which", return_value="/usr/bin/docker"),
+            patch("sakthai.sandbox.memory_db_path", return_value=tmp_path / "memory.db"),
+            patch(
+                "subprocess.run", side_effect=[_mock_docker_run(0), _mock_docker_run(0)]
+            ) as mock_run,
+        ):
+            res = CliRunner().invoke(main, argv)
+        assert res.exit_code == 0
+        cmd = mock_run.call_args_list[1][0][0]
+        forwarded = [cmd[i + 1] for i, tok in enumerate(cmd[:-1]) if tok == "-e"]
+        assert "OLLAMA_API_KEY" in forwarded

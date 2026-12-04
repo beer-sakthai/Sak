@@ -116,8 +116,7 @@ def run_in_sandbox(
         "OPENAI_BASE_URL",
         "-e",
         "OLLAMA_HOST",
-        "-e",
-        "OLLAMA_API_KEY",
+        *(["-e", "OLLAMA_API_KEY"] if provider in (None, "ollama") else []),
         # SAKTHAI_SHELL_ALLOW is baked into the image; pass it explicitly too
         "-e",
         "SAKTHAI_SHELL_ALLOW=1",
