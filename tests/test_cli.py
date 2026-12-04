@@ -175,8 +175,10 @@ def test_memory_stats_json(runner: CliRunner) -> None:
     runner.invoke(main, ["learn", "a fact"])
     result = runner.invoke(main, ["memory", "stats", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
-    assert data["facts"]["total"] == 1
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    assert envelope["data"]["facts"]["total"] == 1
 
 
 def test_memory_stats_human_readable(runner: CliRunner) -> None:
@@ -1429,8 +1431,9 @@ def test_memory_group_persona_scopes_stats_db_path(runner: CliRunner) -> None:
 
     result = runner.invoke(main, ["memory", "--persona", "saktan", "stats", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
-    assert data["db_path"] == str(persona_memory_db_path("saktan"))
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["data"]["db_path"] == str(persona_memory_db_path("saktan"))
 
 
 def test_memory_group_persona_scopes_forget(runner: CliRunner) -> None:
@@ -1520,7 +1523,9 @@ def test_memory_family_json(runner: CliRunner) -> None:
 
     result = runner.invoke(main, ["memory", "family", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert any(
         f["value"] == "json family fact" and f["persona"] == "sakthai" for f in data["facts"]
     )
@@ -1571,7 +1576,9 @@ def test_memory_family_json_with_a_tag(runner: CliRunner) -> None:
         store.add_fact("SCHEDULE REQUEST | nightly", tags=["schedule-request"])
 
     result = runner.invoke(main, ["memory", "family", "--tag", "schedule-request", "--json"])
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert [(f["persona"], f["value"]) for f in data["facts"]] == [
         ("saktan", "SCHEDULE REQUEST | nightly")
     ]
