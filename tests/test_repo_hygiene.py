@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -30,6 +31,16 @@ class TestRepoHygiene(unittest.TestCase):
         items = {p.name for p in agents_dir.iterdir()}
         self.assertIn("AGENTS.md", items)
         self.assertTrue(items.issubset({"AGENTS.md", "environment.json", "skills"}))
+
+    def test_environment_json_matches_ci_install_invariants(self) -> None:
+        env_path = REPO_ROOT / ".agents" / "environment.json"
+        self.assertTrue(env_path.is_file())
+        data = json.loads(env_path.read_text(encoding="utf-8"))
+        install = data.get("install")
+        self.assertIsInstance(install, str)
+        self.assertIn("uv sync --locked --all-extras --dev", install)
+        self.assertIn("npm ci --no-workspaces", install)
+        self.assertNotIn(".env.example", install)
 
     def test_gitignore_blocks_subproject_agents_and_workflow_runs(self) -> None:
         gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
