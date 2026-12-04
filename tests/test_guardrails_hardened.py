@@ -47,18 +47,38 @@ class TestInitializeHardenedGuardrails:
 
     def test_initialize_with_balanced_level(self) -> None:
         """Test initialization with BALANCED security level."""
-        initialize_hardened_guardrails(security_level=SecurityLevel.BALANCED)
-        # Should not raise any exception
+        import sakthai.agent.guardrails_hardened as gh
 
-    def test_initialize_with_strict_level(self) -> None:
-        """Test initialization with STRICT security level."""
-        initialize_hardened_guardrails(security_level=SecurityLevel.STRICT)
-        # Should not raise any exception
+        initialize_hardened_guardrails(security_level=SecurityLevel.BALANCED)
+        assert gh._config_integrity is not None
+        assert check_environment_integrity().action == GuardrailAction.ALLOW
+
+    def test_initialize_with_strict_level(self, tmp_path: Path) -> None:
+        """Test initialization with STRICT security level and world-readable config warning."""
+        import sakthai.agent.guardrails_hardened as gh
+        from sakthai.agent import security_hardening as sh
+
+        cfg = tmp_path / "config.yaml"
+        cfg.write_text("k: v\n", encoding="utf-8")
+        cfg.chmod(0o644)
+
+        orig_init = sh.ConfigFileIntegrity.__init__
+
+        def _with_cfg(self: object, config_files: object = None) -> None:
+            orig_init(self, [cfg])  # type: ignore[arg-type]
+
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(sh.ConfigFileIntegrity, "__init__", _with_cfg)
+            initialize_hardened_guardrails(security_level=SecurityLevel.STRICT)
+        assert gh._config_integrity is not None
+        assert cfg in gh._config_integrity.hashes
 
     def test_initialize_with_permissive_level(self) -> None:
         """Test initialization with PERMISSIVE security level."""
+        import sakthai.agent.guardrails_hardened as gh
+
         initialize_hardened_guardrails(security_level=SecurityLevel.PERMISSIVE)
-        # Should not raise any exception
+        assert gh._config_integrity is not None
 
 
 class TestEnvironmentIntegrityCheck:
@@ -67,7 +87,7 @@ class TestEnvironmentIntegrityCheck:
     def test_environment_integrity_check_allows_clean_env(self) -> None:
         """Test that clean environment passes integrity check."""
         result = check_environment_integrity()
-        assert result.action in (GuardrailAction.ALLOW, GuardrailAction.DENY)
+        assert result.action == GuardrailAction.ALLOW
 
 
 class TestConfigIntegrityCheck:
@@ -76,7 +96,7 @@ class TestConfigIntegrityCheck:
     def test_config_integrity_check_passes(self) -> None:
         """Test that config integrity check doesn't crash."""
         result = check_config_integrity()
-        assert result.action in (GuardrailAction.ALLOW, GuardrailAction.DENY)
+        assert result.action == GuardrailAction.ALLOW
 
 
 class TestEnhancedPathSafety:

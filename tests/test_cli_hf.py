@@ -146,3 +146,59 @@ def test_hf_scaffold_card_cli(runner: CliRunner, tmp_path: Path) -> None:
     assert data["valid"] is True
     assert data["repo_type"] == "model"
     assert data["title"] == "Thai LLM"
+
+
+def test_hf_validate_card_cli_prints_warnings_for_valid_and_invalid(
+    runner: CliRunner, tmp_path: Path
+) -> None:
+    card_path = tmp_path / "README.md"
+    card_path.write_text("---\nlicense: mit\n---\n", encoding="utf-8")
+
+    with patch(
+        "sakthai.cli.hf.hf_validate_any_card",
+        return_value={
+            "valid": True,
+            "card_type": "model",
+            "errors": [],
+            "warnings": ["Missing tags field", "Consider adding language"],
+        },
+    ):
+        res_ok = runner.invoke(main, ["hf", "validate-card", str(card_path), "--type", "model"])
+        assert res_ok.exit_code == 0
+        assert "VALID (model)" in res_ok.output
+        assert "Warnings:" in res_ok.output
+        assert "Missing tags field" in res_ok.output
+
+    with patch(
+        "sakthai.cli.hf.hf_validate_any_card",
+        return_value={
+            "valid": False,
+            "card_type": "dataset",
+            "errors": ["Missing license"],
+            "warnings": ["Missing pretty_name"],
+        },
+    ):
+        res_bad = runner.invoke(main, ["hf", "validate-card", str(card_path)])
+        assert res_bad.exit_code == 1
+        assert "INVALID (dataset)" in res_bad.output
+        assert "Missing license" in res_bad.output
+        assert "Warnings:" in res_bad.output
+        assert "Missing pretty_name" in res_bad.output
+
+    res_tags = runner.invoke(
+        main,
+        [
+            "hf",
+            "scaffold-card",
+            "--type",
+            "model",
+            "--preset",
+            "text-generation",
+            "--title",
+            "Tagged Model",
+            "--tags",
+            "thai,agent",
+        ],
+    )
+    assert res_tags.exit_code == 0
+    assert "thai" in res_tags.output

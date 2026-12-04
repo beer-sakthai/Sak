@@ -175,3 +175,126 @@ def test_agent_error_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) ->
 
     assert len(update.message.replies) == 1
     assert "time budget exhausted" in update.message.replies[0]
+
+
+def test_env_bool_and_session_key_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TEST_TG_BOOL", raising=False)
+    assert bot._env_bool("TEST_TG_BOOL", default=False) is False
+    assert bot._env_bool("TEST_TG_BOOL", default=True) is True
+    for truthy in ("1", "true", "YES", " on "):
+        monkeypatch.setenv("TEST_TG_BOOL", truthy)
+        assert bot._env_bool("TEST_TG_BOOL") is True
+    monkeypatch.setenv("TEST_TG_BOOL", "0")
+    assert bot._env_bool("TEST_TG_BOOL") is False
+    assert bot._session_key(100, 42) == 100
+    assert bot._session_key(None, 42) == 42
+    assert bot._session_key(None, None) is None
+
+
+def test_start_help_models_and_command_validation_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    ctx = _Context()
+
+    u_start = _Update(123)
+    asyncio.run(bot.start(u_start, ctx))
+    assert "Welcome" in u_start.message.replies[-1]
+
+    u_help = _Update(123)
+    asyncio.run(bot.help_command(u_help, ctx))
+    assert "/workflow" in u_help.message.replies[-1]
+
+    u_models = _Update(123)
+    asyncio.run(bot.list_models(u_models, ctx))
+    assert "Recommended Models" in u_models.message.replies[-1]
+
+    u_m_empty = _Update(123)
+    asyncio.run(bot.set_model(u_m_empty, _Context(args=[])))
+    assert "Please specify a model" in u_m_empty.message.replies[-1]
+
+    u_p_empty = _Update(123)
+    asyncio.run(bot.set_persona(u_p_empty, _Context(args=[])))
+    assert "Please specify a persona" in u_p_empty.message.replies[-1]
+
+    u_p_bad = _Update(123)
+    asyncio.run(bot.set_persona(u_p_bad, _Context(args=["unknown"])))
+    assert "Unknown persona" in u_p_bad.message.replies[-1]
+
+
+def test_workflows_handle_text_and_missing_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    ctx = _Context()
+
+    monkeypatch.setattr(bot.workflow_executor, "get_available_workflows", list)
+    u_w0 = _Update(123)
+    asyncio.run(bot.workflows(u_w0, ctx))
+    assert "No workflows found" in u_w0.message.replies[-1]
+
+    u_wmissing = _Update(123)
+    asyncio.run(bot.workflow(u_wmissing, _Context(args=["missing"])))
+    assert "No workflows are installed" in u_wmissing.message.replies[-1]
+
+    monkeypatch.setattr(bot.workflow_executor, "get_available_workflows", lambda: ["daily-audit"])
+    u_w1 = _Update(123)
+    asyncio.run(bot.workflows(u_w1, ctx))
+    assert "daily-audit" in u_w1.message.replies[-1]
+
+    u_wnoarg = _Update(123)
+    asyncio.run(bot.workflow(u_wnoarg, _Context(args=[])))
+    assert "Usage: /workflow" in u_wnoarg.message.replies[-1]
+
+    u_wbad = _Update(123)
+    asyncio.run(bot.workflow(u_wbad, _Context(args=["other"])))
+    assert "Available workflows are: daily-audit" in u_wbad.message.replies[-1]
+
+    captured: dict[str, object] = {}
+
+    def _fake_run(task: str, **kwargs: object) -> object:
+        captured["task"] = task
+        captured.update(kwargs)
+        return type("Result", (), {"text": "workflow ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", _fake_run)
+    session = bot._get_chat_session(ctx, 123)
+    session.persona = "sakjules"
+
+    u_wok = _Update(123)
+    ctx_ok = _Context(args=["daily-audit"])
+    ctx_ok.application.bot_data = ctx.application.bot_data
+    asyncio.run(bot.workflow(u_wok, ctx_ok))
+    assert "daily-audit" in captured["skills"]  # type: ignore[operator]
+    assert "Active Persona: Sakjules" in str(captured["system_prompt_prefix"])
+    assert u_wok.message.replies[-1] == "workflow ok"
+
+    # Empty message is ignored; missing chat reports session error
+    u_empty = _Update(123, text="")
+    asyncio.run(bot.handle_text(u_empty, ctx))
+    assert u_empty.message.replies == []
+
+    u_nochat = _Update(123, text="hi")
+    u_nochat.effective_chat = None  # type: ignore[assignment]
+    asyncio.run(bot.handle_text(u_nochat, ctx))
+    assert "could not determine the chat session" in u_nochat.message.replies[-1]
+
+
+def test_bot_main_token_validation_and_handler_registration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr(bot, "telegram_bot_token", lambda: None)
+    with pytest.raises(ValueError, match="TELEGRAM_BOT_TOKEN"):
+        bot.main()
+
+    monkeypatch.setattr(bot, "telegram_bot_token", lambda: "test-tg-token")
+    fake_app = MagicMock()
+    fake_builder = MagicMock()
+    fake_builder.token.return_value = fake_builder
+    fake_builder.build.return_value = fake_app
+    monkeypatch.setattr(bot, "ApplicationBuilder", lambda: fake_builder)
+    monkeypatch.setattr(bot, "_ensure_main_thread_event_loop", lambda: None)
+
+    bot.main()
+    assert fake_app.add_handler.call_count == 11
+    fake_app.run_polling.assert_called_once_with()

@@ -287,3 +287,115 @@ def test_cli_quota_status_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     assert data["sentinel_enabled"] is True
     assert "reset_in_seconds" in data
     assert any(m["model_id"] == "gemini-4-hydrogen" and m["rpd_used"] == 1 for m in data["models"])
+
+
+def test_preflight_tpm_backoff_and_rpd_exhausted_without_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sakthai.agent.quota.models import ModelQuotaSpec
+
+    store = QuotaSentinelStore(db_path=tmp_path / "tpm_rpd.db")
+    sentinel = QuotaSentinel(store=store)
+
+    # 1. Model with RPD limit and NO fallback logs warning and stays on target model (L76)
+    no_fb_spec = ModelQuotaSpec(
+        model_id="custom-nofb",
+        category="test",
+        rpm_limit=10,
+        tpm_limit=1000,
+        rpd_limit=2,
+        fallback_model=None,
+    )
+    monkeypatch.setattr(
+        "sakthai.agent.quota.sentinel.get_model_quota_spec",
+        lambda m: no_fb_spec if m == "custom-nofb" else get_model_quota_spec(m),
+    )
+    t0 = 1_700_000_000.0
+    store.record_request("custom-nofb", input_tokens=400, output_tokens=200, timestamp=t0)
+    store.record_request("custom-nofb", input_tokens=300, output_tokens=0, timestamp=t0 + 1.0)
+    model_out, wait = sentinel.preflight("custom-nofb", estimated_tokens=200, now=t0 + 10.0)
+    assert model_out == "custom-nofb"
+    # TPM used=900 + estimated=200 > 1000 -> backoff until t0 + 60.1 (L95-L99)
+    assert wait == pytest.approx(50.1, abs=0.2)
+
+
+def test_status_summaries_cover_all_status_thresholds_and_custom_models(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sakthai.agent.quota.models import ModelQuotaSpec
+
+    store = QuotaSentinelStore(db_path=tmp_path / "statuses.db")
+    sentinel = QuotaSentinel(store=store)
+    now = 1_700_000_100.0
+
+    # Custom model not in ordered_keys hits L150 and EXHAUSTED (L163)
+    custom_spec = ModelQuotaSpec(
+        model_id="custom-tracked",
+        category="custom",
+        rpm_limit=10,
+        tpm_limit=10000,
+        rpd_limit=2,
+        fallback_model=None,
+    )
+    # Near-limit model hits L165 (>= 85% RPD)
+    near_spec = ModelQuotaSpec(
+        model_id="near-limit-model",
+        category="custom",
+        rpm_limit=100,
+        tpm_limit=100000,
+        rpd_limit=10,
+        fallback_model=None,
+    )
+    # Burst-throttle model hits L167 (rpm_used >= rpm_limit, below 85% RPD)
+    burst_spec = ModelQuotaSpec(
+        model_id="burst-model",
+        category="custom",
+        rpm_limit=2,
+        tpm_limit=100000,
+        rpd_limit=100,
+        fallback_model=None,
+    )
+    specs = {
+        "custom-tracked": custom_spec,
+        "near-limit-model": near_spec,
+        "burst-model": burst_spec,
+    }
+    monkeypatch.setattr(
+        "sakthai.agent.quota.sentinel.get_model_quota_spec",
+        lambda m: specs.get(m, get_model_quota_spec(m)),
+    )
+
+    for _ in range(2):
+        store.record_request("custom-tracked", timestamp=now - 5.0)
+    for _ in range(9):
+        store.record_request("near-limit-model", timestamp=now - 120.0)
+    for _ in range(2):
+        store.record_request("burst-model", timestamp=now - 5.0)
+
+    summaries = {s.model_id: s.status for s in sentinel.get_status_summaries(now=now)}
+    assert summaries["custom-tracked"] == "EXHAUSTED"
+    assert summaries["near-limit-model"] == "NEAR LIMIT"
+    assert summaries["burst-model"] == "BURST THROTTLE"
+    assert summaries["gemma-4-31b-it"] == "HEALTHY"
+    assert summaries["gemini-4-hydrogen"] == "OK"
+
+
+def test_postflight_disabled_noop_and_singleton_lifecycle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sakthai.agent.quota.sentinel import get_quota_sentinel, reset_quota_sentinel
+
+    store = QuotaSentinelStore(db_path=tmp_path / "disabled.db")
+    sentinel = QuotaSentinel(store=store)
+    monkeypatch.setenv("SAKTHAI_QUOTA_SENTINEL", "0")
+    sentinel.postflight("gemini-4-hydrogen", input_tokens=50, output_tokens=20)
+    assert store.get_daily_usage(model="gemini-4-hydrogen") == {}
+
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    reset_quota_sentinel()
+    try:
+        s1 = get_quota_sentinel()
+        s2 = get_quota_sentinel()
+        assert s1 is s2
+    finally:
+        reset_quota_sentinel()

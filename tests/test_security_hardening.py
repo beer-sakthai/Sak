@@ -220,17 +220,12 @@ class TestSymlinkDetector:
 
     def test_detects_dangerous_symlinks(self, tmp_path: Path) -> None:
         """Test detection of symlinks pointing to critical directories."""
-        # Create a symlink pointing to /root
         symlink = tmp_path / "dangerous_link"
-        try:
-            symlink.symlink_to("/root")
+        symlink.symlink_to("/etc")
 
-            SymlinkDetector.detect_dangerous_symlinks(str(symlink))
-            # Should detect the danger (if not running as root with actual /root access)
-            # In test environment might not have real /root
-        except (OSError, PermissionError):
-            # Expected in test environment
-            pass
+        events = SymlinkDetector.detect_dangerous_symlinks(str(symlink))
+        assert len(events) >= 1
+        assert any(e.event_type == "symlink_traversal" and e.severity == "high" for e in events)
 
 
 class TestConfigFileIntegrity:
