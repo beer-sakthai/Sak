@@ -7,8 +7,8 @@ The live status lives in [`../PLAN.md`](../PLAN.md), the root
 
 ## Coverage series
 
-Five consecutive runs of the same analysis, each re-verifying the previous
-finding and asking one new question.
+Six runs of the same analysis, each re-verifying the previous findings and
+asking one new question.
 
 | Date | Branch coverage | Uncovered statements | Partial branches |
 | :--- | ---: | ---: | ---: |
@@ -17,11 +17,14 @@ finding and asking one new question.
 | [2026-08-28](test-coverage-audit-2026-08-28.md) | 95.862% | 213 | 170 |
 | [2026-08-31](test-coverage-audit-2026-08-31.md) | 96.211% | 191 | 156 |
 | [2026-09-01](test-coverage-audit-2026-09-01.md) | 96.211% | 191 | 156 |
+| [2026-12-04](test-coverage-audit-2026-12-04.md) | 96.156% | 485 | 429 |
 
-The most recent measurement is **96.21%** branch coverage. The standing findings
-worth carrying forward: the suite is **not hermetic** (`tests/test_cli.py` reaches
-the public npm registry mid-run), and the 96% discipline has historically applied
-only to the core package rather than the whole repository.
+The most recent measurement is **96.16%** branch coverage at `10c8313`, and
+**97.29%** after merging #17 and that round's tests. The September hermeticity and home-isolation
+findings are fixed. The standing findings worth carrying forward: mutation
+testing still finds surviving mutants in security seams and is not run by CI,
+two security opt-in flags treat `0`/`false` as on, and the 96% discipline
+still applies only to the core package, not `apps/`.
 
 ## Security series
 
