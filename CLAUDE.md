@@ -365,7 +365,7 @@ below are relative to `personas/sakthai/`.
     fact; manage it with `sakthai web setup` and `web regen-token`.
   - **Cookies.** Build `Set-Cookie` from the server-side token, never from the
     request string (a CodeQL finding).
-  - **Binding.** Loopback only, unless `SAKTHAI_WEB_ALLOW_PUBLIC` is set.
+  - **Binding.** Loopback only, unless `SAKTHAI_WEB_ALLOW_PUBLIC` is `1`, `true`, `yes` or `on`.
   - **CORS.** Only for the one origin in `SAKTHAI_WEB_CORS_ORIGIN`: never `*`,
     and never `Allow-Credentials`.
 - **Per-persona copies.** `guardrails.py` and `web/server.py` both have parity
@@ -380,7 +380,7 @@ below are relative to `personas/sakthai/`.
   `2026-07-28` is deliberately excluded: it removes `initialize`, `ping` and
   sessions, so adopting it is a rewrite (`docs/mcp-roadmap.md`).
 - **`http.py`**: Streamable HTTP with an `Origin` check. It hides
-  `requires_confirmation` tools unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is set.
+  `requires_confirmation` tools unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`.
 - **`resources.py`**: includes the `ui://` MCP App view, behind
   `SAKTHAI_EXPERIMENTAL`.
 - **`registry.py`**: `sakthai mcp registry sync|search|check`. `check` and
@@ -518,8 +518,8 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_SHELL_ALLOW` / `SAKTHAI_READ_ALLOW` | Enable `run_command` / extra `read_file` paths (`os.pathsep`-separated) |
 | `SAKTHAI_MAIL_ALLOW` | Allowed `send_outlook_mail` recipients; **unset denies all** |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |
-| `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP: expose confirm-required tools / extra allowed origins |
-| `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind / the single CORS origin |
+| `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP: expose confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
+| `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind (same truthy set as `SAKTHAI_FAST`; `0` keeps it on loopback) / the single CORS origin |
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |
 | `SAKTHAI_DEFAULT_MODEL` / `SAKTHAI_DEFAULT_PROVIDER` | Written into provisioned client env files; the package never reads them |
 

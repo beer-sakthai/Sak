@@ -129,7 +129,7 @@ The `sakthai.agent_platform` subsystem unifies advanced agent engineering and en
   - Prompts: Standard agent prompt templates (`prompts/list`, `prompts/get`).
 - **Inbound over HTTP (`POST /v1/mcp` on the gateway)**:
   - The same tools over Streamable HTTP, with `Mcp-Session-Id`, `DELETE` to terminate, `MCP-Protocol-Version` validation and an `Origin` check against DNS rebinding.
-  - Tools marked `requires_confirmation` are hidden unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is set: over a socket there is no host to confirm with.
+  - Tools marked `requires_confirmation` are hidden unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`: over a socket there is no host to confirm with.
 - **Outbound MCP Client (`StdioMCPClient` & `RemoteMCPClient`)**:
   - Connects to external MCP servers configured in `~/.sakthai/mcp.json` or persona configs.
   - Supports stdio sub-processes and remote Streamable HTTP endpoints (`transport: "streamable-http"`; `"sse"` is a deprecated alias).

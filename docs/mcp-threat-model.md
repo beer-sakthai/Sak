@@ -211,7 +211,7 @@ threat model in three ways, each addressed:
   Over HTTP there is no such parent, so every tool marked
   `requires_confirmation` (`run_command`, `write_file`, `edit_file`, `forget`,
   `send_telegram_message`, `run_agent_loop`) is **not exposed at all** unless
-  `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is set. It is removed from `tools/list` and
+  `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`. It is removed from `tools/list` and
   from dispatch, so a caller cannot name it directly either.
 
 **Session identity is not authentication.** `Mcp-Session-Id` is a correlator;
