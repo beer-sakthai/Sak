@@ -102,7 +102,7 @@ exposed with WRITE_ALLOW=false: 8
 
 `SAKTHAI_WEB_ALLOW_PUBLIC=0` likewise permits a non-loopback bind of the
 personal-memory API. Both are documented as "is set", so this is the stated
-behaviour, but it is the opposite of `SAKTHAI_FAST`, `SAKTHAI_NO_MCP` and
+behavior, but it is the opposite of `SAKTHAI_FAST`, `SAKTHAI_NO_MCP` and
 `SAKTHAI_STATELESS`, which accept only `1`/`true`/`yes`/`on`. The tests only
 ever set `"1"` or unset the variable, so neither reading is pinned.
 
