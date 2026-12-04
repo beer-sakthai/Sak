@@ -420,6 +420,10 @@ def test_cli_optimize_flag_single_pass(runner: CliRunner, monkeypatch: pytest.Mo
 
     mock_optimize = MagicMock(return_value=fake_result)
     monkeypatch.setattr("sakthai.agent.optimizer.optimize_solution", mock_optimize)
+    monkeypatch.setattr(
+        "sakthai.cli.agent.resolve_run_model",
+        lambda **_kw: ("anthropic", "claude-haiku-4-5"),
+    )
 
     res = runner.invoke(
         main,
@@ -437,8 +441,8 @@ def test_cli_optimize_flag_single_pass(runner: CliRunner, monkeypatch: pytest.Mo
         task="Implement add",
         criteria="must have type annotations",
         max_iterations=3,
-        model="claude-opus-4-8",
-        provider=None,
+        model="claude-haiku-4-5",
+        provider="anthropic",
     )
 
 
