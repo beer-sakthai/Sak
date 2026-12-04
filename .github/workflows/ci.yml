@@ -7,11 +7,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'assets/**'
-      - '.github/ISSUE_TEMPLATE/**'
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -26,9 +22,52 @@ env:
   UV_HTTP_RETRIES: "5"
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        # Install optional integrations plus the uv dependency group containing
+        # the linting, typing, and security tools used below.
+        run: uv sync --locked --all-extras --dev
+
+      - name: Verify README metrics snapshot is current
+        run: uv run --locked python scripts/gen_readme_metrics.py --check
+
+      - name: Run linters
+        run: |
+          uv run --locked ruff check personas/sakthai tests
+          uv run --locked ruff format --check personas/sakthai tests
+
+      - name: Run static analysis
+        run: |
+          uv run --locked mypy
+          uv run --locked bandit -c pyproject.toml -r personas/sakthai
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     strategy:
       # Let the Python 3.12 leg reach AutoHeal-CI even if another matrix leg fails.
       fail-fast: false
@@ -55,21 +94,8 @@ jobs:
 
       - name: Install dependencies
         # Install optional integrations plus the uv dependency group containing
-        # the linting, typing, security, and test tools used below.
+        # the test and coverage tools used below.
         run: uv sync --locked --all-extras --dev
-
-      - name: Verify README metrics snapshot is current
-        run: uv run --locked python scripts/gen_readme_metrics.py --check
-
-      - name: Run linters
-        run: |
-          uv run --locked ruff check personas/sakthai tests
-          uv run --locked ruff format --check personas/sakthai tests
-
-      - name: Run static analysis
-        run: |
-          uv run --locked mypy
-          uv run --locked bandit -c pyproject.toml -r personas/sakthai
 
       - name: Run tests with coverage
         # --cov-fail-under is passed explicitly rather than relying on
@@ -77,6 +103,10 @@ jobs:
         # did not fail this step -- finding 1 of
         # docs/test-coverage-audit-2026-08-27.md.
         run: uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=96 tests/
+        env:
+          OPENAI_API_KEY: ""
+          OPENAI_API_BASE: ""
+          OPENAI_BASE_URL: ""
 
       - name: Run PatchFlow service tests
         run: uv run --locked pytest services/patchflow/tests/ -q
@@ -112,6 +142,30 @@ jobs:
           # The coverage floor (fail_under = 96) is enforced by pytest itself;
           # a failed upload must not fail CI.
           fail_ci_if_error: false
+
+  # Required status check in ruleset "Heart" (moved from repository-security-quality.yml
+  # in PLAN.md §39 Phase 2). Aggregates `lint` and the Python 3.11/3.12 `test` matrix
+  # instead of re-running pytest a third time.
+  quality-gates:
+    name: Quality gates
+    needs: [lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify lint and test matrix succeeded
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          set -euo pipefail
+          echo "Quality gates summary: lint=${LINT_RESULT} test=${TEST_RESULT}"
+          if [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
+            echo "::error::Quality gates failed (lint=${LINT_RESULT}, test=${TEST_RESULT})."
+            exit 1
+          fi
 
   # Keep the write-capable self-healing action out of the matrix job. Normal CI
   # runs with read-only repository access; this job runs once only after the
