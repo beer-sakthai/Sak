@@ -130,11 +130,13 @@ _NEEDS_RESULT_RE = re.compile(r"^\$\{\{\s*needs\.([A-Za-z0-9_-]+)\.result\s*\}\}
 def _quality_gates_job() -> tuple[dict[str, Any], dict[str, Any]]:
     workflows = _workflows()
     ci = workflows["ci.yml"]
-    rsq = workflows["repository-security-quality.yml"]
-    rsq_names = {check_name(jid, j) for jid, j in (rsq.get("jobs") or {}).items()}
-    assert "Quality gates" not in rsq_names, (
-        "repository-security-quality.yml must not keep a duplicate 'Quality gates' job."
-    )
+    for filename, workflow in workflows.items():
+        if filename == "ci.yml":
+            continue
+        names = {check_name(jid, j) for jid, j in (workflow.get("jobs") or {}).items()}
+        assert "Quality gates" not in names, (
+            f"{filename} must not keep a duplicate 'Quality gates' job."
+        )
     matches = [
         (jid, job)
         for jid, job in (ci.get("jobs") or {}).items()
@@ -229,17 +231,72 @@ def test_quality_gates_aggregator_behavior_matrix() -> None:
 
 
 # ---------------------------------------------------------------------------
+# T3: all required checks consolidated into ci.yml with tested change detector
+# ---------------------------------------------------------------------------
+
+
+def test_all_required_checks_live_in_ci_yml_with_tested_change_detector() -> None:
+    contexts = set(json.loads(REQUIRED_CHECKS.read_text(encoding="utf-8"))["contexts"])
+    ci = _workflows()["ci.yml"]
+    ci_jobs = ci.get("jobs") or {}
+    ci_check_names = {check_name(jid, job) for jid, job in ci_jobs.items()}
+    missing = contexts - ci_check_names
+    assert not missing, f"ci.yml is missing required ruleset Heart checks: {sorted(missing)}"
+
+    # PRs to non-main branches must still trigger ci.yml so gitleaks scans their history.
+    pr_trigger = triggers(ci).get("pull_request") or {}
+    assert "branches" not in pr_trigger, (
+        "ci.yml pull_request must not filter by branches so gitleaks scans PRs to non-main branches."
+    )
+
+    changes_job = ci_jobs.get("changes") or {}
+    changes_steps = changes_job.get("steps") or []
+    checkout_steps = [
+        s for s in changes_steps if str(s.get("uses", "")).startswith("actions/checkout@")
+    ]
+    assert len(checkout_steps) == 1, "ci.yml:changes must check out the repository."
+    assert "if" not in checkout_steps[0], (
+        "ci.yml:changes checkout must not be gated to pull_request; push/dispatch runs need scripts/ci_changes.py."
+    )
+    changes_runs = "\n".join(str(s.get("run", "")) for s in changes_steps)
+    assert "scripts/ci_changes.py" in changes_runs, (
+        "ci.yml:changes must delegate path classification to scripts/ci_changes.py (T3)."
+    )
+    assert set((changes_job.get("outputs") or {}).keys()) >= {"apps", "contracts", "docker"}
+
+    # Every required check that depends on `changes` must fail closed instead of skipping.
+    for jid, job in ci_jobs.items():
+        if check_name(jid, job) not in contexts:
+            continue
+        raw_needs = job.get("needs")
+        needs = [raw_needs] if isinstance(raw_needs, str) else list(raw_needs or [])
+        if "changes" in needs:
+            assert job.get("if") == "always()", (
+                f"Required job ci.yml:{jid} needs `changes` and must set `if: always()` "
+                "so a Detect changes failure does not silently skip the required check."
+            )
+            steps = job.get("steps") or []
+            has_guard = any(
+                "needs.changes.result" in str(s.get("if", ""))
+                or any("needs.changes.result" in str(v) for v in (s.get("env") or {}).values())
+                for s in steps
+            )
+            assert has_guard, (
+                f"Required job ci.yml:{jid} must check needs.changes.result and fail closed."
+            )
+
+
+# ---------------------------------------------------------------------------
 # T4: pull request fan-out ratchet
 # ---------------------------------------------------------------------------
 
 # Workflows that start on every pull request: a PR trigger and no
 # `pull_request` path filter. Lower this when you remove one; raise it only
 # with a reason in PLAN.md §39.
-# Temporarily 34 (was 33) in §39 Phase 2: ci.yml dropped `paths-ignore` to host
-# the unconditional required `Quality gates` aggregator; Phase 3 folds
-# repository-security-quality.yml and other required-check workflows into ci.yml
-# and ratchets this down to <= 10.
-PR_FANOUT_BUDGET = 34
+# Lowered 34 -> 29 in §39 Phase 3 (folded repository-security-quality.yml,
+# dependency-review.yml, apps.yml, sak-family-agent-contract.yml, and
+# secret-scan.yml's per-PR gitleaks job into ci.yml).
+PR_FANOUT_BUDGET = 29
 
 
 def _pr_fanout() -> list[str]:

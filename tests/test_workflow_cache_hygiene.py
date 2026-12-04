@@ -169,9 +169,7 @@ def test_root_uv_workflows_use_locked_execution() -> None:
         "ci.yml",
         "huggingface-integration.yml",
         "pylint.yml",
-        "repository-security-quality.yml",
         "run-evals.yml",
-        "sak-family-agent-contract.yml",
         "subprojects.yml",
         "verify-assets.yml",
     }
@@ -502,35 +500,27 @@ def test_core_workflows_exclude_harden_runner_and_have_timeouts() -> None:
             f"{yml_path.name} must not reference removed step-security/harden-runner"
         )
 
-    # Required status-check workflows must trigger on every PR to main (including
+    # Required status-check workflow (ci.yml) must trigger on every PR to main (including
     # base-branch retargets via `edited`) without top-level pull_request.paths filters,
-    # and path-filter wrappers must use `--no-renames` and capture full diff output
-    # before running `grep` (preventing SIGPIPE + pipefail false fast-passes).
-    for filename in ("apps.yml", "sak-family-agent-contract.yml"):
-        raw = (WORKFLOWS_DIR / filename).read_text(encoding="utf-8")
-        wf_data = yaml.safe_load(raw)
-        on_clause = wf_data.get("on") or wf_data.get(True) or {}
-        pr_clause = on_clause.get("pull_request") or {}
-        assert "paths" not in pr_clause, (
-            f"{filename} must not use top-level pull_request.paths filter when required in ruleset Heart"
-        )
-        assert "edited" in (pr_clause.get("types") or []), (
-            f"{filename} must include 'edited' in pull_request.types for retargeted PRs"
-        )
-        assert "--no-renames" in raw, (
-            f"{filename} must pass --no-renames to git diff so file moves out of watched dirs run tests"
-        )
-        assert "git diff --name-only" in raw and "| grep" not in raw, (
-            f"{filename} must capture git diff output before grep to avoid SIGPIPE under pipefail"
-        )
-
-    for filename in ("ci.yml", "repository-security-quality.yml", "dependency-review.yml"):
-        wf_data = yaml.safe_load((WORKFLOWS_DIR / filename).read_text(encoding="utf-8"))
-        on_clause = wf_data.get("on") or wf_data.get(True) or {}
-        pr_clause = on_clause.get("pull_request") or {}
-        assert "edited" in (pr_clause.get("types") or []), (
-            f"{filename} must include 'edited' in pull_request.types for retargeted PRs"
-        )
+    # and delegate change detection to scripts/ci_changes.py (which passes `--no-renames`
+    # and captures git diff output without piping into grep).
+    ci_raw = (WORKFLOWS_DIR / "ci.yml").read_text(encoding="utf-8")
+    ci_data = yaml.safe_load(ci_raw)
+    on_clause = ci_data.get("on") or ci_data.get(True) or {}
+    pr_clause = on_clause.get("pull_request") or {}
+    assert not ({"paths", "paths-ignore"} & set(pr_clause)), (
+        "ci.yml must not use top-level pull_request path filters when required in ruleset Heart"
+    )
+    assert "edited" in (pr_clause.get("types") or []), (
+        "ci.yml must include 'edited' in pull_request.types for retargeted PRs"
+    )
+    assert "scripts/ci_changes.py" in ci_raw, (
+        "ci.yml must delegate path classification to scripts/ci_changes.py"
+    )
+    ci_changes_src = (REPO_ROOT / "scripts" / "ci_changes.py").read_text(encoding="utf-8")
+    assert "--no-renames" in ci_changes_src, (
+        "scripts/ci_changes.py must pass --no-renames to git diff so file moves out of watched dirs run tests"
+    )
 
     cr_data = yaml.safe_load((WORKFLOWS_DIR / "code-review.yml").read_text(encoding="utf-8"))
     assert cr_data["jobs"]["gemini-code-review"].get("timeout-minutes") == 10

@@ -1,27 +1,59 @@
-# This workflow runs the full quality suite on every push and pull request
-# to the main branch. It is the source of truth for the project's quality bar.
+# Unified CI workflow: source of truth for all 7 required status checks in
+# ruleset "Heart" (`.github/required-checks.json`) plus supporting checks.
+#
+# Consolidated in PLAN.md §39 Phases 2-3 from:
+#   - ci.yml (lint, test matrix, quality-gates, autoheal, docker)
+#   - repository-security-quality.yml (skill-validation, security)
+#   - secret-scan.yml (gitleaks; nightly branch-sweep remains in secret-scan.yml)
+#   - dependency-review.yml (dependency-review)
+#   - apps.yml (dashboard, workflow-framework, contracts)
+#   - sak-family-agent-contract.yml (contract)
 name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
     types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to the same ref supersedes any run still in flight.
+# Supersede in-flight runs for the same PR ref, but never cancel a run on main.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   UV_HTTP_TIMEOUT: "120"
   UV_HTTP_RETRIES: "5"
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      apps: ${{ steps.filter.outputs.apps }}
+      contracts: ${{ steps.filter.outputs.contracts }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci_changes.py
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -112,9 +144,6 @@ jobs:
         run: uv run --locked pytest services/patchflow/tests/ -q
 
       - name: Upload coverage report
-        # Absorbed from repository-security-quality.yml's `quality` job, which
-        # otherwise duplicated this entire job on Python 3.11. Here it gets both
-        # matrix legs rather than one, hence the version in the artifact name.
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-python-${{ matrix.python-version }}
@@ -143,29 +172,367 @@ jobs:
           # a failed upload must not fail CI.
           fail_ci_if_error: false
 
-  # Required status check in ruleset "Heart" (moved from repository-security-quality.yml
-  # in PLAN.md §39 Phase 2). Aggregates `lint` and the Python 3.11/3.12 `test` matrix
-  # instead of re-running pytest a third time.
+  # Required status check #1 in ruleset "Heart". Aggregates `changes`, `lint`,
+  # and the Python 3.11/3.12 `test` matrix instead of re-running pytest a third time.
   quality-gates:
     name: Quality gates
-    needs: [lint, test]
+    needs: [changes, lint, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - name: Verify lint and test matrix succeeded
+      - name: Verify changes, lint, and test matrix succeeded
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
           LINT_RESULT: ${{ needs.lint.result }}
           TEST_RESULT: ${{ needs.test.result }}
         run: |
           set -euo pipefail
-          echo "Quality gates summary: lint=${LINT_RESULT} test=${TEST_RESULT}"
-          if [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
-            echo "::error::Quality gates failed (lint=${LINT_RESULT}, test=${TEST_RESULT})."
+          echo "Quality gates summary: changes=${CHANGES_RESULT} lint=${LINT_RESULT} test=${TEST_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ] || [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
+            echo "::error::Quality gates failed (changes=${CHANGES_RESULT}, lint=${LINT_RESULT}, test=${TEST_RESULT})."
             exit 1
           fi
+
+  # Required status check #2 in ruleset "Heart".
+  skill-validation:
+    name: Validate repository skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked --all-extras --dev
+
+      - name: Validate shared skill frontmatter
+        run: uv run --locked sakthai skills validate --source library
+
+      - name: Validate persona skill naming
+        run: uv run --locked sakthai skills validate --naming
+
+      - name: Compose persona skill trees
+        run: make compose-personas
+
+      - name: Remove generated composition output
+        if: always()
+        run: rm -rf build
+
+  # Required status check #3 in ruleset "Heart".
+  security:
+    name: Security gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install workflow linter dependencies
+        run: |
+          python -m pip install --disable-pip-version-check \
+            --require-hashes -r .github/workflow-linter-requirements.lock
+
+      - name: Lint workflow permission declarations
+        run: python scripts/lint_workflow_permissions.py
+
+      - name: Install zizmor
+        run: |
+          python -m pip install --disable-pip-version-check \
+            --require-hashes -r .github/zizmor-requirements.lock
+
+      - name: Scan workflows for supply-chain and injection issues
+        run: zizmor --no-online-audits --config .github/zizmor.yml .github/workflows/
+
+      - name: Check for tracked secret-like files
+        run: |
+          forbidden='(^|/)(\.env$|.*\.(pem|key)$|id_rsa$|credentials\.json$)'
+          if git ls-files | grep -E "$forbidden"; then
+            echo "Tracked secret-like files are not allowed."
+            exit 1
+          fi
+
+  # Required status check #4 in ruleset "Heart".
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+          GITLEAKS_SHA256: "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c"
+        run: |
+          set -euo pipefail
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "$url" -o /tmp/gitleaks.tar.gz
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks version
+
+      - name: Run gitleaks
+        run: /tmp/gitleaks detect --verbose --redact --config .gitleaks.toml
+
+  # Required status check #5 in ruleset "Heart".
+  # Step-level `pull_request` guard keeps the job unconditional (required by T1)
+  # while skipping cleanly on push / workflow_dispatch runs.
+  dependency-review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Skip outside pull_request events
+        if: github.event_name != 'pull_request'
+        run: echo "Dependency review only diffs pull requests — skipping on ${GITHUB_EVENT_NAME}."
+
+      - name: Checkout repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependencies
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: './.github/dependency-review-config.yml'
+          comment-summary-in-pr: on-failure
+
+  # Required status check #6 in ruleset "Heart".
+  dashboard:
+    name: sak_agent_dashboard
+    needs: changes
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Fail if change detection did not succeed
+        if: needs.changes.result != 'success'
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "::error::Cannot validate sak_agent_dashboard because Detect changes finished with '${CHANGES_RESULT}'."
+          exit 1
+
+      - name: Skip when no app files changed
+        if: needs.changes.outputs.apps != 'true' && github.event_name == 'pull_request'
+        run: echo "No dashboard or contract files changed — fast-passing required check."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/sak_agent_dashboard/package-lock.json
+
+      - name: Install
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
+        run: npm ci --no-workspaces
+
+      - name: Lint
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
+        run: npm run lint
+
+      # Build before typecheck: next-env.d.ts imports ./.next/types/*.d.ts.
+      - name: Build
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
+        run: npm run build
+
+      - name: Typecheck
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
+        run: npx -p typescript tsc --noEmit
+
+      - name: Test
+        if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+        working-directory: apps/sak_agent_dashboard
+        run: npm test
+
+  workflow-framework:
+    name: agent_workflow_framework
+    needs: changes
+    if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/sak_agent_dashboard/workflow_engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        env:
+          LOCK_FILE: ${{ github.workspace }}/.github/apps-requirements.lock
+        run: |
+          python -m pip install --disable-pip-version-check \
+            --require-hashes -r "${LOCK_FILE}"
+
+      - name: Test
+        run: python -m pytest tests/ -q
+
+  contracts:
+    name: contract types in sync
+    needs: changes
+    if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install PyYAML
+        env:
+          LOCK_FILE: ${{ github.workspace }}/.github/apps-requirements.lock
+        run: |
+          python -m pip install --disable-pip-version-check \
+            --require-hashes -r "${LOCK_FILE}"
+
+      - name: Check generated types are current
+        run: python scripts/gen_dashboard_types.py --check
+
+  # Required status check #7 in ruleset "Heart".
+  contract:
+    name: Validate agent and persona contracts
+    needs: changes
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Fail if change detection did not succeed
+        if: needs.changes.result != 'success'
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "::error::Cannot validate agent and persona contracts because Detect changes finished with '${CHANGES_RESULT}'."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Always check commit whitespace on every PR to main.
+      - name: Check commit whitespace
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --check "$BASE_SHA...HEAD"
+
+      - name: Skip heavy contract suite when no persona/contract files changed
+        if: needs.changes.outputs.contracts != 'true' && github.event_name == 'pull_request'
+        run: echo "No persona or contract files changed — fast-passing required check."
+
+      - name: Set up Python
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        run: uv sync --locked --all-extras --dev
+
+      - name: Validate Claude agent definition
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        run: python scripts/validate_agent_definition.py .claude/agents/sak-family-agent-developer.md
+
+      - name: Compose all persona skill trees
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        run: make compose-personas
+
+      - name: Export all standalone persona snapshots
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for persona in sakking sakthai saksee saksit saktan sakjules; do
+            python scripts/export_agent_repo.py "$persona" --out "build/agent-repos/$persona"
+            test -s "build/agent-repos/$persona/README.md"
+            test -s "build/agent-repos/$persona/AGENTS.md"
+          done
+
+      - name: Run persona contract tests
+        if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
+        run: >-
+          uv run --locked pytest -q
+          tests/test_soul_consistency.py
+          tests/test_compose_persona.py
+          tests/test_export_agent_repo.py
+          tests/test_persona_guardrails_parity.py
+          tests/test_persona_security_config.py
+          tests/test_persona_structure_parity.py
 
   # Keep the write-capable self-healing action out of the matrix job. Normal CI
   # runs with read-only repository access; this job runs once only after the
@@ -248,6 +615,8 @@ jobs:
 
   docker:
     name: Docker Build Cloud
+    needs: changes
+    if: needs.changes.outputs.docker == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
