@@ -144,13 +144,17 @@ def _is_interactive() -> bool:
     return bool(sys.stdin.isatty() and sys.stdout.isatty())
 
 
+def cli_prog_name(ctx: click.Context | None = None) -> str:
+    """Return the invoked CLI binary name (``sak`` or ``sakthai``)."""
+    active = ctx if ctx is not None else click.get_current_context(silent=True)
+    prog = active.find_root().info_name if active is not None else None
+    return "sakthai" if prog == "sakthai" else "sak"
+
+
 def _version_callback(ctx: click.Context, param: click.Parameter, value: bool) -> None:
     if not value or ctx.resilient_parsing:
         return
-    prog = ctx.find_root().info_name or "sak"
-    if prog not in ("sak", "sakthai"):
-        prog = "sak"
-    click.echo(f"{prog}, version {__version__}")
+    click.echo(f"{cli_prog_name(ctx)}, version {__version__}")
     ctx.exit()
 
 
@@ -223,4 +227,4 @@ def main(ctx: click.Context) -> None:
             click.echo(ctx.get_help())
 
 
-__all__ = ["main"]
+__all__ = ["cli_prog_name", "main"]
