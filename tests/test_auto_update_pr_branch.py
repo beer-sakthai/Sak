@@ -304,11 +304,12 @@ def test_auto_update_workflow_exists_and_valid() -> None:
     assert data["name"] == "Auto Update Out-of-Date Branches"
     assert "concurrency" in data, "auto-update-branch.yml must declare concurrency"
 
-    # Triggers
+    # Triggers: on request only (`/update` comment or manual dispatch). Automatic
+    # updates pushed a bot commit to every open PR (PLAN.md §39 Phase 1).
     on_clause = data.get("on") or data.get(True) or {}
-    assert "push" in on_clause
-    assert "pull_request" in on_clause
-    assert "schedule" in on_clause
+    assert "push" not in on_clause
+    assert "pull_request" not in on_clause
+    assert "schedule" not in on_clause
     assert "issue_comment" in on_clause
     assert "workflow_dispatch" in on_clause
 
