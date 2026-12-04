@@ -225,6 +225,31 @@ def test_grep_search_and_glob_files(tmp_path: Path, store: MemoryStore) -> None:
     assert "node_modules" not in glob_res
 
 
+_SECRET_FILE_NAMES = (".env", ".env.production", "id_rsa", "server.pem", "credentials.json")
+
+
+def test_grep_and_glob_skip_secret_files_inside_searched_tree(
+    tmp_path: Path, store: MemoryStore
+) -> None:
+    # The search root itself is ordinary; the secrets sit inside it. Searching
+    # the root must not read them into the model's context, nor list them.
+    for name in _SECRET_FILE_NAMES:
+        (tmp_path / name).write_text("needle_value=hunter2\n", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("needle_value in notes\n", encoding="utf-8")
+
+    grep_res = tool_by_name("grep_search").handler(
+        {"pattern": "needle_value", "path": str(tmp_path)}, store
+    )
+    assert "notes.txt:1:" in grep_res
+    assert "Matches (1):" in grep_res
+    assert "hunter2" not in grep_res
+
+    glob_res = tool_by_name("glob_files").handler({"pattern": "*", "path": str(tmp_path)}, store)
+    assert "notes.txt" in glob_res
+    for name in _SECRET_FILE_NAMES:
+        assert name not in glob_res, name
+
+
 def test_diff_formatting_and_args_summary() -> None:
     panel = format_diff_renderable(
         "--- a/foo\n+++ b/foo\n@@ -1 +1 @@\n-old\n+new\n",

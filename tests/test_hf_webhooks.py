@@ -463,6 +463,64 @@ def test_gateway_server_hf_webhook_endpoint() -> None:
         server.shutdown()
 
 
+# The webhook route reads and parses its body before the X-Webhook-Secret
+# check (it skips the bearer check entirely), so its body limits are the first
+# thing an unauthenticated caller reaches.
+def _webhook_post(port: int, raw_body: bytes) -> tuple[int, dict[str, Any]]:
+    req = Request(
+        f"http://127.0.0.1:{port}/v1/webhooks/huggingface",
+        data=raw_body,
+        headers={"Content-Type": "application/json", "X-Webhook-Secret": "hf-secret-xyz"},
+        method="POST",
+    )
+    with pytest.raises(HTTPError) as exc_info:
+        urlopen(req, timeout=5)
+    return exc_info.value.code, json.loads(exc_info.value.read().decode("utf-8"))
+
+
+def test_gateway_hf_webhook_rejects_bad_bodies_before_dispatch() -> None:
+    import socket
+
+    cfg = GatewayConfig(
+        host="127.0.0.1",
+        port=0,
+        bearer_token="bearer-token-123",
+        hf_webhook_secret="hf-secret-xyz",
+        max_request_body_bytes=64,
+    )
+    router = GatewayRouter(config=cfg)
+    with (
+        patch.object(router, "handle_webhook_huggingface") as dispatch,
+        RuntimeGatewayServer(config=cfg, router=router) as server,
+    ):
+        status, data = _webhook_post(server.port, b"{" + b"x" * 100)
+        assert status == 413
+        assert "too large" in data["error"]
+
+        status, data = _webhook_post(server.port, b"{not json")
+        assert status == 400
+        assert "Malformed JSON" in data["error"]
+
+        # A Content-Length longer than the bytes actually sent. urllib always
+        # sends the full body, so speak HTTP over a raw socket and half-close.
+        with socket.create_connection(("127.0.0.1", server.port), timeout=5) as sock:
+            sock.sendall(
+                b"POST /v1/webhooks/huggingface HTTP/1.1\r\n"
+                b"Host: 127.0.0.1\r\n"
+                b"X-Webhook-Secret: hf-secret-xyz\r\n"
+                b"Content-Length: 50\r\n\r\n"
+                b"{}"
+            )
+            sock.shutdown(socket.SHUT_WR)
+            response = b""
+            while chunk := sock.recv(4096):
+                response += chunk
+        assert response.startswith(b"HTTP/1.0 400") or response.startswith(b"HTTP/1.1 400")
+        assert b"Incomplete request body" in response
+
+        dispatch.assert_not_called()
+
+
 def test_dispatch_webhook_event_refreshes_portfolio_cache() -> None:
     payload = _make_payload(
         action="update",

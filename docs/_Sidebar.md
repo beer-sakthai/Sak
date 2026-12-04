@@ -80,7 +80,7 @@
 - [[Repository Audit (2026-08)|audits/repo-audit-2026-08-08]]
 - [[Month One Retrospective|sakthai-month-one-retrospective]]
 - [[Original Parity Audit|og_parity_audit]]
-- [[Test Coverage History|audits/test-coverage-audit-2026-09-01]]
+- [[Test Coverage History|audits/test-coverage-audit-2026-12-04]]
 - [[Learning Journal|LEARNING_JOURNAL]]
 - [[Whole Repo Refactor Plan|2026-11-13-whole-repo-refactor]]
 - [[Agent Personas Resilience|2026-11-16-agent-personas-resilience]]
