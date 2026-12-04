@@ -458,6 +458,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 ### 40. Root README Status Bar & Emoji Headings (2026-12-04)
 - [x] 2026-12-04 **Refresh status bar and add heading emoji** — Update the stale test-file, test, dashboard-suite and workflow counts in `README.md` (status bar badges, status table and their repeats) from `docs/metrics-snapshot.json` and a fresh pytest run; add an emoji to the H1 and every H2 that lacks one, except `## Repository Layout` (pinned by `tests/test_repo_layout_drift.py`); repoint the badge anchors to the new heading slugs. Verified: 268 test files, 27 dashboard suites, 178 workflows from the snapshot; `pytest tests/ -m "not integration"` collected 4,790 (4,781 passed, 3 skipped, 6 deselected); the README tests pass. Not changed: the 463-skill figure, and `personas/shared/` listed as "Shared skills (3)" although 19 are on disk.
+- [x] 2026-12-04 **Drop OpenEnv from the README** — `beer-sakthai/openenv-rl-training` is gone. Remove every OpenEnv mention from `README.md`: the OpenEnv H2 section, the "OpenEnv RL Ecosystem" status row, OpenEnv from the "Model Training & Serving" row, the "What is included" bullet, the Architecture diagram node and edges, and the `sakthai train openenv` lines in Essential Commands. README only, per Beer: the `sakthai train openenv` code, repo tasks, config, script, tests, persona copies and `CLAUDE.md` stay.
 
 ## 📋 Sub-Plans
 
