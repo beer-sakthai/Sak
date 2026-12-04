@@ -1003,3 +1003,75 @@ class TestWorkflowRoutes:
         status, body = _get(f"{api_base}/api/workflows?id=../../etc/passwd")
         assert status == 200
         assert body["data"] is None
+
+
+class TestAuthChannelEdgeBranches:
+    def test_recursive_unquote_stops_at_max_depth(self) -> None:
+        from sakthai.web.server import _recursive_unquote
+
+        # Six-times encoded '.' exceeds default max_depth=5 so loop exits naturally.
+        deep = "%2525252525252e"
+        assert _recursive_unquote(deep, max_depth=5) == "%252e"
+
+    def test_query_and_cookie_auth_edge_branches_and_near_misses(
+        self, api_base: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from urllib.parse import quote
+
+        token = _get_or_create_bearer_token()
+        near_misses = [
+            token[:-1] + ("0" if token[-1] != "0" else "1"),
+            token[:-1],
+            f"{token} ",
+            "",
+        ]
+        # Query channel: bare flag (no '='), unrelated key, near-miss tokens -> 403 Forbidden
+        for bad in near_misses:
+            req = urllib.request.Request(
+                f"{api_base}/api/personas?bareflag&foo=bar&token={quote(bad)}"
+            )
+            with pytest.raises(urllib.error.HTTPError) as excinfo:
+                urllib.request.urlopen(req, timeout=10)
+            assert excinfo.value.code == 403
+
+        # Query channel with no token keys at all -> 401 Unauthorized
+        req_no_tok_q = urllib.request.Request(f"{api_base}/api/personas?bareflag&foo=bar")
+        with pytest.raises(urllib.error.HTTPError) as excinfo:
+            urllib.request.urlopen(req_no_tok_q, timeout=10)
+        assert excinfo.value.code == 401
+
+        # Valid token via query after bare flag and unrelated key -> 200
+        req_ok_q = urllib.request.Request(
+            f"{api_base}/api/personas?bareflag&foo=bar&bearer_token={token}"
+        )
+        with urllib.request.urlopen(req_ok_q, timeout=10) as resp:
+            assert resp.status == 200
+
+        # Cookie channel: malformed item (no '='), unrelated cookie, near-miss -> 403 Forbidden
+        for bad in near_misses:
+            req = urllib.request.Request(f"{api_base}/api/personas")
+            req.add_header("Cookie", f"malformed; other=1; token={quote(bad)}")
+            with pytest.raises(urllib.error.HTTPError) as excinfo:
+                urllib.request.urlopen(req, timeout=10)
+            assert excinfo.value.code == 403
+
+        # Cookie channel with no token keys at all -> 401 Unauthorized
+        req_no_tok_c = urllib.request.Request(f"{api_base}/api/personas")
+        req_no_tok_c.add_header("Cookie", "malformed; other=1")
+        with pytest.raises(urllib.error.HTTPError) as excinfo:
+            urllib.request.urlopen(req_no_tok_c, timeout=10)
+        assert excinfo.value.code == 401
+
+        # Valid token via cookie after malformed and unrelated entries -> 200
+        req_ok_c = urllib.request.Request(f"{api_base}/api/personas")
+        req_ok_c.add_header("Cookie", f"malformed; other=1; bearer_token={token}")
+        with urllib.request.urlopen(req_ok_c, timeout=10) as resp:
+            assert resp.status == 200
+
+        # Empty configured token fails closed even with Authorization header -> 403 Forbidden
+        monkeypatch.setattr("sakthai.web.server._get_or_create_bearer_token", lambda: "")
+        req_closed = urllib.request.Request(f"{api_base}/api/personas")
+        req_closed.add_header("Authorization", f"Bearer {token}")
+        with pytest.raises(urllib.error.HTTPError) as excinfo:
+            urllib.request.urlopen(req_closed, timeout=10)
+        assert excinfo.value.code == 403

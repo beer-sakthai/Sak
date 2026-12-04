@@ -480,3 +480,59 @@ def test_server_and_client_new_endpoints_e2e() -> None:
             assert bench_res["requests"] == 4
     finally:
         server.shutdown()
+
+
+def test_gateway_memory_validation_and_store_failure_paths() -> None:
+    from unittest.mock import MagicMock
+
+    from sakthai.gateway.memory import GatewayMemoryManager
+
+    def _exploding_factory(_persona: str) -> object:
+        raise RuntimeError("sqlite locked")
+
+    broken = GatewayMemoryManager(store_factory=_exploding_factory)  # type: ignore[arg-type]
+
+    # get_all_shards_metadata handles shard read errors gracefully (L159-L160)
+    shards_res = broken.get_all_shards_metadata()
+    assert shards_res["ok"] is True
+    assert shards_res["total_facts"] == 0
+
+    # list_persona_facts handles merged error (L218-L219), unknown persona (L229), single error (L258-L259)
+    merged_res = broken.list_persona_facts("all")
+    assert merged_res["ok"] is True and merged_res["facts"] == []
+    unk_list = broken.list_persona_facts("nonexistent")
+    assert unk_list["ok"] is False and "Unknown persona" in unk_list["error"]
+    single_err = broken.list_persona_facts("sakthai")
+    assert single_err["ok"] is False and "sqlite locked" in single_err["error"]
+
+    # add_fact handles unknown persona (L274), empty value (L278), store exception (L322-L323)
+    assert broken.add_fact("nonexistent", "hello")["ok"] is False
+    assert broken.add_fact("sakthai", "   ")["ok"] is False
+    add_err = broken.add_fact("sakthai", "safe preference note")
+    assert add_err["ok"] is False and "sqlite locked" in add_err["error"]
+
+    # delete_fact handles unknown persona (L335) and store exception (L363-L364)
+    assert broken.delete_fact("nonexistent", 1, confirmed=True)["ok"] is False
+    del_err = broken.delete_fact("sakthai", 1, confirmed=True)
+    assert del_err["ok"] is False and "sqlite locked" in del_err["error"]
+
+    # edit_fact handles store exception (L445-L446) and update_fact returning False (L421)
+    edit_err = broken.edit_fact("sakthai", 1, "updated text")
+    assert edit_err["ok"] is False and "sqlite locked" in edit_err["error"]
+
+    fake_store = MagicMock()
+    fake_store.__enter__.return_value = fake_store
+    fake_store.__exit__.return_value = False
+    fake_store.get_fact.return_value = MagicMock(id=1)
+    fake_store.update_fact.return_value = False
+    svc_fail_update = GatewayMemoryManager(store_factory=lambda _p: fake_store)
+    upd_res = svc_fail_update.edit_fact("sakthai", 1, "updated text")
+    assert upd_res["ok"] is False and upd_res["status"] == "failed"
+
+    # preview_memory_context handles empty-query fallback (L465-L466) and store error (L467-L468)
+    fake_store.list_facts.return_value = []
+    fake_store.top_observations.return_value = []
+    prev_empty = svc_fail_update.preview_memory_context("sakthai", query="   ")
+    assert prev_empty["ok"] is True and prev_empty["facts_count"] == 0
+    prev_broken = broken.preview_memory_context("sakthai", query="hello")
+    assert prev_broken["ok"] is True and prev_broken["facts"] == []
