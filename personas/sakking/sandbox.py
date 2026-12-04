@@ -107,6 +107,8 @@ def run_in_sandbox(
         "-e",
         "GOOGLE_API_KEY",
         "-e",
+        "GEMINI_FREE_ONLY",
+        "-e",
         "OPENAI_API_KEY",
         "-e",
         "OPENAI_API_BASE",
@@ -114,6 +116,8 @@ def run_in_sandbox(
         "OPENAI_BASE_URL",
         "-e",
         "OLLAMA_HOST",
+        "-e",
+        "OLLAMA_API_KEY",
         # SAKTHAI_SHELL_ALLOW is baked into the image; pass it explicitly too
         "-e",
         "SAKTHAI_SHELL_ALLOW=1",
