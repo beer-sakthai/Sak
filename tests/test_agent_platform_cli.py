@@ -28,7 +28,9 @@ def test_platform_detect_deps(tmp_path: Path) -> None:
     # JSON output
     res_json = runner.invoke(main, ["platform", "detect-deps", "-p", str(tmp_path), "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    dep_env = json.loads(res_json.output)
+    assert dep_env["schema"] == "sak.cli/v1"
+    data = dep_env["data"]
     assert data["manager"] == "uv"
     assert "uv add" in data["install_cmd"]
 
@@ -64,7 +66,9 @@ def test_platform_check_safety_blocked_and_authorized() -> None:
     # Test JSON output
     json_result = runner.invoke(main, ["platform", "check-safety", cmd, "--json"])
     assert json_result.exit_code == 0
-    data = json.loads(json_result.output)
+    safe_env = json.loads(json_result.output)
+    assert safe_env["schema"] == "sak.cli/v1"
+    data = safe_env["data"]
     assert data["is_destructive"] is True
     assert data["blocked"] is True
 
@@ -83,7 +87,9 @@ def test_platform_skills_discovery(tmp_path: Path) -> None:
 
     json_result = runner.invoke(main, ["platform", "skills", "-p", str(tmp_path), "--json"])
     assert json_result.exit_code == 0
-    data = json.loads(json_result.output)
+    skills_env = json.loads(json_result.output)
+    assert skills_env["schema"] == "sak.cli/v1"
+    data = skills_env["data"]
     assert len(data) == 1
     assert data[0]["name"] == "my_skill"
 

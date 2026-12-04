@@ -41,7 +41,9 @@ def test_wiki_status(tmp_path: Path) -> None:
     # JSON output
     json_result = runner.invoke(main, ["wiki", "status", "--docs-dir", str(docs_dir), "--json"])
     assert json_result.exit_code == 0
-    data = json.loads(json_result.output)
+    envelope = json.loads(json_result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["total_pages"] == 2
     assert "Home.md" in data["pages"]
 

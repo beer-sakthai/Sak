@@ -43,7 +43,9 @@ def test_cli_client_list_and_show(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     # List JSON
     res_json = runner.invoke(main, ["client", "list", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    list_env = json.loads(res_json.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    data = list_env["data"]
     assert len(data) == 1
     assert data[0]["client_id"] == "acme-solar"
 
@@ -56,7 +58,9 @@ def test_cli_client_list_and_show(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     # Show JSON
     res_show_json = runner.invoke(main, ["client", "show", "acme-solar", "--json"])
     assert res_show_json.exit_code == 0
-    show_data = json.loads(res_show_json.output)
+    show_env = json.loads(res_show_json.output)
+    assert show_env["schema"] == "sak.cli/v1"
+    show_data = show_env["data"]
     assert show_data["client_id"] == "acme-solar"
     assert "workspace_dir" in show_data
 
@@ -108,7 +112,9 @@ def test_cli_client_onboard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         ],
     )
     assert res_json.exit_code == 0
-    out_data = json.loads(res_json.output)
+    out_env = json.loads(res_json.output)
+    assert out_env["schema"] == "sak.cli/v1"
+    out_data = out_env["data"]
     assert out_data["success"] is True
     assert out_data["client_id"] == "json-client"
 
@@ -144,7 +150,9 @@ def test_cli_client_test(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         # Test JSON flag
         res_json = runner.invoke(main, ["client", "test", "test-hvac", "--json"])
         assert res_json.exit_code == 0
-        data = json.loads(res_json.output)
+        test_env = json.loads(res_json.output)
+        assert test_env["schema"] == "sak.cli/v1"
+        data = test_env["data"]
         assert data["all_passed"] is True
         assert data["total_tests"] == 3
 
@@ -164,7 +172,10 @@ def test_cli_client_test_failure_exits_nonzero(
         res = runner.invoke(main, ["client", "test", "test-hvac", *extra])
     assert res.exit_code == 1, res.output
     if extra:
-        assert json.loads(res.output)["all_passed"] is False
+        fail_env = json.loads(res.output)
+        assert fail_env["schema"] == "sak.cli/v1"
+        assert fail_env["ok"] is False
+        assert fail_env["data"]["all_passed"] is False
 
 
 # ---------------------------------------------------------------------------

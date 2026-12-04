@@ -61,7 +61,9 @@ def test_hf_validate_card_cli_valid(runner: CliRunner, tmp_path: Path) -> None:
     # JSON stdout
     res_json = runner.invoke(main, ["hf", "validate-card", str(card_path), "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    val_env = json.loads(res_json.output)
+    assert val_env["schema"] == "sak.cli/v1"
+    data = val_env["data"]
     assert data["valid"] is True
     assert data["card_type"] == "dataset"
 
@@ -78,7 +80,10 @@ def test_hf_validate_card_cli_invalid(runner: CliRunner, tmp_path: Path) -> None
     # JSON output / exit code 1
     res_json = runner.invoke(main, ["hf", "validate-card", str(bad_card), "--json"])
     assert res_json.exit_code == 1
-    data = json.loads(res_json.output)
+    bad_env = json.loads(res_json.output)
+    assert bad_env["schema"] == "sak.cli/v1"
+    assert bad_env["ok"] is False
+    data = bad_env["data"]
     assert data["valid"] is False
     assert len(data["errors"]) > 0
 
@@ -142,7 +147,9 @@ def test_hf_scaffold_card_cli(runner: CliRunner, tmp_path: Path) -> None:
         ],
     )
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    scaf_env = json.loads(res_json.output)
+    assert scaf_env["schema"] == "sak.cli/v1"
+    data = scaf_env["data"]
     assert data["valid"] is True
     assert data["repo_type"] == "model"
     assert data["title"] == "Thai LLM"

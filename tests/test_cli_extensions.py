@@ -69,7 +69,9 @@ def test_extensions_list_with_items_and_json(runner: CliRunner) -> None:
 
         res_json = runner.invoke(main, ["extensions", "list", "--json"])
         assert res_json.exit_code == 0
-        data = json.loads(res_json.output)
+        list_env = json.loads(res_json.output)
+        assert list_env["schema"] == "sak.cli/v1"
+        data = list_env["data"]
         assert len(data) == 2
         assert data[0]["name"] == "ext1"
 
@@ -139,7 +141,9 @@ def test_extensions_info_cli(runner: CliRunner) -> None:
             main, ["extensions", "info", "my-ext", "--persona", "saksee", "--json"]
         )
         assert res_json.exit_code == 0
-        data = json.loads(res_json.output)
+        info_env = json.loads(res_json.output)
+        assert info_env["schema"] == "sak.cli/v1"
+        data = info_env["data"]
         assert data["name"] == "my-ext"
         assert data["version"] == "1.2.0"
 
@@ -222,14 +226,19 @@ def test_extensions_validate_cli(runner: CliRunner) -> None:
 
         res_err_json = runner.invoke(main, ["extensions", "validate", "ext-err", "--json"])
         assert res_err_json.exit_code == 1
-        data = json.loads(res_err_json.output)
+        err_env = json.loads(res_err_json.output)
+        assert err_env["schema"] == "sak.cli/v1"
+        assert err_env["ok"] is False
+        data = err_env["data"]
         assert data["valid"] is False
 
     # Valid extension json mode
     with patch("sakthai.cli.extensions.validate_extension", return_value=fake_val_ok):
         res_json = runner.invoke(main, ["extensions", "validate", "ext-ok", "--json"])
         assert res_json.exit_code == 0
-        data = json.loads(res_json.output)
+        ok_env = json.loads(res_json.output)
+        assert ok_env["schema"] == "sak.cli/v1"
+        data = ok_env["data"]
         assert data["valid"] is True
 
 
