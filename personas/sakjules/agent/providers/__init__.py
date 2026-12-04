@@ -65,6 +65,7 @@ __all__ = [
     "find_tool_name_by_id",
     "is_free_tier_model",
     "is_retryable",
+    "resolve_gcp_project",
     "to_gemini_contents",
     "to_openai_messages",
     "with_retry",
@@ -79,6 +80,24 @@ OPENAI_COMPAT_KEYWORDS = {
     "mistral",
     "gemma",
 }
+
+
+def resolve_gcp_project() -> str | None:
+    """Return the active GCP project from env or gcloud config, or None."""
+    project = os.environ.get("GOOGLE_CLOUD_PROJECT")
+    if project:
+        return project
+    import subprocess
+
+    try:
+        found = subprocess.check_output(
+            ["gcloud", "config", "get-value", "project"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except Exception:
+        return None
+    return found or None
 
 
 def _detect_from_model_name(model: str) -> str | None:
@@ -182,8 +201,6 @@ def _build_google_client() -> Any:
             raise AgentError(f"Failed to initialize Google Gemini client: {exc}") from exc
 
     # Fallback to Gemini CLI OAuth token
-    import subprocess
-
     from google.oauth2.credentials import Credentials
 
     from ...auth import load_gemini_cli_token
@@ -195,17 +212,7 @@ def _build_google_client() -> Any:
             "GOOGLE_API_KEY, or run `gemini auth login` to authenticate via the CLI."
         )
 
-    project = os.environ.get("GOOGLE_CLOUD_PROJECT")
-    if not project:
-        try:
-            project = subprocess.check_output(
-                ["gcloud", "config", "get-value", "project"],
-                stderr=subprocess.DEVNULL,
-                text=True,
-            ).strip()
-        except Exception:
-            project = None
-
+    project = resolve_gcp_project()
     if not project:
         raise AgentError(
             "Missing GCP Project ID. Please configure GOOGLE_CLOUD_PROJECT "

@@ -98,3 +98,41 @@ def test_sak_no_implicit_run_still_allows_explicit_run(
     res = CliRunner().invoke(main, ["run", "explain", "the", "repo", "--no-mcp"])
     assert res.exit_code == 0
     assert captured == ["explain the repo"]
+
+
+def test_implicit_run_accepts_double_dash_and_attached_short_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, str | None]] = []
+
+    def _fake_run(task: str, **kwargs: Any) -> Any:
+        calls.append((task, kwargs.get("provider")))
+        m = MagicMock()
+        m.text = "ok"
+        return m
+
+    monkeypatch.setattr("sakthai.cli.agent.run_agent", _fake_run)
+    r1 = CliRunner().invoke(main, ["--", "explain the repo"], prog_name="sak")
+    r2 = CliRunner().invoke(main, ["--", "-starts-with-dash"], prog_name="sak")
+    r3 = CliRunner().invoke(main, ["-pollama", "explain the repo", "--no-mcp"], prog_name="sak")
+    assert r1.exit_code == 0, r1.output
+    assert r2.exit_code == 0, r2.output
+    assert r3.exit_code == 0, r3.output
+    r4 = CliRunner().invoke(main, ["-v", "--", "-dash-after-flag"], prog_name="sak")
+    assert r4.exit_code == 0, r4.output
+    assert calls == [
+        ("explain the repo", calls[0][1]),
+        ("-starts-with-dash", calls[1][1]),
+        ("explain the repo", "ollama"),
+        ("-dash-after-flag", calls[3][1]),
+    ]
+
+    # Lone -- does not dispatch to run; option-only args and unknown flags fail with usage error.
+    r_lone_dd = CliRunner().invoke(main, ["--"], prog_name="sak")
+    assert r_lone_dd.exit_code == 0
+    assert len(calls) == 4
+    assert CliRunner().invoke(main, ["-pollama"], prog_name="sak").exit_code == 2
+    assert CliRunner().invoke(main, ["-v", "--no-mcp"], prog_name="sak").exit_code == 2
+    r_bad = CliRunner().invoke(main, ["--bogus", "explain the repo"], prog_name="sak")
+    assert r_bad.exit_code == 2
+    assert "No such option" in r_bad.output

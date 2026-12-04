@@ -105,7 +105,7 @@ def _event_emitter(verbose: bool) -> Callable[[str, dict[str, Any]], None]:
 
 def _run_in_sandbox(
     task: str,
-    model: str,
+    model: str | None,
     max_tokens: int,
     max_iterations: int,
     max_seconds: float | None,
@@ -270,12 +270,6 @@ def run(
             "--persona is not supported with --sandbox yet "
             "(the sandbox only bind-mounts the default, unscoped memory.db)."
         )
-    provider, resolved_model = resolve_run_model(
-        model=model,
-        provider=provider,
-        persona=persona,
-    )
-    model = resolved_model
     if sandbox:
         _run_in_sandbox(
             task=task_str,
@@ -293,6 +287,12 @@ def run(
             dry_run=dry_run,
             stream=stream,
         )
+    provider, resolved_model = resolve_run_model(
+        model=model,
+        provider=provider,
+        persona=persona,
+    )
+    model = resolved_model
 
     if dry_run:
         with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:

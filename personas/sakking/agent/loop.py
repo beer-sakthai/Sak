@@ -249,12 +249,41 @@ def _resolve_model_name(model: str, provider: str) -> str:
     return model
 
 
+_EXPLICIT_MODEL_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("claude", "anthropic"),
+    ("gateway", "gateway"),
+    ("local/", "local"),
+    ("hf/", "huggingface"),
+    ("huggingface/", "huggingface"),
+    ("gpt-", "openai"),
+)
+
+
+def _explicit_model_provider(model: str) -> str | None:
+    """Return a provider only when MODEL unambiguously names a specific backend."""
+    lower = model.lower()
+    for prefix, prov in _EXPLICIT_MODEL_PREFIXES:
+        if lower.startswith(prefix):
+            return prov
+    for keyword, prov in (("ollama", "ollama"), ("gemini", "google"), ("openai", "openai")):
+        if keyword in lower:
+            return prov
+    return None
+
+
+def _openai_targets_ollama() -> bool:
+    """True when ``resolve_openai_credentials()`` routes to ``OLLAMA_HOST``."""
+    return bool(os.environ.get("OLLAMA_HOST")) and not _config.openai_api_base()
+
+
 def _safe_default_model_for_provider(provider: str) -> str:
     """Return a cost-safe default model for PROVIDER (never Opus)."""
     if provider == "google":
         if os.environ.get("GEMINI_FREE_ONLY", "").strip().lower() in ("1", "true", "yes"):
             return "gemini-4-hydrogen"
         return "gemini-4-neon"
+    if provider == "openai" and _openai_targets_ollama():
+        return DEFAULT_OLLAMA_FALLBACK_MODEL
     return {
         "anthropic": DEFAULT_SAFE_ANTHROPIC_MODEL,
         "huggingface": DEFAULT_HUGGINGFACE_MODEL,
@@ -302,12 +331,20 @@ def resolve_run_model(
     5. Available cloud credentials (Gemini → Anthropic Haiku → Hugging Face → OpenAI → Gateway).
     6. Fallback ``("anthropic", "claude-haiku-4-5")`` when no credentials exist.
     """
+    cfg_provider, cfg_model = config_defaults
     if model:
-        if provider is None and model.lower().startswith("claude"):
-            return "anthropic", model
+        if provider is None:
+            explicit = _explicit_model_provider(model)
+            if explicit == "anthropic":
+                return "anthropic", model
+            if explicit is not None:
+                return None, model
+            inferred = cfg_provider or (
+                _config.persona_model_defaults(persona)[0] if persona else None
+            )
+            return inferred, model
         return provider, model
 
-    cfg_provider, cfg_model = config_defaults
     if cfg_model and (provider is None or cfg_provider == provider):
         return provider or cfg_provider, cfg_model
     if provider is None and cfg_provider:
@@ -324,8 +361,11 @@ def resolve_run_model(
         probe = ollama_probe if ollama_probe is not None else probe_local_ollama
         local_models = probe()
         if local_models:
-            if any(m == "sakthai" or m.startswith("sakthai:") for m in local_models):
+            if any(m in ("sakthai", "sakthai:latest") for m in local_models):
                 return "ollama", "sakthai"
+            sakthai_tagged = next((m for m in local_models if m.startswith("sakthai:")), None)
+            if sakthai_tagged is not None:
+                return "ollama", sakthai_tagged
             if DEFAULT_OLLAMA_FALLBACK_MODEL in local_models:
                 return "ollama", DEFAULT_OLLAMA_FALLBACK_MODEL
             return "ollama", local_models[0]
@@ -333,13 +373,16 @@ def resolve_run_model(
     if provider is not None:
         return provider, _safe_default_model_for_provider(provider)
 
-    if gemini_credential_source() is not None:
+    gemini_src = gemini_credential_source()
+    if gemini_src == "api_key" or (
+        gemini_src is not None and providers.resolve_gcp_project() is not None
+    ):
         return "google", _safe_default_model_for_provider("google")
     if anthropic_credential_source() is not None:
         return "anthropic", DEFAULT_SAFE_ANTHROPIC_MODEL
     if huggingface_credential_source() is not None:
         return "huggingface", DEFAULT_HUGGINGFACE_MODEL
-    if openai_credential_source() not in (None, "ollama_host"):
+    if openai_credential_source() not in (None, "ollama_host") and not _openai_targets_ollama():
         return "openai", DEFAULT_OPENAI_SAFE_MODEL
     if gateway_credential_source() is not None:
         return "gateway", DEFAULT_OPENAI_SAFE_MODEL

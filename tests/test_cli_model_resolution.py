@@ -232,9 +232,9 @@ def test_explicit_claude_opus_preserved_in_preflight_with_multi_provider_creds(
 ) -> None:
     """Issue #1: explicit --model claude-opus-4-8 without --provider must not be hijacked by Gemini/HF."""
     _clear_provider_env(monkeypatch)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-12345678901234567890")
-    monkeypatch.setenv("GEMINI_API_KEY", "AIza-test-123456789012345678901234567890")
-    monkeypatch.setenv("HF_TOKEN", "hf_testtoken12345678901234567890")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("HF_TOKEN", "test-hf-token")
     monkeypatch.setattr("sakthai.agent.loop.anthropic_credential_source", lambda: "api_key")
     monkeypatch.setattr("sakthai.agent.loop.gemini_credential_source", lambda: "api_key")
     monkeypatch.setattr("sakthai.agent.loop.huggingface_credential_source", lambda: "env")
@@ -356,3 +356,125 @@ def test_cli_run_does_not_hit_real_loopback_ollama_in_tests(
     res = CliRunner().invoke(main, ["run", "hello", "--no-mcp"])
     assert res.exit_code == 0
     assert "hermetic" in res.output
+
+
+def test_gemini_cli_oauth_without_gcp_project_falls_through_to_anthropic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #2: Gemini CLI OAuth without a GCP project must not block working Anthropic creds."""
+    _clear_provider_env(monkeypatch)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    monkeypatch.setattr("sakthai.agent.loop.gemini_credential_source", lambda: "gemini_cli")
+    monkeypatch.setattr("sakthai.agent.loop.anthropic_credential_source", lambda: "api_key")
+    monkeypatch.setattr("sakthai.agent.providers.resolve_gcp_project", lambda: None)
+
+    assert resolve_run_model(model=None, provider=None, ollama_probe=lambda: None) == (
+        "anthropic",
+        DEFAULT_SAFE_ANTHROPIC_MODEL,
+    )
+
+    # With a resolved GCP project, Gemini CLI OAuth is usable and selected.
+    monkeypatch.setattr("sakthai.agent.providers.resolve_gcp_project", lambda: "my-gcp-proj")
+    assert resolve_run_model(model=None, provider=None, ollama_probe=lambda: None) == (
+        "google",
+        "gemini-4-neon",
+    )
+
+    # Explicit --provider google still selects Google even without a project.
+    monkeypatch.setattr("sakthai.agent.providers.resolve_gcp_project", lambda: None)
+    assert resolve_run_model(model=None, provider="google", ollama_probe=lambda: None) == (
+        "google",
+        "gemini-4-neon",
+    )
+
+
+def test_persona_model_override_preserves_huggingface_backend(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #3: --persona sakking --model Qwen/... must keep huggingface instead of routing to openai."""
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("HF_TOKEN", "test-hf-token")
+    monkeypatch.setattr("sakthai.agent.loop.huggingface_credential_source", lambda: "hf_token")
+
+    captured: dict[str, Any] = {}
+
+    def _fake_run(task: str, **kwargs: Any) -> Any:
+        captured.update(kwargs)
+        return MagicMock(text="ok")
+
+    monkeypatch.setattr("sakthai.cli.agent.run_agent", _fake_run)
+    res = CliRunner().invoke(
+        main,
+        [
+            "run",
+            "--persona",
+            "sakking",
+            "--model",
+            "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+            "hello",
+            "--no-mcp",
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert captured["provider"] == "huggingface"
+    assert captured["model"] == "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+
+    # Unambiguous cross-provider models still override the persona provider.
+    assert resolve_run_model(model="gemini-4-neon", provider=None, persona="sakking") == (
+        None,
+        "gemini-4-neon",
+    )
+    assert resolve_run_model(model="claude-opus-4-8", provider=None, persona="sakking") == (
+        "anthropic",
+        "claude-opus-4-8",
+    )
+
+
+def test_openai_provider_default_respects_ollama_host_and_offline_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #4 + Codex #9: --provider openai with OLLAMA_HOST keeps qwen2.5-coder:7b; unreachable OLLAMA_HOST + OPENAI_API_KEY skips openai."""
+    _clear_provider_env(monkeypatch)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_API_BASE", raising=False)
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:19999")
+
+    assert resolve_run_model(model=None, provider="openai", ollama_probe=lambda: None) == (
+        "openai",
+        "qwen2.5-coder:7b",
+    )
+
+    # With an explicit OpenAI base URL, OpenAI no longer targets Ollama.
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    assert resolve_run_model(model=None, provider="openai", ollama_probe=lambda: None) == (
+        "openai",
+        "gpt-4o-mini",
+    )
+
+    # Automatic selection with OPENAI_API_KEY + unreachable OLLAMA_HOST (no base URL) skips openai.
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    monkeypatch.setattr("sakthai.agent.loop.openai_credential_source", lambda: "openai_api_key")
+    monkeypatch.setattr("sakthai.agent.loop.gateway_credential_source", lambda: "gateway_url")
+    assert resolve_run_model(model=None, provider=None, ollama_probe=lambda: None) == (
+        "gateway",
+        "gpt-4o-mini",
+    )
+
+
+def test_reachable_ollama_preserves_non_latest_sakthai_tag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #5 + Codex #10: non-latest sakthai:* tags must be preserved instead of stripped to sakthai."""
+    _clear_provider_env(monkeypatch)
+    assert resolve_run_model(
+        model=None,
+        provider=None,
+        ollama_probe=lambda: ["sakthai:7b", "llama3.2:latest"],
+    ) == ("ollama", "sakthai:7b")
+
+    assert resolve_run_model(
+        model=None,
+        provider=None,
+        ollama_probe=lambda: ["sakthai:custom", "sakthai:latest"],
+    ) == ("ollama", "sakthai")

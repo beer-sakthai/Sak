@@ -191,10 +191,24 @@ def _implicit_run_disabled() -> bool:
     return os.environ.get("SAK_NO_IMPLICIT_RUN", "").strip().lower() in ("1", "true", "yes")
 
 
+def _has_run_prompt(rest: list[str]) -> bool:
+    """True when REST contains a positional prompt (including tokens after ``--``)."""
+    for idx, arg in enumerate(rest):
+        if arg == "--":
+            return idx + 1 < len(rest)
+        if not arg.startswith("-"):
+            return True
+    return False
+
+
 def _is_option_first_run(args: list[str]) -> bool:
     """True when option-first ARGS look like a `run` invocation rather than a stray flag."""
-    flag = args[0].split("=", 1)[0]
-    return flag in _RUN_OPTIONS and any(not a.startswith("-") for a in args[1:])
+    head = args[0]
+    if head == "--":
+        return len(args) > 1
+    flag = head.split("=", 1)[0]
+    is_known = flag in _RUN_OPTIONS or (head.startswith("-p") and len(head) > 2)
+    return is_known and _has_run_prompt(args[1:])
 
 
 def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterable[str]) -> None:
