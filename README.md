@@ -1,4 +1,4 @@
-# House of Sak — Sak Family Agent
+# 🏠 House of Sak — Sak Family Agent
 
 <p align="center">
   <img src="docs/images/house-of-sak-hero.jpg" alt="House of Sak — Sak Family Agent Command Center: Six companion robots collaborating in a high-tech minimalist environment" width="100%">
@@ -30,9 +30,9 @@
   <br>
   <a href="pyproject.toml"><img alt="Package version 2.0.0 — no GitHub Release has been published yet" src="https://img.shields.io/badge/package_version-2.0.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
-  <a href="#the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
-  <a href="#the-six-personas"><img alt="463 skills" src="https://img.shields.io/badge/skills-463%20standardized-10B981"></a>
-  <a href="#development--verification"><img alt="240 pytest test files + 24 dashboard suites" src="https://img.shields.io/badge/tests-240%20pytest%20files%20%284%2C558%20tests%29%20%2B%2024%20dashboard%20suites-brightgreen"></a>
+  <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
+  <a href="#-the-six-personas"><img alt="463 skills" src="https://img.shields.io/badge/skills-463%20standardized-10B981"></a>
+  <a href="#-development--verification"><img alt="240 pytest test files + 24 dashboard suites" src="https://img.shields.io/badge/tests-240%20pytest%20files%20%284%2C558%20tests%29%20%2B%2024%20dashboard%20suites-brightgreen"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
 
@@ -89,7 +89,7 @@ The loop below is planned work, not implemented behaviour.
 
 ---
 
-## What is included
+## 📦 What is included
 
 - **SakThai core agent** — Python 3.11+ package with a provider-agnostic tool loop, retries, streaming, usage tracking, dry-run preflight, modern CLI ergonomics (`sak` / `sakthai` entrypoints, slash commands), `sak.cli/v1` envelope output contract with Full Vibrant Spectrum Rainbow UI, and iterative Evaluator-Optimizer engine (`sakthai run --optimize`).
 - **Runtime Gateway (OpenAI-Compatible & REST API)** — Built-in multi-threaded HTTP gateway (`sakthai.gateway`, `sakthai gateway`, `scripts/serve_gateway.py`) exposing `/v1/chat/completions` (streaming SSE and non-streaming), `/v1/models`, `/v1/personas`, `/v1/tools/execute`, distributed multi-agent pipeline streaming (`/v1/team/pipelines/stream`), and Memory Shard Studio endpoints (`/v1/memory/shards`, `/v1/memory/facts`, `/v1/memory/preview`) with DataLossGuardrail security, constant-time bearer authentication, and seamless compatibility with Cursor, Claude Code, Aider, and standard OpenAI SDKs.
@@ -113,7 +113,7 @@ The loop below is planned work, not implemented behaviour.
 
 ---
 
-## The Six Personas
+## 👥 The Six Personas
 
 <table>
   <tr>
@@ -147,7 +147,7 @@ Each persona maintains its own isolated memory shard, and `sakthai memory family
 
 ---
 
-## Dashboard Overview
+## 📊 Dashboard Overview
 
 The Next.js dashboard in [`apps/sak_agent_dashboard`](apps/sak_agent_dashboard) provides visual telemetry and system management:
 
@@ -167,7 +167,7 @@ The Next.js dashboard in [`apps/sak_agent_dashboard`](apps/sak_agent_dashboard) 
 
 ---
 
-## Architecture
+## 🧱 Architecture
 
 Every entry point shares one unified tool registry, concentric guardrails, and persistent memory store. Detailed architecture documentation is available in [`docs/architecture.md`](docs/architecture.md).
 
@@ -364,7 +364,7 @@ sakthai repo run openenv-baselines                         # run baseline policy
 
 ---
 
-## Quick Start
+## 🏁 Quick Start
 
 ### Prerequisites
 
@@ -533,7 +533,7 @@ docs/                          Architecture, capabilities, operations, marketpla
 
 ---
 
-## Development & Verification
+## 🔬 Development & Verification
 
 Install dependencies and run validation checks:
 
@@ -562,7 +562,7 @@ uv run python scripts/diagnose_personas.py     # offline validation of all six p
 
 ---
 
-## Contributing: The Canonical Package & Persona Duplication
+## 🤝 Contributing: The Canonical Package & Persona Duplication
 
 **Read this before editing Python under `personas/`.**
 
@@ -596,7 +596,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 
 ---
 
-## Recent Activity & Governance
+## 📈 Recent Activity & Governance
 
 <!--START_SECTION:activity-->
 | Where to look | What it holds |
@@ -613,7 +613,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 
 ---
 
-## Security and Privacy
+## 🔒 Security and Privacy
 
 Do not commit API keys, refresh tokens, memory databases, or client data. Use `.env` for local credentials.
 
@@ -625,7 +625,7 @@ Vulnerabilities should be reported according to [`SECURITY.md`](SECURITY.md).
 
 ---
 
-## Pull Request & Governance Protocol
+## 🔀 Pull Request & Governance Protocol
 
 To maintain rock-solid reliability, security, and human-in-the-loop oversight across the House of Sak:
 
@@ -640,6 +640,6 @@ To maintain rock-solid reliability, security, and human-in-the-loop oversight ac
 
 ---
 
-## License
+## 📜 License
 
 This repository is **not open-source software**. It is distributed under the [House of Sak Intellectual Property License](LICENSE), copyright © 2026 Beer (`beer-sakthai`). Viewing and personal, non-commercial study are permitted; commercial use, redistribution, modification, deployment, and machine-learning training require explicit written permission.
