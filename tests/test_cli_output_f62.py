@@ -36,14 +36,19 @@ def _invoke_json(runner: CliRunner, args: list[str]) -> dict[str, Any]:
 
 
 def _invoke_json_error(
-    runner: CliRunner, args: list[str], *, expected_exit: int = EXIT_ERROR
+    runner: CliRunner,
+    args: list[str],
+    *,
+    expected_exit: int = EXIT_ERROR,
+    expect_error_obj: bool = True,
 ) -> dict[str, Any]:
     res = runner.invoke(main, [*args, "--json"])
     assert res.exit_code == expected_exit, f"{args} returned {res.exit_code}: {res.output}"
     payload = json.loads(res.output)
     jsonschema.validate(instance=payload, schema=SCHEMA)
     assert payload["ok"] is False
-    assert payload["error"] is not None
+    if expect_error_obj:
+        assert payload["error"] is not None
     return payload
 
 
@@ -85,7 +90,7 @@ def test_memory_learn_recall_show_search_stats_healthcheck_forget_json(
     dedup = _invoke_json(runner, ["memory", "deduplicate", "--dry-run"])
     assert dedup["data"]["dry_run"] is True
 
-    cons = _invoke_json(runner, ["memory", "consolidate", "--age", "0"])
+    cons = _invoke_json(runner, ["memory", "consolidate", "--age", "86400"])
     assert isinstance(cons["data"]["consolidated_facts"], int)
 
     # Observation forget + missing errors
@@ -184,3 +189,111 @@ def test_memory_stats_and_family_legacy_json_compat(
     assert res_fam.exit_code == EXIT_OK
     raw_fam = json.loads(res_fam.output)
     assert "schema" not in raw_fam and "facts" in raw_fam and "observations" in raw_fam
+
+
+def test_cycle_sessions_skills_json_envelope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    runner = CliRunner()
+
+    # Cycle commands
+    c_status = _invoke_json(runner, ["cycle", "status"])
+    assert "stage" in c_status["data"] and "number" in c_status["data"]
+    c_list = _invoke_json(runner, ["cycle", "list"])
+    assert len(c_list["data"]["stages"]) == 6
+    c_next = _invoke_json(runner, ["cycle", "next"])
+    assert c_next["data"]["number"] == 2
+    c_set = _invoke_json(runner, ["cycle", "set", "dream"])
+    assert c_set["data"]["stage"] == "dream"
+    c_bad = _invoke_json_error(runner, ["cycle", "set", "not-a-stage"])
+    assert c_bad["error"]["code"] == "CLI_ERROR"
+
+    # Sessions commands (empty -> populated -> show -> search -> clean)
+    s_empty = _invoke_json(runner, ["sessions", "list"])
+    assert s_empty["data"]["sessions"] == []
+
+    s_dir = sessions_dir()
+    s_dir.mkdir(parents=True, exist_ok=True)
+    (s_dir / "100_demo.json").write_text(
+        json.dumps(
+            {
+                "timestamp": 100.0,
+                "model": "claude-haiku-4-5",
+                "usage": {"total_tokens": 42},
+                "task": "check contract",
+                "result": {"text": "all good", "iterations": 1, "stop_reason": "end_turn"},
+                "messages": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    s_list = _invoke_json(runner, ["sessions", "list"])
+    assert s_list["data"]["count"] == 1
+    s_show = _invoke_json(runner, ["sessions", "show", "100_demo"])
+    assert s_show["data"]["session_id"] == "100_demo"
+    s_missing = _invoke_json_error(runner, ["sessions", "show", "missing-id"])
+    assert s_missing["error"]["code"] == "NOT_FOUND"
+    s_search = _invoke_json(runner, ["sessions", "search", "contract"])
+    assert s_search["data"]["count"] == 1
+
+    # sessions clean --json without --yes -> CONFIRMATION_REQUIRED
+    s_need_yes = _invoke_json_error(runner, ["sessions", "clean", "--older-than", "1s"])
+    assert s_need_yes["error"]["code"] == "CONFIRMATION_REQUIRED"
+
+    res_clean = runner.invoke(
+        main, ["sessions", "clean", "--older-than", "1s", "--yes", "-q", "--json"]
+    )
+    assert res_clean.exit_code == EXIT_OK
+    assert len(res_clean.output.strip().splitlines()) == 1
+    clean_payload = json.loads(res_clean.output)
+    jsonschema.validate(instance=clean_payload, schema=SCHEMA)
+    assert clean_payload["data"]["deleted"] == 1
+
+    # Skills commands (with isolated SKILLS_DIR for create/sync-sakking)
+    import sakthai.cli.skills as skills_mod
+
+    skills_dir = tmp_path / "skills"
+    skills_dir.mkdir()
+    monkeypatch.setattr(skills_mod, "SKILLS_DIR", skills_dir)
+
+    sk_created = _invoke_json(runner, ["skills", "create", "demo-skill", "--category", "ops"])
+    assert sk_created["data"]["name"] == "demo-skill"
+
+    sk_show = _invoke_json(runner, ["skills", "show", "demo-skill"])
+    assert sk_show["data"]["name"] == "demo-skill"
+    sk_missing = _invoke_json_error(runner, ["skills", "show", "no-such-skill"])
+    assert sk_missing["error"]["code"] == "NOT_FOUND"
+
+    sk_list = _invoke_json(runner, ["skills", "list", "--source", "skills"])
+    assert sk_list["data"]["total"] == 1
+    assert sk_list["data"]["skills"][0]["name"] == "demo-skill"
+
+    sk_val = _invoke_json(runner, ["skills", "validate", "--source", "library"])
+    assert sk_val["data"]["valid"] is True
+
+    # Invalid skill should fail validation with exit 1 and ok=False
+    bad_dir = skills_dir / "broken-skill"
+    bad_dir.mkdir()
+    (bad_dir / "SKILL.md").write_text("not frontmatter", encoding="utf-8")
+    sk_fail = _invoke_json_error(
+        runner, ["skills", "validate", "--source", "skills"], expect_error_obj=False
+    )
+    assert sk_fail["data"]["valid"] is False
+    assert sk_fail["data"]["count"] >= 1
+
+    sk_naming = _invoke_json(runner, ["skills", "validate", "--naming"])
+    assert sk_naming["data"]["mode"] == "naming" and sk_naming["data"]["valid"] is True
+
+    # sync-sakking missing dir -> NOT_FOUND error envelope
+    sk_sync_err = _invoke_json_error(
+        runner, ["skills", "sync-sakking", "--sakking-home", str(tmp_path / "nope")]
+    )
+    assert sk_sync_err["error"]["code"] == "NOT_FOUND"
+
+    sakking_src = tmp_path / "sakking-skills"
+    sakking_src.mkdir()
+    sk_sync = _invoke_json(
+        runner, ["skills", "sync-sakking", "--sakking-home", str(sakking_src), "--dry-run"]
+    )
+    assert sk_sync["data"]["dry_run"] is True
