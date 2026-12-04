@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from pathlib import Path
 from typing import Any
 
+import click
 import jsonschema
 import pytest
 from click.testing import CliRunner
@@ -17,10 +19,15 @@ from sakthai.cli._output import (
     CLI_ENVELOPE_SCHEMA,
     CLI_SCHEMA_VERSION,
     EXIT_ERROR,
+    EXIT_INTERRUPTED,
     EXIT_NOT_READY,
     EXIT_OK,
+    EXIT_USAGE,
     OutputContext,
+    output_options,
+    passthrough_options,
 )
+from sakthai.cli._runner import run_repo_argv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = REPO_ROOT / "schemas" / "cli-envelope.schema.json"
@@ -224,3 +231,161 @@ def test_rainbow_flourishes_in_tty(runner: CliRunner) -> None:
     res_stat = runner.invoke(main, ["status"])
     assert res_stat.exit_code == EXIT_OK
     assert "Status" in res_stat.output
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["doctor", "--nonexistent-flag", "--json"],
+        ["nonexistentcmd", "--json"],
+    ],
+)
+def test_usage_error_under_json_emits_envelope_and_exits_2(
+    runner: CliRunner, envelope_schema: dict[str, Any], args: list[str]
+) -> None:
+    res = runner.invoke(main, args)
+    assert res.exit_code == EXIT_USAGE, res.output
+    payload = json.loads(res.output)
+    jsonschema.validate(instance=payload, schema=envelope_schema)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "USAGE_ERROR"
+
+
+def test_root_json_boundary_handles_click_abort_and_internal_errors(
+    runner: CliRunner, envelope_schema: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    @click.command("boom-click")
+    @click.option("--json", is_flag=True)
+    def boom_click(json: bool) -> None:  # noqa: ARG001, A002
+        raise click.ClickException("broken config")
+
+    @click.command("boom-abort")
+    @click.option("--json", is_flag=True)
+    def boom_abort(json: bool) -> None:  # noqa: ARG001, A002
+        raise click.Abort()
+
+    @click.command("boom-raw")
+    @click.option("--json", is_flag=True)
+    def boom_raw(json: bool) -> None:  # noqa: ARG001, A002
+        raise RuntimeError("unexpected")
+
+    @click.command("exit-zero")
+    @click.option("--json", is_flag=True)
+    def exit_zero(json: bool) -> None:  # noqa: ARG001, A002
+        return None
+
+    for cmd in (boom_click, boom_abort, boom_raw, exit_zero):
+        main.add_command(cmd)
+    try:
+        r_click = runner.invoke(main, ["boom-click", "--json"])
+        assert r_click.exit_code == EXIT_ERROR
+        p_click = json.loads(r_click.output)
+        jsonschema.validate(instance=p_click, schema=envelope_schema)
+        assert p_click["error"]["code"] == "CLI_ERROR"
+
+        r_abort = runner.invoke(main, ["boom-abort", "--json"])
+        assert r_abort.exit_code == EXIT_INTERRUPTED
+        p_abort = json.loads(r_abort.output)
+        jsonschema.validate(instance=p_abort, schema=envelope_schema)
+        assert p_abort["error"]["code"] == "INTERRUPTED"
+
+        r_raw = runner.invoke(main, ["boom-raw", "--json"])
+        assert r_raw.exit_code == EXIT_ERROR
+        p_raw = json.loads(r_raw.output)
+        jsonschema.validate(instance=p_raw, schema=envelope_schema)
+        assert p_raw["error"]["code"] == "INTERNAL_ERROR"
+
+        r_ok = runner.invoke(main, ["exit-zero", "--json"])
+        assert r_ok.exit_code == EXIT_OK
+
+        monkeypatch.setenv("SAK_JSON_LEGACY", "1")
+        r_leg = runner.invoke(main, ["boom-click", "--json"])
+        assert r_leg.exit_code == EXIT_ERROR
+        p_leg = json.loads(r_leg.output)
+        assert p_leg["code"] == "CLI_ERROR" and "schema" not in p_leg
+    finally:
+        for name in ("boom-click", "boom-abort", "boom-raw", "exit-zero"):
+            del main.commands[name]
+
+
+def test_output_options_converts_click_exceptions_when_json_active(
+    runner: CliRunner, envelope_schema: dict[str, Any]
+) -> None:
+    @click.command()
+    @output_options
+    def sample(out: OutputContext, mode: str = "click") -> None:  # noqa: ARG001
+        raise click.UsageError("bad param")
+
+    @click.command()
+    @output_options
+    def sample_click(out: OutputContext) -> None:  # noqa: ARG001
+        raise click.ClickException("bad op")
+
+    res_u = runner.invoke(sample, ["--json"])
+    assert res_u.exit_code == EXIT_USAGE
+    p_u = json.loads(res_u.output)
+    jsonschema.validate(instance=p_u, schema=envelope_schema)
+    assert p_u["error"]["code"] == "USAGE_ERROR"
+
+    res_c = runner.invoke(sample_click, ["--json"])
+    assert res_c.exit_code == EXIT_ERROR
+    p_c = json.loads(res_c.output)
+    jsonschema.validate(instance=p_c, schema=envelope_schema)
+    assert p_c["error"]["code"] == "CLI_ERROR"
+
+
+def test_passthrough_options_injects_quiet_and_no_color_only(runner: CliRunner) -> None:
+    @click.command()
+    @passthrough_options
+    def sample(out: OutputContext) -> None:
+        click.echo(f"{out.quiet}:{out.no_color}")
+
+    @click.command()
+    @passthrough_options
+    def sample_abort(out: OutputContext) -> None:  # noqa: ARG001
+        raise click.Abort()
+
+    @click.command()
+    @passthrough_options
+    def sample_exit(out: OutputContext) -> None:  # noqa: ARG001
+        raise click.ClickException("passthrough failed")
+
+    opt_names = {o for p in sample.params if isinstance(p, click.Option) for o in p.opts}
+    assert {"-q", "--quiet", "--no-color"}.issubset(opt_names)
+    assert "--json" not in opt_names
+    res = runner.invoke(sample, ["-q", "--no-color"])
+    assert res.exit_code == EXIT_OK and res.output.strip() == "True:True"
+
+    res_abort = runner.invoke(sample_abort, [])
+    assert res_abort.exit_code == EXIT_INTERRUPTED
+
+    res_exit = runner.invoke(sample_exit, [])
+    assert res_exit.exit_code == EXIT_ERROR
+    assert "passthrough failed" in res_exit.output
+
+
+def test_runner_quiet_and_no_color_do_not_mutate_parent_env(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import subprocess
+
+    captured_envs: list[dict[str, str]] = []
+
+    def _fake_run(argv: Any, **kwargs: Any) -> Any:
+        captured_envs.append(dict(kwargs["env"]))
+
+        class _Proc:
+            returncode = 0
+
+        return _Proc()
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
+
+    assert run_repo_argv(["echo", "hi"], dry_run=True, quiet=True) == 0
+    assert capsys.readouterr().out == ""
+
+    assert run_repo_argv(["echo", "hi"], quiet=True, no_color=True) == 0
+    assert capsys.readouterr().out == ""
+    assert captured_envs[-1]["NO_COLOR"] == "1"
+    assert "NO_COLOR" not in os.environ
