@@ -24,6 +24,7 @@ from ..agent.loop import (
 from ..agent.tools import BUILTIN_TOOLS, Tool
 from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
+from . import cli_prog_name
 
 
 @contextlib.contextmanager
@@ -587,7 +588,9 @@ def mcp_registry_search(query: str, limit: int, include_problems: bool, as_json:
 
     cached = read_cache()
     if not cached:
-        raise click.ClickException("No registry cache. Run `sakthai mcp registry sync` first.")
+        raise click.ClickException(
+            f"No registry cache. Run `{cli_prog_name()} mcp registry sync` first."
+        )
 
     hits = search(query, servers=cached, limit=limit, include_problems=include_problems)
     if as_json:
@@ -622,7 +625,9 @@ def mcp_registry_check(persona: str | None, as_json: bool) -> None:
 
     cached = read_cache()
     if not cached:
-        raise click.ClickException("No registry cache. Run `sakthai mcp registry sync` first.")
+        raise click.ClickException(
+            f"No registry cache. Run `{cli_prog_name()} mcp registry sync` first."
+        )
 
     ctx_mgr = (
         _temp_env("SAKTHAI_MCP_CONFIG", str(config.persona_mcp_config_path(persona)))

@@ -44,9 +44,7 @@ def test_single_unknown_flag_fails_without_importing_agent_module() -> None:
         "    code = exc.code\n"
         "print(json.dumps({'code': code, 'agent_loaded': 'sakthai.cli.agent' in sys.modules}))"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", probe], capture_output=True, text=True, check=True
-    )
+    proc = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True)
     data = json.loads(proc.stdout.strip().splitlines()[-1])
     assert data["code"] == 2
     assert data["agent_loaded"] is False
@@ -78,9 +76,7 @@ def test_sak_no_implicit_run_opt_out_blocks_fallthrough(
     monkeypatch.setenv("SAK_NO_IMPLICIT_RUN", env_val)
     res_multi = CliRunner().invoke(main, ["explain", "the", "repo"], prog_name="sak")
     res_quoted = CliRunner().invoke(main, ["explain the repo"], prog_name="sak")
-    res_opt = CliRunner().invoke(
-        main, ["--persona", "sakjules", "check", "ci"], prog_name="sak"
-    )
+    res_opt = CliRunner().invoke(main, ["--persona", "sakjules", "check", "ci"], prog_name="sak")
     assert res_multi.exit_code == 2 and "No such command 'explain'" in res_multi.output
     assert res_quoted.exit_code == 2 and "No such command 'explain the repo'" in res_quoted.output
     assert res_opt.exit_code == 2 and "No such option" in res_opt.output

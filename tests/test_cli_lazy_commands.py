@@ -82,4 +82,3 @@ def test_cli_prog_name_resolves_sak_and_sakthai() -> None:
         assert cli_prog_name() == "sakthai"
     with click.Context(main, info_name="python -m sakthai") as ctx:
         assert cli_prog_name(ctx) == "sak"
-
