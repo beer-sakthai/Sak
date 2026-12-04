@@ -187,7 +187,7 @@ jobs:
           provider: "gemini"
           github_token: ${{ secrets.GITHUB_TOKEN }}
           # Keep reproduction focused on behavioral tests; coverage is enforced by the CI step above.
-          test_command: "uv run --locked pytest tests/"
+          test_command: "uv run --locked pytest tests/ services/patchflow/tests/"
           max_rounds: "2"
           max_budget_usd: "1.50"
           create_pr: "true"
