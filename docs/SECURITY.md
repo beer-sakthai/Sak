@@ -163,7 +163,7 @@ Three OpenSSF Scorecard findings are accepted rather than fixed: Code-Review and
 | `SAKTHAI_READ_ALLOW` | Adds extra filesystem roots the `read_file` tool can access (OS path-separator-delimited). | Specify exact paths, not broad directories like `/` or `$HOME`. |
 | `SAKTHAI_MCP_ENV_PASSTHROUGH` | `all` passes the full environment to spawned external MCP servers. Default passes only a minimal allow-list. | Leave unset; only child-needed vars plus the spec's `env` reach the child. |
 | `SAKTHAI_SANDBOX_NETWORK` | Sets `docker --network` for `--sandbox` (e.g. `none`). Default: unrestricted (needed to reach the model provider). | Set to `none`/an egress-restricted network when running local/offline models. |
-| `SAKTHAI_WEB_ALLOW_PUBLIC` | Required to bind the unauthenticated web API to a non-loopback host. | Keep unset; put real auth in front before ever setting it. |
+| `SAKTHAI_WEB_ALLOW_PUBLIC` | Must be `1`, `true`, `yes` or `on` to bind the unauthenticated web API to a non-loopback host; any other value, `0` and `false` included, keeps it on loopback. | Keep unset; put real auth in front before ever setting it. |
 | `SAKTHAI_HOME` | Overrides the data directory (default `~/.sakthai`). | Ensure the path is readable only by the owning user. |
 | `ANTHROPIC_API_KEY` | Primary Anthropic credential. | Store in `.env` (gitignored) or a secrets manager. Never export in shared shell profiles. |
 | `TELEGRAM_BOT_TOKEN` | Activates Telegram outbound messaging. | Treat as a secret; rotate if leaked. |

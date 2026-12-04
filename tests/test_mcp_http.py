@@ -221,6 +221,22 @@ def test_the_opt_in_exposes_them(monkeypatch: pytest.MonkeyPatch) -> None:
     assert http_tools() == BUILTIN_TOOLS
 
 
+@pytest.mark.parametrize("value", ["0", "false", "FALSE", "no", "off", "", "  ", "enabled"])
+def test_the_opt_in_stays_off_for_non_truthy_values(
+    value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Same truthy set as SAKTHAI_FAST: writing "false" must not expose run_command.
+    monkeypatch.setenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", value)
+    assert not confirmation_tools_allowed()
+    assert "run_command" not in {t.name for t in http_tools()}
+
+
+@pytest.mark.parametrize("value", ["1", "true", "True", "YES", "on", " on "])
+def test_the_opt_in_accepts_truthy_values(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", value)
+    assert confirmation_tools_allowed()
+
+
 def test_the_filter_matches_requires_confirmation(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", raising=False)
     hidden = {t.name for t in BUILTIN_TOOLS} - {t.name for t in http_tools()}

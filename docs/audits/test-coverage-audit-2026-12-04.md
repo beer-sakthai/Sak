@@ -88,7 +88,7 @@ mutant and fails, as does an extra mutant that drops `rk` from the prefix list.
 
 ## 2. Security opt-in flags treat any value as "on"
 
-**Severity: medium** · `mcp/http.py:114`, `web/server.py:569` · **decision needed**
+**Severity: medium** · `mcp/http.py:114`, `web/server.py:569` · **fixed in a follow-up**
 
 ```python
 return bool(os.environ.get("SAKTHAI_MCP_HTTP_WRITE_ALLOW", "").strip())
@@ -113,6 +113,12 @@ ever set `"1"` or unset the variable, so neither reading is pinned.
 
 **Not changed in this round.** Pick a semantics, then pin it with `0`/`false`
 cases. The fail-closed reading matches the rest of `config.py`.
+
+**Follow-up, same day:** Beer chose fail-closed. Both flags, and the copy of
+the bind check in `scripts/serve_api.py`, now accept only `1`, `true`, `yes`
+or `on` (case-insensitive, surrounding whitespace ignored), the same set as
+`SAKTHAI_FAST`. `test_mcp_http.py` and `test_web_server.py` pin `0`, `false`,
+`no`, `off`, blank and `enabled` as off.
 
 ---
 
@@ -245,7 +251,7 @@ split out. `agent/guardrails.py` went from 100 uncovered units to 29.
 
 ## Suggested order for what remains
 
-1. **Decide §2** and pin `0`/`false` for both flags.
+1. ~~**Decide §2** and pin `0`/`false` for both flags.~~ Done (§2).
 2. **Add `mcp/http.py`, `web/server.py`, `config.py`, `giturl.py` to mutmut**,
    drop `|| true`, and run it weekly. Hand-written mutants found survivors in
    two consecutive rounds.

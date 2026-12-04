@@ -103,7 +103,7 @@ Sessions are issued on `initialize` via `Mcp-Session-Id` and ended with
 
 Tools marked `requires_confirmation` — `run_command`, `write_file`, `edit_file`,
 `forget`, `send_telegram_message`, `run_agent_loop` — are **not exposed** over
-HTTP unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is set. Over stdio the host that
+HTTP unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`. Over stdio the host that
 launched the server does the confirming; over a socket there is no such parent.
 
 ---

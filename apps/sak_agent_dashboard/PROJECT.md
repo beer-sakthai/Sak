@@ -264,7 +264,7 @@ labelled as sample data in the header, and now with an on-page notice saying how
 to point it at a live agent. To show real data, stand up a reachable
 `sakthai web serve` and set `SAKTHAI_API_URL` and `SAKTHAI_API_TOKEN` in the
 Vercel project. Note that the API refuses non-loopback binds unless
-`SAKTHAI_WEB_ALLOW_PUBLIC` is set: it serves personal memory, so exposing it is
+`SAKTHAI_WEB_ALLOW_PUBLIC` is `1`, `true`, `yes` or `on`: it serves personal memory, so exposing it is
 a deliberate decision.
 
 Full walkthrough, including the root-directory setting and how to verify a

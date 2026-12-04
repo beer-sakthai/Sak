@@ -566,7 +566,8 @@ def serve(host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> HTTPServer:
     # API endpoints require a Bearer token, but the loopback default is
     # defense-in-depth: personal memory should not be reachable off-host by
     # default. Require an explicit opt-in for any non-loopback bind.
-    if not _is_loopback_host(host) and not os.environ.get("SAKTHAI_WEB_ALLOW_PUBLIC"):
+    allow_public = os.environ.get("SAKTHAI_WEB_ALLOW_PUBLIC", "").strip().lower()
+    if not _is_loopback_host(host) and allow_public not in {"1", "true", "yes", "on"}:
         raise PermissionError(
             f"Refusing to bind the API to non-loopback host {host!r}. "
             "It serves personal memory; set SAKTHAI_WEB_ALLOW_PUBLIC=1 to "

@@ -20,11 +20,12 @@ asking one new question.
 | [2026-12-04](test-coverage-audit-2026-12-04.md) | 96.156% | 485 | 429 |
 
 The most recent measurement is **96.16%** branch coverage at `10c8313`, and
-**97.29%** after merging #17 and that round's tests. The September hermeticity and home-isolation
-findings are fixed. The standing findings worth carrying forward: mutation
-testing still finds surviving mutants in security seams and is not run by CI,
-two security opt-in flags treat `0`/`false` as on, and the 96% discipline
-still applies only to the core package, not `apps/`.
+**97.29%** after merging #17 and that round's tests. The September hermeticity
+and home-isolation findings are fixed, and so are the two security opt-in flags
+that treated `0`/`false` as on. The standing findings worth carrying forward:
+mutation testing still finds surviving mutants in security seams and is not run
+by CI, and the 96% discipline still applies only to the core package, not
+`apps/`.
 
 ## Security series
 
