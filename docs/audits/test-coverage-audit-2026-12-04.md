@@ -26,6 +26,11 @@ The package grew 2.4× since September and the suite kept pace, so the
 percentage barely moved. As in the 1 Sep round, the more useful question is
 not which lines are uncovered but which covered lines are unverified.
 
+PR #17 (`test/coverage-hardening`) merged into `main` after this measurement,
+while this round was open. It covers several gaps found below; each section
+says which. This branch then merged `main` and dropped its own tests for those
+gaps, so §7 lists only what #17 does not cover.
+
 ---
 
 ## 0. Standing findings from 1 Sep
@@ -39,7 +44,7 @@ not which lines are uncovered but which covered lines are unverified.
 | §4 no coverage floor outside the package | **Open.** `apps.yml` still runs `npm test` and the `workflow_engine` pytest with no coverage and no floor. |
 | §5 unscoped `except` in `test_integration.py` | **Fixed.** Each live-provider call now skips only on auth, network and quota errors; the one broad `except` left guards an optional import. |
 | §5 `make mutation` swallowed by `\|\| true` | **Open.** Still `\|\| true`, still in no workflow. |
-| §5 `telegram/bot.py` `_is_authorized` untested | **Fixed in this round** (§5 below). |
+| §5 `telegram/bot.py` `_is_authorized` untested | **Already fixed before this round** (§5 below). |
 | §5 hardened layer is dead code | **Open.** `guardrails_hardened.py` is still imported only by tests. |
 
 ---
@@ -123,9 +128,14 @@ Each was probed by hand and behaves correctly. Nothing in the suite executes it.
 | `guardrails.py:800-805`, Makefile recipe scan | The one "destructive recipe" test (`test_guardrails_sentinel_bypasses.py`) uses `rm -rf /etc`, which the sensitive-path regex over the makefile text denies first | `make -f m.mk` with recipe `-rm -rf *` → DENY "makefile recipe" |
 | `guardrails.py:733-740`, attached `make -C/dir`, `-f/file` | Only the spaced forms were tested | `make -C/etc` → DENY |
 | `gateway/server.py:262-273`, HF webhook body limits (413, short body, bad JSON) | Webhook tests only send valid bodies | Each returns its status. This route skips the bearer check, so these limits are what an unauthenticated caller reaches first |
-| `gateway/server.py:374-379`, `POST /v1/memory/facts/delete` alias | Tests use `DELETE /v1/memory/facts/{id}` | Not probed; not addressed this round |
+| `gateway/server.py:374-379`, `POST /v1/memory/facts/delete` alias | Tests use `DELETE /v1/memory/facts/{id}` | Not probed |
 
-**Done in this round** for the first four rows (§7).
+**Rows 1 and 4: tests added in this round** (§7). **Rows 2, 3 and 5: covered
+by #17**, in `test_guardrails_properties.py` (attached `-C/etc`, `-f/etc/…`,
+and a path-free recipe through `-C proj -f custom.mk`) and
+`test_gateway_server.py` (the POST alias). #17 also sends an oversized and a
+malformed body to the webhook route. This round adds the short body and checks
+that no case reaches the webhook handler.
 
 ---
 
@@ -144,51 +154,55 @@ are not all dead:
 | Container `cp`, `1257-1260` | No | `docker cp * c:/x` and `kubectl cp . pod:/x` are denied by the generic loop first |
 | `find -exec` on a sensitive target, `1531-1548` | No | The target predicate is the same `_is_sensitive_path(p, allow_local=True)` the generic loop already applied |
 
-The mount block is live policy with no test, and the only thing that stops an
-agent mounting the repository (`.env` included) into a container. **Done in
-this round:** six DENY cases and two subdirectory ALLOW controls in
-`test_guardrails_containers.py` (§7). The two shadowed blocks are left as they
-are. Removing them is a production change for a later round.
+At `10c8313` the mount block was live policy with no test, and the only thing
+that stops an agent mounting the repository (`.env` included) into a container.
+**Covered by #17:** `test_guardrails_properties.py` denies ten whole-cwd
+`-v`/`--volume`/`--mount` forms and allows subdirectory mounts. The two
+shadowed blocks are left as they are. Removing them is a production change for
+a later round.
 
 ---
 
 ## 5. Telegram handlers
 
-**Severity: medium** · `telegram/bot.py` · *carried from 1 Sep §5*
+**Severity: low** · `telegram/bot.py` · *carried from 1 Sep §5*
 
-`bot.py` is omitted from coverage and runs `run_agent()` in-process. Eight of
-its nine distinct handlers call `_is_authorized`. `/help` prints static text.
-Nothing tested any of it.
+**Already tested; the 1 Sep finding was stale.** `bot.py` is omitted from
+coverage, which hid it, but
+`tests/test_telegram_bot.py::test_unauthorized_user_gets_only_the_refusal`
+was already in the base. It sends a stranger to each of the eight gated
+handlers, with and without an allowlist. The first draft of this audit missed
+that test and added a duplicate, since dropped.
 
-**Done in this round:** `tests/test_telegram_bot_auth.py` runs `main()` against
-a fake application, collects every registered handler, and sends a stranger
-to each. Every non-public handler must answer "not authorized", open no
-session, and never call `run_agent` or the workflow executor. A handler added
-later without the guard fails the test unless someone adds it to
-`PUBLIC_HANDLERS` on purpose. An authorized control proves the same fakes do
-reach the agent. Verified by mutating `_is_authorized` to `return True`
-(2 failures) and by removing one handler's guard (1 failure).
+#17 added `test_bot_main_token_validation_and_handler_registration`, which pins
+the number of registered handlers at 11. A new handler changes that count. No
+test checks that a new handler calls `_is_authorized`; the gated list is
+maintained by hand.
 
 ---
 
 ## 6. Other observations
 
-- **Property-based testing is still used once.** `hypothesis` is a dev
-  dependency used only by `test_store_properties.py`. The best targets are the
-  small pure security functions: `validate_git_url`, `redact_secrets`,
-  `_is_sensitive_path`, `origin_is_allowed`, `telegram_allowed_user_ids`.
+- **Property-based testing is still rare.** At `10c8313`, `hypothesis` was
+  used only by `test_store_properties.py`. #17 added
+  `test_guardrails_properties.py`, which covers `_is_sensitive_path` and
+  `_check_command_string`. Four small pure security functions still have none:
+  `validate_git_url`, `redact_secrets`, `origin_is_allowed`,
+  `telegram_allowed_user_ids`.
 - **`config.sakthai_with_skills()` has no test.** `telegram/bot.py:119` uses it.
   The other deployment readers CLAUDE.md lists now have tests in
   `test_config_deployment_env.py` and `test_config_reports.py`.
-- **Assertion hygiene is good.** An AST pass over 3,812 `def test_*` finds 16
-  with no failure check, mostly deliberate "does not raise" tests. One cannot
-  fail at all: `test_security_hardening.py:221 test_detects_dangerous_symlinks`
-  has no assertion and swallows `OSError`. It targets the dead hardened layer.
+- **Assertion hygiene is good.** At `10c8313`, an AST pass over 3,812
+  `def test_*` found 16 with no failure check, mostly deliberate "does not
+  raise" tests. One could not fail at all:
+  `test_security_hardening.py::test_detects_dangerous_symlinks` had no
+  assertion and swallowed `OSError`. #17 rewrote it to assert a high-severity
+  `symlink_traversal` event.
 - **Mutation scope.** `[tool.mutmut] source_paths` omits `mcp/http.py`,
   `web/server.py`, `config.py` and `giturl.py`, which hold three of the four
   seams where mutants survived in this and the previous round.
-- **Largest holes by uncovered units** (missing statements plus missing branch
-  exits, from `coverage json`):
+- **Largest holes by uncovered units** at `10c8313` (missing statements plus
+  missing branch exits, from `coverage json`):
 
   | Module | Uncovered | Coverage |
   |---|---:|---:|
@@ -215,10 +229,10 @@ Tests only. No production code changed.
 | `tests/test_mcp_http.py` | five loopback-lookalike `Origin` values | §1 B |
 | `tests/test_memory_secrets_redaction.py` | one sample per `SECRET_PATTERN` alternative (11) | §1 D |
 | `tests/test_coding_tools.py` | secret files inside a searched tree are neither read nor listed | §3 row 1 |
-| `tests/test_guardrails_shell_structure.py` | path-free destructive recipes via `make`, `-f`, `-fX`, `-C X`, `-CX`; harmless-recipe control; attached `-C/etc`, `-f/etc/…` | §3 rows 2-3 |
 | `tests/test_hf_webhooks.py` | 413, malformed JSON and short body on the webhook route, with dispatch asserted not called | §3 row 4 |
-| `tests/test_guardrails_containers.py` | whole-cwd mounts denied, subdirectory mounts allowed | §4 |
-| `tests/test_telegram_bot_auth.py` | every registered handler rejects a stranger | §5 |
+
+§3 rows 2, 3 and 5, §4 and §5 need nothing more from this round (see each
+section).
 
 After this round, with CI's exact command
 (`uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96`):
@@ -234,8 +248,8 @@ and 420 partial branches, **headroom 90 units** (was 39).
 2. **Add `mcp/http.py`, `web/server.py`, `config.py`, `giturl.py` to mutmut**,
    drop `|| true`, and run it weekly. Hand-written mutants found survivors in
    two consecutive rounds.
-3. **Property tests** for the five pure functions in §6.
-4. **Test `sakthai_with_skills()`** and the `POST /v1/memory/facts/delete` alias.
+3. **Property tests** for the four pure functions in §6.
+4. **Test `sakthai_with_skills()`.**
 5. **Coverage floors on `apps/`**, set at today's measurement as a ratchet
    (carried from 1 Sep §4).
 6. **Decide the shadowed blocks in §4** and the hardened layer: delete or keep.
