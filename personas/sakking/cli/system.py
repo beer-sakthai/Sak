@@ -11,6 +11,7 @@ from typing import Any
 import click
 
 from ..config import check_env
+from . import cli_prog_name
 from ._output import EXIT_NOT_READY, EXIT_OK, OutputContext, output_options
 
 _OK = "[+]"
@@ -270,9 +271,10 @@ def setup(interactive: bool) -> None:
     )
 
     click.echo()
+    prog = cli_prog_name()
     if not issues:
         click.echo(
-            click.style('  ✓ All checks passed. Try `sakthai run "hello"`.', fg="green", bold=True)
+            click.style(f'  ✓ All checks passed. Try `{prog} run "hello"`.', fg="green", bold=True)
         )
     else:
         click.echo(click.style(f"  ✗ {len(issues)} issue(s):", fg="red", bold=True))
@@ -328,20 +330,21 @@ def status(out: OutputContext | None = None, **_kwargs: Any) -> None:
         click.echo(f"  {_info()} Skills dir       : none ({env['paths']['skills_dir']})")
 
     click.echo()
+    prog = cli_prog_name()
     if env["ready"] and not _has_provider_credentials(env["auth"]):
         click.echo(
-            click.style("  ✓ Memory ready — try: sakthai learn / recall", fg="green", bold=True)
+            click.style(f"  ✓ Memory ready — try: {prog} learn / recall", fg="green", bold=True)
         )
         click.echo(click.style(_NO_PROVIDER_HINT, fg="yellow"))
     elif env["ready"]:
         ready_text = out.rainbow_text(
-            '  ✓ Ready — try: sakthai run "what do you know about me?"', style="bold"
+            f'  ✓ Ready — try: {prog} run "what do you know about me?"', style="bold"
         )
         out.console.print(ready_text)
     else:
         click.echo(
             click.style(
-                "  ✗ Not ready — run `sakthai setup` for a guided fix.", fg="red", bold=True
+                f"  ✗ Not ready — run `{prog} setup` for a guided fix.", fg="red", bold=True
             )
         )
     click.echo()
@@ -387,6 +390,7 @@ def web_setup() -> None:
     from ..web.server import _get_or_create_bearer_token
 
     token = _get_or_create_bearer_token()
+    prog = cli_prog_name()
     click.echo(click.style("\n── SakThai Web API Setup ──", bold=True))
     click.echo(f"  {_ok()} Web API bearer token is configured.")
     click.echo(f"  Token: {click.style(token, fg='green', bold=True)}")
@@ -394,7 +398,7 @@ def web_setup() -> None:
     click.echo(click.style(f"    Authorization: Bearer {token}", fg="cyan"))
     click.echo(
         click.style(
-            "\n  Keep this token secret. You can regenerate it anytime using `sakthai web regen-token`.",
+            f"\n  Keep this token secret. You can regenerate it anytime using `{prog} web regen-token`.",
             fg="yellow",
         )
     )
@@ -423,8 +427,9 @@ def web_serve(host: str, port: int) -> None:
     except OSError as exc:  # PermissionError (public bind refused), port in use, bad host
         raise click.ClickException(str(exc)) from exc
 
+    prog = cli_prog_name()
     click.echo(click.style(f"\n  SakThai web API on http://{host}:{port}", bold=True))
-    click.echo("  Get a token with `sakthai web setup`. Ctrl-C to stop.\n")
+    click.echo(f"  Get a token with `{prog} web setup`. Ctrl-C to stop.\n")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
