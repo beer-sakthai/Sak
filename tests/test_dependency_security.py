@@ -17,7 +17,7 @@ WORKFLOWS_DIR = GITHUB_DIR / "workflows"
 DOCS_DIR = REPO_ROOT / "docs"
 
 CONFIG_FILE = GITHUB_DIR / "dependency-review-config.yml"
-WORKFLOW_FILE = WORKFLOWS_DIR / "dependency-review.yml"
+WORKFLOW_FILE = WORKFLOWS_DIR / "ci.yml"
 GUIDE_FILE = DOCS_DIR / "manage-your-dependency-security.md"
 
 

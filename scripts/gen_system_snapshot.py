@@ -51,8 +51,8 @@ MCP_ONLY_TOOLS = frozenset({"run_agent_loop"})
 
 # Test trees outside tests/, per CLAUDE.md. Each is (label, dir, glob, runner).
 _OTHER_TEST_TREES = (
-    ("workflow_engine", "apps/sak_agent_dashboard/workflow_engine/tests", "test_*.py", "apps.yml"),
-    ("sak_agent_dashboard", "apps/sak_agent_dashboard/src/tests", "*.test.ts*", "apps.yml"),
+    ("workflow_engine", "apps/sak_agent_dashboard/workflow_engine/tests", "test_*.py", "ci.yml"),
+    ("sak_agent_dashboard", "apps/sak_agent_dashboard/src/tests", "*.test.ts*", "ci.yml"),
     ("teams-copilot-mcp", "services/teams-copilot-mcp/tests", "test_*.py", "subprojects.yml"),
 )
 
@@ -95,8 +95,10 @@ def _personas() -> list[dict[str, Any]]:
             except (OSError, json.JSONDecodeError):
                 mcp = {}
         servers = mcp.get("mcpServers") or mcp.get("servers") or {}
-        server_names = sorted(servers) if isinstance(servers, dict) else sorted(
-            s.get("name", "?") for s in servers if isinstance(s, dict)
+        server_names = (
+            sorted(servers)
+            if isinstance(servers, dict)
+            else sorted(s.get("name", "?") for s in servers if isinstance(s, dict))
         )
         personas.append(
             {
@@ -145,9 +147,7 @@ def _package() -> list[dict[str, Any]]:
         else:
             continue
         lines = sum(len(f.read_text(encoding="utf-8").splitlines()) for f in files)
-        entries.append(
-            {"name": path.stem, "kind": kind, "files": len(files), "lines": lines}
-        )
+        entries.append({"name": path.stem, "kind": kind, "files": len(files), "lines": lines})
     return entries
 
 
@@ -247,7 +247,11 @@ def _tests() -> dict[str, Any]:
 
 def _skills() -> dict[str, Any]:
     library = REPO_ROOT / "personas" / "sakthai"
-    categories = sorted(p for p in library.iterdir() if p.is_dir() and p.name != "skills") if library.is_dir() else []
+    categories = (
+        sorted(p for p in library.iterdir() if p.is_dir() and p.name != "skills")
+        if library.is_dir()
+        else []
+    )
     shared = _skill_dirs(REPO_ROOT / "personas" / "shared" / "skills")
     return {
         "shared": [p.name for p in shared],

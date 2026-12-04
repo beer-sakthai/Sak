@@ -291,7 +291,6 @@ MARKETPLACE_WORKFLOW_FILES = [
     "pull-request-code-review-bot.yml",
     "config-git-actions-bot.yml",
     "add-reviewers.yml",
-    "dependency-review.yml",
     "npm-audit.yml",
     "github-code-review-assistant.yml",
     "playwright-ci-debugger.yml",
