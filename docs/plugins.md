@@ -75,7 +75,7 @@ reports configured servers the registry has since marked `deprecated` or
 
 Besides the stdio server (`sakthai mcp`), the gateway serves the same tools over
 Streamable HTTP at `POST /v1/mcp`. Tools marked `requires_confirmation` are
-hidden there unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is set, because over a socket
+hidden there unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`, because over a socket
 there is no host to confirm with. See [`mcp-support-matrix.md`](mcp-support-matrix.md).
 
 ---

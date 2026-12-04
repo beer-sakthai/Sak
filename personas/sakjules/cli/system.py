@@ -417,7 +417,7 @@ def web_setup() -> None:
 def web_serve(host: str, port: int) -> None:
     """Serve the read-only web API.
 
-    Loopback-only unless ``SAKTHAI_WEB_ALLOW_PUBLIC`` is set; every path except
+    Loopback-only unless ``SAKTHAI_WEB_ALLOW_PUBLIC`` is ``1``/``true``/``yes``/``on``; every path except
     ``/health`` needs the bearer token from ``sakthai web setup``.
     """
     from ..web.server import serve

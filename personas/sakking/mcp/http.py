@@ -108,10 +108,13 @@ def confirmation_tools_allowed() -> bool:
     ``run_agent_loop`` and ``delegate_to_persona`` would be reachable by
     anything holding the bearer token, with nothing left to ask the operator.
 
-    Set ``SAKTHAI_MCP_HTTP_WRITE_ALLOW`` to expose them anyway. Named to match
-    ``SAKTHAI_WRITE_ALLOW``, which plays the same role inside the agent loop.
+    Set ``SAKTHAI_MCP_HTTP_WRITE_ALLOW`` to ``1``, ``true``, ``yes`` or ``on``
+    to expose them anyway; any other value, ``0`` and ``false`` included, keeps
+    them hidden. Named to match ``SAKTHAI_WRITE_ALLOW``, which plays the same
+    role inside the agent loop.
     """
-    return bool(os.environ.get("SAKTHAI_MCP_HTTP_WRITE_ALLOW", "").strip())
+    value = os.environ.get("SAKTHAI_MCP_HTTP_WRITE_ALLOW", "").strip().lower()
+    return value in {"1", "true", "yes", "on"}
 
 
 def http_tools(tools: tuple[Tool, ...] = BUILTIN_TOOLS) -> tuple[Tool, ...]:

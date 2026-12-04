@@ -72,7 +72,7 @@ And one more, only once a custom domain is in front of the deployment:
 
 See [`.env.example`](./.env.example) for the full list. Note that
 `sakthai web serve` refuses non-loopback binds unless `SAKTHAI_WEB_ALLOW_PUBLIC`
-is set, so exposing it to Vercel means a tunnel or a reverse proxy — not a
+is `1`, `true`, `yes` or `on`, so exposing it to Vercel means a tunnel or a reverse proxy — not a
 public bind on a whim.
 
 ## Runtime notes
