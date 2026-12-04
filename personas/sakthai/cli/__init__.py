@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import importlib
+import os
 import sys
 from collections.abc import Iterable, Iterator, MutableMapping
 
@@ -158,6 +159,44 @@ def _version_callback(ctx: click.Context, param: click.Parameter, value: bool) -
     ctx.exit()
 
 
+# Static option names accepted by `sak run`, used to classify option-first
+# prompts (e.g. `sak --persona sakjules check ci`) without importing cli/agent.py.
+_RUN_OPTIONS: frozenset[str] = frozenset(
+    {
+        "--model",
+        "--max-tokens",
+        "--max-iterations",
+        "--max-seconds",
+        "--provider",
+        "-p",
+        "-v",
+        "--verbose",
+        "--no-mcp",
+        "--with-skills",
+        "--dry-run",
+        "--stream",
+        "--fast",
+        "--stateless",
+        "--caveman",
+        "--sandbox",
+        "--persona",
+        "--optimize",
+        "--criteria",
+    }
+)
+
+
+def _implicit_run_disabled() -> bool:
+    """True when the caller opted out of implicit fallthrough via SAK_NO_IMPLICIT_RUN."""
+    return os.environ.get("SAK_NO_IMPLICIT_RUN", "").strip().lower() in ("1", "true", "yes")
+
+
+def _is_option_first_run(args: list[str]) -> bool:
+    """True when option-first ARGS look like a `run` invocation rather than a stray flag."""
+    flag = args[0].split("=", 1)[0]
+    return flag in _RUN_OPTIONS and any(not a.startswith("-") for a in args[1:])
+
+
 def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterable[str]) -> None:
     """Fail when ARGS look like a mistyped command rather than a task for ``run``.
 
@@ -165,8 +204,8 @@ def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterabl
     first word that is close to a command name, is a usage error instead.
     """
     word = args[0]
-    if word.startswith("-") or any(ch.isspace() for ch in word):
-        return  # options for `run`, or a quoted prompt
+    if word.startswith("-") or any(ch.isspace() for ch in word) or word.endswith("?"):
+        return  # options for `run`, a quoted prompt, or an explicit question
     lone = len(args) == 1 or args[1].startswith("-")
     # Before more words, only a near-miss counts: "read the docs" is a task, not "lead".
     near = difflib.get_close_matches(word, names, n=1, cutoff=0.6 if lone else 0.8)
@@ -184,8 +223,9 @@ class SakThaiGroup(click.Group):
     - When invoked without subcommands in an interactive terminal, launches the
       interactive agent chat directly.
     - When invoked with a task prompt or options that do not match a known subcommand,
-      automatically dispatches them to `run`. A lone unknown word, or a near-miss of
-      a command name, is a usage error with a suggestion instead.
+      automatically dispatches them to `run` (unless `SAK_NO_IMPLICIT_RUN` is set).
+      A lone unknown word, lone unknown flag, or near-miss of a command name is a
+      usage error with a suggestion instead.
     - `sak --help` or `sak --version` display standard CLI info (with `sakthai` alias).
     - All existing subcommands (`status`, `doctor`, `mcp`, `gateway`, etc.) dispatch normally.
     """
@@ -195,9 +235,19 @@ class SakThaiGroup(click.Group):
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
         has_help = any(a in ("--help", "-h") for a in args)
         has_version = any(a in ("--version", "-V") for a in args)
-        if not has_help and not has_version and args and args[0] not in self.commands:
-            _reject_mistyped_command(ctx, args, self.commands)
-            args = ["run", *args]
+        if (
+            not has_help
+            and not has_version
+            and not _implicit_run_disabled()
+            and args
+            and args[0] not in self.commands
+        ):
+            if args[0].startswith("-"):
+                if _is_option_first_run(args):
+                    args = ["run", *args]
+            else:
+                _reject_mistyped_command(ctx, args, self.commands)
+                args = ["run", *args]
         return super().parse_args(ctx, args)
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
