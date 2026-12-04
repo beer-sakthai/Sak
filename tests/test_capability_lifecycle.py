@@ -237,7 +237,9 @@ def test_cli_eval_capability_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["eval", "capability", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert "overall_highest_level" in data
     assert "domains" in data
     assert len(data["domains"]) == 4

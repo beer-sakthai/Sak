@@ -21,7 +21,9 @@ def test_cli_ci_audit_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["ci", "audit", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert "total_workflows" in data
     assert data["total_workflows"] > 0
     assert "health_score" in data

@@ -176,7 +176,9 @@ def test_cli_eval_tools_single_persona(runner: CliRunner) -> None:
 def test_cli_eval_tools_json(runner: CliRunner) -> None:
     result = runner.invoke(main, ["eval", "tools", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert "sakthai" in data
     assert data["sakthai"]["healthy"] is True
     assert data["sakthai"]["tools_score"] == 1.0
@@ -194,7 +196,9 @@ def test_cli_eval_tools_benchmark_trials(runner: CliRunner) -> None:
 def test_cli_eval_tools_benchmark_trials_json(runner: CliRunner) -> None:
     result = runner.invoke(main, ["eval", "tools", "-t", "2", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["trials"] == 2
     assert data["consistency"] == 1.0
     assert data["status"] == "HEALTHY"
@@ -426,7 +430,9 @@ def test_cli_eval_tools_bench_short_flag(runner: CliRunner) -> None:
 def test_cli_eval_tools_bench_json(runner: CliRunner) -> None:
     result = runner.invoke(main, ["eval", "tools", "--bench", "--json", "--persona", "sakking"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["persona"] == "sakking"
     assert data["healthy"] is True
     assert data["accuracy"] == 1.0
@@ -524,5 +530,7 @@ def test_cli_eval_tools_bench_failure_exits_one(
     # JSON mode
     res_json = runner.invoke(main, ["eval", "tools", "--bench", "--json"])
     assert res_json.exit_code == 1
-    data = json.loads(res_json.output)
-    assert data["healthy"] is False
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is False
+    assert envelope["data"]["healthy"] is False

@@ -24,7 +24,9 @@ def test_eval_tasks_text_and_json(runner: CliRunner) -> None:
 
     result_json = runner.invoke(main, ["eval", "tasks", "--json"])
     assert result_json.exit_code == 0
-    data = json.loads(result_json.output)
+    envelope = json.loads(result_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert isinstance(data, list)
     soul_task = next(item for item in data if item["task"] == "soul_following")
     assert soul_task["rows"] == 9

@@ -25,7 +25,10 @@ def test_cli_team_list_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["team", "list", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    data = envelope["data"]
     assert isinstance(data, list)
     names = [p["name"] for p in data]
     assert "feature-delivery" in names
@@ -44,7 +47,10 @@ def test_cli_team_show_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["team", "show", "feature-delivery", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    data = envelope["data"]
     assert data["name"] == "feature-delivery"
     assert len(data["steps"]) == 4
 
@@ -104,7 +110,10 @@ def test_cli_team_run_json() -> None:
     with patch("sakthai.cli.team.execute_pipeline", return_value=mock_pipeline_result):
         result = runner.invoke(main, ["team", "run", "code-review", "Audit login flow", "--json"])
         assert result.exit_code == 0
-        data = json.loads(result.output)
+        envelope = json.loads(result.output)
+        assert envelope["schema"] == "sak.cli/v1"
+        assert envelope["ok"] is True
+        data = envelope["data"]
         assert data["pipeline"] == "code-review"
         assert data["success"] is True
         assert len(data["steps"]) == 1
@@ -139,7 +148,10 @@ def test_cli_team_run_failed_pipeline_exits_nonzero(extra: list[str]) -> None:
         result = runner.invoke(main, ["team", "run", "code-review", "Audit login flow", *extra])
     assert result.exit_code == 1, result.output
     if extra:
-        assert json.loads(result.output)["success"] is False
+        envelope = json.loads(result.output)
+        assert envelope["schema"] == "sak.cli/v1"
+        assert envelope["ok"] is False
+        assert envelope["data"]["success"] is False
     else:
         assert "Summary report" in result.output
 
@@ -240,7 +252,10 @@ def test_cli_team_gh_json_output(command: str, target: str) -> None:
     with patch(f"sakthai.team.github_subagents.{target}", _async_returning(_report())):
         result = CliRunner().invoke(main, ["team", "gh", command, "--json"])
     assert result.exit_code == 0, result.output
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    data = envelope["data"]
     assert data["workflow_id"] == "wf-1"
     assert data["phases_completed"] == ["a", "b"]
 

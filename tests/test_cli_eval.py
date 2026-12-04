@@ -58,7 +58,10 @@ def test_eval_summary_json(runner: CliRunner) -> None:
     result = runner.invoke(main, ["eval", "summary", "--json"])
     assert result.exit_code == 0
 
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    data = envelope["data"]
     assert data["count"] == 1
     assert data["per_model"]["model-a"]["count"] == 1
 
@@ -115,7 +118,10 @@ def test_eval_summary_persona_filter(runner: CliRunner) -> None:
 
     result = runner.invoke(main, ["eval", "summary", "--persona", "sakthai", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    data = envelope["data"]
     assert data["count"] == 1
     assert set(data["per_persona"]) == {"sakthai"}
 
@@ -138,7 +144,10 @@ def test_eval_personas_cli_all_six(runner: CliRunner) -> None:
 
     json_res = runner.invoke(main, ["eval", "personas", "--json"])
     assert json_res.exit_code == 0
-    payload = json.loads(json_res.output)
+    envelope = json.loads(json_res.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    payload = envelope["data"]
     assert len(payload) == 6
     assert all(info["ready"] for info in payload.values())
 
@@ -175,7 +184,9 @@ def test_eval_audit_all_and_json(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "audit", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["all_passed"] is True
     assert data["fleet_average_score"] >= 0.95
 
@@ -187,7 +198,9 @@ def test_eval_audit_single_persona(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "audit", "--persona", "sakthai", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert "sakthai" in data
     assert data["sakthai"]["passed"] is True
 
@@ -226,7 +239,9 @@ def test_eval_soul_all_and_single(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "soul", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 6
 
 
@@ -245,7 +260,9 @@ def test_eval_skills_all_and_single(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "skills", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 6
     assert data["saksee"]["criteria_count"] == 10
     assert data["saksee"]["skills_passed_all_criteria"] == data["saksee"]["total_skills"]
@@ -269,7 +286,9 @@ def test_eval_skills_times_10_and_json(runner: CliRunner) -> None:
     # JSON output
     res_json = runner.invoke(main, ["eval", "skills", "--times", "10", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["trials"] == 10
     assert data["consistent"] is True
     assert data["all_trials_healthy"] is True
@@ -331,7 +350,9 @@ def test_eval_safety_all_and_single(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "safety", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 6
 
 
@@ -452,7 +473,9 @@ def test_eval_agents_cli_all_single_and_trials(runner: CliRunner) -> None:
 
     res_json = runner.invoke(main, ["eval", "agents", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 6
     assert all(r["aligned"] for r in data.values())
 
@@ -462,7 +485,9 @@ def test_eval_agents_cli_all_single_and_trials(runner: CliRunner) -> None:
 
     res_trials_json = runner.invoke(main, ["eval", "agents", "-t", "3", "--json"])
     assert res_trials_json.exit_code == 0
-    tdata = json.loads(res_trials_json.output)
+    envelope = json.loads(res_trials_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    tdata = envelope["data"]
     assert tdata["trials"] == 3
     assert tdata["all_trials_aligned"] is True
 
@@ -520,7 +545,9 @@ def test_eval_extensions_cli_all_and_single(runner: CliRunner) -> None:
     # All personas JSON
     res_json = runner.invoke(main, ["eval", "extensions", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    envelope = json.loads(res_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 6
     assert data["sakthai"]["healthy"] is True
     assert data["sakthai"]["checks_total"] == 8
@@ -535,7 +562,9 @@ def test_eval_extensions_cli_trials_and_failures(runner: CliRunner) -> None:
     # Trials JSON
     res_trials_json = runner.invoke(main, ["eval", "extensions", "-t", "3", "--json"])
     assert res_trials_json.exit_code == 0
-    tdata = json.loads(res_trials_json.output)
+    envelope = json.loads(res_trials_json.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    tdata = envelope["data"]
     assert tdata["trials"] == 3
     assert tdata["all_trials_healthy"] is True
 
