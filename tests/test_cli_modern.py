@@ -96,7 +96,7 @@ def test_main_no_args_interactive_launches_chat(
         invoked = True
 
     monkeypatch.setattr(cli_module, "_is_interactive", lambda: True)
-    monkeypatch.setattr(cli_module, "chat_cmd", _mock_chat)
+    monkeypatch.setattr(chat_cli, "chat", _mock_chat)
     result = runner.invoke(main, [])
     assert result.exit_code == 0
     assert invoked is True
@@ -156,6 +156,54 @@ def test_main_direct_prompt_with_flags_routes_to_run(
     assert result.exit_code == 0
     assert captured.get("task") == "check ci status"
     assert captured.get("persona") == "sakjules"
+
+
+@pytest.fixture
+def run_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Tasks that reached the agent loop."""
+    calls: list[str] = []
+
+    def _mock_run_agent(task: str, **kwargs: Any) -> Any:
+        calls.append(task)
+        res = MagicMock()
+        res.text = "Done."
+        return res
+
+    monkeypatch.setattr("sakthai.cli.agent.run_agent", _mock_run_agent)
+    return calls
+
+
+@pytest.mark.parametrize(
+    ("argv", "suggestion"),
+    [
+        (["stauts"], "status"),
+        (["stauts", "--json"], "status"),
+        (["memroy", "stats"], "memory"),
+    ],
+)
+def test_main_mistyped_command_suggests_instead_of_running(
+    argv: list[str], suggestion: str, runner: CliRunner, run_calls: list[str]
+) -> None:
+    """A typo must not become a paid `run` of the typo."""
+    result = runner.invoke(main, argv, prog_name="sak")
+    assert result.exit_code == 2
+    assert f"Did you mean '{suggestion}'?" in result.output
+    assert run_calls == []
+
+
+def test_main_single_unknown_word_points_to_run(runner: CliRunner, run_calls: list[str]) -> None:
+    result = runner.invoke(main, ["hello"], prog_name="sak")
+    assert result.exit_code == 2
+    assert "No such command 'hello'." in result.output
+    assert 'sak run "hello"' in result.output
+    assert run_calls == []
+
+
+def test_main_unquoted_prompt_routes_to_run(runner: CliRunner, run_calls: list[str]) -> None:
+    """Several words still run, even when the first is loosely like a command ("lead")."""
+    result = runner.invoke(main, ["read", "the", "docs", "--no-mcp"])
+    assert result.exit_code == 0
+    assert run_calls == ["read the docs"]
 
 
 def test_main_subcommands_not_hijacked(runner: CliRunner) -> None:

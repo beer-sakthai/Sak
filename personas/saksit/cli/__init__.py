@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import difflib
+import importlib
 import sys
+from collections.abc import Iterable, Iterator, MutableMapping
 
 import click
 
@@ -16,37 +19,125 @@ if sys.platform == "win32":
             _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
 
 from .. import __version__
-from .agent import mcp, run
-from .chat import chat as chat_cmd
-from .ci import ci_cmd
-from .client import client_cmd
-from .cycle import cycle as cycle_cmd
-from .dashboard import dashboard_cmd
-from .eval import eval_cmd
-from .extensions import extensions as extensions_cmd
-from .gateway import gateway_cmd
-from .hf import hf_cmd
-from .lead import lead_cmd
-from .memory import learn, recall
-from .memory import memory as memory_cmd
-from .platform import platform_cmd
-from .quota import quota_cmd
-from .repo import repo_cmd
-from .sessions import sessions as sessions_cmd
-from .skills import skills as skills_cmd
-from .system import doctor, setup, status, tools, web
-from .team import team_cmd
-from .telegram import telegram_cmd
-from .train import train_cmd
-from .wiki import wiki_cmd
-from .write import write_cmd
 
-# Group commands are imported under ``*_cmd`` aliases on purpose: binding the
-# group object under its own name here would shadow the same-named submodule as
-# a package attribute (e.g. ``sakthai.cli.skills`` would resolve to the group,
-# not the module), which breaks ``import sakthai.cli.skills`` for tests/tools.
-# The same applies to any single command whose name matches its module (hence
-# ``chat_cmd`` for the ``chat`` command in ``chat.py``).
+# Root commands: name -> (module, attribute, short help shown by `--help`).
+# A module is imported only when its command is looked up, so `--version` and
+# `--help` import none of them. tests/test_cli_lazy_commands.py checks that the
+# help here still matches each command's docstring.
+_COMMANDS: dict[str, tuple[str, str, str]] = {
+    # Memory
+    "learn": (".memory", "learn", "Add a fact (or a file of facts) to persistent memory."),
+    "recall": (
+        ".memory",
+        "recall",
+        "Recall facts (and observations) matching QUERY, or filter by --tag.",
+    ),
+    "memory": (".memory", "memory", "Inspect and manage persistent memory."),
+    # System
+    "doctor": (".system", "doctor", "Report environment, paths, memory, and credential status."),
+    "setup": (".system", "setup", "Check the .env file, env vars, memory DB, and virtualenv."),
+    "status": (".system", "status", "A high-level health summary of everything needed to start."),
+    "tools": (".system", "tools", "List the built-in agent/MCP tools."),
+    "web": (".system", "web", "Web server commands."),
+    # Agent
+    "run": (".agent", "run", "Run TASK through the standalone SakThai agent."),
+    "mcp": (".agent", "mcp", "Serve or inspect Model Context Protocol (MCP) integrations."),
+    "chat": (
+        ".chat",
+        "chat",
+        "Open an interactive multi-turn chat session with a Sak Family persona.",
+    ),
+    # Skills, cycle, extensions, sessions, hf, client, team, ...
+    "skills": (".skills", "skills", "Discover and inspect SakThai skills."),
+    "cycle": (".cycle", "cycle", "Track and advance the 6-stage Dream → Growth cycle."),
+    "extensions": (".extensions", "extensions", "Install and manage SakThai extensions from git."),
+    "sessions": (".sessions", "sessions", "Manage past agent sessions."),
+    "hf": (".hf", "hf_cmd", "Hugging Face Hub operations."),
+    "eval": (
+        ".eval",
+        "eval_cmd",
+        "Inspect local model evaluation / MLOps metrics and persona readiness.",
+    ),
+    "team": (".team", "team_cmd", "Multi-agent team orchestration and declarative pipelines."),
+    "client": (
+        ".client",
+        "client_cmd",
+        "ServiceQuoteBot client provisioning, management, and verification.",
+    ),
+    "platform": (
+        ".platform",
+        "platform_cmd",
+        "Unified AI agent platform, safety guardrails & spec bridge.",
+    ),
+    "quota": (".quota", "quota_cmd", "Google AI Studio Quota Sentinel & Adaptive Rate Limiter."),
+    "lead": (".lead", "lead_cmd", "Manage customer leads, quoting status, and revenue tracking."),
+    "repo": (".repo", "repo_cmd", "Discover, inspect, and run repository-wide scripts and tasks."),
+    "dashboard": (
+        ".dashboard",
+        "dashboard_cmd",
+        "Manage, test, build, and run the Next.js agent dashboard.",
+    ),
+    "gateway": (
+        ".gateway",
+        "gateway_cmd",
+        "Manage the OpenAI-compatible and REST API Runtime Gateway.",
+    ),
+    "telegram": (
+        ".telegram",
+        "telegram_cmd",
+        "Manage Telegram bot gateways, message sending, and VM agents.",
+    ),
+    "train": (
+        ".train",
+        "train_cmd",
+        "Inspect model training runs, prepare datasets, and launch fine-tuning.",
+    ),
+    "wiki": (
+        ".wiki",
+        "wiki_cmd",
+        "Manage House of Sak documentation, GitHub Wiki, and LLM Knowledge Base.",
+    ),
+    "write": (
+        ".write",
+        "write_cmd",
+        "Assist with writing, rewriting, summarizing, and drafting using LaunchDarkly AgentControl.",
+    ),
+    "ci": (".ci", "ci_cmd", "CI/CD pipeline and GitHub Actions workflow management."),
+}
+
+
+class _LazyCommands(MutableMapping[str, click.Command]):
+    """The root command table. Looking a command up imports its module."""
+
+    def __init__(self, specs: dict[str, tuple[str, str, str]]) -> None:
+        self._entries: dict[str, click.Command | tuple[str, str, str]] = dict(specs)
+
+    def __getitem__(self, name: str) -> click.Command:
+        entry = self._entries[name]
+        if isinstance(entry, click.Command):
+            return entry
+        module, attr, _help = entry
+        command: click.Command = getattr(importlib.import_module(module, __name__), attr)
+        return command
+
+    def __setitem__(self, name: str, command: click.Command) -> None:
+        self._entries[name] = command
+
+    def __delitem__(self, name: str) -> None:
+        del self._entries[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._entries)
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def short_help(self, name: str, limit: int) -> str:
+        """The help ``--help`` shows for NAME, without importing its module."""
+        entry = self._entries[name]
+        if isinstance(entry, click.Command):
+            return entry.get_short_help_str(limit)
+        return click.Command(name, help=entry[2]).get_short_help_str(limit)
 
 
 def _is_interactive() -> bool:
@@ -63,6 +154,25 @@ def _version_callback(ctx: click.Context, param: click.Parameter, value: bool) -
     ctx.exit()
 
 
+def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterable[str]) -> None:
+    """Fail when ARGS look like a mistyped command rather than a task for ``run``.
+
+    Falling through to ``run`` costs a model call, so a lone unknown word, or a
+    first word that is close to a command name, is a usage error instead.
+    """
+    word = args[0]
+    if word.startswith("-") or any(ch.isspace() for ch in word):
+        return  # options for `run`, or a quoted prompt
+    lone = len(args) == 1 or args[1].startswith("-")
+    # Before more words, only a near-miss counts: "read the docs" is a task, not "lead".
+    near = difflib.get_close_matches(word, names, n=1, cutoff=0.6 if lone else 0.8)
+    if near:
+        raise click.NoSuchCommand(word, possibilities=near, ctx=ctx)
+    if lone:
+        hint = f'No such command {word!r}. To send it as a task: {ctx.command_path} run "{word}"'
+        raise click.NoSuchCommand(word, message=hint, ctx=ctx)
+
+
 class SakThaiGroup(click.Group):
     """Smart CLI group for Sak and Sak Family agents.
 
@@ -70,20 +180,30 @@ class SakThaiGroup(click.Group):
     - When invoked without subcommands in an interactive terminal, launches the
       interactive agent chat directly.
     - When invoked with a task prompt or options that do not match a known subcommand,
-      automatically dispatches them to `run`.
+      automatically dispatches them to `run`. A lone unknown word, or a near-miss of
+      a command name, is a usage error with a suggestion instead.
     - `sak --help` or `sak --version` display standard CLI info (with `sakthai` alias).
     - All existing subcommands (`status`, `doctor`, `mcp`, `gateway`, etc.) dispatch normally.
     """
+
+    commands: _LazyCommands
 
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
         has_help = any(a in ("--help", "-h") for a in args)
         has_version = any(a in ("--version", "-V") for a in args)
         if not has_help and not has_version and args and args[0] not in self.commands:
+            _reject_mistyped_command(ctx, args, self.commands)
             args = ["run", *args]
         return super().parse_args(ctx, args)
 
+    def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
+        names = self.list_commands(ctx)
+        limit = formatter.width - 6 - max(len(name) for name in names)
+        with formatter.section("Commands"):
+            formatter.write_dl([(name, self.commands.short_help(name, limit)) for name in names])
 
-@click.group(cls=SakThaiGroup, invoke_without_command=True)
+
+@click.group(cls=SakThaiGroup, invoke_without_command=True, commands=_LazyCommands(_COMMANDS))
 @click.option(
     "--version",
     "-V",
@@ -98,47 +218,9 @@ def main(ctx: click.Context) -> None:
     """Sak (House of Sak) — a personal learning agent and autonomous agent platform with persistent memory."""
     if ctx.invoked_subcommand is None:
         if _is_interactive():
-            ctx.invoke(chat_cmd)
+            ctx.invoke(main.commands["chat"])
         else:
             click.echo(ctx.get_help())
 
-
-# Memory
-main.add_command(learn)
-main.add_command(recall)
-main.add_command(memory_cmd)
-
-# System
-main.add_command(doctor)
-main.add_command(setup)
-main.add_command(status)
-main.add_command(tools)
-main.add_command(web)
-
-# Agent
-main.add_command(run)
-main.add_command(mcp)
-main.add_command(chat_cmd, name="chat")
-
-# Skills, cycle, extensions, sessions, hf, client, team
-main.add_command(skills_cmd)
-main.add_command(cycle_cmd)
-main.add_command(extensions_cmd)
-main.add_command(sessions_cmd)
-main.add_command(hf_cmd)
-main.add_command(eval_cmd, name="eval")
-main.add_command(team_cmd)
-main.add_command(client_cmd)
-main.add_command(platform_cmd, name="platform")
-main.add_command(quota_cmd)
-main.add_command(lead_cmd, name="lead")
-main.add_command(repo_cmd)
-main.add_command(dashboard_cmd)
-main.add_command(gateway_cmd)
-main.add_command(telegram_cmd)
-main.add_command(train_cmd)
-main.add_command(wiki_cmd)
-main.add_command(write_cmd)
-main.add_command(ci_cmd)
 
 __all__ = ["main"]
