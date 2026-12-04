@@ -14,7 +14,6 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["main"]
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
@@ -43,10 +42,9 @@ jobs:
       docker: ${{ steps.filter.outputs.docker }}
     steps:
       - name: Checkout repository
-        if: github.event_name == 'pull_request'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
           persist-credentials: false
 
       - name: Classify changed paths
@@ -174,26 +172,27 @@ jobs:
           # a failed upload must not fail CI.
           fail_ci_if_error: false
 
-  # Required status check #1 in ruleset "Heart". Aggregates `lint` and the
-  # Python 3.11/3.12 `test` matrix instead of re-running pytest a third time.
+  # Required status check #1 in ruleset "Heart". Aggregates `changes`, `lint`,
+  # and the Python 3.11/3.12 `test` matrix instead of re-running pytest a third time.
   quality-gates:
     name: Quality gates
-    needs: [lint, test]
+    needs: [changes, lint, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - name: Verify lint and test matrix succeeded
+      - name: Verify changes, lint, and test matrix succeeded
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
           LINT_RESULT: ${{ needs.lint.result }}
           TEST_RESULT: ${{ needs.test.result }}
         run: |
           set -euo pipefail
-          echo "Quality gates summary: lint=${LINT_RESULT} test=${TEST_RESULT}"
-          if [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
-            echo "::error::Quality gates failed (lint=${LINT_RESULT}, test=${TEST_RESULT})."
+          echo "Quality gates summary: changes=${CHANGES_RESULT} lint=${LINT_RESULT} test=${TEST_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ] || [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
+            echo "::error::Quality gates failed (changes=${CHANGES_RESULT}, lint=${LINT_RESULT}, test=${TEST_RESULT})."
             exit 1
           fi
 
@@ -340,11 +339,20 @@ jobs:
   dashboard:
     name: sak_agent_dashboard
     needs: changes
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - name: Fail if change detection did not succeed
+        if: needs.changes.result != 'success'
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "::error::Cannot validate sak_agent_dashboard because Detect changes finished with '${CHANGES_RESULT}'."
+          exit 1
+
       - name: Skip when no app files changed
         if: needs.changes.outputs.apps != 'true' && github.event_name == 'pull_request'
         run: echo "No dashboard or contract files changed — fast-passing required check."
@@ -448,11 +456,20 @@ jobs:
   contract:
     name: Validate agent and persona contracts
     needs: changes
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - name: Fail if change detection did not succeed
+        if: needs.changes.result != 'success'
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "::error::Cannot validate agent and persona contracts because Detect changes finished with '${CHANGES_RESULT}'."
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
