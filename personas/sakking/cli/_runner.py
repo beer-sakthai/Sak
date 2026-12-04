@@ -35,6 +35,8 @@ def run_repo_argv(
     dry_run: bool = False,
     extra_env: dict[str, str] | None = None,
     echo: bool = True,
+    quiet: bool = False,
+    no_color: bool = False,
 ) -> int:
     """Run an argument list safely in the repository.
 
@@ -50,24 +52,31 @@ def run_repo_argv(
         Optional environment variables merged into os.environ.
     echo:
         If True, echo command execution details to the terminal.
+    quiet:
+        If True, suppress wrapper status echoes.
+    no_color:
+        If True, set NO_COLOR=1 in the child subprocess environment.
     """
     if not argv:
         raise ValueError("argv cannot be empty")
 
     target_cwd = resolve_repo_cwd(cwd)
     cmd_str = " ".join(shlex.quote(str(arg)) for arg in argv)
+    effective_echo = echo and not quiet
 
     if dry_run:
-        if echo:
+        if effective_echo:
             click.echo(f"[dry-run] (cwd: {target_cwd}) {cmd_str}")
         return 0
 
-    if echo:
+    if effective_echo:
         click.echo(f"==> (cwd: {target_cwd.name}) {cmd_str}")
 
     env = os.environ.copy()
     if extra_env:
         env.update(extra_env)
+    if no_color:
+        env["NO_COLOR"] = "1"
 
     # Safe subprocess execution with shell=False and validated argv list
     proc = subprocess.run(  # nosec B603

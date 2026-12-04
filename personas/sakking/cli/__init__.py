@@ -6,7 +6,8 @@ import difflib
 import importlib
 import os
 import sys
-from collections.abc import Iterable, Iterator, MutableMapping
+from collections.abc import Iterable, Iterator, MutableMapping, Sequence
+from typing import Any
 
 import click
 
@@ -230,6 +231,16 @@ def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterabl
         raise click.NoSuchCommand(word, message=hint, ctx=ctx)
 
 
+def _pre_sep_tokens(args: Sequence[str]) -> list[str]:
+    """Return CLI arguments preceding the ``--`` end-of-options separator."""
+    tokens: list[str] = []
+    for arg in args:
+        if arg == "--":
+            break
+        tokens.append(arg)
+    return tokens
+
+
 class SakThaiGroup(click.Group):
     """Smart CLI group for Sak and Sak Family agents.
 
@@ -245,6 +256,84 @@ class SakThaiGroup(click.Group):
     """
 
     commands: _LazyCommands
+
+    def main(
+        self,
+        args: Sequence[str] | None = None,
+        prog_name: str | None = None,
+        complete_var: str | None = None,
+        standalone_mode: bool = True,
+        windows_expand_args: bool = True,
+        **extra: Any,
+    ) -> Any:
+        raw_args = sys.argv[1:] if args is None else list(args)
+        tokens = _pre_sep_tokens(raw_args)
+        if not standalone_mode or "--json" not in tokens:
+            return super().main(
+                args=args,
+                prog_name=prog_name,
+                complete_var=complete_var,
+                standalone_mode=standalone_mode,
+                windows_expand_args=windows_expand_args,
+                **extra,
+            )
+
+        def _json_out() -> Any:
+            from ._output import OutputContext
+
+            return OutputContext(
+                json_output=True,
+                quiet="-q" in tokens or "--quiet" in tokens,
+                no_color="--no-color" in tokens,
+                legacy_json="--legacy-json" in tokens,
+            )
+
+        try:
+            rv = super().main(
+                args=args,
+                prog_name=prog_name,
+                complete_var=complete_var,
+                standalone_mode=False,
+                windows_expand_args=windows_expand_args,
+                **extra,
+            )
+            sys.exit(rv if isinstance(rv, int) and not isinstance(rv, bool) else 0)
+        except click.UsageError as exc:
+            from ._output import EXIT_USAGE
+
+            _json_out().error(
+                exc.format_message(),
+                code="USAGE_ERROR",
+                exc=exc,
+                exit_code=exc.exit_code or EXIT_USAGE,
+            )
+        except click.ClickException as exc:
+            from ._output import EXIT_ERROR
+
+            _json_out().error(
+                exc.format_message(),
+                code="CLI_ERROR",
+                exc=exc,
+                exit_code=exc.exit_code or EXIT_ERROR,
+            )
+        except (click.Abort, KeyboardInterrupt) as exc:
+            from ._output import EXIT_INTERRUPTED
+
+            _json_out().error(
+                "Interrupted",
+                code="INTERRUPTED",
+                exc=exc if isinstance(exc, Exception) else None,
+                exit_code=EXIT_INTERRUPTED,
+            )
+        except Exception as exc:
+            from ._output import EXIT_ERROR
+
+            _json_out().error(
+                str(exc),
+                code="INTERNAL_ERROR",
+                exc=exc,
+                exit_code=EXIT_ERROR,
+            )
 
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
         has_help = any(a in ("--help", "-h") for a in args)

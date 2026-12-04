@@ -977,7 +977,9 @@ def test_extensions_cli_persona_scoping_and_inspection(
     # 2. List with persona and json
     res_list = runner.invoke(main, ["extensions", "list", "--persona", "saksee", "--json"])
     assert res_list.exit_code == 0
-    data = json.loads(res_list.output)
+    list_env = json.loads(res_list.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    data = list_env["data"]
     assert len(data) == 1
     assert data[0]["name"] == "persona-ext"
     assert data[0]["persona"] == "saksee"
@@ -993,7 +995,9 @@ def test_extensions_cli_persona_scoping_and_inspection(
         main, ["extensions", "validate", "persona-ext", "--persona", "saksee", "--json"]
     )
     assert res_val.exit_code == 0
-    val_data = json.loads(res_val.output)
+    val_env = json.loads(res_val.output)
+    assert val_env["schema"] == "sak.cli/v1"
+    val_data = val_env["data"]
     assert val_data["valid"] is True
 
     # 5. Remove
@@ -1017,7 +1021,9 @@ def test_eval_extensions_cli(runner: CliRunner) -> None:
     # 3. JSON output
     res_json = runner.invoke(main, ["eval", "extensions", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    ext_env = json.loads(res_json.output)
+    assert ext_env["schema"] == "sak.cli/v1"
+    data = ext_env["data"]
     assert "sakthai" in data
     assert data["sakthai"]["healthy"] is True
 

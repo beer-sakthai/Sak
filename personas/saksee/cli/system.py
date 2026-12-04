@@ -12,7 +12,7 @@ import click
 
 from ..config import check_env
 from . import cli_prog_name
-from ._output import EXIT_NOT_READY, EXIT_OK, OutputContext, output_options
+from ._output import EXIT_NOT_READY, EXIT_OK, OutputContext, output_options, passthrough_options
 
 _OK = "[+]"
 _WARN = "[!]"
@@ -414,7 +414,8 @@ def web_setup() -> None:
     type=click.IntRange(0, 65535),
     help="Port to listen on.",
 )
-def web_serve(host: str, port: int) -> None:
+@passthrough_options
+def web_serve(host: str, port: int, out: OutputContext) -> None:
     """Serve the read-only web API.
 
     Loopback-only unless ``SAKTHAI_WEB_ALLOW_PUBLIC`` is ``1``/``true``/``yes``/``on``; every path except
@@ -428,12 +429,15 @@ def web_serve(host: str, port: int) -> None:
         raise click.ClickException(str(exc)) from exc
 
     prog = cli_prog_name()
-    click.echo(click.style(f"\n  SakThai web API on http://{host}:{port}", bold=True))
-    click.echo(f"  Get a token with `{prog} web setup`. Ctrl-C to stop.\n")
+    if not out.quiet:
+        banner = f"\n  SakThai web API on http://{host}:{port}"
+        click.echo(banner if out.no_color else click.style(banner, bold=True))
+        click.echo(f"  Get a token with `{prog} web setup`. Ctrl-C to stop.\n")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        click.echo("\n  Stopped.")
+        if not out.quiet:
+            click.echo("\n  Stopped.")
     finally:
         server.server_close()
 

@@ -10,7 +10,7 @@ import sys
 
 import click
 
-from ._output import OutputContext, output_options
+from ._output import OutputContext, output_options, passthrough_options
 from ._runner import run_repo_argv
 from .repo_registry import (
     AREAS,
@@ -81,7 +81,13 @@ def repo_list(area: str | None, out: OutputContext) -> None:
 @click.argument("task_name")
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def repo_run(task_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def repo_run(
+    task_name: str,
+    dry_run: bool,
+    extra_args: tuple[str, ...],
+    out: OutputContext,
+) -> None:
     """Run a registered repository task by name."""
     task = get_task(task_name)
     if not task:
@@ -100,6 +106,12 @@ def repo_run(task_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> None
         )
 
     full_argv = list(task.argv) + list(extra_args)
-    code = run_repo_argv(full_argv, cwd=task.cwd, dry_run=dry_run)
+    code = run_repo_argv(
+        full_argv,
+        cwd=task.cwd,
+        dry_run=dry_run,
+        quiet=out.quiet,
+        no_color=out.no_color,
+    )
     if code != 0:
         sys.exit(code)

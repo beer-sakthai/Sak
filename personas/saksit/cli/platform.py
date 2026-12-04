@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import click
@@ -17,6 +16,7 @@ from ..agent_platform.customizations import CustomizationRegistry
 from ..agent_platform.dep_manager import detect_dependency_manager, wrap_with_isolated_runner
 from ..agent_platform.harness_exporter import export_harness_agent_spec, generate_harness_uid
 from ..agent_platform.safety import DataLossGuardrail
+from ._output import OutputContext, output_options
 
 
 @click.group()
@@ -33,26 +33,26 @@ def platform_cmd() -> None:
     default=Path.cwd,
     help="Target directory to inspect for package/dependency managers.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit result as JSON.")
-def detect_deps(target_path: Path, as_json: bool) -> None:
+@output_options
+def detect_deps(target_path: Path, out: OutputContext) -> None:
     """Detect isolated Python dependency managers (uv, poetry, conda, etc.)."""
     detection = detect_dependency_manager(target_path)
-    if as_json:
-        data = {
-            "manager": detection.manager,
-            "install_cmd": detection.install_cmd,
-            "sync_cmd": detection.sync_cmd,
-            "isolated_exec": detection.isolated_exec,
-            "target_path": str(target_path),
-        }
-        click.echo(json.dumps(data, indent=2))
-        return
+    data = {
+        "manager": detection.manager,
+        "install_cmd": detection.install_cmd,
+        "sync_cmd": detection.sync_cmd,
+        "isolated_exec": detection.isolated_exec,
+        "target_path": str(target_path),
+    }
 
-    click.echo(f"Workspace:     {target_path}")
-    click.echo(f"Manager:       {detection.manager}")
-    click.echo(f"Install cmd:   {detection.install_cmd}")
-    click.echo(f"Sync cmd:      {detection.sync_cmd}")
-    click.echo(f"Isolated exec: {detection.isolated_exec}")
+    def _render() -> None:
+        click.echo(f"Workspace:     {target_path}")
+        click.echo(f"Manager:       {detection.manager}")
+        click.echo(f"Install cmd:   {detection.install_cmd}")
+        click.echo(f"Sync cmd:      {detection.sync_cmd}")
+        click.echo(f"Isolated exec: {detection.isolated_exec}")
+
+    out.emit(data, text_fn=_render)
 
 
 @platform_cmd.command("wrap-cmd")
@@ -82,39 +82,39 @@ def wrap_cmd(command: str, target_path: Path, force: bool) -> None:
     default=None,
     help="Explicit approval token (APPROVE_<digest>) to bypass guardrail.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit result as JSON.")
-def check_safety(command: str, approval_token: str | None, as_json: bool) -> None:
+@output_options
+def check_safety(command: str, approval_token: str | None, out: OutputContext) -> None:
     """Inspect shell command or SQL query for accidental data loss risk."""
     guardrail = DataLossGuardrail()
     res = guardrail.verify_or_halt(command, approval_token=approval_token)
     expected_token = guardrail.generate_approval_token(command)
 
-    if as_json:
-        data = {
-            "command": command,
-            "is_destructive": res.is_destructive,
-            "blocked": res.blocked,
-            "reason": res.reason,
-            "impact": res.impact,
-            "approval_token_required": expected_token if res.is_destructive else None,
-        }
-        click.echo(json.dumps(data, indent=2))
-        return
+    data = {
+        "command": command,
+        "is_destructive": res.is_destructive,
+        "blocked": res.blocked,
+        "reason": res.reason,
+        "impact": res.impact,
+        "approval_token_required": expected_token if res.is_destructive else None,
+    }
 
-    if not res.is_destructive:
-        click.echo(f"✓ Command verified safe: {command}")
-        return
+    def _render() -> None:
+        if not res.is_destructive:
+            click.echo(f"✓ Command verified safe: {command}")
+            return
 
-    if res.blocked:
-        click.echo("❌ BLOCKED: Potential accidental data loss detected!")
-        click.echo(f"  Reason:         {res.reason}")
-        click.echo(f"  Impact:         {res.impact}")
-        click.echo(f"  Required Token: {expected_token}")
-        click.echo("  To bypass, re-run with: --token " + expected_token)
-    else:
-        click.echo("⚠️  WARNING: Destructive operation authorized via token:")
-        click.echo(f"  Reason: {res.reason}")
-        click.echo(f"  Impact: {res.impact}")
+        if res.blocked:
+            click.echo("❌ BLOCKED: Potential accidental data loss detected!")
+            click.echo(f"  Reason:         {res.reason}")
+            click.echo(f"  Impact:         {res.impact}")
+            click.echo(f"  Required Token: {expected_token}")
+            click.echo("  To bypass, re-run with: --token " + expected_token)
+        else:
+            click.echo("⚠️  WARNING: Destructive operation authorized via token:")
+            click.echo(f"  Reason: {res.reason}")
+            click.echo(f"  Impact: {res.impact}")
+
+    out.emit(data, text_fn=_render)
 
 
 @platform_cmd.command("skills")
@@ -126,25 +126,25 @@ def check_safety(command: str, approval_token: str | None, as_json: bool) -> Non
     default=Path.cwd,
     help="Directory tree to scan for SKILL.md bundles.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit skills as JSON.")
-def list_skills(search_path: Path, as_json: bool) -> None:
+@output_options
+def list_skills(search_path: Path, out: OutputContext) -> None:
     """Discover skills with progressive disclosure metadata."""
     registry = CustomizationRegistry(workspace_root=search_path)
     skills = registry.list_available_skills()
-    if as_json:
-        data = [{"name": s.name, "description": s.description, "path": s.path} for s in skills]
-        click.echo(json.dumps(data, indent=2))
-        return
+    data = [{"name": s.name, "description": s.description, "path": s.path} for s in skills]
 
-    if not skills:
-        click.echo(f"No SKILL.md files found under {search_path}")
-        return
+    def _render() -> None:
+        if not skills:
+            click.echo(f"No SKILL.md files found under {search_path}")
+            return
 
-    click.echo(f"Discovered {len(skills)} skill(s) under {search_path}:")
-    for s in skills:
-        click.echo(f"\n• {s.name}")
-        click.echo(f"  Path: {s.path}")
-        click.echo(f"  Desc: {s.description}")
+        click.echo(f"Discovered {len(skills)} skill(s) under {search_path}:")
+        for s in skills:
+            click.echo(f"\n• {s.name}")
+            click.echo(f"  Path: {s.path}")
+            click.echo(f"  Desc: {s.description}")
+
+    out.emit(data, text_fn=_render)
 
 
 @platform_cmd.command("export-harness")

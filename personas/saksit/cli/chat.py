@@ -19,6 +19,7 @@ from rich.console import Console
 from .. import config
 from ..agent.chat import load_persona_soul, run_chat
 from ..memory.store import MemoryStore
+from ._output import OutputContext, passthrough_options
 from .agent import _tool_context
 
 # Default chat to the fine-tuned SakThai model served locally by Ollama (model
@@ -190,6 +191,7 @@ def _make_confirm_tool(
     show_default=True,
     help="auto = full-screen TUI on a terminal, inline REPL otherwise.",
 )
+@passthrough_options
 def chat(
     persona: str,
     model: str,
@@ -198,6 +200,7 @@ def chat(
     with_skills: tuple[str, ...],
     caveman: str | None,
     ui: str,
+    out: OutputContext,
 ) -> None:
     """Open an interactive multi-turn chat session with a Sak Family persona.
 
@@ -252,7 +255,7 @@ def chat(
                 caveman=caveman,
                 with_skills=with_skills,
                 store=store,
-                console=Console(),
+                console=Console(no_color=out.no_color),
                 read_input=_make_read_input(),
                 on_persona_change=lambda new_p: active_p.__setitem__(0, new_p),
                 confirm_tool=confirm_tool,

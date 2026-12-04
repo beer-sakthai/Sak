@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import sys
 from pathlib import Path
 
 import click
@@ -14,6 +12,7 @@ from ..hf import (
     hf_scaffold_card,
     hf_validate_any_card,
 )
+from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
 
 
 @click.group("hf")
@@ -45,37 +44,39 @@ def hf_download_cmd(repo_id: str) -> None:
     show_default=True,
     help="Target repository type for validation.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit validation report as JSON.")
-def hf_validate_card_cmd(card_path: Path, card_type: str, as_json: bool) -> None:
+@output_options
+def hf_validate_card_cmd(card_path: Path, card_type: str, out: OutputContext) -> None:
     """Validate YAML frontmatter metadata in a Hugging Face README card."""
     target_type = None if card_type == "auto" else card_type
     result = hf_validate_any_card(card_path, repo_type=target_type)
+    valid = bool(result.get("valid", False))
 
-    if as_json:
-        click.echo(json.dumps(result, indent=2))
-        if not result.get("valid", False):
-            sys.exit(1)
-        return
+    def _render() -> None:
+        if valid:
+            click.echo(f"Card metadata for '{card_path}' is VALID ({result.get('card_type')}).")
+            warnings = result.get("warnings", [])
+            if warnings:
+                click.echo("Warnings:")
+                for w in warnings:
+                    click.echo(f"  - {w}")
+        else:
+            click.echo(
+                f"Card metadata for '{card_path}' is INVALID ({result.get('card_type')}):",
+                err=True,
+            )
+            for e in result.get("errors", []):
+                click.echo(f"  - {e}", err=True)
+            warnings = result.get("warnings", [])
+            if warnings:
+                click.echo("Warnings:", err=True)
+                for w in warnings:
+                    click.echo(f"  - {w}", err=True)
 
-    if result.get("valid", False):
-        click.echo(f"Card metadata for '{card_path}' is VALID ({result.get('card_type')}).")
-        warnings = result.get("warnings", [])
-        if warnings:
-            click.echo("Warnings:")
-            for w in warnings:
-                click.echo(f"  - {w}")
-    else:
-        click.echo(
-            f"Card metadata for '{card_path}' is INVALID ({result.get('card_type')}):", err=True
-        )
-        for e in result.get("errors", []):
-            click.echo(f"  - {e}", err=True)
-        warnings = result.get("warnings", [])
-        if warnings:
-            click.echo("Warnings:", err=True)
-            for w in warnings:
-                click.echo(f"  - {w}", err=True)
-        sys.exit(1)
+    out.emit(
+        result,
+        text_fn=_render,
+        exit_code=EXIT_OK if valid else EXIT_ERROR,
+    )
 
 
 @hf_cmd.command("scaffold-card")
@@ -132,7 +133,7 @@ def hf_validate_card_cmd(card_path: Path, card_type: str, as_json: bool) -> None
     default=None,
     help="Output file path to write generated card README.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit scaffolding report as JSON.")
+@output_options
 def hf_scaffold_card_cmd(
     repo_type: str,
     preset: str,
@@ -141,7 +142,7 @@ def hf_scaffold_card_cmd(
     languages: str,
     tags: str,
     output_path: Path | None,
-    as_json: bool,
+    out: OutputContext,
 ) -> None:
     """Scaffold a production-grade Hugging Face card with valid YAML frontmatter."""
     lang_list = [ln.strip() for ln in languages.split(",") if ln.strip()]
@@ -157,19 +158,19 @@ def hf_scaffold_card_cmd(
         output_path=output_path,
     )
 
-    if as_json:
-        report = {
-            "valid": True,
-            "repo_type": repo_type,
-            "preset": preset,
-            "title": title,
-            "output_path": str(output_path) if output_path else None,
-            "char_count": len(content),
-        }
-        click.echo(json.dumps(report, indent=2))
-        return
+    report = {
+        "valid": True,
+        "repo_type": repo_type,
+        "preset": preset,
+        "title": title,
+        "output_path": str(output_path) if output_path else None,
+        "char_count": len(content),
+    }
 
-    if output_path:
-        click.echo(f"Scaffolded {repo_type} card ({preset}) successfully to {output_path}")
-    else:
-        click.echo(content)
+    def _render() -> None:
+        if output_path:
+            click.echo(f"Scaffolded {repo_type} card ({preset}) successfully to {output_path}")
+        else:
+            click.echo(content)
+
+    out.emit(report, text_fn=_render)

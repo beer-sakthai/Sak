@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import click
 
 from ..lead import (
@@ -15,6 +13,7 @@ from ..lead import (
     update_lead_status,
 )
 from ..memory.store import MemoryStore
+from ._output import OutputContext, output_options
 
 
 @click.group("lead")
@@ -29,63 +28,63 @@ def lead_cmd() -> None:
     help="Filter leads by status (new, quoted, won, lost).",
 )
 @click.option("--limit", default=50, show_default=True, type=int, help="Maximum leads to return.")
-@click.option("--json", "as_json", is_flag=True, help="Output leads as JSON.")
-def lead_list(status: str | None, limit: int, as_json: bool) -> None:
+@output_options
+def lead_list(status: str | None, limit: int, out: OutputContext) -> None:
     """List customer leads stored in memory."""
     with MemoryStore() as store:
         leads = list_leads(status=status, store=store, limit=limit)
 
-    if as_json:
-        click.echo(json.dumps(leads, indent=2, ensure_ascii=False))
-        return
+    def _render() -> None:
+        if not leads:
+            msg = f"No leads found{f' with status {status.upper()}' if status else ''}."
+            click.echo(msg)
+            return
 
-    if not leads:
-        msg = f"No leads found{f' with status {status.upper()}' if status else ''}."
-        click.echo(msg)
-        return
+        click.echo(f"Found {len(leads)} lead(s):")
+        for item in leads:
+            lead_id = item.get("id")
+            lead_status = item.get("status", "NEW")
+            name = item.get("name") or "Anonymous"
+            phone = item.get("phone") or "-"
+            email = item.get("email") or "-"
+            val = item.get("deal_value", 0.0)
+            mrr = item.get("monthly_recurring_revenue", 0.0)
+            query = item.get("query", "")
+            click.echo(
+                f"  [#{lead_id}] [{lead_status}] {name} (phone: {phone}, email: {email}) "
+                f"| deal: ${val:,.2f} | MRR: ${mrr:,.2f}"
+            )
+            if query:
+                preview = query[:80] + ("..." if len(query) > 80 else "")
+                click.echo(f"       query: {preview}")
 
-    click.echo(f"Found {len(leads)} lead(s):")
-    for item in leads:
-        lead_id = item.get("id")
-        lead_status = item.get("status", "NEW")
-        name = item.get("name") or "Anonymous"
-        phone = item.get("phone") or "-"
-        email = item.get("email") or "-"
-        val = item.get("deal_value", 0.0)
-        mrr = item.get("monthly_recurring_revenue", 0.0)
-        query = item.get("query", "")
-        click.echo(
-            f"  [#{lead_id}] [{lead_status}] {name} (phone: {phone}, email: {email}) "
-            f"| deal: ${val:,.2f} | MRR: ${mrr:,.2f}"
-        )
-        if query:
-            preview = query[:80] + ("..." if len(query) > 80 else "")
-            click.echo(f"       query: {preview}")
+    out.emit(leads, text_fn=_render)
 
 
 @lead_cmd.command("stats")
-@click.option("--json", "as_json", is_flag=True, help="Output metrics as JSON.")
-def lead_stats(as_json: bool) -> None:
+@output_options
+def lead_stats(out: OutputContext) -> None:
     """Show lead conversion and revenue metrics (pipeline, won revenue, MRR)."""
     with MemoryStore() as store:
         metrics = calculate_lead_revenue_metrics(store=store)
 
-    if as_json:
-        click.echo(json.dumps(metrics.to_dict(), indent=2))
-        return
+    payload = metrics.to_dict()
 
-    click.echo("================ Lead & Revenue Metrics ================")
-    click.echo(f"  Total Leads:        {metrics.total_leads}")
-    click.echo(
-        f"  Status Breakdown:   {metrics.new_leads} NEW | {metrics.quoted_leads} QUOTED | "
-        f"{metrics.won_leads} WON | {metrics.lost_leads} LOST"
-    )
-    click.echo(f"  Conversion Rate:    {metrics.conversion_rate:.1f}%")
-    click.echo(f"  Pipeline Value:     ${metrics.total_pipeline_value:,.2f}")
-    click.echo(f"  Total Won Revenue:  ${metrics.total_won_revenue:,.2f}")
-    click.echo(f"  Monthly Recurring:  ${metrics.total_mrr:,.2f} MRR")
-    click.echo(f"  Average Deal Size:  ${metrics.average_deal_size:,.2f}")
-    click.echo("========================================================")
+    def _render() -> None:
+        click.echo("================ Lead & Revenue Metrics ================")
+        click.echo(f"  Total Leads:        {metrics.total_leads}")
+        click.echo(
+            f"  Status Breakdown:   {metrics.new_leads} NEW | {metrics.quoted_leads} QUOTED | "
+            f"{metrics.won_leads} WON | {metrics.lost_leads} LOST"
+        )
+        click.echo(f"  Conversion Rate:    {metrics.conversion_rate:.1f}%")
+        click.echo(f"  Pipeline Value:     ${metrics.total_pipeline_value:,.2f}")
+        click.echo(f"  Total Won Revenue:  ${metrics.total_won_revenue:,.2f}")
+        click.echo(f"  Monthly Recurring:  ${metrics.total_mrr:,.2f} MRR")
+        click.echo(f"  Average Deal Size:  ${metrics.average_deal_size:,.2f}")
+        click.echo("========================================================")
+
+    out.emit(payload, text_fn=_render)
 
 
 @lead_cmd.command("capture")

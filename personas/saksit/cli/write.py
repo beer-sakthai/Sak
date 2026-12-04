@@ -8,7 +8,6 @@ import sys
 from typing import Any
 
 import click
-from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
 
@@ -18,6 +17,7 @@ from ..agent.writing_assistant import (
     inspect_writing_config,
 )
 from ..config import PERSONA_NAMES
+from ._output import EXIT_USAGE, OutputContext, output_options
 
 
 @click.command("write")
@@ -53,12 +53,7 @@ from ..config import PERSONA_NAMES
     is_flag=True,
     help="Force local House of Sak fallback mode (bypass LaunchDarkly invoke).",
 )
-@click.option(
-    "--json",
-    "json_mode",
-    is_flag=True,
-    help="Output result as JSON object.",
-)
+@output_options
 def write_cmd(
     prompt: str | None,
     persona: str,
@@ -66,7 +61,7 @@ def write_cmd(
     raw: bool,
     inspect_mode: bool,
     force_fallback: bool,
-    json_mode: bool,
+    out: OutputContext,
 ) -> None:
     """Assist with writing, rewriting, summarizing, and drafting using LaunchDarkly AgentControl.
 
@@ -74,20 +69,22 @@ def write_cmd(
     AgentControl (gensandees-writing-assistant), falling back smoothly to local House of
     Sak writing workflows if LaunchDarkly is unreachable or credentials are unset.
     """
-    console = Console()
     cfg = get_writing_assistant_config()
 
     if inspect_mode:
         data = asyncio.run(inspect_writing_config(user_id=user_id, persona=persona, config=cfg))
-        if json_mode or raw:
-            click.echo(json.dumps(data, indent=2))
-        else:
+        if raw and not out.json:
+            if not out.quiet:
+                click.echo(json.dumps(data, indent=2))
+            return
+
+        def _render_inspect() -> None:
             config_inner = data.get("config") or {}
             model_info = config_inner.get("model") or {}
             provider_info = config_inner.get("provider") or {}
             instructions = config_inner.get("instructions") or ""
 
-            console.print(
+            out.console.print(
                 Panel(
                     f"[bold cyan]AI Config Key:[/bold cyan] {cfg.ai_config_key}\n"
                     f"[bold cyan]Provider:[/bold cyan] {provider_info.get('name', 'N/A')}\n"
@@ -98,16 +95,26 @@ def write_cmd(
                     border_style="green",
                 )
             )
+
+        out.emit(data, text_fn=_render_inspect)
         return
 
     # If prompt not passed in args, read from stdin if piped, else prompt user
     if not prompt:
         if not sys.stdin.isatty():
             prompt = sys.stdin.read().strip()
+        elif out.json:
+            out.error(
+                "Prompt cannot be empty in --json mode.", code="USAGE_ERROR", exit_code=EXIT_USAGE
+            )
+            return
         else:
             prompt = click.prompt("Enter writing instruction or text to rewrite")
 
     if not prompt:
+        if out.json:
+            out.error("Prompt cannot be empty.", code="USAGE_ERROR", exit_code=EXIT_USAGE)
+            return
         click.echo("Error: prompt cannot be empty.", err=True)
         sys.exit(1)
 
@@ -121,44 +128,43 @@ def write_cmd(
         )
     )
 
-    if json_mode:
-        out: dict[str, Any] = {
-            "content": result.content,
-            "provider": result.provider,
-            "model": result.model,
-            "mode": result.mode,
-            "source": result.source,
-            "usage": result.usage,
-            "summary": result.summary,
-            "error": result.error,
-        }
-        click.echo(json.dumps(out, indent=2))
-        return
+    payload: dict[str, Any] = {
+        "content": result.content,
+        "provider": result.provider,
+        "model": result.model,
+        "mode": result.mode,
+        "source": result.source,
+        "usage": result.usage,
+        "summary": result.summary,
+        "error": result.error,
+    }
 
-    if raw:
-        click.echo(result.content)
-        return
+    def _render() -> None:
+        if raw:
+            click.echo(result.content)
+            return
 
-    # Rich formatted output
-    header = (
-        f"[bold]Provider:[/bold] {result.provider} | "
-        f"[bold]Model:[/bold] {result.model} | "
-        f"[bold]Source:[/bold] {result.source}"
-    )
-    if result.summary:
-        console.print(
+        header = (
+            f"[bold]Provider:[/bold] {result.provider} | "
+            f"[bold]Model:[/bold] {result.model} | "
+            f"[bold]Source:[/bold] {result.source}"
+        )
+        if result.summary:
+            out.console.print(
+                Panel(
+                    result.summary,
+                    title="[bold yellow]Summary of Changes[/bold yellow]",
+                    border_style="yellow",
+                )
+            )
+
+        out.console.print(
             Panel(
-                result.summary,
-                title="[bold yellow]Summary of Changes[/bold yellow]",
-                border_style="yellow",
+                Markdown(result.content),
+                title=f"[bold green]Writing Assistant ({persona})[/bold green]",
+                subtitle=header,
+                border_style="blue",
             )
         )
 
-    console.print(
-        Panel(
-            Markdown(result.content),
-            title=f"[bold green]Writing Assistant ({persona})[/bold green]",
-            subtitle=header,
-            border_style="blue",
-        )
-    )
+    out.emit(payload, text_fn=_render)

@@ -12,7 +12,7 @@ import click
 
 from ..gateway.config import resolve_gateway_config
 from ..gateway.server import RuntimeGatewayServer
-from ._output import OutputContext, output_options
+from ._output import OutputContext, output_options, passthrough_options
 
 
 def _make_request(
@@ -62,12 +62,14 @@ def gateway_cmd() -> None:
     default="sakthai",
     help="Default persona for unrouted chat requests.",
 )
+@passthrough_options
 def serve_cmd(
     host: str,
     port: int,
     token: str | None,
     cors: str | None,
     default_persona: str,
+    out: OutputContext,
 ) -> None:
     """Start the live Runtime Gateway HTTP server."""
     cfg = resolve_gateway_config(
@@ -79,25 +81,28 @@ def serve_cmd(
     )
     server = RuntimeGatewayServer(config=cfg)
 
-    click.echo(f"🚀 Launching SakThai Runtime Gateway on http://{cfg.host}:{cfg.port}")
-    click.echo(f"  Default Persona: {cfg.default_persona}")
-    if cfg.bearer_token:
-        click.echo("  Authentication:  Enabled (Bearer Token)")
-    else:
-        click.echo(
-            "  Authentication:  NO TOKEN CONFIGURED — every request except /health "
-            "will be refused (401).\n"
-            "                   Pass --token, set SAKTHAI_GATEWAY_TOKEN, or run "
-            "`sakthai web setup`."
-        )
-    click.echo("Press Ctrl+C to stop.\n")
+    if not out.quiet:
+        click.echo(f"🚀 Launching SakThai Runtime Gateway on http://{cfg.host}:{cfg.port}")
+        click.echo(f"  Default Persona: {cfg.default_persona}")
+        if cfg.bearer_token:
+            click.echo("  Authentication:  Enabled (Bearer Token)")
+        else:
+            click.echo(
+                "  Authentication:  NO TOKEN CONFIGURED — every request except /health "
+                "will be refused (401).\n"
+                "                   Pass --token, set SAKTHAI_GATEWAY_TOKEN, or run "
+                "`sakthai web setup`."
+            )
+        click.echo("Press Ctrl+C to stop.\n")
 
     try:
         server.start(background=False)
     except KeyboardInterrupt:
-        click.echo("\nStopping Runtime Gateway...")
+        if not out.quiet:
+            click.echo("\nStopping Runtime Gateway...")
         server.shutdown()
-        click.echo("✓ Runtime Gateway stopped cleanly.")
+        if not out.quiet:
+            click.echo("✓ Runtime Gateway stopped cleanly.")
 
 
 @gateway_cmd.command("status")

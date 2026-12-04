@@ -24,7 +24,7 @@ from ..agent.tools import BUILTIN_TOOLS, Tool
 from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
 from . import cli_prog_name
-from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
+from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
 
 
 @contextlib.contextmanager
@@ -415,8 +415,10 @@ def mcp(ctx: click.Context) -> None:
 
 
 @mcp.command(name="serve")
-def mcp_serve() -> None:
+@passthrough_options
+def mcp_serve(out: OutputContext) -> None:
     """Serve the memory tools over MCP (stdio JSON-RPC)."""
+    _ = out
     from ..mcp import serve
 
     serve()
