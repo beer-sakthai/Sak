@@ -294,3 +294,49 @@ def test_cli_lead_capture_validation_error(runner: CliRunner) -> None:
     res = runner.invoke(main, ["lead", "capture", "-q", "Anonymous inquiry"])
     assert res.exit_code != 0
     assert "At least one of `name`, `phone`, or `email` is required" in res.output
+
+
+def test_lead_revenue_malformed_payloads_default_store_and_unknown_status() -> None:
+    # Seed facts directly into the isolated default MemoryStore to exercise store=None paths
+    with MemoryStore() as default_store:
+        list_id = default_store.add_fact("[1, 2, 3]", kind="lead")
+        bad_json_id = default_store.add_fact("{not-json", kind="lead")
+        archived_id = default_store.add_fact(
+            json.dumps({"query": "Old deal", "status": "ARCHIVED", "deal_value": 500.0}),
+            kind="lead",
+        )
+        note_id = default_store.add_fact("Plain note", kind="note")
+
+    # Default store=None lookup & non-dict / malformed JSON decoding (L35-L38, L54-L55)
+    lead_list = get_lead_by_id(list_id)
+    assert lead_list is not None
+    assert lead_list["query"] == "[1, 2, 3]"
+    assert lead_list["status"] == "NEW"
+
+    lead_bad = get_lead_by_id(bad_json_id)
+    assert lead_bad is not None
+    assert lead_bad["query"] == "{not-json"
+
+    # Default store=None listing & metrics with an unrecognized status (L72-L73, L162->147)
+    all_default = list_leads()
+    assert len(all_default) == 3
+    metrics = calculate_lead_revenue_metrics()
+    assert metrics.total_leads == 3
+    assert metrics.new_leads == 2
+    assert metrics.lost_leads == 0
+
+    # update_lead_status with store=None on non-dict JSON, bad JSON, and non-lead fact (L105-L113, L128-L129)
+    assert update_lead_status(list_id, "QUOTED", deal_value=200.0) is True
+    assert update_lead_status(bad_json_id, "LOST", notes="corrupt payload recovered") is True
+    assert update_lead_status(note_id, "WON") is False
+
+    updated_list = get_lead_by_id(list_id)
+    assert updated_list is not None
+    assert updated_list["status"] == "QUOTED"
+    assert updated_list["deal_value"] == 200.0
+
+    updated_bad = get_lead_by_id(bad_json_id)
+    assert updated_bad is not None
+    assert updated_bad["status"] == "LOST"
+    assert updated_bad["notes"] == "corrupt payload recovered"
+    assert get_lead_by_id(archived_id) is not None

@@ -565,3 +565,193 @@ def test_make_confirm_tool_options(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("rich.console.Console.input", _fail_input)
     assert confirm("run_command", {"command": "another command"}) is True
+
+
+def test_run_chat_shell_escape_persona_switch_and_in_repl_commands(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore, tmp_path: Path
+) -> None:
+    import subprocess
+    from unittest.mock import MagicMock
+
+    console = _console()
+    switched: list[str] = []
+
+    def _fake_subprocess_run(argv: list[str], **kwargs: Any) -> MagicMock:
+        if argv == ["explode"]:
+            raise OSError("binary missing")
+        return MagicMock(stdout="out-line\n", stderr="err-line\n", returncode=2)
+
+    monkeypatch.setattr(subprocess, "run", _fake_subprocess_run)
+    monkeypatch.setattr(chat_agent, "load_persona_soul", lambda p: f"SOUL:{p}")
+
+    chat_agent.run_chat(
+        persona="sakthai",
+        soul_text="SOUL:sakthai",
+        tools=(),
+        model="gemini-4-neon",
+        provider="google",
+        caveman=None,
+        with_skills=(),
+        store=store,
+        console=console,
+        on_persona_change=switched.append,
+        read_input=_make_scripted_input(
+            [
+                "!",
+                "!echo hi",
+                "!explode",
+                "/clear",
+                "/reset",
+                "/model custom-model",
+                "/provider openai",
+                "/learn",
+                "/learn Beer prefers terse diffs",
+                "/persona unknown_persona",
+                "/persona sakjules",
+                "/persona sakking",
+                "/status",
+                "/unknowncmd",
+                "/exit",
+            ]
+        ),
+    )
+
+    out = console.file.getvalue()  # type: ignore[union-attr]
+    assert "Usage: !<command>" in out
+    assert "out-line" in out
+    assert "err-line" in out
+    assert "(exit 2)" in out
+    assert "Error executing command:" in out
+    assert "Conversation history reset" in out
+    assert "custom-model" in out
+    assert "openai" in out
+    assert "Usage: /learn" in out
+    assert "Fact stored in sakthai memory" in out
+    assert "Unknown persona" in out
+    assert switched == ["sakjules", "sakking"]
+    assert any("Beer prefers terse diffs" in f.value for f in store.list_facts())
+
+
+def test_chat_helpers_goal_prompt_matched_chip_and_slash_result(store: MemoryStore) -> None:
+    from rich.console import Console
+
+    # goal_prompt_prefix (empty vs active goal)
+    assert chat_agent.goal_prompt_prefix("Base soul", None) == "Base soul"
+    with_goal = chat_agent.goal_prompt_prefix("Base soul", "Ship PR #16")
+    assert "Base soul" in with_goal
+    assert "Ship PR #16" in with_goal
+
+    # reply_panel with matched persona badge (L494)
+    panel = chat_agent.reply_panel(
+        ["All checks passed."],
+        persona="sakjules",
+        matched=("sakjules", "CI workflows"),
+        streaming=False,
+    )
+    c = Console(file=io.StringIO(), force_terminal=False, width=100)
+    c.print(panel)
+    assert "best matched:" in c.file.getvalue()  # type: ignore[union-attr]
+
+    # slash_result branches: non-slash, /tools, /skills, /memory (None vs store), /clear, /reset, /goal, /status
+    assert chat_agent.slash_result("plain text", persona="sakthai", goal=None, store=store) == (
+        False,
+        None,
+        [],
+    )
+    handled_tools, _, r_tools = chat_agent.slash_result(
+        "/tools", persona="sakthai", goal=None, store=store
+    )
+    assert handled_tools is True and len(r_tools) == 1
+
+    handled_skills, _, r_skills = chat_agent.slash_result(
+        "/skills", persona="sakthai", goal=None, store=store
+    )
+    assert handled_skills is True and len(r_skills) == 1
+
+    handled_mem_none, _, r_mem_none = chat_agent.slash_result(
+        "/memory", persona="sakthai", goal=None, store=None
+    )
+    assert handled_mem_none is True and r_mem_none == []
+
+    handled_mem, _, r_mem = chat_agent.slash_result(
+        "/memory", persona="sakthai", goal=None, store=store
+    )
+    assert handled_mem is True and len(r_mem) == 1
+
+    assert chat_agent.slash_result("/clear", persona="sakthai", goal="g", store=store) == (
+        True,
+        None,
+        [],
+    )
+    handled_reset, goal_after_reset, r_reset = chat_agent.slash_result(
+        "/reset", persona="sakthai", goal="keep-me", store=store
+    )
+    assert handled_reset is True and goal_after_reset == "keep-me" and len(r_reset) == 1
+
+    handled_g_usage, g_none, r_g_usage = chat_agent.slash_result(
+        "/goal", persona="sakthai", goal=None, store=store
+    )
+    assert handled_g_usage is True and g_none is None
+    assert "usage: /goal" in str(r_g_usage[0])
+
+    handled_g_set, g_set, r_g_set = chat_agent.slash_result(
+        "/goal Lift coverage to 96.8%", persona="sakthai", goal=None, store=store
+    )
+    assert handled_g_set is True and g_set == "Lift coverage to 96.8%"
+    assert "goal set:" in str(r_g_set[0])
+
+    handled_g_clr, g_clr, r_g_clr = chat_agent.slash_result(
+        "/goal", persona="sakthai", goal=g_set, store=store
+    )
+    assert handled_g_clr is True and g_clr is None
+    assert "goal cleared" in str(r_g_clr[0])
+
+    handled_st, _, r_st = chat_agent.slash_result(
+        "/status", persona="sakthai", goal=None, store=store, turns=3
+    )
+    assert handled_st is True and len(r_st) == 1
+
+    # /persona (bare, valid, invalid), /model, /provider, /doctor, /learn, unknown verb (L594-L648)
+    assert chat_agent.slash_result("/persona", persona="sakthai", goal=None, store=store)[0] is True
+    h_p_ok, _, r_p_ok = chat_agent.slash_result(
+        "/persona sakjules", persona="sakthai", goal=None, store=store
+    )
+    assert h_p_ok is True and "SakJules" in str(r_p_ok[0])
+    h_p_bad, _, r_p_bad = chat_agent.slash_result(
+        "/persona bogus", persona="sakthai", goal=None, store=store
+    )
+    assert h_p_bad is True and "Unknown persona" in str(r_p_bad[0])
+
+    h_m0, _, r_m0 = chat_agent.slash_result(
+        "/model", persona="sakthai", goal=None, store=store, model="gemini-4-neon"
+    )
+    assert h_m0 is True and "gemini-4-neon" in str(r_m0[0])
+    h_m1, _, r_m1 = chat_agent.slash_result(
+        "/model gpt-4o", persona="sakthai", goal=None, store=store
+    )
+    assert h_m1 is True and "gpt-4o" in str(r_m1[0])
+
+    h_pr0, _, r_pr0 = chat_agent.slash_result(
+        "/provider", persona="sakthai", goal=None, store=store, provider=None
+    )
+    assert h_pr0 is True and "default" in str(r_pr0[0])
+    h_pr1, _, r_pr1 = chat_agent.slash_result(
+        "/provider anthropic", persona="sakthai", goal=None, store=store
+    )
+    assert h_pr1 is True and "anthropic" in str(r_pr1[0])
+
+    h_doc, _, r_doc = chat_agent.slash_result("/doctor", persona="sakthai", goal=None, store=store)
+    assert h_doc is True and len(r_doc) == 1
+
+    h_l0, _, r_l0 = chat_agent.slash_result("/learn", persona="sakthai", goal=None, store=store)
+    assert h_l0 is True and "Usage: /learn" in str(r_l0[0])
+    h_l1, _, r_l1 = chat_agent.slash_result(
+        "/learn Slash result stores facts", persona="sakthai", goal=None, store=store
+    )
+    assert h_l1 is True and "Fact stored" in str(r_l1[0])
+
+    assert chat_agent.slash_result("/nope", persona="sakthai", goal="g", store=store) == (
+        False,
+        "g",
+        [],
+    )
