@@ -21,7 +21,15 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..auth import get_credential_source
+from .. import config as _config
+from ..auth import (
+    anthropic_credential_source,
+    gateway_credential_source,
+    gemini_credential_source,
+    get_credential_source,
+    huggingface_credential_source,
+    openai_credential_source,
+)
 from ..config import redact_secrets, sessions_dir
 from ..memory.store import MemoryStore
 from ..skills import default_skill_roots, find_skill, render_skills_prompt_block
@@ -37,6 +45,9 @@ from .usage import UsageTracker, extract_usage
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "claude-opus-4-8"
+DEFAULT_SAFE_ANTHROPIC_MODEL = "claude-haiku-4-5"
+DEFAULT_OLLAMA_FALLBACK_MODEL = "qwen2.5-coder:7b"
+DEFAULT_OPENAI_SAFE_MODEL = "gpt-4o-mini"
 DEFAULT_HUGGINGFACE_MODEL = "Nanthasit/sakthai-context-1.5b-merged"
 DEFAULT_MAX_TOKENS = 16000
 DEFAULT_MAX_ITERATIONS = 12
@@ -236,6 +247,147 @@ def _resolve_model_name(model: str, provider: str) -> str:
     if provider == "huggingface":
         return DEFAULT_HUGGINGFACE_MODEL
     return model
+
+
+_EXPLICIT_MODEL_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("claude", "anthropic"),
+    ("gateway", "gateway"),
+    ("local/", "local"),
+    ("hf/", "huggingface"),
+    ("huggingface/", "huggingface"),
+    ("gpt-", "openai"),
+)
+
+
+def _explicit_model_provider(model: str) -> str | None:
+    """Return a provider only when MODEL unambiguously names a specific backend."""
+    lower = model.lower()
+    for prefix, prov in _EXPLICIT_MODEL_PREFIXES:
+        if lower.startswith(prefix):
+            return prov
+    for keyword, prov in (("ollama", "ollama"), ("gemini", "google"), ("openai", "openai")):
+        if keyword in lower:
+            return prov
+    return None
+
+
+def _openai_targets_ollama() -> bool:
+    """True when ``resolve_openai_credentials()`` routes to ``OLLAMA_HOST``."""
+    return bool(os.environ.get("OLLAMA_HOST")) and not _config.openai_api_base()
+
+
+def _safe_default_model_for_provider(provider: str) -> str:
+    """Return a cost-safe default model for PROVIDER (never Opus)."""
+    if provider == "google":
+        if os.environ.get("GEMINI_FREE_ONLY", "").strip().lower() in ("1", "true", "yes"):
+            return "gemini-4-hydrogen"
+        return "gemini-4-neon"
+    if provider == "openai" and _openai_targets_ollama():
+        return DEFAULT_OLLAMA_FALLBACK_MODEL
+    return {
+        "anthropic": DEFAULT_SAFE_ANTHROPIC_MODEL,
+        "huggingface": DEFAULT_HUGGINGFACE_MODEL,
+        "openai": DEFAULT_OPENAI_SAFE_MODEL,
+        "gateway": DEFAULT_OPENAI_SAFE_MODEL,
+        "ollama": DEFAULT_OLLAMA_FALLBACK_MODEL,
+    }.get(provider, DEFAULT_SAFE_ANTHROPIC_MODEL)
+
+
+def probe_local_ollama(host: str | None = None, timeout: float = 0.2) -> list[str] | None:
+    """Return installed Ollama model names if a local server responds within TIMEOUT."""
+    base = (host or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
+    if not base.startswith(("http://", "https://")):
+        return None
+    import httpx
+
+    try:
+        resp = httpx.get(f"{base}/api/tags", timeout=timeout)
+        if resp.status_code != 200:
+            return None
+        data = resp.json()
+    except (httpx.HTTPError, OSError, ValueError):
+        return None
+    models = data.get("models") if isinstance(data, dict) else None
+    if not isinstance(models, list):
+        return None
+    return [str(m["name"]) for m in models if isinstance(m, dict) and m.get("name")]
+
+
+def resolve_run_model(
+    *,
+    model: str | None,
+    provider: str | None,
+    persona: str | None = None,
+    config_defaults: tuple[str | None, str | None] = (None, None),
+    ollama_probe: Callable[[], list[str] | None] | None = None,
+) -> tuple[str | None, str]:
+    """Resolve ``(provider, model)`` for ``sak run`` without silently selecting Opus.
+
+    Precedence:
+    1. Explicit ``--model`` CLI flag (Opus is only selected when requested explicitly).
+    2. User config defaults ``(cfg_provider, cfg_model)`` from ``~/.sakthai/config.toml``.
+    3. Persona ``config/config.yaml`` defaults when ``--persona`` is specified.
+    4. Reachable local Ollama (prefers ``sakthai``, then ``qwen2.5-coder:7b``, else first installed model).
+    5. Available cloud credentials (Gemini → Anthropic Haiku → Hugging Face → OpenAI → Gateway).
+    6. Fallback ``("anthropic", "claude-haiku-4-5")`` when no credentials exist.
+    """
+    cfg_provider, cfg_model = config_defaults
+    if model:
+        if provider is None:
+            explicit = _explicit_model_provider(model)
+            if explicit == "anthropic":
+                return "anthropic", model
+            if explicit is not None:
+                return None, model
+            inferred = cfg_provider or (
+                _config.persona_model_defaults(persona)[0] if persona else None
+            )
+            return inferred, model
+        return provider, model
+
+    if cfg_model and (provider is None or cfg_provider == provider):
+        return provider or cfg_provider, cfg_model
+    if provider is None and cfg_provider:
+        provider = cfg_provider
+
+    if persona:
+        p_provider, p_model = _config.persona_model_defaults(persona)
+        if p_model and (provider is None or p_provider == provider):
+            return provider or p_provider, p_model
+        if provider is None and p_provider:
+            provider = p_provider
+
+    if provider is None or provider == "ollama":
+        probe = ollama_probe if ollama_probe is not None else probe_local_ollama
+        local_models = probe()
+        if local_models:
+            if any(m in ("sakthai", "sakthai:latest") for m in local_models):
+                return "ollama", "sakthai"
+            sakthai_tagged = next((m for m in local_models if m.startswith("sakthai:")), None)
+            if sakthai_tagged is not None:
+                return "ollama", sakthai_tagged
+            if DEFAULT_OLLAMA_FALLBACK_MODEL in local_models:
+                return "ollama", DEFAULT_OLLAMA_FALLBACK_MODEL
+            return "ollama", local_models[0]
+
+    if provider is not None:
+        return provider, _safe_default_model_for_provider(provider)
+
+    gemini_src = gemini_credential_source()
+    if gemini_src == "api_key" or (
+        gemini_src is not None and providers.resolve_gcp_project() is not None
+    ):
+        return "google", _safe_default_model_for_provider("google")
+    if anthropic_credential_source() is not None:
+        return "anthropic", DEFAULT_SAFE_ANTHROPIC_MODEL
+    if huggingface_credential_source() is not None:
+        return "huggingface", DEFAULT_HUGGINGFACE_MODEL
+    if openai_credential_source() not in (None, "ollama_host") and not _openai_targets_ollama():
+        return "openai", DEFAULT_OPENAI_SAFE_MODEL
+    if gateway_credential_source() is not None:
+        return "gateway", DEFAULT_OPENAI_SAFE_MODEL
+
+    return "anthropic", DEFAULT_SAFE_ANTHROPIC_MODEL
 
 
 def _execute_tool(tool: Tool, args: dict[str, Any], store: MemoryStore) -> tuple[str, bool]:

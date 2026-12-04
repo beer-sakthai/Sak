@@ -368,10 +368,25 @@ def test_resolve_ollama_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_resolve_ollama_uses_custom_host_and_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OLLAMA_HOST", "http://gpu-box:9999")
-    monkeypatch.setenv("OPENAI_API_KEY", "supplied-key")
+    monkeypatch.setenv("OLLAMA_API_KEY", "supplied-key")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     base, key = auth.resolve_ollama_credentials()
     assert base == "http://gpu-box:9999/v1"
     assert key == "supplied-key"
+
+
+def test_resolve_ollama_never_leaks_openai_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-secret")
+    base, key = auth.resolve_ollama_credentials()
+    assert base == "http://127.0.0.1:11434/v1"
+    assert key == "nokey"
+
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+    base2, key2 = auth.resolve_ollama_credentials()
+    assert base2 == "http://127.0.0.1:11434/v1"
+    assert key2 == "nokey"
 
 
 # -- resolve_local_credentials -------------------------------------------

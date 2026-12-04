@@ -16,14 +16,15 @@ from ..agent.chat import load_persona_soul
 from ..agent.loop import (
     DEFAULT_MAX_ITERATIONS,
     DEFAULT_MAX_TOKENS,
-    DEFAULT_MODEL,
     AgentError,
     preflight,
+    resolve_run_model,
     run_agent,
 )
 from ..agent.tools import BUILTIN_TOOLS, Tool
 from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
+from . import cli_prog_name
 
 
 @contextlib.contextmanager
@@ -104,7 +105,7 @@ def _event_emitter(verbose: bool) -> Callable[[str, dict[str, Any]], None]:
 
 def _run_in_sandbox(
     task: str,
-    model: str,
+    model: str | None,
     max_tokens: int,
     max_iterations: int,
     max_seconds: float | None,
@@ -145,7 +146,11 @@ def _run_in_sandbox(
 
 @click.command()
 @click.argument("task", nargs=-1, required=True)
-@click.option("--model", default=DEFAULT_MODEL, show_default=True, help="Model identifier.")
+@click.option(
+    "--model",
+    default=None,
+    help="Model identifier (auto-resolved cost-safely when omitted; specify explicitly for Opus).",
+)
 @click.option(
     "--max-tokens", default=DEFAULT_MAX_TOKENS, show_default=True, type=click.IntRange(min=1)
 )
@@ -233,7 +238,7 @@ def _run_in_sandbox(
 )
 def run(
     task: str | tuple[str, ...],
-    model: str,
+    model: str | None,
     max_tokens: int,
     max_iterations: int,
     max_seconds: float | None,
@@ -265,15 +270,6 @@ def run(
             "--persona is not supported with --sandbox yet "
             "(the sandbox only bind-mounts the default, unscoped memory.db)."
         )
-    if persona:
-        # Explicit --model/--provider always win; a persona's own config.yaml
-        # (model.provider/model.default) only fills in when the caller left
-        # them at their CLI defaults.
-        default_provider, default_model = config.persona_model_defaults(persona)
-        if provider is None and default_provider:
-            provider = default_provider
-        if model == DEFAULT_MODEL and default_model:
-            model = default_model
     if sandbox:
         _run_in_sandbox(
             task=task_str,
@@ -291,6 +287,12 @@ def run(
             dry_run=dry_run,
             stream=stream,
         )
+    provider, resolved_model = resolve_run_model(
+        model=model,
+        provider=provider,
+        persona=persona,
+    )
+    model = resolved_model
 
     if dry_run:
         with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
@@ -586,7 +588,9 @@ def mcp_registry_search(query: str, limit: int, include_problems: bool, as_json:
 
     cached = read_cache()
     if not cached:
-        raise click.ClickException("No registry cache. Run `sakthai mcp registry sync` first.")
+        raise click.ClickException(
+            f"No registry cache. Run `{cli_prog_name()} mcp registry sync` first."
+        )
 
     hits = search(query, servers=cached, limit=limit, include_problems=include_problems)
     if as_json:
@@ -621,7 +625,9 @@ def mcp_registry_check(persona: str | None, as_json: bool) -> None:
 
     cached = read_cache()
     if not cached:
-        raise click.ClickException("No registry cache. Run `sakthai mcp registry sync` first.")
+        raise click.ClickException(
+            f"No registry cache. Run `{cli_prog_name()} mcp registry sync` first."
+        )
 
     ctx_mgr = (
         _temp_env("SAKTHAI_MCP_CONFIG", str(config.persona_mcp_config_path(persona)))

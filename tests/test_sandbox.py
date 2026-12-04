@@ -232,3 +232,76 @@ def test_cli_sandbox_flag_shows_error_when_docker_missing() -> None:
         r = CliRunner().invoke(main, ["run", "--sandbox", "hello"])
     assert r.exit_code != 0
     assert "Docker" in r.output
+
+
+def test_run_in_sandbox_omits_model_flag_when_none(tmp_path: Path) -> None:
+    mock = _run_sandbox(tmp_path, {"model": None})
+    docker_cmd = mock.call_args_list[1][0][0]
+    assert "--model" not in docker_cmd
+    assert "--provider" not in docker_cmd
+
+
+def test_cli_sandbox_omits_unresolved_model_and_provider_even_with_host_ollama(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sakthai.agent.loop.probe_local_ollama", lambda *_a, **_kw: ["sakthai"])
+    with (
+        patch("sakthai.sandbox.shutil.which", return_value="/usr/bin/docker"),
+        patch("sakthai.sandbox.memory_db_path", return_value=tmp_path / "memory.db"),
+        patch("subprocess.run", side_effect=[_mock_docker_run(0), _mock_docker_run(0)]) as mock_run,
+    ):
+        r = CliRunner().invoke(main, ["run", "--sandbox", "hello"])
+    assert r.exit_code == 0
+    docker_cmd = mock_run.call_args_list[1][0][0]
+    assert "--model" not in docker_cmd
+    assert "--provider" not in docker_cmd
+
+
+def test_cli_sandbox_forwards_explicit_model_and_provider(tmp_path: Path) -> None:
+    with (
+        patch("sakthai.sandbox.shutil.which", return_value="/usr/bin/docker"),
+        patch("sakthai.sandbox.memory_db_path", return_value=tmp_path / "memory.db"),
+        patch("subprocess.run", side_effect=[_mock_docker_run(0), _mock_docker_run(0)]) as mock_run,
+    ):
+        r = CliRunner().invoke(
+            main,
+            ["run", "--sandbox", "--provider", "anthropic", "--model", "claude-opus-4-8", "hello"],
+        )
+    assert r.exit_code == 0
+    docker_cmd = mock_run.call_args_list[1][0][0]
+    assert docker_cmd[docker_cmd.index("--provider") + 1] == "anthropic"
+    assert docker_cmd[docker_cmd.index("--model") + 1] == "claude-opus-4-8"
+
+
+def test_run_in_sandbox_forwards_gemini_free_only_and_ollama_api_key(tmp_path: Path) -> None:
+    with (
+        patch("sakthai.sandbox.shutil.which", return_value="/usr/bin/docker"),
+        patch("sakthai.sandbox.memory_db_path", return_value=tmp_path / "memory.db"),
+        patch("subprocess.run", side_effect=[_mock_docker_run(0), _mock_docker_run(0)]) as mock_run,
+    ):
+        r = CliRunner().invoke(main, ["run", "--sandbox", "--provider", "google", "hello"])
+    assert r.exit_code == 0
+    docker_cmd = mock_run.call_args_list[1][0][0]
+    env_vars = [docker_cmd[i + 1] for i, tok in enumerate(docker_cmd[:-1]) if tok == "-e"]
+    assert "GEMINI_FREE_ONLY" in env_vars
+    assert "OLLAMA_API_KEY" not in env_vars
+    assert "--model" not in docker_cmd
+    assert docker_cmd[docker_cmd.index("--provider") + 1] == "google"
+
+    # Explicit --provider ollama and unspecified provider both forward OLLAMA_API_KEY.
+    for argv in (
+        ["run", "--sandbox", "--provider", "ollama", "--model", "sakthai", "hello"],
+        ["run", "--sandbox", "hello"],
+    ):
+        with (
+            patch("sakthai.sandbox.shutil.which", return_value="/usr/bin/docker"),
+            patch("sakthai.sandbox.memory_db_path", return_value=tmp_path / "memory.db"),
+            patch(
+                "subprocess.run", side_effect=[_mock_docker_run(0), _mock_docker_run(0)]
+            ) as mock_run,
+        ):
+            res = CliRunner().invoke(main, argv)
+        assert res.exit_code == 0
+        cmd = mock_run.call_args_list[1][0][0]
+        forwarded = [cmd[i + 1] for i, tok in enumerate(cmd[:-1]) if tok == "-e"]
+        assert "OLLAMA_API_KEY" in forwarded

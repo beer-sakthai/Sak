@@ -68,3 +68,17 @@ def test_added_command_runs_and_can_be_removed() -> None:
     assert "ping" not in main.commands
     with pytest.raises(KeyError):
         del main.commands["ping"]
+
+
+def test_cli_prog_name_resolves_sak_and_sakthai() -> None:
+    from sakthai.cli import cli_prog_name
+
+    assert cli_prog_name(None) == "sak"
+    with click.Context(main, info_name="sak") as ctx:
+        assert cli_prog_name(ctx) == "sak"
+        assert cli_prog_name() == "sak"
+    with click.Context(main, info_name="sakthai") as ctx:
+        assert cli_prog_name(ctx) == "sakthai"
+        assert cli_prog_name() == "sakthai"
+    with click.Context(main, info_name="python -m sakthai") as ctx:
+        assert cli_prog_name(ctx) == "sak"

@@ -58,7 +58,7 @@ def build_image(*, force: bool = False) -> None:
 def run_in_sandbox(
     task: str,
     *,
-    model: str,
+    model: str | None = None,
     max_tokens: int,
     max_iterations: int,
     max_seconds: float | None,
@@ -107,6 +107,8 @@ def run_in_sandbox(
         "-e",
         "GOOGLE_API_KEY",
         "-e",
+        "GEMINI_FREE_ONLY",
+        "-e",
         "OPENAI_API_KEY",
         "-e",
         "OPENAI_API_BASE",
@@ -114,6 +116,7 @@ def run_in_sandbox(
         "OPENAI_BASE_URL",
         "-e",
         "OLLAMA_HOST",
+        *(["-e", "OLLAMA_API_KEY"] if provider in (None, "ollama") else []),
         # SAKTHAI_SHELL_ALLOW is baked into the image; pass it explicitly too
         "-e",
         "SAKTHAI_SHELL_ALLOW=1",
@@ -133,13 +136,13 @@ def run_in_sandbox(
         # ``--`` separator, so a task string starting with ``-`` cannot be
         # parsed as an option by the inner CLI.
         "run",
-        "--model",
-        model,
         "--max-tokens",
         str(max_tokens),
         "--max-iterations",
         str(max_iterations),
     ]
+    if model:
+        cmd.extend(["--model", model])
     if provider:
         cmd.extend(["--provider", provider])
     if max_seconds is not None:

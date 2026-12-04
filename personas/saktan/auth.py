@@ -194,12 +194,12 @@ def resolve_ollama_credentials() -> tuple[str, str]:
 
     Returns ``(base_url, api_key)`` where ``base_url`` is ``ollama_host()`` with a
     ``/v1`` suffix (default ``http://127.0.0.1:11434/v1``) and ``api_key`` is
-    ``OPENAI_API_KEY`` or ``"nokey"`` — Ollama ignores the key but the
-    OpenAI-compatible client still requires a non-empty value.
+    ``OLLAMA_API_KEY`` or ``"nokey"`` — local Ollama ignores the key and we never
+    forward ``OPENAI_API_KEY`` to an Ollama endpoint.
     """
     from .config import ollama_host
 
-    api_key = os.environ.get("OPENAI_API_KEY") or "nokey"
+    api_key = os.environ.get("OLLAMA_API_KEY") or "nokey"
     return f"{ollama_host()}/v1", api_key
 
 

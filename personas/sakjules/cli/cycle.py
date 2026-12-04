@@ -6,6 +6,7 @@ import click
 
 from ..cycle import STAGES, Stage, advance_stage, get_current_stage, set_stage, stage_info
 from ..memory.store import MemoryStore
+from . import cli_prog_name
 
 
 @click.group()
@@ -52,9 +53,10 @@ def cycle_set(stage_name: str, force: bool) -> None:
         current = get_current_stage(store)
         skipped = stage_info(stage).number - stage_info(current).number - 1
         if skipped > 0 and not force:
+            prog = cli_prog_name()
             raise click.ClickException(
                 f"Refusing to skip from {current.value.upper()} to {stage.value.upper()} "
-                f"({skipped} stage(s) skipped). Use `sakthai cycle next` to advance one "
+                f"({skipped} stage(s) skipped). Use `{prog} cycle next` to advance one "
                 "stage, or pass --force to jump."
             )
         set_stage(store, stage)

@@ -134,6 +134,12 @@ def _isolate_mcp_config(_isolate_home: Path, monkeypatch: pytest.MonkeyPatch) ->
     return empty
 
 
+@pytest.fixture(autouse=True)
+def _isolate_ollama_probe(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent CLI unit tests from probing a real loopback Ollama daemon."""
+    monkeypatch.setattr("sakthai.agent.loop.probe_local_ollama", lambda *_a, **_kw: None)
+
+
 @pytest.fixture
 def store(tmp_path: Path) -> Iterator[MemoryStore]:
     s = MemoryStore(tmp_path / "memory.db")

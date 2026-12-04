@@ -489,3 +489,34 @@ def test_make_read_input_helper() -> None:
     """_make_read_input should create a prompt session with history and completer."""
     reader = chat_cli._make_read_input("sakking> ")
     assert callable(reader)
+
+
+@pytest.mark.parametrize("prog", ["sak", "sakthai"])
+def test_setup_status_cycle_and_mcp_hints_match_prog_name(
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prog: str
+) -> None:
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=sk-ant-test-12345678901234567890\n")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-12345678901234567890")
+
+    res_setup = runner.invoke(main, ["setup"], prog_name=prog)
+    assert res_setup.exit_code == 0
+    assert f'`{prog} run "hello"`' in res_setup.output
+
+    res_status = runner.invoke(main, ["status"], prog_name=prog)
+    assert res_status.exit_code == 0
+    assert f"try: {prog} run" in res_status.output
+
+    res_cycle = runner.invoke(main, ["cycle", "set", "growth"], prog_name=prog)
+    assert res_cycle.exit_code != 0
+    assert f"`{prog} cycle next`" in res_cycle.output
+
+    res_mcp = runner.invoke(main, ["mcp", "registry", "search"], prog_name=prog)
+    assert res_mcp.exit_code != 0
+    assert f"`{prog} mcp registry sync`" in res_mcp.output
+
+
+def test_doctor_preserves_sakthai_paths_when_invoked_as_sak(runner: CliRunner) -> None:
+    res = runner.invoke(main, ["doctor"], prog_name="sak")
+    assert "sakthai home" in res.output
