@@ -361,7 +361,8 @@ def test_server_start_foreground_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not server.is_running
 
 
-def test_request_handler_log_message() -> None:
+def test_request_handler_log_message(caplog: pytest.LogCaptureFixture) -> None:
+    import logging
     from unittest.mock import MagicMock
 
     from sakthai.gateway.server import GatewayRequestHandler
@@ -369,4 +370,125 @@ def test_request_handler_log_message() -> None:
     handler = GatewayRequestHandler.__new__(GatewayRequestHandler)
     handler.address_string = MagicMock(return_value="127.0.0.1")  # type: ignore[method-assign]
     handler.log_date_time_string = MagicMock(return_value="01/Jan/2026:00:00:00")  # type: ignore[method-assign]
-    handler.log_message("GET %s %d", "/test", 200)
+    with caplog.at_level(logging.DEBUG, logger="sakthai.gateway.server"):
+        handler.log_message("GET %s %d", "/test", 200)
+    assert any("/test" in r.getMessage() for r in caplog.records)
+
+
+def test_server_webhook_errors_subagents_and_delete_edge_paths(
+    running_server: RuntimeGatewayServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = f"http://127.0.0.1:{running_server.port}"
+    headers = {"Authorization": "Bearer test-secret-token"}
+
+    # Webhook oversized payload -> 413 (via dedicated frozen config with small limit)
+    tiny_srv = RuntimeGatewayServer(
+        config=GatewayConfig(
+            host="127.0.0.1", port=0, bearer_token="test-secret-token", max_request_body_bytes=16
+        )
+    )
+    tiny_srv.start(background=True)
+    try:
+        st_413, data_413, _ = _http_request(
+            f"http://127.0.0.1:{tiny_srv.port}/v1/webhooks/huggingface",
+            method="POST",
+            raw_body=b'{"event":"' + b"x" * 40 + b'"}',
+        )
+        assert st_413 == 413
+        assert isinstance(data_413, dict)
+    finally:
+        tiny_srv.shutdown()
+
+    st_bad_json, _, _ = _http_request(
+        f"{base}/v1/webhooks/huggingface",
+        method="POST",
+        raw_body=b"{not-valid-json",
+    )
+    assert st_bad_json == 400
+
+    monkeypatch.setattr(
+        running_server.router,
+        "handle_webhook_huggingface",
+        lambda body, headers=None: (202, {"ok": True, "event": body.get("event")}),
+    )
+    st_wh_ok, data_wh_ok, _ = _http_request(
+        f"{base}/v1/webhooks/huggingface",
+        method="POST",
+        body={"event": "repo.update"},
+    )
+    assert st_wh_ok == 202 and isinstance(data_wh_ok, dict) and data_wh_ok["event"] == "repo.update"
+
+    # Stub GitHub subagent handlers so GET & POST routes stay fast and hermetic
+    monkeypatch.setattr(
+        running_server.router, "handle_github_maintenance", lambda p=None: {"ok": True, "p": p}
+    )
+    monkeypatch.setattr(
+        running_server.router, "handle_github_audit", lambda: {"ok": True, "kind": "audit"}
+    )
+    monkeypatch.setattr(
+        running_server.router, "handle_github_security", lambda: {"ok": True, "kind": "security"}
+    )
+    monkeypatch.setattr(
+        running_server.router,
+        "handle_team_stream",
+        lambda payload: iter(['data: {"stage": 1}\n\n', "data: [DONE]\n\n"]),
+    )
+
+    st_sse_get, body_sse_get, hdrs_sse_get = _http_request(
+        f"{base}/v1/team/pipelines/stream?pipeline=daily-sync", headers=headers
+    )
+    assert st_sse_get == 200
+    assert "text/event-stream" in hdrs_sse_get.get("Content-Type", "")
+    assert isinstance(body_sse_get, str) and "[DONE]" in body_sse_get
+
+    st_sse_post, body_sse_post, hdrs_sse_post = _http_request(
+        f"{base}/v1/team/pipelines/stream",
+        method="POST",
+        body={"pipeline": "daily-sync"},
+        headers=headers,
+    )
+    assert st_sse_post == 200
+    assert "text/event-stream" in hdrs_sse_post.get("Content-Type", "")
+    assert isinstance(body_sse_post, str) and "[DONE]" in body_sse_post
+
+    for sub in ("maintenance?limit=5", "audit", "security"):
+        st_g, data_g, _ = _http_request(f"{base}/v1/team/github-subagents/{sub}", headers=headers)
+        assert st_g == 200 and isinstance(data_g, dict) and data_g["ok"] is True
+
+    for sub in ("maintenance", "audit", "security"):
+        st_p, data_p, _ = _http_request(
+            f"{base}/v1/team/github-subagents/{sub}", method="POST", body={}, headers=headers
+        )
+        assert st_p == 200 and isinstance(data_p, dict) and data_p["ok"] is True
+
+    # GET /v1/memory/facts with non-integer limit falls back cleanly to 100
+    st_lim, data_lim, _ = _http_request(
+        f"{base}/v1/memory/facts?persona=sakthai&limit=notanint", headers=headers
+    )
+    assert st_lim == 200 and isinstance(data_lim, dict)
+
+    # POST /v1/memory/facts/delete -> 400 (needs confirmation) & 404 (not_found)
+    st_del_unconf, _, _ = _http_request(
+        f"{base}/v1/memory/facts/delete",
+        method="POST",
+        body={"id": 999999, "persona": "sakthai", "confirmed": False},
+        headers=headers,
+    )
+    assert st_del_unconf == 400
+
+    st_del_404, _, _ = _http_request(
+        f"{base}/v1/memory/facts/delete",
+        method="POST",
+        body={"id": 999999, "persona": "sakthai", "confirmed": True},
+        headers=headers,
+    )
+    assert st_del_404 == 404
+
+    # DELETE unauthenticated -> 401; unknown DELETE path -> 404
+    st_del_401, _, _ = _http_request(f"{base}/v1/memory/facts/1", method="DELETE")
+    assert st_del_401 == 401
+
+    st_del_unknown, _, _ = _http_request(
+        f"{base}/v1/does-not-exist", method="DELETE", headers=headers
+    )
+    assert st_del_unknown == 404
