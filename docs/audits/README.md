@@ -19,8 +19,8 @@ asking one new question.
 | [2026-09-01](test-coverage-audit-2026-09-01.md) | 96.211% | 191 | 156 |
 | [2026-12-04](test-coverage-audit-2026-12-04.md) | 96.156% | 485 | 429 |
 
-The most recent measurement is **96.16%** branch coverage before that round's
-tests and **96.36%** after. The September hermeticity and home-isolation
+The most recent measurement is **96.16%** branch coverage at `10c8313`, and
+**97.29%** after merging #17 and that round's tests. The September hermeticity and home-isolation
 findings are fixed. The standing findings worth carrying forward: mutation
 testing still finds surviving mutants in security seams and is not run by CI,
 two security opt-in flags treat `0`/`false` as on, and the 96% discipline

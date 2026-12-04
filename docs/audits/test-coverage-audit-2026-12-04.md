@@ -234,11 +234,12 @@ Tests only. No production code changed.
 §3 rows 2, 3 and 5, §4 and §5 need nothing more from this round (see each
 section).
 
-After this round, with CI's exact command
-(`uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96`):
-4,821 passed / 9 skipped (40 new tests), **96.3578%**, 455 missing statements
-and 420 partial branches, **headroom 90 units** (was 39).
-`agent/guardrails.py` went from 100 uncovered units to 60.
+This round adds 20 tests. After merging `main` (with #17), with CI's exact
+command (`uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96`)
+on Python 3.11.18: 4,851 passed / 9 skipped, **97.2852%**, 331 missing
+statements and 322 partial branches, **headroom 324 units** (was 39). Most of
+the gain is #17's. `main` alone was not measured, so this round's share is not
+split out. `agent/guardrails.py` went from 100 uncovered units to 29.
 
 ---
 
