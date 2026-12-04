@@ -1,28 +1,15 @@
-# Enforce the repository security and quality skills on every pull request.
+# Enforce the repository security and skill validation gates on every pull request.
 #
-# Three jobs:
+# Two jobs:
 #   * skill-validation — `sakthai skills validate` (library frontmatter, then
 #                        persona `--naming`) and `make compose-personas`
-#   * quality          — ruff + mypy + pytest at the 96% floor, on 3.11
-#   * security         — zizmor over the workflows, and the tracked-secret check
+#   * security         — workflow permissions lint, zizmor over `.github/workflows/`,
+#                        and the tracked-secret check
 #
-# `quality` duplicates ci.yml exactly: ci.yml runs the same ruff/ruff-format/
-# mypy/pytest chain at the same --cov-fail-under=96 across a 3.11 AND 3.12
-# matrix, so this job is a strict subset of it and every PR pays for the suite
-# twice. It was removed for that reason and then restored, because
-# "Quality gates" — the `name:` of this job — is a **required status check** on
-# `main`. Deleting the job does not relax the requirement; it strands it, and
-# GitHub refuses the merge with:
-#
-#     Required status check "Quality gates" is expected. (HTTP 405)
-#
-# Removing the duplication therefore needs a repository *settings* change first:
-# drop "Quality gates" from the required-checks list for `main` (Settings →
-# Branches → branch protection), which no commit can do. Once that is done this
-# job can go and `ci.yml` covers everything it did, on both Python versions
-# rather than one. Until then, leave it: a required check that never reports
-# blocks every PR, and a "Quality gates" job that does not run the quality gates
-# would be worse — a green light that checks nothing.
+# The `Quality gates` required status check previously duplicated `ci.yml` here
+# on Python 3.11. In PLAN.md §39 Phase 2 it moved into `.github/workflows/ci.yml`
+# as a lightweight aggregator over `lint` and the Python 3.11/3.12 `test` matrix,
+# keeping the exact required check name in ruleset `Heart` without re-running pytest.
 name: Repository Security and Quality
 
 on:
@@ -82,64 +69,6 @@ jobs:
       - name: Remove generated composition output
         if: always()
         run: rm -rf build
-
-  quality:
-    name: Quality gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-        with:
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Install dependencies
-        run: uv sync --locked --all-extras --dev
-
-      - name: Run Ruff checks
-        run: |
-          uv run --locked ruff check personas/sakthai tests
-          uv run --locked ruff format --check personas/sakthai tests
-
-      - name: Run strict type checking
-        run: uv run --locked mypy
-
-      - name: Run tests with coverage
-        run: >-
-          uv run --locked pytest --cov=sakthai --cov-report=term-missing
-          --cov-report=xml:coverage.xml --cov-fail-under=96 tests/
-        env:
-          OPENAI_API_KEY: ""
-          OPENAI_API_BASE: ""
-          OPENAI_BASE_URL: ""
-
-      - name: Upload coverage report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-python-3.11
-          path: coverage.xml
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: coverage.xml
-          flags: repository-security-quality
-          name: repository-security-quality-python-3.11
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
 
   security:
     name: Security gates

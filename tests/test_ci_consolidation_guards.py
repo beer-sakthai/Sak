@@ -2,6 +2,9 @@
 
 - T1: every required status check has exactly one unconditional
   ``pull_request`` producer.
+- T2: the ``Quality gates`` aggregator in ``ci.yml`` depends on ``lint`` and
+  ``test`` instead of re-running pytest, and its shell check exits 0 if and
+  only if every upstream dependency succeeded.
 - T4: a ratchet on the number of workflows every pull request starts.
 - T5: no automatically triggered workflow pushes to pull request branches.
 - T7: a register of the jobs that upload results to code scanning.
@@ -9,7 +12,10 @@
 
 from __future__ import annotations
 
+import itertools
 import json
+import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -115,13 +121,125 @@ def test_required_checks_have_one_unconditional_pull_request_producer() -> None:
 
 
 # ---------------------------------------------------------------------------
+# T2: Quality gates aggregator structure and behavior
+# ---------------------------------------------------------------------------
+
+_NEEDS_RESULT_RE = re.compile(r"^\$\{\{\s*needs\.([A-Za-z0-9_-]+)\.result\s*\}\}$")
+
+
+def _quality_gates_job() -> tuple[dict[str, Any], dict[str, Any]]:
+    workflows = _workflows()
+    ci = workflows["ci.yml"]
+    rsq = workflows["repository-security-quality.yml"]
+    rsq_names = {check_name(jid, j) for jid, j in (rsq.get("jobs") or {}).items()}
+    assert "Quality gates" not in rsq_names, (
+        "repository-security-quality.yml must not keep a duplicate 'Quality gates' job."
+    )
+    matches = [
+        (jid, job)
+        for jid, job in (ci.get("jobs") or {}).items()
+        if check_name(jid, job) == "Quality gates"
+    ]
+    assert len(matches) == 1, f"Expected one 'Quality gates' job in ci.yml, found {len(matches)}."
+    return ci, matches[0][1]
+
+
+def test_quality_gates_aggregates_lint_and_test_without_rerunning_pytest() -> None:
+    ci, agg = _quality_gates_job()
+    jobs = ci["jobs"]
+
+    assert agg.get("if") == "always()", (
+        "Quality gates must run with `if: always()` so upstream failures report red, not skipped."
+    )
+
+    raw_needs = agg.get("needs")
+    needs = [raw_needs] if isinstance(raw_needs, str) else list(raw_needs or [])
+    assert set(needs) >= {"lint", "test"}, (
+        f"Quality gates must depend on both 'lint' and 'test', got needs={needs!r}."
+    )
+    for dep in needs:
+        assert dep in jobs, f"Quality gates depends on missing job {dep!r} in ci.yml."
+
+    # Verify lint and test actually enforce the expected quality bar.
+    lint_runs = "\n".join(str(s.get("run", "")) for s in jobs["lint"].get("steps") or [])
+    for tool in ("ruff check", "ruff format --check", "mypy", "bandit", "gen_readme_metrics.py"):
+        assert tool in lint_runs, f"ci.yml:lint missing {tool!r}"
+
+    test_runs = "\n".join(str(s.get("run", "")) for s in jobs["test"].get("steps") or [])
+    assert "--cov-fail-under=96" in test_runs, "ci.yml:test must enforce --cov-fail-under=96"
+    assert "services/patchflow/tests/" in test_runs, "ci.yml:test must run PatchFlow tests"
+
+    # The aggregator itself must not re-run pytest/linters or inject ${{ }} directly into shell.
+    agg_steps = agg.get("steps") or []
+    assert agg_steps, "Quality gates must have at least one verification step."
+    agg_runs = "\n".join(str(s.get("run", "")) for s in agg_steps)
+    for forbidden in ("pytest", "ruff", "mypy", "bandit", "${{"):
+        assert forbidden not in agg_runs, (
+            f"Quality gates aggregator must not contain {forbidden!r} in run scripts."
+        )
+
+
+def test_quality_gates_aggregator_behavior_matrix() -> None:
+    """Execute the real Quality gates shell step across every upstream result combination."""
+    _, agg = _quality_gates_job()
+    raw_needs = agg.get("needs")
+    needs = [raw_needs] if isinstance(raw_needs, str) else list(raw_needs or [])
+
+    steps = [s for s in (agg.get("steps") or []) if isinstance(s, dict) and s.get("run")]
+    assert len(steps) == 1, f"Expected one shell step in Quality gates, found {len(steps)}."
+    step = steps[0]
+    script = str(step["run"])
+    step_env = step.get("env") or {}
+
+    dep_to_var: dict[str, str] = {}
+    for var, expr in step_env.items():
+        match = _NEEDS_RESULT_RE.match(str(expr).strip())
+        if match:
+            dep_to_var[match.group(1)] = str(var)
+
+    missing_wiring = set(needs) - set(dep_to_var)
+    assert not missing_wiring, (
+        f"Quality gates step env is missing needs.*.result wiring for: {sorted(missing_wiring)}"
+    )
+
+    # Every combination of GitHub job outcomes (plus unset/empty) must fail closed
+    # unless EVERY required upstream job reported 'success'.
+    outcomes = ("success", "failure", "cancelled", "skipped", "")
+    ordered_deps = sorted(dep_to_var)
+    for combo in itertools.product(outcomes, repeat=len(ordered_deps)):
+        env = {dep_to_var[dep]: val for dep, val in zip(ordered_deps, combo, strict=True)}
+        proc = subprocess.run(
+            ["bash", "-c", script],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        expected_pass = all(val == "success" for val in combo)
+        if expected_pass:
+            assert proc.returncode == 0, (
+                f"Aggregator rejected all-success combo {env}: rc={proc.returncode} "
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}"
+            )
+        else:
+            assert proc.returncode != 0, (
+                f"Aggregator falsely PASSED on non-success combo {env}: "
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}"
+            )
+
+
+# ---------------------------------------------------------------------------
 # T4: pull request fan-out ratchet
 # ---------------------------------------------------------------------------
 
 # Workflows that start on every pull request: a PR trigger and no
 # `pull_request` path filter. Lower this when you remove one; raise it only
 # with a reason in PLAN.md §39.
-PR_FANOUT_BUDGET = 33
+# Temporarily 34 (was 33) in §39 Phase 2: ci.yml dropped `paths-ignore` to host
+# the unconditional required `Quality gates` aggregator; Phase 3 folds
+# repository-security-quality.yml and other required-check workflows into ci.yml
+# and ratchets this down to <= 10.
+PR_FANOUT_BUDGET = 34
 
 
 def _pr_fanout() -> list[str]:

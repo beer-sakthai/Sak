@@ -524,7 +524,7 @@ def test_core_workflows_exclude_harden_runner_and_have_timeouts() -> None:
             f"{filename} must capture git diff output before grep to avoid SIGPIPE under pipefail"
         )
 
-    for filename in ("repository-security-quality.yml", "dependency-review.yml"):
+    for filename in ("ci.yml", "repository-security-quality.yml", "dependency-review.yml"):
         wf_data = yaml.safe_load((WORKFLOWS_DIR / filename).read_text(encoding="utf-8"))
         on_clause = wf_data.get("on") or wf_data.get(True) or {}
         pr_clause = on_clause.get("pull_request") or {}
