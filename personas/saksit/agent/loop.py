@@ -298,28 +298,37 @@ def resolve_run_model(
     1. Explicit ``--model`` CLI flag (Opus is only selected when requested explicitly).
     2. User config defaults ``(cfg_provider, cfg_model)`` from ``~/.sakthai/config.toml``.
     3. Persona ``config/config.yaml`` defaults when ``--persona`` is specified.
-    4. Reachable local Ollama (prefers ``sakthai`` tag if installed, else ``qwen2.5-coder:7b``).
+    4. Reachable local Ollama (prefers ``sakthai``, then ``qwen2.5-coder:7b``, else first installed model).
     5. Available cloud credentials (Gemini → Anthropic Haiku → Hugging Face → OpenAI → Gateway).
     6. Fallback ``("anthropic", "claude-haiku-4-5")`` when no credentials exist.
     """
     if model:
+        if provider is None and model.lower().startswith("claude"):
+            return "anthropic", model
         return provider, model
 
     cfg_provider, cfg_model = config_defaults
-    if cfg_model:
+    if cfg_model and (provider is None or cfg_provider == provider):
         return provider or cfg_provider, cfg_model
+    if provider is None and cfg_provider:
+        provider = cfg_provider
 
     if persona:
         p_provider, p_model = _config.persona_model_defaults(persona)
-        if p_model:
+        if p_model and (provider is None or p_provider == provider):
             return provider or p_provider, p_model
+        if provider is None and p_provider:
+            provider = p_provider
 
     if provider is None or provider == "ollama":
         probe = ollama_probe if ollama_probe is not None else probe_local_ollama
         local_models = probe()
         if local_models:
-            has_sakthai = any(m == "sakthai" or m.startswith("sakthai:") for m in local_models)
-            return "ollama", ("sakthai" if has_sakthai else DEFAULT_OLLAMA_FALLBACK_MODEL)
+            if any(m == "sakthai" or m.startswith("sakthai:") for m in local_models):
+                return "ollama", "sakthai"
+            if DEFAULT_OLLAMA_FALLBACK_MODEL in local_models:
+                return "ollama", DEFAULT_OLLAMA_FALLBACK_MODEL
+            return "ollama", local_models[0]
 
     if provider is not None:
         return provider, _safe_default_model_for_provider(provider)
@@ -330,7 +339,7 @@ def resolve_run_model(
         return "anthropic", DEFAULT_SAFE_ANTHROPIC_MODEL
     if huggingface_credential_source() is not None:
         return "huggingface", DEFAULT_HUGGINGFACE_MODEL
-    if openai_credential_source() is not None:
+    if openai_credential_source() not in (None, "ollama_host"):
         return "openai", DEFAULT_OPENAI_SAFE_MODEL
     if gateway_credential_source() is not None:
         return "gateway", DEFAULT_OPENAI_SAFE_MODEL
