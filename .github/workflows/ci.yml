@@ -78,6 +78,9 @@ jobs:
         # docs/test-coverage-audit-2026-08-27.md.
         run: uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=96 tests/
 
+      - name: Run PatchFlow service tests
+        run: uv run --locked pytest services/patchflow/tests/ -q
+
       - name: Upload coverage report
         # Absorbed from repository-security-quality.yml's `quality` job, which
         # otherwise duplicated this entire job on Python 3.11. Here it gets both
@@ -89,12 +92,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Check Codecov token
+        id: codecov-secret
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if [ -n "$CODECOV_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CODECOV_TOKEN is not configured; skipping Codecov upload."
+          fi
+
       - name: Upload Codecov
+        if: steps.codecov-secret.outputs.available == 'true'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           # The coverage floor (fail_under = 96) is enforced by pytest itself;
-          # a failed upload (e.g. no CODECOV_TOKEN secret) must not fail CI.
+          # a failed upload must not fail CI.
           fail_ci_if_error: false
 
   # Keep the write-capable self-healing action out of the matrix job. Normal CI

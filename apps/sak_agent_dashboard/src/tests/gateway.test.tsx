@@ -1,7 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as benchPOST } from "@/app/api/gateway/bench/route";
 import { GET as healthGET } from "@/app/api/gateway/health/route";
 import { GET as toolsGET, POST as toolsPOST } from "@/app/api/gateway/tools/route";
 import { POST as chatPOST } from "@/app/api/gateway/chat/route";
@@ -13,6 +15,7 @@ describe("Gateway API Routes", () => {
   afterEach(() => {
     global.fetch = originalFetch;
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   describe("GET /api/gateway/health", () => {
@@ -117,6 +120,77 @@ describe("Gateway API Routes", () => {
       expect(data.choices[0].message.content).toBe("Hello from SakThai gateway!");
     });
   });
+
+  describe("Bench API (/api/gateway/bench)", () => {
+    it("POST forwards benchmark payload with bearer token when configured", async () => {
+      vi.stubEnv("SAKTHAI_GATEWAY_URL", "http://127.0.0.1:9090/");
+      vi.stubEnv("SAKTHAI_GATEWAY_TOKEN", "bench-secret");
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, requests: 12, p50_ms: 14.2 }),
+      });
+      global.fetch = mockFetch;
+
+      const req = new NextRequest("http://localhost/api/gateway/bench", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ concurrency: 4, requests: 12, persona: "sakjules" }),
+      });
+
+      const res = await benchPOST(req);
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.ok).toBe(true);
+      expect(data.requests).toBe(12);
+      expect(mockFetch).toHaveBeenCalledWith(
+        "http://127.0.0.1:9090/v1/bench",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            Authorization: "Bearer bench-secret",
+          }),
+        })
+      );
+    });
+
+    it("POST forwards upstream error status and body text", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        text: async () => "Gateway busy",
+      });
+
+      const req = new NextRequest("http://localhost/api/gateway/bench", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ concurrency: 2, requests: 4 }),
+      });
+
+      const res = await benchPOST(req);
+      expect(res.status).toBe(503);
+      const data = await res.json();
+      expect(data.ok).toBe(false);
+      expect(data.error).toContain("503");
+      expect(data.error).toContain("Gateway busy");
+    });
+
+    it("POST returns 500 JSON error on network failure", async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+      const req = new NextRequest("http://localhost/api/gateway/bench", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ concurrency: 1, requests: 2 }),
+      });
+
+      const res = await benchPOST(req);
+      expect(res.status).toBe(500);
+      const data = await res.json();
+      expect(data.ok).toBe(false);
+      expect(data.error).toContain("ECONNREFUSED");
+    });
+  });
 });
 
 describe("GatewayPlayground UI Component", () => {
@@ -143,6 +217,7 @@ describe("GatewayPlayground UI Component", () => {
 
   it("renders persona switchers and tier preset selectors", async () => {
     render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/i);
 
     expect(screen.getByText("Runtime Gateway")).toBeInTheDocument();
     expect(screen.getByText("SakThai")).toBeInTheDocument();
@@ -161,6 +236,7 @@ describe("GatewayPlayground UI Component", () => {
 
   it("switches persona when clicking persona badge", async () => {
     render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/i);
 
     const thaiBtn = screen.getByRole("button", { name: /SakThai/i });
     fireEvent.click(thaiBtn);
@@ -170,6 +246,7 @@ describe("GatewayPlayground UI Component", () => {
 
   it("changes model tier when clicking tier buttons", async () => {
     render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/i);
 
     const fastBtn = screen.getByRole("button", { name: /Fast/i });
     fireEvent.click(fastBtn);
@@ -177,8 +254,9 @@ describe("GatewayPlayground UI Component", () => {
     expect(screen.getAllByText(/gemini-2.5-flash/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders guardrail test action buttons", () => {
+  it("renders guardrail test action buttons", async () => {
     render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/i);
 
     expect(screen.getByRole("button", { name: /Destructive: rm -rf \//i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Safe: echo/i })).toBeInTheDocument();
