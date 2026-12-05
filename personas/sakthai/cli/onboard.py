@@ -7,6 +7,7 @@ Bare ``sak`` runs this once on a machine that has never been set up.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +58,8 @@ def check_model(provider: str, model: str) -> str | None:
     from ..memory.store import MemoryStore
 
     store = MemoryStore(Path(":memory:"))
+    # The failure is shown to the user once, below; keep provider logs quiet.
+    logging.disable(logging.CRITICAL)
     try:
         run_agent(
             _CHECK_TASK,
@@ -72,6 +75,7 @@ def check_model(provider: str, model: str) -> str | None:
     except Exception as exc:  # noqa: BLE001 — any failure is reported to the user
         return redact_secrets(str(exc)) or type(exc).__name__
     finally:
+        logging.disable(logging.NOTSET)
         store.close()
     return None
 

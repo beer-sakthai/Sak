@@ -207,6 +207,25 @@ def test_check_model_success_returns_none(monkeypatch: pytest.MonkeyPatch) -> No
     assert captured["stateless"] is True
 
 
+def test_check_model_keeps_provider_logging_quiet(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The wizard prints the failure once; the provider's own error log stays out."""
+    import logging
+
+    def _fail(task: str, **kwargs: Any) -> None:
+        logging.getLogger("sakthai.agent.providers.anthropic_provider").error("API call failed")
+        raise RuntimeError("API call failed")
+
+    monkeypatch.setattr("sakthai.agent.loop.run_agent", _fail)
+    with caplog.at_level(logging.DEBUG):
+        assert onboard.check_model("anthropic", "claude-test") == "API call failed"
+        logging.getLogger("sakthai").error("after")
+    messages = [r.getMessage() for r in caplog.records]
+    assert "API call failed" not in messages
+    assert "after" in messages  # logging is back on once the check is done
+
+
 def test_check_model_reports_redacted_error(monkeypatch: pytest.MonkeyPatch) -> None:
     secret = "sk-ant-secret-1234567890"
     monkeypatch.setenv("ANTHROPIC_API_KEY", secret)
