@@ -465,22 +465,31 @@ class StdioMCPClient:
         if proc is None:
             return
         self._proc = None
-        for stream in (proc.stdin, proc.stdout, proc.stderr):
-            if stream is not None:
-                with contextlib.suppress(OSError):
-                    stream.close()
+        if proc.stdin is not None:
+            with contextlib.suppress(OSError):
+                proc.stdin.close()
+        # Stop the server before touching stdout/stderr. A reader thread blocked
+        # in a read holds that stream's lock, so closing the stream first would
+        # wait for the server to exit on its own, which a hung server never does.
         if proc.poll() is None:
             proc.terminate()
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
-        # Join reader threads so they can observe closed pipes and exit.
-        if self._reader_thread is not None and self._reader_thread.is_alive():
-            self._reader_thread.join(timeout=2)
+        # The readers now see EOF and exit. A stream whose reader is still blocked
+        # (a grandchild of the server holds the pipe open) is left to the daemon
+        # thread: closing it would block on the same lock.
+        for stream, thread in (
+            (proc.stdout, self._reader_thread),
+            (proc.stderr, self._stderr_thread),
+        ):
+            if thread is not None and thread.is_alive():
+                thread.join(timeout=2)
+            if stream is not None and (thread is None or not thread.is_alive()):
+                with contextlib.suppress(OSError):
+                    stream.close()
         self._reader_thread = None
-        if self._stderr_thread is not None and self._stderr_thread.is_alive():
-            self._stderr_thread.join(timeout=2)
         self._stderr_thread = None
 
     def __enter__(self) -> StdioMCPClient:

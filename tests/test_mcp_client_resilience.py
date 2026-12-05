@@ -14,7 +14,11 @@ asserts the client copes. No network; the only process spawned is ``python``.
 
 from __future__ import annotations
 
+import contextlib
+import os
+import signal
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -71,6 +75,14 @@ for raw in sys.stdin:
                   "result": {"content": [{"type": "text", "text": "after-flood"}]}})
         elif mode == "hang":
             time.sleep(60)
+        elif mode == "orphan_holds_stdout":
+            # Like a launcher (npx, uvx) whose child outlives it: the grandchild
+            # inherits stdout and keeps the pipe open after this process dies.
+            import subprocess
+            child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+            with open(os.environ["FAKE_PIDFILE"], "w") as fh:
+                fh.write(str(child.pid))
+            time.sleep(60)
         elif mode == "die_mid_call":
             sys.exit(0)
         elif mode == "partial_then_die":
@@ -85,16 +97,24 @@ for raw in sys.stdin:
 """
 
 
-def _client(tmp_path: Path, mode: str, *, timeout: float = 10.0) -> StdioMCPClient:
+def _client(
+    tmp_path: Path, mode: str, *, timeout: float = 10.0, env: dict[str, str] | None = None
+) -> StdioMCPClient:
     script = tmp_path / "fake_mcp_server.py"
     script.write_text(FAKE_SERVER, encoding="utf-8")
     return StdioMCPClient(
         sys.executable,
         [str(script)],
-        env={"FAKE_MODE": mode},
+        env={"FAKE_MODE": mode, **(env or {})},
         name="fake",
         timeout=timeout,
     )
+
+
+def _timed_close(client: StdioMCPClient) -> float:
+    start = time.monotonic()
+    client.close()
+    return time.monotonic() - start
 
 
 def test_handshake_against_real_fake_server(tmp_path: Path) -> None:
@@ -129,6 +149,31 @@ def test_hung_server_times_out(tmp_path: Path) -> None:
         pytest.raises(MCPClientError, match="timed out"),
     ):
         client.call_tool("echo", {})
+
+
+def test_close_does_not_wait_for_a_hung_server(tmp_path: Path) -> None:
+    # The server sleeps for 60 s. close() must stop it, not wait for it to finish.
+    client = _client(tmp_path, "hang", timeout=1.0).start()
+    with pytest.raises(MCPClientError, match="timed out"):
+        client.call_tool("echo", {})
+    assert _timed_close(client) < 10
+
+
+def test_close_returns_when_a_grandchild_keeps_stdout_open(tmp_path: Path) -> None:
+    # Killing the server does not close the pipe while its child still holds it,
+    # so the reader thread never sees EOF. close() must not block on that stream.
+    pidfile = tmp_path / "grandchild.pid"
+    client = _client(
+        tmp_path, "orphan_holds_stdout", timeout=1.0, env={"FAKE_PIDFILE": str(pidfile)}
+    ).start()
+    try:
+        with pytest.raises(MCPClientError, match="timed out"):
+            client.call_tool("echo", {})
+        assert _timed_close(client) < 10
+    finally:
+        if pidfile.exists():
+            with contextlib.suppress(ProcessLookupError, ValueError):
+                os.kill(int(pidfile.read_text()), signal.SIGKILL)
 
 
 def test_server_death_mid_call_fails_loudly(tmp_path: Path) -> None:
