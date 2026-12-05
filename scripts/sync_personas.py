@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -59,14 +60,14 @@ def parity_files(package_root: Path) -> set[Path]:
     }
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
         help="report drift without changing anything; exit 1 if any copy differs",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     canonical_root = REPO_ROOT / "personas" / CANONICAL
     canonical_files = parity_files(canonical_root)
