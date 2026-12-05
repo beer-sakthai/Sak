@@ -39,7 +39,8 @@ uv sync --extra dev           # Install project and development dependencies
 uv sync --all-extras --dev          # Install all optional dependencies
 ```
 
-Verify your environment with `sakthai doctor` and `sakthai setup`.
+Pick a provider, key and model with `uv run sakthai setup`, then check your
+environment with `uv run sakthai doctor`.
 
 ## The quality bar
 

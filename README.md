@@ -324,16 +324,34 @@ sakthai gateway chat "Audit PR" --model sakjules --stream  # interactive complet
 - [`uv`](https://docs.astral.sh/uv/)
 - Node.js **22 or newer** (for the Next.js 16 dashboard)
 
-### Setup & Installation
+### Quick install (new machine)
 
 ```bash
-cp .env.example .env
-# Edit .env with your credentials (ANTHROPIC_API_KEY, HF_TOKEN, etc.)
+curl -fsSL https://raw.githubusercontent.com/beer-sakthai/Sak/main/install.sh | bash
+```
 
+`install.sh` installs [`uv`](https://docs.astral.sh/uv/) if it is missing, clones
+this repository to `~/Sak` (or reuses the checkout you run it from), runs
+`uv tool install --editable` so `sak` and `sakthai` work from any directory,
+then opens **`sak setup`**: pick a provider, paste its key, accept or change the
+suggested model, and the wizard checks them with one real call. Your choice is
+saved to `~/.sakthai/config.toml` and the key to `~/.sakthai/.env` (readable
+only by you), which every `sak` run loads; variables already exported in your
+shell win. Then type `sak` to chat. Re-run `sak setup` any time to switch.
+
+Options: `install.sh --skip-setup`; `SAK_INSTALL_DIR`, `SAK_BRANCH` and
+`SAK_REPO_URL` change where and what it clones.
+
+### Setup & Installation (development)
+
+```bash
 # Sync the environment. The root pyproject.toml maps the installable package
 # directory to personas/sakthai/ ([tool.setuptools] package-dir), so this one
 # command provides both the `sakthai` and `sak` console scripts:
 uv sync --all-extras --dev
+
+# Choose a provider, key and model (saved under ~/.sakthai/):
+uv run sak setup
 ```
 
 > **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --dev` (recommended) or `pip install -e .`.

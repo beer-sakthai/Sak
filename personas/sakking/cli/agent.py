@@ -10,7 +10,7 @@ from typing import Any
 
 import click
 
-from .. import config
+from .. import config, user_config
 from ..agent.chat import load_persona_soul
 from ..agent.loop import (
     DEFAULT_MAX_ITERATIONS,
@@ -291,6 +291,7 @@ def run(
         model=model,
         provider=provider,
         persona=persona,
+        config_defaults=user_config.default_model_pair(),
     )
     model = resolved_model
 

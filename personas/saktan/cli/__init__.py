@@ -37,7 +37,7 @@ _COMMANDS: dict[str, tuple[str, str, str]] = {
     "memory": (".memory", "memory", "Inspect and manage persistent memory."),
     # System
     "doctor": (".system", "doctor", "Report environment, paths, memory, and credential status."),
-    "setup": (".system", "setup", "Check the .env file, env vars, memory DB, and virtualenv."),
+    "setup": (".onboard", "setup", "Choose a provider, key and model, check them, and save them."),
     "status": (".system", "status", "A high-level health summary of everything needed to start."),
     "tools": (".system", "tools", "List the built-in agent/MCP tools."),
     "web": (".system", "web", "Web server commands."),
@@ -373,8 +373,14 @@ class SakThaiGroup(click.Group):
 @click.pass_context
 def main(ctx: click.Context) -> None:
     """Sak (House of Sak) — a personal learning agent and autonomous agent platform with persistent memory."""
+    from .. import user_config
+
+    # Keys saved by `sak setup`; anything already exported in the shell wins.
+    user_config.load_env_file()
     if ctx.invoked_subcommand is None:
         if _is_interactive():
+            if not user_config.is_configured():
+                ctx.invoke(main.commands["setup"])
             ctx.invoke(main.commands["chat"])
         else:
             click.echo(ctx.get_help())
