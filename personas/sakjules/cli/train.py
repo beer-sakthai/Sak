@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess  # nosec B404
 import sys
 from pathlib import Path
 
 import click
 
 from .. import config
+from ._output import EXIT_OK, OutputContext, output_options, passthrough_options
 from ._runner import run_repo_argv
 
 
@@ -33,8 +36,8 @@ def train_cmd() -> None:
 
 
 @train_cmd.command("list")
-@click.option("--json", "as_json", is_flag=True, help="Emit training runs as JSON.")
-def train_list(as_json: bool) -> None:
+@output_options
+def train_list(out: OutputContext) -> None:
     """List available model fine-tuning runs and datasets under training/."""
     training_root = config.REPO_ROOT / "training"
     runs: list[dict[str, str]] = []
@@ -50,18 +53,17 @@ def train_list(as_json: bool) -> None:
                     }
                 )
 
-    if as_json:
-        click.echo(json.dumps(runs, indent=2))
-        return
+    def _render() -> None:
+        click.echo("# Model Training Runs & Recipes")
+        click.echo(f"  {'RUN/RECIPE':<26} {'DESCRIPTION'}")
+        click.echo("  " + "-" * 70)
+        for r in runs:
+            click.echo(f"  {r['name']:<26} {r['title']}")
+        click.echo(
+            "\nLaunch fine-tuning with `sakthai train sft` or dataset compilation with `sakthai train dataset`."
+        )
 
-    click.echo("# Model Training Runs & Recipes")
-    click.echo(f"  {'RUN/RECIPE':<26} {'DESCRIPTION'}")
-    click.echo("  " + "-" * 70)
-    for r in runs:
-        click.echo(f"  {r['name']:<26} {r['title']}")
-    click.echo(
-        "\nLaunch fine-tuning with `sakthai train sft` or dataset compilation with `sakthai train dataset`."
-    )
+    out.emit(runs, text_fn=_render)
 
 
 _RECIPES = {
@@ -82,11 +84,12 @@ _RECIPES = {
     help="Target training recipe to run (default: sft_qlora).",
 )
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def train_sft(dry_run: bool, recipe: str, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def train_sft(dry_run: bool, recipe: str, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Launch SFT QLoRA fine-tuning run using the specified recipe."""
     script = _RECIPES.get(recipe.lower(), "scripts/train/sft_qlora.py")
     argv = ["uv", "run", "python", script] + list(extra_args)
-    code = run_repo_argv(argv, dry_run=dry_run)
+    code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -99,7 +102,13 @@ def train_sft(dry_run: bool, recipe: str, extra_args: tuple[str, ...]) -> None:
     help="Build synthetic tool-calling dataset via training/hf-jobs/build_toolcalling_dataset.py.",
 )
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def train_dataset(dry_run: bool, synthetic_tools: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def train_dataset(
+    dry_run: bool,
+    synthetic_tools: bool,
+    extra_args: tuple[str, ...],
+    out: OutputContext,
+) -> None:
     """Build and format fine-tuning datasets (v12 corpus or synthetic tool-calling)."""
     script = (
         "training/hf-jobs/build_toolcalling_dataset.py"
@@ -107,7 +116,7 @@ def train_dataset(dry_run: bool, synthetic_tools: bool, extra_args: tuple[str, .
         else "scripts/dataset_prep/build_v12.py"
     )
     argv = ["uv", "run", "python", script] + list(extra_args)
-    code = run_repo_argv(argv, dry_run=dry_run)
+    code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -115,10 +124,11 @@ def train_dataset(dry_run: bool, synthetic_tools: bool, extra_args: tuple[str, .
 @train_cmd.command("eval", context_settings={"ignore_unknown_options": True})
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def train_eval(dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def train_eval(dry_run: bool, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Evaluate tool-calling fidelity on fine-tuned models via training/serving/eval_toolcalling.py."""
     argv = ["uv", "run", "python", "training/serving/eval_toolcalling.py"] + list(extra_args)
-    code = run_repo_argv(argv, dry_run=dry_run)
+    code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -126,10 +136,11 @@ def train_eval(dry_run: bool, extra_args: tuple[str, ...]) -> None:
 @train_cmd.command("export", context_settings={"ignore_unknown_options": True})
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def train_export(dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def train_export(dry_run: bool, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Merge LoRA adapter and export Ollama Modelfile via training/serving/export_ollama.py."""
     argv = ["uv", "run", "python", "training/serving/export_ollama.py"] + list(extra_args)
-    code = run_repo_argv(argv, dry_run=dry_run)
+    code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -137,10 +148,11 @@ def train_export(dry_run: bool, extra_args: tuple[str, ...]) -> None:
 @train_cmd.command("deploy", context_settings={"ignore_unknown_options": True})
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def train_deploy(dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def train_deploy(dry_run: bool, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Plan or provision cloud TGI endpoint via training/serving/deploy_hf_endpoint.py."""
     argv = ["uv", "run", "python", "training/serving/deploy_hf_endpoint.py"] + list(extra_args)
-    code = run_repo_argv(argv, dry_run=dry_run)
+    code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -231,33 +243,34 @@ def openenv_cmd() -> None:
 
 
 @openenv_cmd.command("status")
-@click.option("--json", "as_json", is_flag=True, help="Emit ecosystem status as JSON.")
-def openenv_status(as_json: bool) -> None:
+@output_options
+def openenv_status(out: OutputContext) -> None:
     """Inspect openenv-rl-training workspace discovery and readiness."""
     report = get_openenv_status()
-    if as_json:
-        click.echo(json.dumps(report, indent=2))
-        return
 
-    click.echo("# OpenEnv RL Training Ecosystem Status")
-    click.echo(f"  Root Path : {report['root']}")
-    click.echo(f"  Present   : {'yes' if report['exists'] else 'no'}")
-    click.echo(f"  Ready     : {'READY' if report['ready'] else 'INCOMPLETE'}")
-    click.echo("\n  Workspaces:")
-    workspaces = report["workspaces"]
-    if isinstance(workspaces, list):
-        for ws in workspaces:
-            if isinstance(ws, dict):
-                mark = "OK" if ws.get("present") else "MISSING"
-                click.echo(
-                    f"    [{mark:<7}] {str(ws.get('name', '')):<32} {ws.get('description', '')}"
-                )
+    def _render() -> None:
+        click.echo("# OpenEnv RL Training Ecosystem Status")
+        click.echo(f"  Root Path : {report['root']}")
+        click.echo(f"  Present   : {'yes' if report['exists'] else 'no'}")
+        click.echo(f"  Ready     : {'READY' if report['ready'] else 'INCOMPLETE'}")
+        click.echo("\n  Workspaces:")
+        workspaces = report["workspaces"]
+        if isinstance(workspaces, list):
+            for ws in workspaces:
+                if isinstance(ws, dict):
+                    mark = "OK" if ws.get("present") else "MISSING"
+                    click.echo(
+                        f"    [{mark:<7}] {str(ws.get('name', '')):<32} {ws.get('description', '')}"
+                    )
+
+    out.emit(report, text_fn=_render)
 
 
 @openenv_cmd.command("verify", context_settings={"ignore_unknown_options": True})
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_verify(dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def openenv_verify(dry_run: bool, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Run CPU-only OpenEnv RL environment_factory contract verification."""
     root = _require_openenv_root(dry_run=dry_run)
     argv = [
@@ -269,7 +282,7 @@ def openenv_verify(dry_run: bool, extra_args: tuple[str, ...]) -> None:
         "verify_grpo_contract.py",
         *extra_args,
     ]
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
+    code = run_repo_argv(argv, cwd=root, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -283,7 +296,13 @@ def openenv_verify(dry_run: bool, extra_args: tuple[str, ...]) -> None:
 )
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_test(workspace: str, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def openenv_test(
+    workspace: str,
+    dry_run: bool,
+    extra_args: tuple[str, ...],
+    out: OutputContext,
+) -> None:
     """Execute openenv-rl-training pytest suites with isolated CPU stubs."""
     root = _require_openenv_root(dry_run=dry_run)
     targets = OPENENV_TEST_TARGETS[workspace.lower()]
@@ -304,7 +323,7 @@ def openenv_test(workspace: str, dry_run: bool, extra_args: tuple[str, ...]) -> 
         *targets,
         *extra_args,
     ]
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
+    code = run_repo_argv(argv, cwd=root, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -312,7 +331,8 @@ def openenv_test(workspace: str, dry_run: bool, extra_args: tuple[str, ...]) -> 
 @openenv_cmd.command("baselines", context_settings={"ignore_unknown_options": True})
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_baselines(dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def openenv_baselines(dry_run: bool, extra_args: tuple[str, ...], out: OutputContext) -> None:
     """Run CPU heuristic baseline policy competition and GRPO reward-variance checks."""
     root = _require_openenv_root(dry_run=dry_run)
     argv = [
@@ -326,28 +346,63 @@ def openenv_baselines(dry_run: bool, extra_args: tuple[str, ...]) -> None:
         "openenv-custom-training/evaluate_baselines.py",
         *extra_args,
     ]
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
+    code = run_repo_argv(argv, cwd=root, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
 
 @openenv_cmd.command("benchmark", context_settings={"ignore_unknown_options": True})
-@click.option("--json", "as_json", is_flag=True, help="Emit evaluation manager benchmark as JSON.")
+@output_options
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_benchmark(as_json: bool, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+def openenv_benchmark(out: OutputContext, dry_run: bool, extra_args: tuple[str, ...]) -> None:
     """Run the deterministic Evaluation Manager Agent rubric benchmark."""
     root = _require_openenv_root(dry_run=dry_run)
     argv = [
         "python3",
         "sakthai-agentic-eval-train/scripts/benchmark_evaluation_manager_agent.py",
     ]
-    if as_json:
+    if out.json:
         argv.append("--json")
     argv.extend(extra_args)
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
-    if code != 0:
-        sys.exit(code)
+
+    if out.json and dry_run:
+        out.emit({"dry_run": True, "cwd": str(root), "argv": argv})
+        return
+
+    if not out.json:
+        code = run_repo_argv(
+            argv,
+            cwd=root,
+            dry_run=dry_run,
+            quiet=out.quiet,
+            no_color=out.no_color,
+        )
+        if code != 0:
+            sys.exit(code)
+        return
+
+    child_env = os.environ.copy()
+    if out.no_color:
+        child_env["NO_COLOR"] = "1"
+    proc = subprocess.run(  # nosec B603
+        argv,
+        cwd=str(root),
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    parsed: object
+    try:
+        parsed = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        parsed = {
+            "returncode": proc.returncode,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+    out.emit(parsed, exit_code=EXIT_OK if proc.returncode == 0 else proc.returncode)
 
 
 _GRPO_ENVS = ("simple", "mcp", "agent_tools", "browsergym", "multi", "catalog")
@@ -363,7 +418,10 @@ _GRPO_ENVS = ("simple", "mcp", "agent_tools", "browsergym", "multi", "catalog")
 )
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_grpo(env_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def openenv_grpo(
+    env_name: str, dry_run: bool, extra_args: tuple[str, ...], out: OutputContext
+) -> None:
     """Launch GRPO training across OpenEnv custom or catalog environments."""
     root = _require_openenv_root(dry_run=dry_run)
     choice = env_name.lower()
@@ -387,7 +445,7 @@ def openenv_grpo(env_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> N
             choice,
             *extra_args,
         ]
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
+    code = run_repo_argv(argv, cwd=root, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)
 
@@ -397,7 +455,14 @@ def openenv_grpo(env_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> N
 @click.option("--port", type=int, default=9000, help="Port to listen on (default: 9000).")
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def openenv_a2a(host: str, port: int, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def openenv_a2a(
+    host: str,
+    port: int,
+    dry_run: bool,
+    extra_args: tuple[str, ...],
+    out: OutputContext,
+) -> None:
     """Launch the OpenEnv 8-catalog A2A protocol server."""
     root = _require_openenv_root(dry_run=dry_run)
     argv = [
@@ -411,6 +476,6 @@ def openenv_a2a(host: str, port: int, dry_run: bool, extra_args: tuple[str, ...]
         str(port),
         *extra_args,
     ]
-    code = run_repo_argv(argv, cwd=root, dry_run=dry_run)
+    code = run_repo_argv(argv, cwd=root, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
     if code != 0:
         sys.exit(code)

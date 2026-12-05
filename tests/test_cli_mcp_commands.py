@@ -61,7 +61,9 @@ def test_cli_mcp_list_with_servers(
     # JSON output
     json_result = runner.invoke(main, ["mcp", "list", "--json"])
     assert json_result.exit_code == 0
-    data = json.loads(json_result.output)
+    envelope = json.loads(json_result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert len(data) == 2
     names = {d["name"] for d in data}
     assert names == {"srv1", "remote_srv"}

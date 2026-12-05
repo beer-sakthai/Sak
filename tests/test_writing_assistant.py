@@ -369,7 +369,9 @@ def test_cli_write_inspect_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["write", "--inspect", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert "enabled" in data
     assert "config" in data
 
@@ -388,7 +390,9 @@ def test_cli_write_fallback_json() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["write", "summarize: Q3 results", "--fallback", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["source"] == "house-of-sak-fallback"
     assert data["provider"] == "fallback"
     assert "Executive Summary" in data["content"]

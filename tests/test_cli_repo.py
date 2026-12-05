@@ -64,7 +64,9 @@ def test_repo_map_text_and_json(runner: CliRunner) -> None:
 
     result_json = runner.invoke(main, ["repo", "map", "--json"])
     assert result_json.exit_code == 0
-    data = json.loads(result_json.output)
+    map_env = json.loads(result_json.output)
+    assert map_env["schema"] == "sak.cli/v1"
+    data = map_env["data"]
     assert "scripts" in data
     assert "training" in data
 
@@ -80,7 +82,9 @@ def test_repo_list_text_and_json(runner: CliRunner) -> None:
 
     result_json = runner.invoke(main, ["repo", "list", "--json"])
     assert result_json.exit_code == 0
-    data = json.loads(result_json.output)
+    list_env = json.loads(result_json.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    data = list_env["data"]
     assert isinstance(data, list)
     assert any(item["name"] == "diagnose-personas" for item in data)
 

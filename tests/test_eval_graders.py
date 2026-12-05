@@ -459,7 +459,9 @@ def test_cli_eval_bench_json(runner: CliRunner) -> None:
     with patch.object(BenchmarkSuite, "run", return_value=mock_result):
         res = runner.invoke(main, ["eval", "bench", "--json"])
         assert res.exit_code == 0
-        data = json.loads(res.output)
+        envelope = json.loads(res.output)
+        assert envelope["schema"] == "sak.cli/v1"
+        data = envelope["data"]
         assert data["total_tasks"] == 1
         assert data["accuracy"] == 1.0
         assert data["passed_tasks"] == 1
@@ -480,7 +482,9 @@ def test_cli_eval_bench_with_suite_and_persona(runner: CliRunner) -> None:
             main, ["eval", "bench", "--suite", "default", "--persona", "sakjules", "--json"]
         )
         assert res.exit_code == 0
-        data = json.loads(res.output)
+        envelope = json.loads(res.output)
+        assert envelope["schema"] == "sak.cli/v1"
+        data = envelope["data"]
         assert data["total_tasks"] == 1
 
 

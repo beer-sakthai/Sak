@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import sys
 from collections.abc import Callable, Iterator
@@ -25,6 +24,7 @@ from ..agent.tools import BUILTIN_TOOLS, Tool
 from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
 from . import cli_prog_name
+from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
 
 
 @contextlib.contextmanager
@@ -415,8 +415,10 @@ def mcp(ctx: click.Context) -> None:
 
 
 @mcp.command(name="serve")
-def mcp_serve() -> None:
+@passthrough_options
+def mcp_serve(out: OutputContext) -> None:
     """Serve the memory tools over MCP (stdio JSON-RPC)."""
+    _ = out
     from ..mcp import serve
 
     serve()
@@ -425,8 +427,8 @@ def mcp_serve() -> None:
 @mcp.command(name="list")
 @click.option("--persona", default=None, help="Inspect MCP servers for a specific persona.")
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
-@click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
-def mcp_list(persona: str | None, builtins: bool, as_json: bool) -> None:
+@output_options
+def mcp_list(persona: str | None, builtins: bool, out: OutputContext) -> None:
     """List configured external MCP servers."""
     from ..mcp import load_server_specs
 
@@ -439,30 +441,29 @@ def mcp_list(persona: str | None, builtins: bool, as_json: bool) -> None:
     with ctx_mgr:
         specs = load_server_specs(persona=persona, include_builtins=builtins)
 
-    if as_json:
-        data = [
-            {
-                "name": s.name,
-                "transport": s.transport,
-                "command": s.command,
-                "args": s.args,
-                "url": s.url,
-                "tools": s.tools,
-            }
-            for s in specs
-        ]
-        click.echo(json.dumps(data, indent=2))
-        return
+    data = [
+        {
+            "name": s.name,
+            "transport": s.transport,
+            "command": s.command,
+            "args": s.args,
+            "url": s.url,
+            "tools": s.tools,
+        }
+        for s in specs
+    ]
 
-    if not specs:
-        click.echo("No external MCP servers configured.")
-        return
+    def _render() -> None:
+        if not specs:
+            click.echo("No external MCP servers configured.")
+            return
+        click.echo(f"Configured MCP server(s) ({len(specs)}):")
+        for s in specs:
+            target = s.url if s.url else f"{s.command} {' '.join(s.args)}".strip()
+            tools_str = f" [tools: {', '.join(s.tools)}]" if s.tools else ""
+            click.echo(f"  • {click.style(s.name, bold=True)} ({s.transport}): {target}{tools_str}")
 
-    click.echo(f"Configured MCP server(s) ({len(specs)}):")
-    for s in specs:
-        target = s.url if s.url else f"{s.command} {' '.join(s.args)}".strip()
-        tools_str = f" [tools: {', '.join(s.tools)}]" if s.tools else ""
-        click.echo(f"  • {click.style(s.name, bold=True)} ({s.transport}): {target}{tools_str}")
+    out.emit(data, text_fn=_render)
 
 
 @mcp.command(name="ping")
@@ -581,8 +582,8 @@ def mcp_registry_sync(since: str | None, url: str | None) -> None:
 @click.argument("query", required=False, default="")
 @click.option("--limit", default=20, show_default=True, help="Maximum results.")
 @click.option("--all", "include_problems", is_flag=True, help="Include deprecated and deleted.")
-@click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
-def mcp_registry_search(query: str, limit: int, include_problems: bool, as_json: bool) -> None:
+@output_options
+def mcp_registry_search(query: str, limit: int, include_problems: bool, out: OutputContext) -> None:
     """Search the cached registry listing."""
     from ..mcp.registry import read_cache, search
 
@@ -593,26 +594,26 @@ def mcp_registry_search(query: str, limit: int, include_problems: bool, as_json:
         )
 
     hits = search(query, servers=cached, limit=limit, include_problems=include_problems)
-    if as_json:
-        click.echo(json.dumps([s.to_json() for s in hits], indent=2))
-        return
-    if not hits:
-        click.echo(f"No match for {query!r} in {len(cached)} cached server(s).")
-        return
 
-    click.echo(f"{len(hits)} of {len(cached)} cached server(s):")
-    for s in hits:
-        flag = "" if not s.is_problem else click.style(f" [{s.status}]", fg="red", bold=True)
-        version = f" {s.version}" if s.version else ""
-        click.echo(f"  • {click.style(s.name, bold=True)}{version}{flag}")
-        if s.description:
-            click.echo(f"      {s.description}")
+    def _render() -> None:
+        if not hits:
+            click.echo(f"No match for {query!r} in {len(cached)} cached server(s).")
+            return
+        click.echo(f"{len(hits)} of {len(cached)} cached server(s):")
+        for s in hits:
+            flag = "" if not s.is_problem else click.style(f" [{s.status}]", fg="red", bold=True)
+            version = f" {s.version}" if s.version else ""
+            click.echo(f"  • {click.style(s.name, bold=True)}{version}{flag}")
+            if s.description:
+                click.echo(f"      {s.description}")
+
+    out.emit([s.to_json() for s in hits], text_fn=_render)
 
 
 @mcp_registry.command(name="check")
 @click.option("--persona", default=None, help="Check the servers a specific persona configures.")
-@click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
-def mcp_registry_check(persona: str | None, as_json: bool) -> None:
+@output_options
+def mcp_registry_check(persona: str | None, out: OutputContext) -> None:
     """Report configured servers the registry marks deprecated or deleted.
 
     This is what a version pin cannot do. A pin stops an unreviewed new release
@@ -638,25 +639,19 @@ def mcp_registry_check(persona: str | None, as_json: bool) -> None:
         specs = load_server_specs()
 
     problems = check_configured_servers([s.name for s in specs], servers=cached)
+    payload = [
+        {"configured_as": name, "registry_name": e.name, "status": e.status} for name, e in problems
+    ]
 
-    if as_json:
-        click.echo(
-            json.dumps(
-                [
-                    {"configured_as": name, "registry_name": e.name, "status": e.status}
-                    for name, e in problems
-                ],
-                indent=2,
-            )
-        )
-    elif not problems:
-        click.echo(f"All {len(specs)} configured server(s) are active upstream.")
-    else:
+    def _render() -> None:
+        if not problems:
+            click.echo(f"All {len(specs)} configured server(s) are active upstream.")
+            return
         click.echo(f"{len(problems)} configured server(s) withdrawn upstream:")
         for name, entry in problems:
             click.echo(
                 f"  • {click.style(name, bold=True)} matches "
                 f"{entry.name} — {click.style(entry.status, fg='red', bold=True)}"
             )
-    if problems:
-        raise SystemExit(1)
+
+    out.emit(payload, text_fn=_render, exit_code=EXIT_ERROR if problems else EXIT_OK)

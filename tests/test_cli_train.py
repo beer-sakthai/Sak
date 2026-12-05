@@ -25,7 +25,9 @@ def test_train_list_text_and_json(runner: CliRunner) -> None:
 
     result_json = runner.invoke(main, ["train", "list", "--json"])
     assert result_json.exit_code == 0
-    data = json.loads(result_json.output)
+    list_env = json.loads(result_json.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    data = list_env["data"]
     assert isinstance(data, list)
     assert any(item["name"] == "sakthai-1.5b-lora" for item in data)
 
@@ -178,7 +180,9 @@ def test_openenv_status_text_and_json(
 
     res_json = runner.invoke(main, ["train", "openenv", "status", "--json"])
     assert res_json.exit_code == 0
-    payload = json.loads(res_json.output)
+    status_env = json.loads(res_json.output)
+    assert status_env["schema"] == "sak.cli/v1"
+    payload = status_env["data"]
     assert payload["exists"] is True
     assert payload["ready"] is True
     assert len(payload["workspaces"]) == 5

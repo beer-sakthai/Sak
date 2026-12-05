@@ -12,6 +12,8 @@ from typing import Any
 
 import click
 
+from ._output import OutputContext, output_options
+
 
 def sanitize_wiki_filename(filename: str) -> str:
     """Sanitize a filename for GitHub Wiki."""
@@ -463,8 +465,8 @@ def wiki_cmd() -> None:
     default=Path("docs"),
     help="Path to documentation directory (default: docs).",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit status as JSON.")
-def wiki_status(docs_dir: Path, as_json: bool) -> None:
+@output_options
+def wiki_status(docs_dir: Path, out: OutputContext) -> None:
     """Display documentation, wiki pages, and knowledge base statistics."""
     report = validate_wikilinks(docs_dir)
     kb_dir = docs_dir / "knowledge-base"
@@ -476,19 +478,18 @@ def wiki_status(docs_dir: Path, as_json: bool) -> None:
     }
     report["knowledge_base"] = kb_counts
 
-    if as_json:
-        click.echo(json.dumps(report, indent=2))
-        return
+    def _render() -> None:
+        click.echo("# Wiki & Documentation Status")
+        click.echo(f"  Docs Root:       {docs_dir.resolve()}")
+        click.echo(f"  Total Pages:     {report['total_pages']}")
+        click.echo(f"  Total Wikilinks: {report['total_links']}")
+        click.echo(f"  Broken Links:    {len(report['broken_links'])}")
+        click.echo(f"  Orphaned Pages:  {len(report['orphaned_pages'])}")
+        click.echo("\n# Knowledge Base Entities")
+        for category, count in kb_counts.items():
+            click.echo(f"  {category.title():<12}: {count}")
 
-    click.echo("# Wiki & Documentation Status")
-    click.echo(f"  Docs Root:       {docs_dir.resolve()}")
-    click.echo(f"  Total Pages:     {report['total_pages']}")
-    click.echo(f"  Total Wikilinks: {report['total_links']}")
-    click.echo(f"  Broken Links:    {len(report['broken_links'])}")
-    click.echo(f"  Orphaned Pages:  {len(report['orphaned_pages'])}")
-    click.echo("\n# Knowledge Base Entities")
-    for category, count in kb_counts.items():
-        click.echo(f"  {category.title():<12}: {count}")
+    out.emit(report, text_fn=_render)
 
 
 @wiki_cmd.command("lint")

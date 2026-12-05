@@ -12,6 +12,7 @@ import click
 
 from ..gateway.config import resolve_gateway_config
 from ..gateway.server import RuntimeGatewayServer
+from ._output import OutputContext, output_options, passthrough_options
 
 
 def _make_request(
@@ -61,12 +62,14 @@ def gateway_cmd() -> None:
     default="sakthai",
     help="Default persona for unrouted chat requests.",
 )
+@passthrough_options
 def serve_cmd(
     host: str,
     port: int,
     token: str | None,
     cors: str | None,
     default_persona: str,
+    out: OutputContext,
 ) -> None:
     """Start the live Runtime Gateway HTTP server."""
     cfg = resolve_gateway_config(
@@ -78,82 +81,106 @@ def serve_cmd(
     )
     server = RuntimeGatewayServer(config=cfg)
 
-    click.echo(f"🚀 Launching SakThai Runtime Gateway on http://{cfg.host}:{cfg.port}")
-    click.echo(f"  Default Persona: {cfg.default_persona}")
-    if cfg.bearer_token:
-        click.echo("  Authentication:  Enabled (Bearer Token)")
-    else:
-        click.echo(
-            "  Authentication:  NO TOKEN CONFIGURED — every request except /health "
-            "will be refused (401).\n"
-            "                   Pass --token, set SAKTHAI_GATEWAY_TOKEN, or run "
-            "`sakthai web setup`."
-        )
-    click.echo("Press Ctrl+C to stop.\n")
+    if not out.quiet:
+        click.echo(f"🚀 Launching SakThai Runtime Gateway on http://{cfg.host}:{cfg.port}")
+        click.echo(f"  Default Persona: {cfg.default_persona}")
+        if cfg.bearer_token:
+            click.echo("  Authentication:  Enabled (Bearer Token)")
+        else:
+            click.echo(
+                "  Authentication:  NO TOKEN CONFIGURED — every request except /health "
+                "will be refused (401).\n"
+                "                   Pass --token, set SAKTHAI_GATEWAY_TOKEN, or run "
+                "`sakthai web setup`."
+            )
+        click.echo("Press Ctrl+C to stop.\n")
 
     try:
         server.start(background=False)
     except KeyboardInterrupt:
-        click.echo("\nStopping Runtime Gateway...")
+        if not out.quiet:
+            click.echo("\nStopping Runtime Gateway...")
         server.shutdown()
-        click.echo("✓ Runtime Gateway stopped cleanly.")
+        if not out.quiet:
+            click.echo("✓ Runtime Gateway stopped cleanly.")
 
 
 @gateway_cmd.command("status")
 @click.option("--url", "-u", default="http://127.0.0.1:8080", help="Gateway URL.")
 @click.option("--token", "-t", default=None, help="Optional Bearer token.")
-@click.option("--json", "as_json", is_flag=True, help="Emit status as JSON.")
-def status_cmd(url: str, token: str | None, as_json: bool) -> None:
+@output_options
+def status_cmd(url: str, token: str | None, out: OutputContext) -> None:
     """Check the health and operational status of a Runtime Gateway."""
     clean_url = url.rstrip("/")
     try:
         code, data = _make_request(f"{clean_url}/health", token=token)
-        if as_json:
-            click.echo(json.dumps(data, indent=2))
-            return
-
-        if code == 200 and isinstance(data, dict):
-            click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
-            click.echo(f"  Version:           {data.get('version')}")
-            click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
-            click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
-            click.echo(f"  Available Models:  {data.get('models_count')}")
-            click.echo(f"  Registered Tools:  {data.get('tools_count')}")
-        else:
-            click.echo(f"❌ Gateway returned status {code}: {data}", err=True)
-            sys.exit(1)
     except Exception as exc:
+        if out.json:
+            out.error(f"Failed to reach Gateway at {clean_url}: {exc}", code="GATEWAY_UNREACHABLE")
+            return
         click.echo(f"❌ Failed to reach Gateway at {clean_url}: {exc}", err=True)
         sys.exit(1)
+
+    if code != 200 or not isinstance(data, dict):
+        if out.json:
+            out.error(
+                f"Gateway returned status {code}: {data}",
+                code="GATEWAY_ERROR",
+                details={"status_code": code, "response": data},
+            )
+            return
+        click.echo(f"❌ Gateway returned status {code}: {data}", err=True)
+        sys.exit(1)
+
+    def _render() -> None:
+        click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
+        click.echo(f"  Version:           {data.get('version')}")
+        click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
+        click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
+        click.echo(f"  Available Models:  {data.get('models_count')}")
+        click.echo(f"  Registered Tools:  {data.get('tools_count')}")
+
+    out.emit(data, text_fn=_render)
 
 
 @gateway_cmd.command("models")
 @click.option("--url", "-u", default="http://127.0.0.1:8080", help="Gateway URL.")
 @click.option("--token", "-t", default=None, help="Optional Bearer token.")
-@click.option("--json", "as_json", is_flag=True, help="Emit models list as JSON.")
-def models_cmd(url: str, token: str | None, as_json: bool) -> None:
+@output_options
+def models_cmd(url: str, token: str | None, out: OutputContext) -> None:
     """List models and personas served by the Runtime Gateway."""
     clean_url = url.rstrip("/")
     try:
         code, data = _make_request(f"{clean_url}/v1/models", token=token)
-        if as_json:
-            click.echo(json.dumps(data, indent=2))
-            return
-
-        if code == 200 and isinstance(data, dict) and "data" in data:
-            models_list = data["data"]
-            click.echo(f"Models served by Gateway at {clean_url} ({len(models_list)}):")
-            for m in models_list:
-                m_id = m.get("id")
-                desc = m.get("description", "")
-                owner = m.get("owned_by", "")
-                click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
-        else:
-            click.echo(f"❌ Failed to retrieve models (status {code}): {data}", err=True)
-            sys.exit(1)
     except Exception as exc:
+        if out.json:
+            out.error(f"Error querying Gateway: {exc}", code="GATEWAY_UNREACHABLE")
+            return
         click.echo(f"❌ Error querying Gateway: {exc}", err=True)
         sys.exit(1)
+
+    if code != 200 or not isinstance(data, dict) or "data" not in data:
+        if out.json:
+            out.error(
+                f"Failed to retrieve models (status {code}): {data}",
+                code="GATEWAY_ERROR",
+                details={"status_code": code, "response": data},
+            )
+            return
+        click.echo(f"❌ Failed to retrieve models (status {code}): {data}", err=True)
+        sys.exit(1)
+
+    models_list = data["data"]
+
+    def _render() -> None:
+        click.echo(f"Models served by Gateway at {clean_url} ({len(models_list)}):")
+        for m in models_list:
+            m_id = m.get("id")
+            desc = m.get("description", "")
+            owner = m.get("owned_by", "")
+            click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
+
+    out.emit(data, text_fn=_render)
 
 
 @gateway_cmd.command("chat")
@@ -230,13 +257,13 @@ def chat_cmd(prompt: str, url: str, model: str, token: str | None, stream: bool)
 @click.option("--requests", "-n", default=50, type=int, help="Total benchmark requests.")
 @click.option("--persona", "-p", default="sakjules", help="Target persona to benchmark.")
 @click.option("--stream/--no-stream", default=True, help="Benchmark streaming SSE vs buffered.")
-@click.option("--json", "as_json", is_flag=True, help="Output benchmark results as JSON.")
+@output_options
 def bench_cmd(
     concurrency: int,
     requests: int,
     persona: str,
     stream: bool,
-    as_json: bool,
+    out: OutputContext,
 ) -> None:
     """Run high-concurrency performance and TTFT benchmarks against the Gateway."""
     from ..gateway.bench import run_gateway_benchmark
@@ -247,23 +274,23 @@ def bench_cmd(
         persona=persona,
         stream=stream,
     )
-    if as_json:
-        click.echo(json.dumps(result, indent=2))
-        return
 
-    lat = result["latency_ms"]
-    ttft = result["ttft_ms"]
-    click.echo(
-        f"⚡ SakThai Gateway Benchmark ({result['requests']} reqs @ {result['concurrency']} workers)"
-    )
-    click.echo(f"  • Persona      : {result['persona']} (stream={result['stream']})")
-    click.echo(
-        f"  • Throughput   : {result['requests_per_sec']} req/s | {result['tokens_per_sec']} tok/s"
-    )
-    click.echo(
-        f"  • Latency (ms) : avg={lat['avg']} | p50={lat['p50']} | p95={lat['p95']} | p99={lat['p99']}"
-    )
-    click.echo(
-        f"  • TTFT (ms)    : avg={ttft['avg']} | p50={ttft['p50']} | p95={ttft['p95']} | p99={ttft['p99']}"
-    )
-    click.echo(f"  • Errors       : {result['errors']}")
+    def _render() -> None:
+        lat = result["latency_ms"]
+        ttft = result["ttft_ms"]
+        click.echo(
+            f"⚡ SakThai Gateway Benchmark ({result['requests']} reqs @ {result['concurrency']} workers)"
+        )
+        click.echo(f"  • Persona      : {result['persona']} (stream={result['stream']})")
+        click.echo(
+            f"  • Throughput   : {result['requests_per_sec']} req/s | {result['tokens_per_sec']} tok/s"
+        )
+        click.echo(
+            f"  • Latency (ms) : avg={lat['avg']} | p50={lat['p50']} | p95={lat['p95']} | p99={lat['p99']}"
+        )
+        click.echo(
+            f"  • TTFT (ms)    : avg={ttft['avg']} | p50={ttft['p50']} | p95={ttft['p95']} | p99={ttft['p99']}"
+        )
+        click.echo(f"  • Errors       : {result['errors']}")
+
+    out.emit(result, text_fn=_render)

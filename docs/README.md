@@ -51,6 +51,7 @@ flowchart TD
 - [**mcp-builtin-servers.md**](./mcp-builtin-servers.md) — The four code-defined built-in MCP servers (genkit, google_dev_knowledge, figma, huggingface): per-persona loadouts, credential gating, and why `sak run` loads more than `sak mcp list` shows.
 - [**integrations.md**](./integrations.md) — Multi-agent connections, external services over MCP, and no-cost local recipes.
 - [**runtimes.md**](./runtimes.md) — CLI, Textual TUI (`sak chat --tui`) with two-phase tool logging and risk permission modal, agent loop, OpenAI-compatible Runtime Gateway with SSE pipeline streaming, Memory Shard Studio, Free-Tier Quota Sentinel, stdio MCP server, and local models (Ollama / OpenAI-compatible).
+- [**cli-output-contract.md**](./cli-output-contract.md) — Uniform `sak.cli/v1` JSON envelope schema, exit codes, `-q`/`--no-color`/`--legacy-json` flags, root JSON error boundary, and passthrough/server flags.
 - [**inter-agent-communication-protocol.md**](./inter-agent-communication-protocol.md) — JSON schema contracts and inter-agent handoffs.
 - [**replication.md**](./replication.md) — Multi-agent memory shard synchronization and backup strategies.
 - [**workspace.md**](./workspace.md) — Developer environment setup and toolchain resolution.

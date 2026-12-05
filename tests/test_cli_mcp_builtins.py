@@ -64,7 +64,9 @@ def test_list_builtins_are_scoped_to_the_persona(runner: CliRunner) -> None:
 def test_list_builtins_json_reports_the_current_transport(runner: CliRunner) -> None:
     result = runner.invoke(main, ["mcp", "list", "--builtins", "--json"])
     assert result.exit_code == 0, result.output
-    rows = {r["name"]: r for r in json.loads(result.output)}
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    rows = {r["name"]: r for r in envelope["data"]}
     assert rows["huggingface"]["transport"] == "streamable-http"
     assert rows["genkit"]["transport"] == "stdio"
     # The pin is visible from the CLI, which is where a reviewer would look.

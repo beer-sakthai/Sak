@@ -175,8 +175,10 @@ def test_memory_stats_json(runner: CliRunner) -> None:
     runner.invoke(main, ["learn", "a fact"])
     result = runner.invoke(main, ["memory", "stats", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
-    assert data["facts"]["total"] == 1
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is True
+    assert envelope["data"]["facts"]["total"] == 1
 
 
 def test_memory_stats_human_readable(runner: CliRunner) -> None:
@@ -975,7 +977,9 @@ def test_extensions_cli_persona_scoping_and_inspection(
     # 2. List with persona and json
     res_list = runner.invoke(main, ["extensions", "list", "--persona", "saksee", "--json"])
     assert res_list.exit_code == 0
-    data = json.loads(res_list.output)
+    list_env = json.loads(res_list.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    data = list_env["data"]
     assert len(data) == 1
     assert data[0]["name"] == "persona-ext"
     assert data[0]["persona"] == "saksee"
@@ -991,7 +995,9 @@ def test_extensions_cli_persona_scoping_and_inspection(
         main, ["extensions", "validate", "persona-ext", "--persona", "saksee", "--json"]
     )
     assert res_val.exit_code == 0
-    val_data = json.loads(res_val.output)
+    val_env = json.loads(res_val.output)
+    assert val_env["schema"] == "sak.cli/v1"
+    val_data = val_env["data"]
     assert val_data["valid"] is True
 
     # 5. Remove
@@ -1015,7 +1021,9 @@ def test_eval_extensions_cli(runner: CliRunner) -> None:
     # 3. JSON output
     res_json = runner.invoke(main, ["eval", "extensions", "--json"])
     assert res_json.exit_code == 0
-    data = json.loads(res_json.output)
+    ext_env = json.loads(res_json.output)
+    assert ext_env["schema"] == "sak.cli/v1"
+    data = ext_env["data"]
     assert "sakthai" in data
     assert data["sakthai"]["healthy"] is True
 
@@ -1429,8 +1437,9 @@ def test_memory_group_persona_scopes_stats_db_path(runner: CliRunner) -> None:
 
     result = runner.invoke(main, ["memory", "--persona", "saktan", "stats", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
-    assert data["db_path"] == str(persona_memory_db_path("saktan"))
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["data"]["db_path"] == str(persona_memory_db_path("saktan"))
 
 
 def test_memory_group_persona_scopes_forget(runner: CliRunner) -> None:
@@ -1520,7 +1529,9 @@ def test_memory_family_json(runner: CliRunner) -> None:
 
     result = runner.invoke(main, ["memory", "family", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert any(
         f["value"] == "json family fact" and f["persona"] == "sakthai" for f in data["facts"]
     )
@@ -1571,7 +1582,9 @@ def test_memory_family_json_with_a_tag(runner: CliRunner) -> None:
         store.add_fact("SCHEDULE REQUEST | nightly", tags=["schedule-request"])
 
     result = runner.invoke(main, ["memory", "family", "--tag", "schedule-request", "--json"])
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert [(f["persona"], f["value"]) for f in data["facts"]] == [
         ("saktan", "SCHEDULE REQUEST | nightly")
     ]

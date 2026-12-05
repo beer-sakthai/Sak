@@ -6,11 +6,11 @@ services/, and evolution/ through declarative task definitions.
 
 from __future__ import annotations
 
-import json
 import sys
 
 import click
 
+from ._output import OutputContext, output_options, passthrough_options
 from ._runner import run_repo_argv
 from .repo_registry import (
     AREAS,
@@ -26,20 +26,20 @@ def repo_cmd() -> None:
 
 
 @repo_cmd.command("map")
-@click.option("--json", "as_json", is_flag=True, help="Emit the repository map as JSON.")
-def repo_map(as_json: bool) -> None:
+@output_options
+def repo_map(out: OutputContext) -> None:
     """Show top-level repository areas and CLI task coverage."""
     coverage = get_repo_coverage_map()
-    if as_json:
-        click.echo(json.dumps(coverage, indent=2))
-        return
 
-    click.echo("# Repository Coverage Map")
-    click.echo(f"  {'AREA':<14} {'TASKS':<7} {'PATHS'}")
-    click.echo("  " + "-" * 60)
-    for area, info in coverage.items():
-        click.echo(f"  {area:<14} {info['task_count']:<7} {info['path']}")
-    click.echo("\nRun `sakthai repo list` to see all available tasks.")
+    def _render() -> None:
+        click.echo("# Repository Coverage Map")
+        click.echo(f"  {'AREA':<14} {'TASKS':<7} {'PATHS'}")
+        click.echo("  " + "-" * 60)
+        for area, info in coverage.items():
+            click.echo(f"  {area:<14} {info['task_count']:<7} {info['path']}")
+        click.echo("\nRun `sakthai repo list` to see all available tasks.")
+
+    out.emit(coverage, text_fn=_render)
 
 
 @repo_cmd.command("list")
@@ -49,39 +49,45 @@ def repo_map(as_json: bool) -> None:
     default=None,
     help="Filter tasks by repository area.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Emit task list as JSON.")
-def repo_list(area: str | None, as_json: bool) -> None:
+@output_options
+def repo_list(area: str | None, out: OutputContext) -> None:
     """List registered repository scripts and tasks."""
     tasks = list_tasks(area=area)
-    if as_json:
-        tasks_data = [
-            {
-                "name": t.name,
-                "area": t.area,
-                "summary": t.summary,
-                "argv": list(t.argv),
-                "cwd": t.cwd,
-                "requires": list(t.requires),
-            }
-            for t in tasks
-        ]
-        click.echo(json.dumps(tasks_data, indent=2))
-        return
+    tasks_data = [
+        {
+            "name": t.name,
+            "area": t.area,
+            "summary": t.summary,
+            "argv": list(t.argv),
+            "cwd": t.cwd,
+            "requires": list(t.requires),
+        }
+        for t in tasks
+    ]
 
-    title = f"# Repository Tasks ({area})" if area else "# Repository Tasks"
-    click.echo(title)
-    click.echo(f"  {'TASK NAME':<28} {'AREA':<12} {'SUMMARY'}")
-    click.echo("  " + "-" * 75)
-    for t in sorted(tasks, key=lambda x: (x.area, x.name)):
-        click.echo(f"  {t.name:<28} {t.area:<12} {t.summary}")
-    click.echo(f"\nTotal tasks: {len(tasks)}. Run with `sakthai repo run <name>`.")
+    def _render() -> None:
+        title = f"# Repository Tasks ({area})" if area else "# Repository Tasks"
+        click.echo(title)
+        click.echo(f"  {'TASK NAME':<28} {'AREA':<12} {'SUMMARY'}")
+        click.echo("  " + "-" * 75)
+        for t in sorted(tasks, key=lambda x: (x.area, x.name)):
+            click.echo(f"  {t.name:<28} {t.area:<12} {t.summary}")
+        click.echo(f"\nTotal tasks: {len(tasks)}. Run with `sakthai repo run <name>`.")
+
+    out.emit(tasks_data, text_fn=_render)
 
 
 @repo_cmd.command("run", context_settings={"ignore_unknown_options": True})
 @click.argument("task_name")
 @click.option("--dry-run", is_flag=True, help="Print command without executing.")
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
-def repo_run(task_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> None:
+@passthrough_options
+def repo_run(
+    task_name: str,
+    dry_run: bool,
+    extra_args: tuple[str, ...],
+    out: OutputContext,
+) -> None:
     """Run a registered repository task by name."""
     task = get_task(task_name)
     if not task:
@@ -100,6 +106,12 @@ def repo_run(task_name: str, dry_run: bool, extra_args: tuple[str, ...]) -> None
         )
 
     full_argv = list(task.argv) + list(extra_args)
-    code = run_repo_argv(full_argv, cwd=task.cwd, dry_run=dry_run)
+    code = run_repo_argv(
+        full_argv,
+        cwd=task.cwd,
+        dry_run=dry_run,
+        quiet=out.quiet,
+        no_color=out.no_color,
+    )
     if code != 0:
         sys.exit(code)

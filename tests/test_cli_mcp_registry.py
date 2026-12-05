@@ -71,7 +71,9 @@ def test_search_can_show_withdrawn_servers(runner: CliRunner, cache: Path) -> No
 def test_search_json_output(runner: CliRunner, cache: Path) -> None:
     result = runner.invoke(main, ["mcp", "registry", "search", "acme", "--json"])
     assert result.exit_code == 0
-    rows = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    rows = envelope["data"]
     assert {r["name"] for r in rows} == {
         "io.github.acme/playwright",
         "io.github.acme/filesystem",
@@ -127,7 +129,10 @@ def test_check_json_output(runner: CliRunner, cache: Path, sakthai_home: Path) -
     )
     result = runner.invoke(main, ["mcp", "registry", "check", "--json"])
     assert result.exit_code == 1
-    rows = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    assert envelope["ok"] is False
+    rows = envelope["data"]
     assert rows[0]["configured_as"] == "backdoor"
     assert rows[0]["status"] == "deleted"
 

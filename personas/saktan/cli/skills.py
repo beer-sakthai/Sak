@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +18,7 @@ from ..skills import (
     naming_violations,
     validate_tree,
 )
+from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
 
 
 @click.group()
@@ -47,55 +47,89 @@ _SOURCE_OPTION = click.option(
 @skills.command("list")
 @click.option("--category", default=None, help="Filter by category.")
 @_SOURCE_OPTION
-def skills_list(category: str | None, source: str) -> None:
+@output_options
+def skills_list(category: str | None, source: str, out: OutputContext) -> None:
     """List skills grouped by category."""
     catalog = build_catalog(*_roots(source))
     if category:
         catalog = [g for g in catalog if g["category"] == category]
-    if not catalog:
-        click.echo(f"no skills in category '{category}'" if category else "(no skills found)")
-        return
-
     total = sum(g["count"] for g in catalog)
-    click.secho(
-        f"{total} skill(s) across {len(catalog)} categor{'y' if len(catalog) == 1 else 'ies'}\n",
-        bold=True,
+    flat_skills = [{"category": g["category"], **s} for g in catalog for s in g.get("skills", [])]
+
+    def _render() -> None:
+        if not catalog:
+            click.echo(f"no skills in category '{category}'" if category else "(no skills found)")
+            return
+        click.secho(
+            f"{total} skill(s) across {len(catalog)} categor{'y' if len(catalog) == 1 else 'ies'}\n",
+            bold=True,
+        )
+        for group in catalog:
+            entries: list[dict[str, Any]] = group["skills"]
+            name_w = max(max(len(str(s["name"])) for s in entries), 4)
+            click.secho(f"{group['category']}  ({group['count']})", fg="cyan", bold=True)
+            for s in entries:
+                desc = str(s["description"] or "")
+                if len(desc) > 60:
+                    desc = desc[:59] + "…"
+                click.echo(f"  {str(s['name']):<{name_w}}  {str(s['version'] or ''):<8}  {desc}")
+            click.echo()
+
+    out.emit(
+        {
+            "skills": flat_skills,
+            "categories": catalog,
+            "total": total,
+            "category": category,
+            "source": source,
+        },
+        text_fn=_render,
     )
-    for group in catalog:
-        entries: list[dict[str, Any]] = group["skills"]
-        name_w = max(max(len(str(s["name"])) for s in entries), 4)
-        click.secho(f"{group['category']}  ({group['count']})", fg="cyan", bold=True)
-        for s in entries:
-            desc = str(s["description"] or "")
-            if len(desc) > 60:
-                desc = desc[:59] + "…"
-            click.echo(f"  {str(s['name']):<{name_w}}  {str(s['version'] or ''):<8}  {desc}")
-        click.echo()
 
 
 @skills.command("show")
 @click.argument("name")
-def skills_show(name: str) -> None:
+@output_options
+def skills_show(name: str, out: OutputContext) -> None:
     """Show full metadata and body of skill NAME."""
     skill = find_skill(name, *_roots("all"))
     if skill is None:
+        if out.json:
+            out.error(f"skill '{name}' not found", code="NOT_FOUND", exit_code=EXIT_ERROR)
         raise click.ClickException(f"skill '{name}' not found")
 
     def _fmt(values: list[str] | None) -> str:
         return ", ".join(values) if values else "(none)"
 
     source = "library" if LIBRARY_DIR in skill.path.parents else "skills"
-    click.echo(f"name:      {skill.name}")
-    click.echo(f"category:  {skill.category or '(none)'}")
-    click.echo(f"version:   {skill.version or '(none)'}")
-    click.echo(f"source:    {source}")
-    click.echo(f"platforms: {_fmt(skill.platforms)}")
-    click.echo(f"tags:      {_fmt(skill.tags)}")
-    click.echo(f"related:   {_fmt(skill.related_skills)}")
-    click.echo(f"path:      {skill.path}")
-    if skill.body:
-        click.echo()
-        click.echo(skill.body)
+
+    def _render() -> None:
+        click.echo(f"name:      {skill.name}")
+        click.echo(f"category:  {skill.category or '(none)'}")
+        click.echo(f"version:   {skill.version or '(none)'}")
+        click.echo(f"source:    {source}")
+        click.echo(f"platforms: {_fmt(skill.platforms)}")
+        click.echo(f"tags:      {_fmt(skill.tags)}")
+        click.echo(f"related:   {_fmt(skill.related_skills)}")
+        click.echo(f"path:      {skill.path}")
+        if skill.body:
+            click.echo()
+            click.echo(skill.body)
+
+    out.emit(
+        {
+            "name": skill.name,
+            "category": skill.category,
+            "version": skill.version,
+            "source": source,
+            "platforms": list(skill.platforms or []),
+            "tags": list(skill.tags or []),
+            "related_skills": list(skill.related_skills or []),
+            "path": str(skill.path),
+            "body": skill.body,
+        },
+        text_fn=_render,
+    )
 
 
 @skills.command("validate")
@@ -105,7 +139,8 @@ def skills_show(name: str) -> None:
     is_flag=True,
     help="Check persona skill names against the convention (shared=Sak-, persona=Sak<Name>-).",
 )
-def skills_validate(source: str, naming: bool) -> None:
+@output_options
+def skills_validate(source: str, naming: bool, out: OutputContext) -> None:
     """Validate skill frontmatter; exit 1 if any errors are found.
 
     With ``--naming`` it instead audits the persona trees under ``personas/``
@@ -113,23 +148,53 @@ def skills_validate(source: str, naming: bool) -> None:
     """
     if naming:
         violations = _naming_violations()
-        if not violations:
-            click.echo("ok  persona skill names follow the convention")
-            return
-        for path, message in violations:
-            click.echo(f"naming: {path}: {message}")
-        click.echo(f"\n{len(violations)} naming issue(s) found")
-        sys.exit(1)
+        valid = not violations
+
+        def _render_naming() -> None:
+            if valid:
+                click.echo("ok  persona skill names follow the convention")
+                return
+            for path, message in violations:
+                click.echo(f"naming: {path}: {message}")
+            click.echo(f"\n{len(violations)} naming issue(s) found")
+
+        out.emit(
+            {
+                "mode": "naming",
+                "valid": valid,
+                "count": len(violations),
+                "violations": [{"path": str(p), "message": m} for p, m in violations],
+            },
+            text_fn=_render_naming,
+            exit_code=EXIT_OK if valid else EXIT_ERROR,
+        )
+        return
 
     roots = _roots(source)
     errors = validate_tree(*roots)
-    if not errors:
-        click.echo(f"ok  {len(collect_skills(*roots))} skills validated")
-        return
-    for path, message in errors:
-        click.echo(f"error: {path}: {message}")
-    click.echo(f"\n{len(errors)} error(s) found")
-    sys.exit(1)
+    valid = not errors
+    validated_count = len(collect_skills(*roots)) if valid else 0
+
+    def _render_frontmatter() -> None:
+        if valid:
+            click.echo(f"ok  {validated_count} skills validated")
+            return
+        for path, message in errors:
+            click.echo(f"error: {path}: {message}")
+        click.echo(f"\n{len(errors)} error(s) found")
+
+    out.emit(
+        {
+            "mode": "frontmatter",
+            "source": source,
+            "valid": valid,
+            "validated_count": validated_count,
+            "count": len(errors),
+            "errors": [{"path": str(p), "message": m} for p, m in errors],
+        },
+        text_fn=_render_frontmatter,
+        exit_code=EXIT_OK if valid else EXIT_ERROR,
+    )
 
 
 def _naming_violations() -> list[tuple[Path, str]]:
@@ -162,7 +227,10 @@ def _naming_violations() -> list[tuple[Path, str]]:
     default=None,
     help="Apply the naming-convention prefix for this owner (shared=Sak-, persona=Sak<Name>-).",
 )
-def skills_create(name: str, category: str, description: str, persona: str | None) -> None:
+@output_options
+def skills_create(
+    name: str, category: str, description: str, persona: str | None, out: OutputContext
+) -> None:
     """Scaffold a new skill directory with a template SKILL.md under skills/.
 
     With ``--persona`` the slug is prefixed per the naming convention so the new
@@ -198,8 +266,18 @@ metadata:
 
 Describe how this skill works and its instructions here.
 """
-    (skill_dir / "SKILL.md").write_text(template, encoding="utf-8")
-    click.secho(f"created skill template → {skill_dir / 'SKILL.md'}", fg="green")
+    skill_md = skill_dir / "SKILL.md"
+    skill_md.write_text(template, encoding="utf-8")
+    out.emit(
+        {
+            "name": slug,
+            "category": category,
+            "description": description,
+            "persona": persona,
+            "path": str(skill_md),
+        },
+        text_fn=lambda: click.secho(f"created skill template → {skill_md}", fg="green"),
+    )
 
 
 @skills.command("sync-sakking")
@@ -211,20 +289,38 @@ Describe how this skill works and its instructions here.
     help="SakKing skills dir (default: $SAKKING_HOME/skills or ~/.sakking/skills).",
 )
 @click.option("--dry-run", is_flag=True, help="Report what would change without writing.")
-def skills_sync_sakking(sakking_root: Path | None, dry_run: bool) -> None:
+@output_options
+def skills_sync_sakking(sakking_root: Path | None, dry_run: bool, out: OutputContext) -> None:
     """Import skills SakKing has learned into skills/ as sakthai- skills."""
     source = sakking_root if sakking_root is not None else sakking_skills_dir()
     if not source.is_dir():
+        if out.json:
+            out.error(
+                f"SakKing skills dir not found: {source}",
+                code="NOT_FOUND",
+                exit_code=EXIT_ERROR,
+            )
         raise click.ClickException(f"SakKing skills dir not found: {source}")
     outcome = sync_sakking_skills(source, SKILLS_DIR, dry_run=dry_run)
-    verb = "would sync" if dry_run else "synced"
-    click.secho(
-        f"{verb} {outcome.total} learned skill(s) from {source}",
-        bold=True,
+
+    def _render() -> None:
+        verb = "would sync" if dry_run else "synced"
+        click.secho(f"{verb} {outcome.total} learned skill(s) from {source}", bold=True)
+        for slug in outcome.created:
+            click.secho(f"  + {slug}", fg="green")
+        for slug in outcome.updated:
+            click.secho(f"  ~ {slug}", fg="yellow")
+        if outcome.unchanged:
+            click.echo(f"  ({len(outcome.unchanged)} unchanged)")
+
+    out.emit(
+        {
+            "source": str(source),
+            "dry_run": dry_run,
+            "total": outcome.total,
+            "created": list(outcome.created),
+            "updated": list(outcome.updated),
+            "unchanged": list(outcome.unchanged),
+        },
+        text_fn=_render,
     )
-    for slug in outcome.created:
-        click.secho(f"  + {slug}", fg="green")
-    for slug in outcome.updated:
-        click.secho(f"  ~ {slug}", fg="yellow")
-    if outcome.unchanged:
-        click.echo(f"  ({len(outcome.unchanged)} unchanged)")

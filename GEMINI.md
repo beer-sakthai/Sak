@@ -38,6 +38,8 @@ This document serves as the foundational context and instructional guide for ope
 - **Check Environment / Status**: 
   - `uv run sakthai status`
   - `uv run sakthai doctor --json`
+- **Uniform Output Contract (`sak.cli/v1`)**:
+  - All `--json` commands support `--json`, `-q/--quiet`, `--no-color`, `--legacy-json` (or `SAK_JSON_LEGACY=1`); passthrough/server commands support `-q/--quiet` and `--no-color`. See `docs/cli-output-contract.md`.
 - **Run Agent Loop**:
   - `uv run sakthai run "your instruction prompt"`
   - `uv run sakthai run "your prompt" --persona sakking`

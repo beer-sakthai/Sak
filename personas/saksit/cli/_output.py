@@ -288,7 +288,23 @@ def output_options(fn: Any) -> Any:
             ctx.color = not out.no_color
         try:
             return fn(*args, out=out, **kwargs)
-        except click.ClickException:
+        except click.UsageError as exc:
+            if out.json:
+                out.error(
+                    exc.format_message(),
+                    code="USAGE_ERROR",
+                    exc=exc,
+                    exit_code=exc.exit_code or EXIT_USAGE,
+                )
+            raise
+        except click.ClickException as exc:
+            if out.json:
+                out.error(
+                    exc.format_message(),
+                    code="CLI_ERROR",
+                    exc=exc,
+                    exit_code=exc.exit_code or EXIT_ERROR,
+                )
             raise
         except SystemExit:
             raise
@@ -298,6 +314,52 @@ def output_options(fn: Any) -> Any:
             if out.json:
                 out.error(str(exc), code="INTERNAL_ERROR", exc=exc, exit_code=EXIT_ERROR)
             raise
+
+    return wrapper
+
+
+def passthrough_options(fn: Any) -> Any:
+    """Click decorator injecting -q/--quiet and --no-color for passthrough/server commands.
+
+    Passes a typed ``out: OutputContext`` keyword argument to the decorated command.
+    """
+
+    @click.option(
+        "-q",
+        "--quiet",
+        "quiet_output",
+        is_flag=True,
+        help="Suppress banners and wrapper status output.",
+    )
+    @click.option(
+        "--no-color",
+        "no_color",
+        is_flag=True,
+        help="Disable colored output.",
+    )
+    @functools.wraps(fn)
+    def wrapper(
+        *args: Any,
+        quiet_output: bool = False,
+        no_color: bool = False,
+        **kwargs: Any,
+    ) -> Any:
+        out = OutputContext(
+            json_output=False,
+            quiet=quiet_output,
+            no_color=no_color,
+        )
+        ctx = click.get_current_context(silent=True)
+        if ctx is not None:
+            ctx.color = not out.no_color
+        try:
+            return fn(*args, out=out, **kwargs)
+        except click.ClickException:
+            raise
+        except SystemExit:
+            raise
+        except (KeyboardInterrupt, click.Abort):
+            out.error("Interrupted", code="INTERRUPTED", exit_code=EXIT_INTERRUPTED)
 
     return wrapper
 
@@ -312,4 +374,5 @@ __all__ = [
     "EXIT_USAGE",
     "OutputContext",
     "output_options",
+    "passthrough_options",
 ]

@@ -365,20 +365,21 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
 
 ### CLI Output Contract & Vibrant Rainbow UI (`sak.cli/v1`)
 
-The `sak` / `sakthai` CLI adheres to a deterministic output contract across all interactive and machine-readable commands:
+The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 80 JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
-- **JSON Output Envelope (`--json`)**: All commands support `--json` emitting a validated envelope adhering to schema `https://schemas.sakthai.family/v1/cli-envelope.json`:
+- **JSON Output Envelope (`--json`)**: Emits a `sak.cli/v1` envelope validated against `schemas/cli-envelope.schema.json` (including root Click usage/runtime errors when `--json` appears before `--`), with `--legacy-json` or `SAK_JSON_LEGACY=1` available to unwrap raw `data`:
   ```json
   {
-    "schema": "https://schemas.sakthai.family/v1/cli-envelope.json",
+    "$schema": "https://schemas.sakthai.family/v1/cli-envelope.json",
+    "schema": "sak.cli/v1",
     "ok": true,
     "data": { "status": "ok" },
     "error": null,
     "warnings": []
   }
   ```
-- **Quiet Mode (`-q` / `--quiet`)**: Suppresses decorative UI banners and prints machine-readable identifiers or payloads directly.
-- **Color Control (`--no-color`)**: Respects `--no-color` or `NO_COLOR=1` environment variables to strip all ANSI escapes cleanly.
+- **Quiet Mode (`-q` / `--quiet`)**: Suppresses decorative UI banners, progress noise, and plain-text warnings on structured, passthrough, and server commands while keeping `--json` envelopes intact.
+- **Color Control (`--no-color`)**: Respects `--no-color` or `NO_COLOR=1` environment variables to strip Rich/ANSI escapes and propagate `NO_COLOR=1` to child subprocesses.
 - **Vibrant Rainbow Spectrum UI**: In interactive TTY mode, headers and banners illuminate with full 6-stop smooth chromatic rainbow gradients (`#FF5E7E` → `#FFAA40` → `#FFE600` → `#38EF7D` → `#00D2FF` → `#9D50BB`).
 - **Standard Exit Codes**:
   - `0`: Success (`EXIT_OK`)

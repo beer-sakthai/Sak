@@ -229,7 +229,9 @@ def test_cli_lead_capture_and_list(runner: CliRunner) -> None:
     # List leads JSON
     res_json = runner.invoke(main, ["lead", "list", "--json"])
     assert res_json.exit_code == 0
-    parsed = json.loads(res_json.output)
+    list_env = json.loads(res_json.output)
+    assert list_env["schema"] == "sak.cli/v1"
+    parsed = list_env["data"]
     assert len(parsed) == 1
     assert parsed[0]["name"] == "Acme Office"
     assert parsed[0]["deal_value"] == 2500.0
@@ -267,7 +269,9 @@ def test_cli_lead_stats(runner: CliRunner) -> None:
     # Stats JSON
     res_json = runner.invoke(main, ["lead", "stats", "--json"])
     assert res_json.exit_code == 0
-    stats = json.loads(res_json.output)
+    stats_env = json.loads(res_json.output)
+    assert stats_env["schema"] == "sak.cli/v1"
+    stats = stats_env["data"]
     assert stats["total_leads"] == 1
     assert stats["won_leads"] == 1
     assert stats["total_won_revenue"] == 1500.0

@@ -283,7 +283,9 @@ def test_cli_quota_status_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     runner = CliRunner()
     result = runner.invoke(main, ["quota", "status", "--json"])
     assert result.exit_code == 0
-    data = json.loads(result.output)
+    envelope = json.loads(result.output)
+    assert envelope["schema"] == "sak.cli/v1"
+    data = envelope["data"]
     assert data["sentinel_enabled"] is True
     assert "reset_in_seconds" in data
     assert any(m["model_id"] == "gemini-4-hydrogen" and m["rpd_used"] == 1 for m in data["models"])
