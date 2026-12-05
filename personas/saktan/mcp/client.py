@@ -471,7 +471,11 @@ class StdioMCPClient:
         # Stop the server before touching stdout/stderr. A reader thread blocked
         # in a read holds that stream's lock, so closing the stream first would
         # wait for the server to exit on its own, which a hung server never does.
-        if proc.poll() is None:
+        # MCP's stdio shutdown order: close stdin, give the server a moment to
+        # exit, then SIGTERM, then SIGKILL.
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
             proc.terminate()
             try:
                 proc.wait(timeout=5)

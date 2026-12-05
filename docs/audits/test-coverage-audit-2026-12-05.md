@@ -78,16 +78,25 @@ A second shape hangs even after the server dies: a launcher (`npx`, `uvx`)
 whose child inherits stdout. Killing the launcher does not close the pipe, so
 the reader never sees EOF.
 
-**Fix.** Terminate the server first (kill after 5 s), then join each reader
-thread for up to 2 s. A stream is closed only once its reader has exited.
-One whose reader is still blocked is left to the daemon thread, because closing
-it would block on the same lock.
+**Fix.** Stop the server before closing its output streams. Following MCP's
+stdio shutdown order, `close()` closes stdin, waits up to 2 s for the server to
+exit, then sends SIGTERM, then SIGKILL after 5 s more. It then joins each
+reader thread for up to 2 s. A stream is closed only once its reader has
+exited. One whose reader is still blocked is left to the daemon thread, because
+closing it would block on the same lock.
 
-**Tests.** `test_mcp_client_resilience.py` adds a hung-server case and a
-grandchild-holds-stdout case, each asserting `close()` returns within 10 s.
-Before the fix both took 59 s; after, 1.02 s and 5.06 s.
-`test_hung_server_times_out` dropped from 60.03 s to 1.03 s. The probe above
-now prints `close took 0.0s`.
+**Tests.** `test_mcp_client_resilience.py` adds three:
+
+- a hung server and a grandchild holding stdout, each asserting `close()`
+  returns within 10 s. Before the fix both took 59 s; after, 3.02 s and 7.02 s.
+  The 2 s grace and the 2 s reader joins account for that time.
+- a server that writes a file after stdin closes, asserting it is not killed
+  first. The first version of this fix sent SIGTERM straight after closing
+  stdin and failed it. The old code passed only by accident, because it blocked
+  until the server exited.
+
+`test_hung_server_times_out` dropped from 60.03 s to 3.02 s. The probe above now
+prints `close took 2.0s`.
 
 ---
 
@@ -232,7 +241,7 @@ or delete it. Not changed in this round.
 | File | Change | Closes |
 |---|---|---|
 | `personas/sakthai/mcp/client.py`, plus the five persona copies | `close()` stops the server before closing its streams | §1 |
-| `tests/test_mcp_client_resilience.py` | hung-server and grandchild-holds-stdout `close()` tests | §1 |
+| `tests/test_mcp_client_resilience.py` | hung-server, grandchild-holds-stdout and clean-shutdown `close()` tests | §1 |
 | `apps/sak_agent_dashboard/src/tests/middleware.test.ts` | 21 tests for the API auth middleware | §2 |
 | `tests/test_tools.py` | `run_command` refuses an allow-listed recursive delete without its token (2 cases) | §3 |
 

@@ -94,6 +94,12 @@ for raw in sys.stdin:
         else:
             send({"jsonrpc": "2.0", "id": mid,
                   "result": {"content": [{"type": "text", "text": "ok"}]}})
+
+if mode == "cleanup_on_eof":
+    # A well-behaved server that flushes state after stdin closes, then exits.
+    time.sleep(0.5)
+    with open(os.environ["FAKE_MARKER"], "w") as fh:
+        fh.write("clean")
 """
 
 
@@ -174,6 +180,15 @@ def test_close_returns_when_a_grandchild_keeps_stdout_open(tmp_path: Path) -> No
         if pidfile.exists():
             with contextlib.suppress(ProcessLookupError, ValueError):
                 os.kill(int(pidfile.read_text()), signal.SIGKILL)
+
+
+def test_close_lets_a_server_finish_its_shutdown_on_eof(tmp_path: Path) -> None:
+    # MCP stdio shutdown: close stdin, wait for the server to exit, and only
+    # then SIGTERM. A server that cleans up on EOF must not be killed mid-way.
+    marker = tmp_path / "cleaned-up"
+    client = _client(tmp_path, "cleanup_on_eof", env={"FAKE_MARKER": str(marker)}).start()
+    client.close()
+    assert marker.read_text() == "clean"
 
 
 def test_server_death_mid_call_fails_loudly(tmp_path: Path) -> None:
