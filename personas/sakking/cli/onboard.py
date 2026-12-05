@@ -223,4 +223,4 @@ def setup() -> None:
     path = user_config.write_defaults(spec.name, model)
     click.echo(f"  {click.style('✓', fg='green')} Saved {path}")
     click.secho(f"\nReady. Start chatting: {prog}", bold=True)
-    click.echo(f'Or run one task: {prog} "summarise README.md"')
+    click.echo(f'Or run one task: {prog} "summarize README.md"')

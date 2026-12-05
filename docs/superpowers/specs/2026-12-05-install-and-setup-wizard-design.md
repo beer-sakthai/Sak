@@ -159,10 +159,10 @@ without opening chat.
 - Wizard via `CliRunner` with an injected checker: each provider path, reuse of
   a found key, failure → retry / save anyway / abort, re-run keeps saved values.
 - First run: bare interactive `sak` runs setup then chat; configured → chat only.
-- Precedence: chat and run honour saved defaults; flags and env vars beat them.
+- Precedence: chat and run honor saved defaults; flags and env vars beat them.
 - `install.sh`: `bash -n`, and a hermetic run with fake `uv`/`git` on `PATH`.
 - Manual: real `install.sh --skip-setup` in the container, then `sak setup`.
 
 ## Left to the builder
 
-Exact wording, colours, and helper names.
+Exact wording, colors, and helper names.

@@ -54,7 +54,7 @@
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(config): add ~/.sakthai config.toml and .env user config`
 
-### Task 2: `run` and `chat` honour the saved pair
+### Task 2: `run` and `chat` honor the saved pair
 
 **Files:**
 - Modify: `personas/sakthai/cli/agent.py` (the `resolve_run_model(...)` call)
