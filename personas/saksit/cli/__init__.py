@@ -373,8 +373,14 @@ class SakThaiGroup(click.Group):
 @click.pass_context
 def main(ctx: click.Context) -> None:
     """Sak (House of Sak) — a personal learning agent and autonomous agent platform with persistent memory."""
+    from .. import user_config
+
+    # Keys saved by `sak setup`; anything already exported in the shell wins.
+    user_config.load_env_file()
     if ctx.invoked_subcommand is None:
         if _is_interactive():
+            if not user_config.is_configured():
+                ctx.invoke(main.commands["setup"])
             ctx.invoke(main.commands["chat"])
         else:
             click.echo(ctx.get_help())

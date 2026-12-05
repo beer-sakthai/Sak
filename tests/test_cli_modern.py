@@ -86,9 +86,12 @@ def test_main_no_args_non_interactive_shows_help(
 
 
 def test_main_no_args_interactive_launches_chat(
-    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner, sakthai_home: Path
 ) -> None:
     """When invoked without arguments interactively, main should drop into chat."""
+    from sakthai import user_config
+
+    user_config.write_defaults("ollama", "sakthai")  # configured: no first-run setup
     invoked = False
 
     def _mock_chat(*args: Any, **kwargs: Any) -> None:
