@@ -189,6 +189,18 @@ def test_an_allowlisted_origin_is_accepted(monkeypatch: pytest.MonkeyPatch) -> N
     assert origin_is_allowed("https://dash.example")
 
 
+@pytest.mark.parametrize(
+    "origin",
+    ["https://evildash.example", "https://dash.example.evil.test", "https://sub.dash.example"],
+)
+def test_an_allowlisted_origin_matches_only_its_exact_host(
+    origin: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # An allow-listed host admits that host alone, not hosts that end or start with it.
+    monkeypatch.setenv("SAKTHAI_MCP_HTTP_ORIGIN", "dash.example")
+    assert not origin_is_allowed(origin)
+
+
 def test_a_foreign_origin_gets_403(store: MemoryStore, sessions: MCPSessionStore) -> None:
     result = handle_http(INIT, store, sessions=sessions, origin="https://evil.example")
     assert result.status == 403

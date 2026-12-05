@@ -256,7 +256,7 @@ split out. `agent/guardrails.py` went from 100 uncovered units to 29.
    drop `|| true`, and run it weekly. Hand-written mutants found survivors in
    two consecutive rounds.
 3. **Property tests** for the four pure functions in §6.
-4. **Test `sakthai_with_skills()`.**
+4. ~~**Test `sakthai_with_skills()`.**~~ Done (2026-12-05).
 5. **Coverage floors on `apps/`**, set at today's measurement as a ratchet
    (carried from 1 Sep §4).
 6. **Decide the shadowed blocks in §4** and the hardened layer: delete or keep.

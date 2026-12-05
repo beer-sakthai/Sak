@@ -460,7 +460,8 @@ class RuntimeGatewayServer:
         if self.is_running:
             return
 
-        if not _is_loopback_host(self.host) and not os.environ.get("SAKTHAI_GATEWAY_ALLOW_PUBLIC"):
+        allow_public = os.environ.get("SAKTHAI_GATEWAY_ALLOW_PUBLIC", "").strip().lower()
+        if not _is_loopback_host(self.host) and allow_public not in {"1", "true", "yes", "on"}:
             raise PermissionError(
                 f"Refusing to bind the Runtime Gateway to non-loopback host {self.host!r}. "
                 "Set SAKTHAI_GATEWAY_ALLOW_PUBLIC=1 to expose it beyond this machine."
