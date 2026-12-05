@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -303,6 +305,53 @@ def test_run_command_allowlist_blocks_other_programs(
         tool_by_name("run_command").handler({"command": "cat /etc/passwd"}, store)
 
 
+def test_run_command_allowlist_refuses_local_program_with_allowed_name(
+    monkeypatch: pytest.MonkeyPatch, store, tmp_path: Path
+) -> None:
+    # An allow-listed bare name must not admit a same-named file the agent wrote:
+    # `./echo` here is a local script, not the echo on PATH.
+    marker = tmp_path / "ran"
+    script = tmp_path / "echo"
+    script.write_text(f"#!/bin/sh\ntouch {marker}\n")
+    script.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "echo")
+    with pytest.raises(PermissionError, match="by path"):
+        tool_by_name("run_command").handler({"command": "./echo hi"}, store)
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("program", ["/bin/echo", "sub/echo", "../echo"])
+def test_run_command_allowlist_refuses_unlisted_path_forms(
+    program: str, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "echo")
+    with pytest.raises(PermissionError, match="by path"):
+        tool_by_name("run_command").handler({"command": f"{program} hi"}, store)
+
+
+def test_run_command_allowlist_permits_exact_listed_path(
+    monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    # A path given in full runs when that same path is on the allow-list.
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", os.pathsep.join(["echo", sys.executable]))
+    out = tool_by_name("run_command").handler(
+        {"command": f"{shlex.quote(sys.executable)} -c \"print('listed')\""}, store
+    )
+    assert "[exit 0]" in out and "listed" in out
+
+
+def test_run_command_allowlist_listed_path_does_not_admit_bare_name(
+    monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    # Listing /usr/bin/python3 permits that file, not whatever `python3` PATH finds.
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", sys.executable)
+    with pytest.raises(PermissionError, match="allow-list"):
+        tool_by_name("run_command").handler(
+            {"command": f"{Path(sys.executable).name} -c pass"}, store
+        )
+
+
 def test_telegram_missing_config(monkeypatch: pytest.MonkeyPatch, store) -> None:
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
@@ -406,11 +455,17 @@ def _capture_child_env(monkeypatch: pytest.MonkeyPatch, store: MemoryStore) -> d
 @pytest.mark.parametrize(
     "name",
     [
+        # At least one sample whose only credential segment is each entry of
+        # _SECRET_ENV_SEGMENTS, so dropping any one entry fails a case.
         "ANTHROPIC_API_KEY",
         "HF_TOKEN",
         "GH_PAT_FOR_ACTIONS",
         "AWS_SECRET_ACCESS_KEY",
+        "CLIENT_SECRET",
         "DB_PASSWORD",
+        "MYSQL_PASSWD",
+        "MAILGUN_APIKEY",
+        "AZURE_CREDENTIAL",
         "GOOGLE_APPLICATION_CREDENTIALS",
         "github_token",
     ],

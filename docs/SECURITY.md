@@ -38,7 +38,7 @@ The agent and MCP server share a single tool registry (`sakthai/agent/tools.py`)
 | Tool | Boundary |
 |------|----------|
 | `read_file` | Restricted to `cwd`, `~/.sakthai`, and any paths in `SAKTHAI_READ_ALLOW`. Symlinks resolved with `Path.resolve(strict=True)` before the allowlist check. Known secret files (`.env*`, `id_rsa`, `*.pem`/`*.key`, `credentials.json`, `.netrc`, `.ssh/…`, `.git/config`, …) are refused regardless of root. Output capped at 20,000 characters. |
-| `run_command` | **Off by default.** `SAKTHAI_SHELL_ALLOW=1` enables any program; setting it to an `os.pathsep`-separated list of program names restricts execution to exactly those. Runs with `shell=False` via `shlex.split`; timeout bounded 1–120 s; output capped at 20,000 characters. |
+| `run_command` | **Off by default.** `SAKTHAI_SHELL_ALLOW=1` enables any program; setting it to an `os.pathsep`-separated list of program names restricts execution to exactly those. A program given by path (`./git`, `/usr/bin/git`) runs only if that exact path is listed. Runs with `shell=False` via `shlex.split`; timeout bounded 1–120 s; output capped at 20,000 characters. |
 | `send_telegram_message` | Requires `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; 10-second network timeout. |
 | `run_agent_loop` | Recursion guard via `SAKTHAI_AGENT_ACTIVE` environment flag; the nested loop excludes `run_agent_loop` from its own tool set. |
 
@@ -159,7 +159,7 @@ Three OpenSSF Scorecard findings are accepted rather than fixed: Code-Review and
 
 | Variable | Effect | Recommendation |
 |----------|--------|---------------|
-| `SAKTHAI_SHELL_ALLOW` | Enables `run_command`. Unset = disabled; `1` = any program; a path-separator list = only those programs. | Prefer a program allow-list over `1`. Do not set unless you need the agent to run shell commands. |
+| `SAKTHAI_SHELL_ALLOW` | Enables `run_command`. Unset = disabled; `1` = any program; a path-separator list = only those programs (a program given by path must be listed by that path). | Prefer a program allow-list over `1`. Do not set unless you need the agent to run shell commands. |
 | `SAKTHAI_READ_ALLOW` | Adds extra filesystem roots the `read_file` tool can access (OS path-separator-delimited). | Specify exact paths, not broad directories like `/` or `$HOME`. |
 | `SAKTHAI_MCP_ENV_PASSTHROUGH` | `all` passes the full environment to spawned external MCP servers. Default passes only a minimal allow-list. | Leave unset; only child-needed vars plus the spec's `env` reach the child. |
 | `SAKTHAI_SANDBOX_NETWORK` | Sets `docker --network` for `--sandbox` (e.g. `none`). Default: unrestricted (needed to reach the model provider). | Set to `none`/an egress-restricted network when running local/offline models. |

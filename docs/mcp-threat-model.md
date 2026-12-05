@@ -199,7 +199,7 @@ threat model in three ways, each addressed:
 
 - **Anyone on the host could call it.** The gateway's bearer check fails closed —
   with no token configured, nothing but `/health` is served — and the server
-  refuses a non-loopback bind unless `SAKTHAI_GATEWAY_ALLOW_PUBLIC` is set.
+  refuses a non-loopback bind unless `SAKTHAI_GATEWAY_ALLOW_PUBLIC` is `1`, `true`, `yes` or `on`.
 - **DNS rebinding.** A page on an attacker's domain can have the victim's
   browser resolve that domain to `127.0.0.1` and POST to a locally bound
   server, which then sees an ordinary same-machine request. `Origin` is

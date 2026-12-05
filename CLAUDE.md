@@ -65,8 +65,8 @@ ls tests/test_*.py | wc -l                                                 # tes
 uv run pytest tests/ --cov=sakthai --cov-branch                            # test count + coverage
 ```
 
-Measured 2026-12-03 at `1095939`: 262 test files, 4,723 passed / 9 skipped,
-96.07% coverage, 35 built-in tools.
+Measured 2026-12-05 at `3121299`: 274 test files, 5,010 passed / 9 skipped,
+97.10% coverage, 35 built-in tools.
 
 ### The persona package copies
 
@@ -144,7 +144,7 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm tes
   - `export-agent-repo PERSONA=<name>` / `export-agent-repos` — standalone
     persona repo snapshots.
   - `contract-types` — regenerates the TypeScript types from `web/contracts.py`;
-    `apps.yml` fails on drift.
+    `ci.yml`'s `contracts` job fails on drift.
   - `system-snapshot` — regenerates the dashboard System view's data. Not a CI
     gate.
   - `readme-metrics`.
@@ -160,18 +160,23 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm tes
 
 ## CI
 
-About 180 workflows live in `.github/workflows/`. These gate a change:
+About 180 workflows live in `.github/workflows/`. `ci.yml` produces all seven
+status checks that ruleset "Heart" requires (`.github/required-checks.json`;
+`tests/test_ci_consolidation_guards.py` keeps the two in step). These gate a
+change:
 
-| Workflow | Runs on | What it does |
+| Workflow / job | Runs on | What it does |
 |---|---|---|
-| `ci.yml` | push/PR to `main` | ruff + format → mypy + bandit → pytest with the coverage gate, on Python 3.11 and 3.12 |
-| `repository-security-quality.yml` | PR | skill validation + `make compose-personas`; `Quality gates` (a required check); zizmor; tracked-secret check |
+| `ci.yml` `lint`, `test` | push to `main`, every PR | README-metrics check, ruff + format → mypy + bandit → pytest with the coverage gate on Python 3.11 and 3.12, plus `services/patchflow/tests` |
+| `ci.yml` `quality-gates` | same | `Quality gates` (required): fails unless `changes`, `lint` and both `test` legs succeeded |
+| `ci.yml` `skill-validation`, `security`, `gitleaks` | same | skill validation + `make compose-personas`; workflow-permission lint, zizmor, tracked-secret check; gitleaks (`.gitleaks.toml`, history baselined in `.gitleaksignore`) |
+| `ci.yml` `dependency-review` | PR | runs `dependency-review-action` with `fail-on-severity: high`, but the step has `continue-on-error: true`, so it reports and does not block |
+| `ci.yml` `contract` | same | whitespace and persona-mirror-edit checks; agent definition, compose and export suite when persona or contract files change |
+| `ci.yml` `dashboard`, `workflow-framework`, `contracts` | push to `main`; PRs that touch `apps/` or `web/contracts.py` | dashboard lint → build → tsc → Vitest; `workflow_engine` pytest; generated-type drift |
 | `pylint.yml` | push/PR | pylint over `personas/sakthai` and `tests` |
-| `dependency-review.yml` | PR | blocks new high-severity vulnerable deps |
-| `secret-scan.yml` | push/PR/daily | gitleaks (`.gitleaks.toml`; historical hits baselined in `.gitleaksignore`) |
+| `secret-scan.yml` | daily | the nightly gitleaks sweep across branches |
 | `dependency-audit.yml` | dependency PRs, weekly | pip-audit over `uv.lock`, the training-space locks and PEP 723 scripts under `training/` |
-| `apps.yml` | changes under `apps/`, `web/contracts.py` | dashboard and `workflow_engine` build/test; generated-type drift |
-| `subprojects.yml` | changes under `services/teams-copilot-mcp/` | that tree's own pytest from its own `uv.lock` |
+| `subprojects.yml` | changes under `services/teams-copilot-mcp/` or `services/sak-mcp-gateway/` | each tree's own pytest from its own `uv.lock` |
 | `agent-self-evolution.yml` | changes under `personas/sakthai/evolution/`, `personas/sakthai/tests/` | that subproject's suite |
 | `codeql.yml`, `bandit.yml`, `ossar.yml`, `scorecard.yml` | push/PR/weekly | code-scanning producers |
 
@@ -185,9 +190,11 @@ Rules that are easy to break:
   from `.github/*-requirements.lock`. Generate those locks with
   `scripts/gen_hash_lock.py` (the command is in each header); never hand-edit
   them. A bare `pip install pkg==x.y.z` is a Scorecard finding.
-- **`Quality gates` duplicates `ci.yml`, but it is a required status check.**
-  Deleting the job blocks every merge (tried and reverted in #1402). Remove it
-  from `main`'s required checks in repository settings first.
+- **`Quality gates` is a required status check.** It now only aggregates
+  `changes`, `lint` and `test`, so a `test` leg cancelled by a newer push fails
+  it; the newer run is the one that counts. Renaming or deleting a required job
+  blocks every merge (tried and reverted in #1402): change ruleset "Heart" and
+  `.github/required-checks.json` first.
 - **zizmor** runs `zizmor --no-online-audits --config .github/zizmor.yml
   .github/workflows/`. Keep both the directory scope and `--no-online-audits`:
   online audits abort the whole run on a GitHub API blip. `.github/zizmor.yml`
@@ -207,8 +214,8 @@ Rules that are easy to break:
 
 - **Floor:** 96%, with branch coverage, over the `sakthai` package
   (`telegram/bot.py` omitted).
-- **Current:** 96.07% on Python 3.11 and 96.06% on 3.12 (2026-12-03), so about
-  0.06pp of headroom — fewer than 20 statements or branches. CI runs both
+- **Current:** 97.10% on Python 3.11 and 97.09% on 3.12 (2026-12-05), so about
+  1.09pp of headroom — roughly 315 statements or branches. CI runs both
   versions, and the lower one decides. Raise coverage; don't lower the floor.
 - **The gate is `--cov-fail-under=96` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
@@ -459,12 +466,16 @@ below are relative to `personas/sakthai/`.
     version-pinned, no pre-approved dangerous commands, a fail-closed `security`
     block);
   - `test_compose_persona.py`, `test_export_agent_repo.py`.
-- **Other test trees**, each run only by its own path-filtered workflow, so a
-  green `ci.yml` says nothing about them:
+- **Other test trees** run only when their paths change, so a green `test` job
+  says nothing about them:
   - `apps/sak_agent_dashboard/src/tests` (Vitest) and
     `apps/sak_agent_dashboard/workflow_engine/tests` (pytest, no coverage), run
-    by `apps.yml`;
-  - `services/teams-copilot-mcp/tests`, run by `subprojects.yml`.
+    by `ci.yml`'s `dashboard` and `workflow-framework` jobs, on PRs only when
+    `apps/` or `web/contracts.py` changes;
+  - `services/teams-copilot-mcp/tests` and `services/sak-mcp-gateway`'s tests,
+    run by `subprojects.yml`;
+  - `services/patchflow/tests` is the exception: the `test` job runs it every
+    time.
 
 ## Conventions
 
@@ -523,9 +534,10 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |
 | `SAKTHAI_DEFAULT_MODEL` / `SAKTHAI_DEFAULT_PROVIDER` | Written into provisioned client env files; the package never reads them |
 
-Several deployed-persona readers in `config.py` (`SAKTHAI_FAST`,
-`SAKTHAI_NO_MCP`, `SAKTHAI_WITH_SKILLS`, `SAKTHAI_MODEL`, …) have no tests. Add
-one when you change a reader.
+The deployed-persona readers in `config.py` (`SAKTHAI_FAST`, `SAKTHAI_NO_MCP`,
+`SAKTHAI_WITH_SKILLS`, `SAKTHAI_MODEL`, …) are tested in
+`tests/test_config_deployment_env.py`. Add a case there when you change a
+reader.
 
 ## Skills
 
