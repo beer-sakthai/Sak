@@ -13,7 +13,7 @@ from click.testing import CliRunner
 
 import sakthai.agent.loop as loop_mod
 from sakthai.cli import main
-from sakthai.cli._output import EXIT_ERROR, EXIT_OK
+from sakthai.cli._output import EXIT_ERROR, EXIT_OK, EXIT_USAGE
 from sakthai.config import memory_db_path, sessions_dir
 from sakthai.memory.store import MemoryStore
 
@@ -133,7 +133,9 @@ def test_memory_export_import_backup_family_sync_pull_and_consolidate_sessions_j
     assert exp["data"]["facts_count"] >= 1
 
     # Import --replace without --yes under --json must fail cleanly with CONFIRMATION_REQUIRED
-    err_imp = _invoke_json_error(runner, ["memory", "import", str(snap), "--replace"])
+    err_imp = _invoke_json_error(
+        runner, ["memory", "import", str(snap), "--replace"], expected_exit=EXIT_USAGE
+    )
     assert err_imp["error"]["code"] == "CONFIRMATION_REQUIRED"
 
     imp = _invoke_json(runner, ["memory", "import", str(snap), "--replace", "--yes"])
@@ -238,7 +240,9 @@ def test_cycle_sessions_skills_json_envelope(
     assert s_search["data"]["count"] == 1
 
     # sessions clean --json without --yes -> CONFIRMATION_REQUIRED
-    s_need_yes = _invoke_json_error(runner, ["sessions", "clean", "--older-than", "1s"])
+    s_need_yes = _invoke_json_error(
+        runner, ["sessions", "clean", "--older-than", "1s"], expected_exit=EXIT_USAGE
+    )
     assert s_need_yes["error"]["code"] == "CONFIRMATION_REQUIRED"
 
     res_clean = runner.invoke(
@@ -297,3 +301,52 @@ def test_cycle_sessions_skills_json_envelope(
         runner, ["skills", "sync-sakking", "--sakking-home", str(sakking_src), "--dry-run"]
     )
     assert sk_sync["data"]["dry_run"] is True
+
+
+def test_memory_sync_supermemory_json_captures_child_output_and_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.config as config_mod
+    import sakthai.memory.sync as sync_mod
+
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    monkeypatch.setattr(config_mod, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(sync_mod, "sync_memory_to_git", lambda remote=None: "synced-ok")
+
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
+    script_path = scripts_dir / "regenerate-supermemory-canonicals.py"
+    script_path.write_text(
+        'print("regenerate-supermemory-canonicals\\nSummary: removed 0 fact(s) and 0 observation(s).")\n',
+        encoding="utf-8",
+    )
+
+    runner = CliRunner()
+    res = runner.invoke(main, ["memory", "sync", "--supermemory", "--json", "--no-color"])
+    assert res.exit_code == EXIT_OK, res.output
+    assert "regenerate-supermemory-canonicals" not in res.output
+    envelope = json.loads(res.output)
+    jsonschema.validate(instance=envelope, schema=SCHEMA)
+    assert envelope["ok"] is True
+    assert envelope["data"]["supermemory"] is True
+    assert envelope["data"]["result"] == "synced-ok"
+
+    # Failing child script emits SUPERMEMORY_FAILED envelope in --json and clean error in -q
+    script_path.write_text(
+        'import sys\nsys.stderr.write("dedup boom\\n")\nsys.exit(1)\n',
+        encoding="utf-8",
+    )
+    res_err = runner.invoke(main, ["memory", "sync", "--supermemory", "--json"])
+    assert res_err.exit_code == EXIT_ERROR, res_err.output
+    err_env = json.loads(res_err.output)
+    jsonschema.validate(instance=err_env, schema=SCHEMA)
+    assert err_env["ok"] is False
+    assert err_env["error"]["code"] == "SUPERMEMORY_FAILED"
+    assert "dedup boom" in err_env["error"]["message"]
+    assert "dedup boom" in err_env["error"]["details"]["stderr"]
+    assert err_env["error"]["details"]["returncode"] == 1
+
+    res_quiet_err = runner.invoke(main, ["memory", "sync", "--supermemory", "-q"])
+    assert res_quiet_err.exit_code == EXIT_ERROR, res_quiet_err.output
+    assert "dedup boom" in res_quiet_err.output
+    assert "Sync failed:" not in res_quiet_err.output

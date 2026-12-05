@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import contextlib
+import os
+import subprocess  # nosec B404
 import sys
+from typing import Any
 
 import click
 import yaml
@@ -29,7 +32,14 @@ from ..agent.eval import (
     summarize_fleet_audit,
 )
 from ..config import PERSONA_NAMES
-from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
+from ._output import (
+    EXIT_ERROR,
+    EXIT_INTERRUPTED,
+    EXIT_OK,
+    EXIT_USAGE,
+    OutputContext,
+    output_options,
+)
 from ._runner import run_repo_argv
 
 
@@ -726,6 +736,63 @@ def eval_bench(
         argv = ["uv", "run", "python", "scripts/eval/run_bench.py"] + list(extra_args)
         if out.json and dry_run:
             out.emit({"dry_run": True, "argv": argv})
+            return
+        if out.json:
+            child_env = os.environ.copy()
+            if out.no_color:
+                child_env["NO_COLOR"] = "1"
+            proc = subprocess.run(  # nosec B603
+                argv,
+                cwd=str(config.REPO_ROOT),
+                env=child_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                if proc.returncode == EXIT_USAGE:
+                    mapped_exit, err_code = EXIT_USAGE, "USAGE_ERROR"
+                elif proc.returncode == EXIT_INTERRUPTED:
+                    mapped_exit, err_code = EXIT_INTERRUPTED, "INTERRUPTED"
+                else:
+                    mapped_exit, err_code = EXIT_ERROR, "BENCHMARK_FAILED"
+                detail = (proc.stderr or proc.stdout or "").strip()
+                msg = (
+                    f"Legacy benchmark failed (exit {proc.returncode}): {detail}"
+                    if detail
+                    else f"Legacy benchmark failed with exit code {proc.returncode}"
+                )
+                out.error(
+                    msg,
+                    code=err_code,
+                    details={
+                        "argv": argv,
+                        "returncode": proc.returncode,
+                        "stdout": proc.stdout,
+                        "stderr": proc.stderr,
+                    },
+                    exit_code=mapped_exit,
+                )
+                return
+            parsed_report: Any = None
+            if proc.stdout.strip():
+                try:
+                    loaded = yaml.safe_load(proc.stdout)
+                except yaml.YAMLError:
+                    loaded = None
+                if isinstance(loaded, (dict, list)):
+                    parsed_report = loaded
+            out.emit(
+                {
+                    "legacy": True,
+                    "argv": argv,
+                    "returncode": proc.returncode,
+                    "report": parsed_report,
+                    "stdout": proc.stdout,
+                    "stderr": proc.stderr,
+                },
+                exit_code=EXIT_OK,
+            )
             return
         code = run_repo_argv(argv, dry_run=dry_run, quiet=out.quiet, no_color=out.no_color)
         if code != 0:

@@ -166,3 +166,69 @@ def test_f63b_gateway_error_and_openenv_benchmark_subprocess(
     jsonschema.validate(instance=bench_env, schema=SCHEMA)
     assert bench_env["ok"] is True
     assert bench_env["data"] == {"score": 0.99}
+
+
+@pytest.mark.parametrize("subcmd", ["models", "status"])
+def test_f63b_gateway_http_401_envelope_and_legacy_compat(
+    subcmd: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.cli.gateway as gw_mod
+
+    body = {"error": "Unauthorized: Invalid or missing bearer token", "status": "error"}
+    monkeypatch.setattr(gw_mod, "_make_request", lambda *a, **kw: (401, dict(body)))
+    runner = CliRunner()
+
+    # Envelope mode: structured GATEWAY_ERROR
+    monkeypatch.delenv("SAK_JSON_LEGACY", raising=False)
+    res_env = runner.invoke(main, ["gateway", subcmd, "--json"])
+    assert res_env.exit_code == EXIT_ERROR, res_env.output
+    env_payload = json.loads(res_env.output)
+    jsonschema.validate(instance=env_payload, schema=SCHEMA)
+    assert env_payload["ok"] is False
+    assert env_payload["error"]["code"] == "GATEWAY_ERROR"
+    assert env_payload["error"]["details"]["status_code"] == 401
+    assert env_payload["error"]["details"]["response"]["status"] == "error"
+
+    # --legacy-json flag: raw HTTP response body with exit 1
+    res_flag = runner.invoke(main, ["gateway", subcmd, "--json", "--legacy-json"])
+    assert res_flag.exit_code == EXIT_ERROR, res_flag.output
+    flag_payload = json.loads(res_flag.output)
+    assert flag_payload == body
+    assert "schema" not in flag_payload
+
+    # SAK_JSON_LEGACY=1 env var: raw HTTP response body with exit 1
+    monkeypatch.setenv("SAK_JSON_LEGACY", "1")
+    res_legacy_env = runner.invoke(main, ["gateway", subcmd, "--json"])
+    assert res_legacy_env.exit_code == EXIT_ERROR, res_legacy_env.output
+    env_raw_payload = json.loads(res_legacy_env.output)
+    assert env_raw_payload == body
+    assert "schema" not in env_raw_payload
+
+
+def test_f63b_gateway_bench_failure_propagates_to_envelope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "sakthai.gateway.bench.run_gateway_benchmark",
+        lambda **kwargs: {
+            "ok": False,
+            "persona": "sakjules",
+            "stream": False,
+            "concurrency": 2,
+            "requests": 4,
+            "errors": 3,
+            "wall_time_ms": 5.0,
+            "requests_per_sec": 10.0,
+            "total_tokens": 0,
+            "tokens_per_sec": 0.0,
+            "latency_ms": {"avg": 1.0, "p50": 1.0, "p95": 1.0, "p99": 1.0},
+            "ttft_ms": {"avg": 1.0, "p50": 1.0, "p95": 1.0, "p99": 1.0},
+        },
+    )
+    res = CliRunner().invoke(main, ["gateway", "bench", "--no-stream", "--json"])
+    assert res.exit_code == EXIT_ERROR, res.output
+    payload = json.loads(res.output)
+    jsonschema.validate(instance=payload, schema=SCHEMA)
+    assert payload["ok"] is False
+    assert payload["data"]["ok"] is False
+    assert payload["data"]["errors"] == 3

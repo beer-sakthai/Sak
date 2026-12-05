@@ -11,7 +11,7 @@ import click
 
 from ..config import sessions_dir
 from ..memory.session_search import search_sessions
-from ._output import EXIT_ERROR, OutputContext, output_options
+from ._output import EXIT_ERROR, EXIT_USAGE, OutputContext, output_options
 
 
 def _fmt_dt(ts: float | None) -> str:
@@ -291,7 +291,7 @@ def sessions_clean(older_than: str, yes: bool, out: OutputContext) -> None:
             out.error(
                 "Confirmation required; pass --yes with --json.",
                 code="CONFIRMATION_REQUIRED",
-                exit_code=EXIT_ERROR,
+                exit_code=EXIT_USAGE,
             )
         if not click.confirm("Are you sure you want to delete them?"):
             out.emit(
