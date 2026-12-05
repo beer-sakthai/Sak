@@ -1,2 +1,39 @@
 .github/workflows/*.lock.yml linguist-generated=true export-ignore
 *.pdf binary
+
+# ADR-0001 Phase 4: collapse mirrored persona package copies in GitHub PR diffs.
+# Canonical package code lives at personas/sakthai/; per-persona overlays remain expanded.
+personas/sakking/*.py linguist-generated=true
+personas/sakking/**/*.py linguist-generated=true
+personas/sakking/skills/** -linguist-generated
+personas/sakking/config/** -linguist-generated
+personas/sakking/evolution/** -linguist-generated
+personas/sakking/tests/** -linguist-generated
+
+personas/saksee/*.py linguist-generated=true
+personas/saksee/**/*.py linguist-generated=true
+personas/saksee/skills/** -linguist-generated
+personas/saksee/config/** -linguist-generated
+personas/saksee/evolution/** -linguist-generated
+personas/saksee/tests/** -linguist-generated
+
+personas/saksit/*.py linguist-generated=true
+personas/saksit/**/*.py linguist-generated=true
+personas/saksit/skills/** -linguist-generated
+personas/saksit/config/** -linguist-generated
+personas/saksit/evolution/** -linguist-generated
+personas/saksit/tests/** -linguist-generated
+
+personas/sakjules/*.py linguist-generated=true
+personas/sakjules/**/*.py linguist-generated=true
+personas/sakjules/skills/** -linguist-generated
+personas/sakjules/config/** -linguist-generated
+personas/sakjules/evolution/** -linguist-generated
+personas/sakjules/tests/** -linguist-generated
+
+personas/saktan/*.py linguist-generated=true
+personas/saktan/**/*.py linguist-generated=true
+personas/saktan/skills/** -linguist-generated
+personas/saktan/config/** -linguist-generated
+personas/saktan/evolution/** -linguist-generated
+personas/saktan/tests/** -linguist-generated

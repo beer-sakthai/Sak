@@ -483,6 +483,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git diff --check "$BASE_SHA...HEAD"
 
+      # Reject direct hand-edits to mirrored persona copies on every PR (ADR-0001 Phase 4).
+      - name: Check persona mirror edits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_persona_mirror_edits.py --base "$BASE_SHA" --head HEAD
+
       - name: Skip heavy contract suite when no persona/contract files changed
         if: needs.changes.outputs.contracts != 'true' && github.event_name == 'pull_request'
         run: echo "No persona or contract files changed — fast-passing required check."

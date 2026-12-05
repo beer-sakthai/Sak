@@ -79,6 +79,23 @@ the overlay/compose model that `scripts/compose_persona.py` already provides for
 skills. See Task 10 of the repository improvement plan
 (`docs/superpowers/plans/2026-11-23-repo-improvement-plan.md`).
 
+### Decision update (2026-12-05)
+
+Option B was hardened to reduce PR review noise while standalone persona repos
+still rely on committed copies:
+
+- `.gitattributes` marks mirrored package `.py` files under
+  `personas/{sakking,saksee,saksit,sakjules,saktan}/` as
+  `linguist-generated=true` while explicitly unsetting `linguist-generated` on
+  per-persona overlays (`SOUL.md`, `*.md`, `skills/**`, `config/**`,
+  `evolution/**`, `tests/**`) so real persona changes remain expanded in GitHub
+  PR diffs.
+- `scripts/check_persona_mirror_edits.py` runs on every `pull_request` inside
+  `.github/workflows/ci.yml` (`contract` job), rejecting hand-edits to mirrored
+  `.py` copies that do not also update canonical `personas/sakthai/` and
+  verifying `scripts/sync_personas.py --check`. Option C remains open until
+  standalone persona repos retire.
+
 ## Options Considered
 
 ### Option A: Status quo — hand-sync, three parity-pinned files
