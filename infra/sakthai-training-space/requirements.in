@@ -27,7 +27,7 @@ protobuf
 
 # Security constraints (CVE remediations)
 certifi>=2026.10.18
-filelock>=4.2.1
+filelock>=4.3.0
 gitpython>=3.2.1
 pillow>=13.0.0
 setuptools>=84.1.0
