@@ -227,9 +227,10 @@ or delete it. Not changed in this round.
   five "does not raise" checks, two import smoke tests, one benchmark, and one
   that relies on `date.fromisoformat` raising.
 - **Slowest tests** after the §1 fix:
-  `test_cli_eval.py::test_eval_skills_times_10_and_json` (11.16 s), then
-  `test_eval.py::TestSkillsHealth::test_evaluate_skills_trials_10x` (5.94 s).
-  Nothing else takes over 6 s.
+  `test_cli_eval.py::test_eval_skills_times_10_and_json` (10.91 s), then §1's
+  grandchild test (7.03 s, by design: the 2 s grace plus two 2 s reader joins),
+  then `test_eval.py::TestSkillsHealth::test_evaluate_skills_trials_10x`
+  (5.33 s). Nothing else takes over 5 s.
 - **Strengths worth keeping:** the store's concurrency, migration-race and
   property tests, and the provider wire-contract tests built on
   `httpx.MockTransport`.
@@ -247,7 +248,7 @@ or delete it. Not changed in this round.
 
 After the round, with CI's exact command
 (`uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96`) on
-Python 3.12.3: 5,048 passed / 9 skipped, **97.1291%**, 358 missing statements
+Python 3.12.3: 5,049 passed / 9 skipped, **97.1291%**, 358 missing statements
 and 338 partial branches, **headroom 288 units**. `mcp/client.py` went from
 96.23% to 96.84%. Dashboard: 28 test files, 666 tests, all passing.
 
