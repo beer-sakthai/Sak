@@ -111,7 +111,7 @@ and `Sak<Name>-` per persona, checked by `sakthai skills validate --naming`.
 ```bash
 # Setup: Python 3.11 or 3.12 (pyproject pins <3.13; uv picks a matching interpreter)
 uv sync --all-extras          # --all-extras is required: hypothesis (dev extra) is needed to collect tests/
-cp .env.example .env          # only needed for live model calls (ANTHROPIC_API_KEY, HF_TOKEN, …)
+uv run sak setup              # provider/key/model wizard → ~/.sakthai/config.toml + ~/.sakthai/.env
 
 # Tests
 uv run pytest tests/                                   # full suite
@@ -522,6 +522,7 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | Variable | Behavior |
 |---|---|
 | `SAKTHAI_HOME` | Moves `~/.sakthai` (memory, sessions, extensions, eval log), but not `--persona` shards, which follow `HOME` |
+| `~/.sakthai/.env` · `~/.sakthai/config.toml` | Written by `sak setup` (`user_config.py`). Every `sak` run loads `.env` with `setdefault`, so exported vars win. `config.toml [defaults]` gives `run`/`chat` their provider/model: `flag > SAKTHAI_PROVIDER/SAKTHAI_MODEL > config.toml > persona config.yaml > built-in`. Bare `sak` opens `setup` until `config.toml` exists |
 | `SAKTHAI_PERSONA` | Persona identity for systemd/Telegram launches; scopes skill discovery |
 | `SAKTHAI_FAST` / `SAKTHAI_STATELESS` / `SAKTHAI_NO_MCP` | Truthy only for exactly `1`, `true`, `yes`, `on` (case-insensitive); `enabled` is false |
 | `SAKTHAI_MODEL` / `SAKTHAI_PROVIDER` | Defaults for non-interactive launches; blank means unset |
