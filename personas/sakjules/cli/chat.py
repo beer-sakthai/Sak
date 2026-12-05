@@ -16,7 +16,7 @@ from typing import Any
 import click
 from rich.console import Console
 
-from .. import config
+from .. import config, user_config
 from ..agent.chat import load_persona_soul, run_chat
 from ..memory.store import MemoryStore
 from ._output import OutputContext, passthrough_options
@@ -220,7 +220,11 @@ def chat(
         for name in ("model", "provider")
     )
     if not flags_given:
-        default_provider, default_model = config.persona_model_defaults(persona)
+        # What `sak setup` saved (or SAKTHAI_PROVIDER/SAKTHAI_MODEL) outranks the
+        # persona's own pair; a half-set pair is not usable and falls through.
+        default_provider, default_model = user_config.default_model_pair()
+        if not (default_provider and default_model):
+            default_provider, default_model = config.persona_model_defaults(persona)
         if default_provider and default_model:
             provider, model = default_provider, default_model
 

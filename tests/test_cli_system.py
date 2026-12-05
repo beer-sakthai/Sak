@@ -1,4 +1,4 @@
-"""Tests for sakthai.cli.system — ``doctor``, ``setup``, ``status``, ``tools``.
+"""Tests for sakthai.cli.system — ``doctor``, ``status``, ``tools``.
 
 All commands are driven through Click's CliRunner. The sakthai_home fixture pins
 SAKTHAI_HOME to a tmp dir so no test touches ~/.sakthai. Credentials are
@@ -84,107 +84,6 @@ class TestDoctorCommand:
 
 
 # ---------------------------------------------------------------------------
-# setup
-# ---------------------------------------------------------------------------
-
-
-class TestSetupCommand:
-    def test_exits_zero(self, runner: CliRunner, tmp_path: Path) -> None:
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-
-    def test_shows_setup_header(self, runner: CliRunner) -> None:
-        result = runner.invoke(main, ["setup"])
-        assert "Setup" in result.output or "setup" in result.output.lower()
-
-    def test_env_file_found_when_present(
-        self, runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        env_file = tmp_path / ".env"
-        env_file.write_text("ANTHROPIC_API_KEY=sk-fake\n", encoding="utf-8")
-        monkeypatch.chdir(tmp_path)
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "found" in result.output.lower()
-
-    def test_env_file_missing_shows_error(
-        self, runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "not found" in result.output or ".env" in result.output
-
-    def test_api_key_ok_when_env_var_set(
-        self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-key")
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "ANTHROPIC_API_KEY" in result.output
-
-    def test_api_key_missing_shown_as_error(
-        self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-        monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
-        with monkeypatch.context() as mp:
-            mp.setattr("sakthai.auth.anthropic_credential_source", lambda: None, raising=False)
-            result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "NOT set" in result.output or "ANTHROPIC_API_KEY" in result.output
-
-    def test_memory_db_not_yet_created_shown_as_info(
-        self, runner: CliRunner, sakthai_home: Path
-    ) -> None:
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "not yet created" in result.output or "Memory" in result.output
-
-    def test_memory_db_writable_shows_fact_count(
-        self, runner: CliRunner, sakthai_home: Path
-    ) -> None:
-        db = sakthai_home / "memory.db"
-        with MemoryStore(db) as store:
-            store.add_fact("setup test")
-
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "writable" in result.output or "facts" in result.output
-
-    def test_virtualenv_active_when_env_var_set(
-        self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("VIRTUAL_ENV", "/home/user/.venv")
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "virtualenv active" in result.output or ".venv" in result.output
-
-    def test_no_virtualenv_shows_info(
-        self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "virtualenv" in result.output.lower() or "venv" in result.output.lower()
-
-    def test_all_checks_passed_shows_success(
-        self,
-        runner: CliRunner,
-        sakthai_home: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        env_file = tmp_path / ".env"
-        env_file.write_text("ANTHROPIC_API_KEY=sk-fake\n", encoding="utf-8")
-        monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-fake")
-        result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0
-        assert "All checks passed" in result.output or "passed" in result.output.lower()
-
-
-# ---------------------------------------------------------------------------
 # status
 # ---------------------------------------------------------------------------
 
@@ -262,7 +161,7 @@ class TestToolsCommand:
 
 
 # ---------------------------------------------------------------------------
-# Uncovered branches: doctor / setup / status error paths
+# Uncovered branches: doctor / status error paths
 # ---------------------------------------------------------------------------
 
 
@@ -335,18 +234,6 @@ def test_doctor_shows_not_ready_when_db_not_writable(
     assert "missing" in result.output.lower() or "[x]" in result.output
 
 
-def test_setup_shows_db_not_writable(runner: CliRunner, monkeypatch: pytest.MonkeyPatch) -> None:
-    """setup shows the not-writable message (cli/system.py:134-135) when db_writable=False."""
-    monkeypatch.setattr(
-        system_mod,
-        "check_env",
-        lambda: _fake_env(db_exists=True, db_writable=False, ready=False),
-    )
-    result = runner.invoke(main, ["setup"])
-    assert result.exit_code == 0
-    assert "not writable" in result.output.lower() or "writable" in result.output.lower()
-
-
 def test_status_shows_db_not_writable(runner: CliRunner, monkeypatch: pytest.MonkeyPatch) -> None:
     """status shows the NOT writable line (cli/system.py:171) when db exists but not writable."""
     monkeypatch.setattr(
@@ -383,124 +270,6 @@ def test_status_not_ready_line(runner: CliRunner, monkeypatch: pytest.MonkeyPatc
     result = runner.invoke(main, ["status"])
     assert result.exit_code == 0
     assert "Not ready" in result.output or "check" in result.output.lower()
-
-
-# ---------------------------------------------------------------------------
-# setup --interactive
-# ---------------------------------------------------------------------------
-
-
-def test_setup_interactive_create_env(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Setup: No .env, but .env.example exists
-    example = tmp_path / ".env.example"
-    example.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    # Run setup with interactive=True and say 'y' to creating .env
-    # We also need to handle the API key prompt that follows
-    result = runner.invoke(main, ["setup", "--interactive"], input="y\nsk-test-key-123\n")
-
-    assert result.exit_code == 0
-    assert "created .env from .env.example" in result.output
-    assert (tmp_path / ".env").exists()
-
-
-def test_setup_interactive_set_api_key(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Setup: .env exists but no API key
-    env_file = tmp_path / ".env"
-    env_file.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    result = runner.invoke(main, ["setup", "--interactive"], input="sk-test-key-123\n")
-
-    assert result.exit_code == 0
-    assert "saved ANTHROPIC_API_KEY to .env" in result.output
-    content = env_file.read_text(encoding="utf-8")
-    assert "ANTHROPIC_API_KEY=sk-test-key-123" in content
-
-
-def test_setup_interactive_empty_key_records_issue(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Submitting an empty key at the prompt leaves it unset (cli/system.py:155)."""
-    env_file = tmp_path / ".env"
-    env_file.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    # Empty line at the hidden API-key prompt -> the "not set" issue path.
-    result = runner.invoke(main, ["setup", "--interactive"], input="\n")
-
-    assert result.exit_code == 0
-    assert "saved ANTHROPIC_API_KEY to .env" not in result.output
-    # The key was never written.
-    assert "ANTHROPIC_API_KEY=\n" in env_file.read_text(encoding="utf-8")
-
-
-def test_setup_no_interactive_skips_prompts(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Setup: No .env, but .env.example exists
-    example = tmp_path / ".env.example"
-    example.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    # Run setup with --no-interactive
-    result = runner.invoke(main, ["setup", "--no-interactive"])
-
-    assert result.exit_code == 0
-    assert "not found" in result.output
-    assert not (tmp_path / ".env").exists()
-    assert ".env file missing" in result.output
-
-
-def test_setup_interactive_refuse_create_env(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Setup: No .env, but .env.example exists
-    example = tmp_path / ".env.example"
-    example.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    # Run setup with interactive=True and say 'n' to creating .env
-    result = runner.invoke(main, ["setup", "--interactive"], input="n\n")
-
-    assert result.exit_code == 0
-    assert "not found" in result.output
-    assert not (tmp_path / ".env").exists()
-    assert ".env file missing" in result.output
-
-
-def test_setup_interactive_append_api_key(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Setup: .env exists but doesn't have ANTHROPIC_API_KEY at all
-    env_file = tmp_path / ".env"
-    env_file.write_text("OTHER_VAR=123\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
-    result = runner.invoke(main, ["setup", "--interactive"], input="sk-test-key-456\n")
-
-    assert result.exit_code == 0
-    assert "saved ANTHROPIC_API_KEY to .env" in result.output
-    content = env_file.read_text(encoding="utf-8")
-    assert "ANTHROPIC_API_KEY=sk-test-key-456" in content
-    assert "OTHER_VAR=123" in content
 
 
 # ---------------------------------------------------------------------------

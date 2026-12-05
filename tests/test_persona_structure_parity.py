@@ -50,6 +50,7 @@ EXPECTED_PERSONA_ITEMS = {
     "team",
     "telegram",
     "tests",
+    "user_config.py",
     "web",
 }
 EXPECTED_CONFIG_ITEMS = {
@@ -102,6 +103,7 @@ EXPECTED_PACKAGE_ITEMS = {
     "skills.py",
     "team",
     "telegram",
+    "user_config.py",
     "web",
 }
 
