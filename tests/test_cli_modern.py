@@ -86,9 +86,12 @@ def test_main_no_args_non_interactive_shows_help(
 
 
 def test_main_no_args_interactive_launches_chat(
-    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner, sakthai_home: Path
 ) -> None:
     """When invoked without arguments interactively, main should drop into chat."""
+    from sakthai import user_config
+
+    user_config.write_defaults("ollama", "sakthai")  # configured: no first-run setup
     invoked = False
 
     def _mock_chat(*args: Any, **kwargs: Any) -> None:
@@ -492,17 +495,12 @@ def test_make_read_input_helper() -> None:
 
 
 @pytest.mark.parametrize("prog", ["sak", "sakthai"])
-def test_setup_status_cycle_and_mcp_hints_match_prog_name(
+def test_status_cycle_and_mcp_hints_match_prog_name(
     runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prog: str
 ) -> None:
     monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=sk-ant-test-12345678901234567890\n")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-12345678901234567890")
-
-    res_setup = runner.invoke(main, ["setup"], prog_name=prog)
-    assert res_setup.exit_code == 0
-    assert f'`{prog} run "hello"`' in res_setup.output
 
     res_status = runner.invoke(main, ["status"], prog_name=prog)
     assert res_status.exit_code == 0

@@ -530,7 +530,6 @@ def test_memory_sync_supermemory_flag(
     ("args", "needle"),
     [
         (["doctor"], "SakThai Doctor"),
-        (["setup"], "Setup Check"),
         (["status"], "SakThai Status"),
         (["tools"], "learn"),
     ],

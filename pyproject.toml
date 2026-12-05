@@ -164,21 +164,12 @@ also_copy = [
 # call into a mutated module. Tests that ``chdir`` into a tmp dir therefore crash
 # that phase ("No such file or directory: 'sakthai'"), aborting the whole run.
 # Deselect exactly those cwd-changing tests from the mutmut run (they exercise CLI
-# setup / web-server / read_file path handling, not the mutated core logic, so the
+# web-server / read_file path handling, not the mutated core logic, so the
 # survivor list is unaffected in practice). A renamed/removed node id here degrades
 # to a harmless pytest warning rather than an error.
 pytest_add_cli_args_test_selection = [
     "--deselect=tests/test_cli.py::test_serve_dashboard_starts_and_stops_on_interrupt",
     "--deselect=tests/test_cli.py::test_dashboard_security_handler_sets_headers",
-    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_env_file_found_when_present",
-    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_env_file_missing_shows_error",
-    "--deselect=tests/test_cli_system.py::TestSetupCommand::test_all_checks_passed_shows_success",
-    "--deselect=tests/test_cli_system.py::test_setup_interactive_create_env",
-    "--deselect=tests/test_cli_system.py::test_setup_interactive_set_api_key",
-    "--deselect=tests/test_cli_system.py::test_setup_interactive_empty_key_records_issue",
-    "--deselect=tests/test_cli_system.py::test_setup_no_interactive_skips_prompts",
-    "--deselect=tests/test_cli_system.py::test_setup_interactive_refuse_create_env",
-    "--deselect=tests/test_cli_system.py::test_setup_interactive_append_api_key",
     "--deselect=tests/test_tools.py::test_read_file_within_cwd",
     "--deselect=tests/test_tools.py::test_read_file_truncates_large_file",
     "--deselect=tests/test_tools.py::test_read_file_missing_file_raises",

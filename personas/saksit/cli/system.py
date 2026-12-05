@@ -1,11 +1,8 @@
-"""System commands: ``doctor``, ``setup``, ``status``, ``tools``."""
+"""System commands: ``doctor``, ``status``, ``tools``, ``web``."""
 
 from __future__ import annotations
 
 import json
-import os
-import re
-from pathlib import Path
 from typing import Any
 
 import click
@@ -178,109 +175,6 @@ def _report_mcp_supply_chain() -> None:
     for name, entry in problems:
         click.echo(f"  {_err()} {name} → {entry.name} is {entry.status} upstream")
     click.echo(click.style("      → review it, then remove it from mcp.json", fg="yellow"))
-
-
-@click.command()
-@click.option("--interactive/--no-interactive", default=False, help="Prompt to fix issues.")
-def setup(interactive: bool) -> None:
-    """Check the .env file, env vars, memory DB, and virtualenv."""
-    env = check_env()
-    click.echo(click.style("\n── SakThai Setup Check ──", bold=True))
-    issues: list[str] = []
-
-    click.echo(click.style("\n  1. .env file", bold=True))
-    env_file = Path(".env")
-    if env_file.exists():
-        click.echo(f"  {_ok()} found at {env_file.resolve()}")
-    else:
-        click.echo(f"  {_err()} not found")
-        example = Path(".env.example")
-        if interactive and example.exists():
-            if click.confirm(
-                click.style("      → .env.example exists. Create .env now?", fg="yellow"),
-                default=True,
-            ):
-                env_file.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
-                click.echo(f"  {_ok()} created .env from .env.example")
-            else:
-                issues.append(".env file missing")
-        else:
-            click.echo(
-                click.style("      → cp .env.example .env  # then fill in your keys", fg="yellow")
-            )
-            issues.append(".env file missing")
-
-    click.echo(click.style("\n  2. Required environment variables", bold=True))
-    anthropic_ok = env["auth"]["anthropic_ok"]
-    for var, info in env["env"].items():
-        if not info["required"]:
-            continue
-        if info["set"] or (var == "ANTHROPIC_API_KEY" and anthropic_ok):
-            click.echo(f"  {_ok()} {var}")
-        else:
-            click.echo(f"  {_err()} {var} is NOT set")
-            if interactive and var == "ANTHROPIC_API_KEY" and env_file.exists():
-                val = str(
-                    click.prompt(
-                        click.style(f"      → Enter your {var}", fg="yellow"),
-                        hide_input=True,
-                        default="",
-                        show_default=False,
-                    )
-                )
-                if val:
-                    content = env_file.read_text(encoding="utf-8")
-                    pattern = rf"^{var}=.*$"
-                    replacement = f"{var}={val}"
-                    if re.search(pattern, content, re.MULTILINE):
-                        new_content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
-                    else:
-                        new_content = content.rstrip() + f"\n{replacement}\n"
-                    env_file.write_text(new_content, encoding="utf-8")
-                    click.echo(f"  {_ok()} saved {var} to .env")
-                    # Update local env for subsequent checks in this run
-                    os.environ[var] = val
-                else:
-                    issues.append(f"{var} not set")
-            else:
-                click.echo(
-                    click.style(
-                        f"      → export {var}=<value>  # {info['description']}", fg="yellow"
-                    )
-                )
-                issues.append(f"{var} not set")
-
-    click.echo(click.style("\n  3. Memory database", bold=True))
-    mem = env["memory"]
-    if mem["db_exists"] and mem["db_writable"]:
-        click.echo(
-            f"  {_ok()} writable — {mem['fact_count']} facts, {mem['observation_count']} observations"
-        )
-    elif not mem["db_exists"]:
-        click.echo(f"  {_info()} not yet created (created on first use)")
-    else:
-        click.echo(f"  {_err()} exists but is not writable")
-        issues.append("memory.db not writable")
-
-    click.echo(click.style("\n  4. Python environment", bold=True))
-    venv = os.environ.get("VIRTUAL_ENV")
-    click.echo(
-        f"  {_ok()} virtualenv active: {venv}"
-        if venv
-        else f"  {_info()} no virtualenv detected — consider: source .venv/bin/activate"
-    )
-
-    click.echo()
-    prog = cli_prog_name()
-    if not issues:
-        click.echo(
-            click.style(f'  ✓ All checks passed. Try `{prog} run "hello"`.', fg="green", bold=True)
-        )
-    else:
-        click.echo(click.style(f"  ✗ {len(issues)} issue(s):", fg="red", bold=True))
-        for issue in issues:
-            click.echo(f"    • {issue}")
-    click.echo()
 
 
 @click.command()
