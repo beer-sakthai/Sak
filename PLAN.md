@@ -235,6 +235,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-12-05 **`run_command` allow-list: path-qualified programs** — with `SAKTHAI_SHELL_ALLOW=echo`, `./echo` runs a local executable because only the basename is compared. A program given by path must match an allow-list entry naming that exact path; bare names keep matching bare entries.
 - [x] 2026-12-05 **Kill the 2026-12-05 mutation survivors** — `run_command` child env keeps `*_APIKEY` if that segment is dropped; `SAKTHAI_MCP_HTTP_ORIGIN` matched by suffix admits lookalike hosts. One test sample per credential segment; lookalike hosts rejected.
 - [x] 2026-12-05 **Test `config.sakthai_with_skills()` and refresh stale CLAUDE.md numbers** — the reader has no test; CLAUDE.md still quotes 96.07% coverage and lists the removed `apps.yml`.
+- [x] 2026-12-05 **`Dependency Audit` red: `filelock` 4.2.10 in the training-space lock** — `infra/sakthai-training-space/requirements.lock` pins `filelock==4.2.10` (30 advisories, fixed in 4.3.0); red on PR #27 and on `main`'s lock. Raise the `requirements.in` floor to `filelock>=4.3.0` and regenerate the locks with only `filelock` upgraded.
 
 ### 10. Artifact-Guided Refactoring, Blast-Radius Analysis & GitHub CLI Subagents Integration
 - [x] 2026-11-24 **Phase 1: Interactive Blast-Radius Analysis & Phased Decommissioning Artifact** — Build an interactive UI artifact (`refactoring_blast_radius.html`) embedding the 3 verification gates, interactive dependency graph of Genkit MCP components across personas, and per-file inspection.
