@@ -14,7 +14,7 @@ from ..learn.capture import learn as learn_fact
 from ..memory.backup import backup_memory
 from ..memory.merged import FamilyMemoryView
 from ..memory.store import Fact, MemoryStore, Observation, snapshot_to_csv, snapshot_to_jsonl
-from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
+from ._output import EXIT_ERROR, EXIT_OK, EXIT_USAGE, OutputContext, output_options
 
 _PERSONA_OPTION_HELP = (
     "Scope this command to a specific persona's memory shard "
@@ -451,7 +451,7 @@ def memory_import(
             out.error(
                 "--replace requires --yes in --json mode.",
                 code="CONFIRMATION_REQUIRED",
-                exit_code=EXIT_ERROR,
+                exit_code=EXIT_USAGE,
             )
         click.confirm(
             "--replace will delete all existing facts and observations. Continue?",
@@ -807,14 +807,51 @@ def memory_sync(
         if supermemory:
             if not out.json and not out.quiet:
                 click.echo("Running supermemory canonical regeneration...")
+            import os
             import subprocess
             import sys
 
             from ..config import REPO_ROOT
 
             script = REPO_ROOT / "scripts" / "regenerate-supermemory-canonicals.py"
-            subprocess.run([sys.executable, str(script), "--apply", "--quiet"], check=True)
-            if not out.json and not out.quiet:
+            cmd = [sys.executable, str(script), "--apply", "--quiet"]
+            if out.json or out.quiet:
+                child_env = os.environ.copy()
+                if out.no_color:
+                    child_env["NO_COLOR"] = "1"
+                proc = subprocess.run(
+                    cmd,
+                    env=child_env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if proc.returncode != 0:
+                    detail = "\n".join(
+                        s for s in ((proc.stderr or "").strip(), (proc.stdout or "").strip()) if s
+                    )
+                    msg = (
+                        f"Supermemory canonical regeneration failed (exit {proc.returncode}): "
+                        f"{detail}"
+                        if detail
+                        else f"Supermemory canonical regeneration failed with exit code "
+                        f"{proc.returncode}"
+                    )
+                    if out.json:
+                        out.error(
+                            msg,
+                            code="SUPERMEMORY_FAILED",
+                            details={
+                                "returncode": proc.returncode,
+                                "stdout": proc.stdout or "",
+                                "stderr": proc.stderr or "",
+                            },
+                            exit_code=EXIT_ERROR,
+                        )
+                        return
+                    raise click.ClickException(msg)
+            else:
+                subprocess.run(cmd, check=True)
                 click.echo("Supermemory deduplication complete.")
 
         if not out.json and not out.quiet:
@@ -832,6 +869,8 @@ def memory_sync(
             },
             text_fn=lambda: click.echo(result),
         )
+    except click.ClickException:
+        raise
     except Exception as exc:
         raise click.ClickException(f"Sync failed: {exc}") from exc
 

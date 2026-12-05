@@ -12,7 +12,7 @@ import click
 
 from ..gateway.config import resolve_gateway_config
 from ..gateway.server import RuntimeGatewayServer
-from ._output import OutputContext, output_options, passthrough_options
+from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
 
 
 def _make_request(
@@ -123,6 +123,9 @@ def status_cmd(url: str, token: str | None, out: OutputContext) -> None:
 
     if code != 200 or not isinstance(data, dict):
         if out.json:
+            if out.legacy_json:
+                out.emit(data, exit_code=EXIT_ERROR)
+                return
             out.error(
                 f"Gateway returned status {code}: {data}",
                 code="GATEWAY_ERROR",
@@ -161,6 +164,9 @@ def models_cmd(url: str, token: str | None, out: OutputContext) -> None:
 
     if code != 200 or not isinstance(data, dict) or "data" not in data:
         if out.json:
+            if out.legacy_json:
+                out.emit(data, exit_code=EXIT_ERROR)
+                return
             out.error(
                 f"Failed to retrieve models (status {code}): {data}",
                 code="GATEWAY_ERROR",
@@ -293,4 +299,5 @@ def bench_cmd(
         )
         click.echo(f"  • Errors       : {result['errors']}")
 
-    out.emit(result, text_fn=_render)
+    exit_code = EXIT_OK if result.get("ok", True) else EXIT_ERROR
+    out.emit(result, text_fn=_render, exit_code=exit_code)
