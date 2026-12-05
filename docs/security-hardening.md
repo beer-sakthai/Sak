@@ -507,6 +507,27 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_missing_secret_exits_cleanly`,
   `::test_parser_does_not_require_secrets_on_the_command_line`.
 
+### 21. The `run_command` allow-list matched a path by its basename
+- **Where:** `personas/sakthai/agent/tools.py` — `_run_command`.
+- **Risk:** the allow-list from finding 6 compared only the basename of the
+  program. With `SAKTHAI_SHELL_ALLOW=echo`, the command `./echo` passed, and so
+  did `/tmp/x/git` under `git`. An agent that can write files (`write_file` is
+  on by default within the cwd) could drop a script named after an allowed
+  program and run it, which turns a short allow-list into arbitrary execution.
+- **Fix:** a program given with a path separator runs only when an allow-list
+  entry names that same path. The comparison is lexical (`abspath` +
+  `normcase`, no symlink resolution), so a symlink to an allowed binary under
+  a new name does not match. Bare names still match bare entries and resolve
+  through `PATH`. A listed path does not admit the bare name. The "any program"
+  mode (`SAKTHAI_SHELL_ALLOW=1`), which every deployment in this repo uses, is
+  unchanged.
+- **Prevention pattern:** when an allow-list names programs, compare the
+  thing that will actually run. A basename is not an identity.
+- **Regression tests:** `tests/test_tools.py::test_run_command_allowlist_refuses_local_program_with_allowed_name`,
+  `::test_run_command_allowlist_refuses_unlisted_path_forms`,
+  `::test_run_command_allowlist_permits_exact_listed_path`,
+  `::test_run_command_allowlist_listed_path_does_not_admit_bare_name`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |

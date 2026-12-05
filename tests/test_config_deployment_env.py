@@ -157,3 +157,37 @@ class TestEvalLogPath:
         monkeypatch.setenv("SAKTHAI_EVAL_LOG", "~/my_evals/eval.jsonl")
         result = config.eval_log_path()
         assert result == Path("~/my_evals/eval.jsonl")
+
+
+class TestWithSkills:
+    """sakthai_with_skills() — SAKTHAI_WITH_SKILLS env var (Telegram/systemd launches)."""
+
+    @pytest.mark.parametrize("raw", [None, "", "   ", " , ,, "])
+    def test_unset_or_blank_returns_empty(
+        self, raw: str | None, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        if raw is None:
+            monkeypatch.delenv("SAKTHAI_WITH_SKILLS", raising=False)
+        else:
+            monkeypatch.setenv("SAKTHAI_WITH_SKILLS", raw)
+        assert config.sakthai_with_skills() == []
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "Sak-a,Sak-b,Sak-c",
+            "Sak-a Sak-b Sak-c",
+            " Sak-a ,\tSak-b\n, Sak-c ",
+            "Sak-a,,Sak-b Sak-c",
+        ],
+    )
+    def test_comma_and_whitespace_separated(
+        self, raw: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("SAKTHAI_WITH_SKILLS", raw)
+        assert config.sakthai_with_skills() == ["Sak-a", "Sak-b", "Sak-c"]
+
+    def test_keeps_order_and_duplicates(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # The reader parses only; deduplication is the skill loader's business.
+        monkeypatch.setenv("SAKTHAI_WITH_SKILLS", "Sak-b, Sak-a Sak-b")
+        assert config.sakthai_with_skills() == ["Sak-b", "Sak-a", "Sak-b"]

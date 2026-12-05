@@ -302,6 +302,29 @@ def test_server_allows_public_bind_with_opt_in(monkeypatch: pytest.MonkeyPatch) 
         assert server.is_running
 
 
+@pytest.mark.parametrize("value", ["0", "false", "FALSE", "no", "off", "  ", "enabled"])
+def test_server_refuses_public_bind_for_non_truthy_opt_in(
+    value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Same truthy set as SAKTHAI_FAST: "0" or "false" must not expose the gateway.
+    monkeypatch.setenv("SAKTHAI_GATEWAY_ALLOW_PUBLIC", value)
+    cfg = GatewayConfig(host="0.0.0.0", port=0, bearer_token="t")  # nosec B104
+    server = RuntimeGatewayServer(config=cfg)
+    with pytest.raises(PermissionError, match="SAKTHAI_GATEWAY_ALLOW_PUBLIC"):
+        server.start(background=True)
+    assert not server.is_running
+
+
+@pytest.mark.parametrize("value", ["true", "Yes", "ON", " 1 "])
+def test_server_accepts_truthy_public_bind_opt_in(
+    value: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAKTHAI_GATEWAY_ALLOW_PUBLIC", value)
+    cfg = GatewayConfig(host="0.0.0.0", port=0, bearer_token="t")  # nosec B104
+    with RuntimeGatewayServer(config=cfg) as server:
+        assert server.is_running
+
+
 def test_server_root_path_and_unauthenticated_post(running_server: RuntimeGatewayServer) -> None:
     base = f"http://127.0.0.1:{running_server.port}"
     headers = {"Authorization": "Bearer test-secret-token"}

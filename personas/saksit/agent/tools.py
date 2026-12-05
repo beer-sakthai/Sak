@@ -844,13 +844,23 @@ def _program_name(argv0: str) -> str:
     return name
 
 
+def _has_path_separator(argv0: str) -> bool:
+    return os.sep in argv0 or (os.altsep is not None and os.altsep in argv0)
+
+
+def _same_path(a: str, b: str) -> bool:
+    """Lexical path equality: no symlink resolution, so the name a binary sees is kept."""
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
 def _run_command(args: dict[str, Any], store: MemoryStore) -> str:
     """Run a command (no shell) and return its output and exit code.
 
     Disabled unless ``SAKTHAI_SHELL_ALLOW`` is set, so a stray tool call cannot
     execute arbitrary code on a machine where the user has not opted in. When
     ``SAKTHAI_SHELL_ALLOW`` names specific programs (an os.pathsep list rather
-    than a truthy flag), only those programs may run. Credential-named
+    than a truthy flag), only those programs may run; a program given by path
+    must be listed by that exact path. Credential-named
     environment variables are withheld from the child (see ``_command_env``).
     """
     command = args.get("command")
@@ -864,7 +874,15 @@ def _run_command(args: dict[str, Any], store: MemoryStore) -> str:
     argv = shlex.split(command, posix=sys.platform != "win32")
     if not argv:
         raise ValueError("`command` is required and must be a non-empty string.")
-    if allowed and _program_name(argv[0]) not in allowed:
+    if allowed and _has_path_separator(argv[0]):
+        # A bare entry names the program PATH finds; it must not admit a
+        # same-named file elsewhere (`./git`). Only a listed path matches a path.
+        if not any(_has_path_separator(e) and _same_path(e, argv[0]) for e in allowed):
+            raise PermissionError(
+                f"Program {argv[0]!r} is given by path. Only bare program names, or "
+                "exact paths listed in SAKTHAI_SHELL_ALLOW, may run."
+            )
+    elif allowed and _program_name(argv[0]) not in allowed:
         raise PermissionError(
             f"Program {_program_name(argv[0])!r} is not in the SAKTHAI_SHELL_ALLOW "
             "allow-list. Add it to SAKTHAI_SHELL_ALLOW (os.pathsep-separated) to permit it."
