@@ -614,7 +614,7 @@ technical substance kept.
 | `docs/runtimes.md` · `docs/plugins.md` · `docs/replication.md` | CLI/loop/MCP runtimes · skills and MCP extensibility · multi-agent memory sync |
 | `docs/mcp-*.md` | MCP support matrix, threat model, registry, roadmap, built-in servers, deprecations (generated) |
 | `docs/security-hardening.md` · `docs/SECURITY.md` | Each audit finding with its prevention pattern and regression test · security policy |
-| `docs/audits/test-coverage-audit-*.md` | The coverage-audit series; `2026-12-04` is the latest |
+| `docs/audits/test-coverage-audit-*.md` | The coverage-audit series; `2026-12-05` is the latest |
 | `docs/adr/` | Architecture decisions, including persona package duplication |
 | `docs/SOUL.md` · `docs/USER.md` · `docs/OPERATING_CONTRACT.md` | Team identity · Beer's profile · agent operating rules |
 | `AGENTS.md` | Repository rules and the SakJules PR protocol |
