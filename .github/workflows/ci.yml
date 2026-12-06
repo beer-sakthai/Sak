@@ -439,6 +439,7 @@ jobs:
           --cov-branch
           --cov-report=term-missing
           --cov-fail-under=84
+          --cov-precision=4
           -q
 
   contracts:
