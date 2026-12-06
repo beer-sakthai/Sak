@@ -38,6 +38,7 @@ SCOPE_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"^docs/images/personas/"),
         re.compile(r"^package.*\.json$"),
         re.compile(r"^tsconfig.*\.json$"),
+        re.compile(r"^\.github/apps-requirements\.(in|lock)$"),
     ),
     "contracts": (
         *SELF_PATTERNS,

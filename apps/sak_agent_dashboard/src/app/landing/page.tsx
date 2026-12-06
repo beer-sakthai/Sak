@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { 
-  Terminal, Sparkles, Mic, Play, Pause, Volume2, ShieldCheck, 
-  Cpu, ArrowRight, CheckCircle2, GitBranch, Zap, Layers, BarChart3, ExternalLink 
+import {
+  Terminal, Sparkles, Mic, Play, Pause,
+  Cpu, ArrowRight, CheckCircle2, BarChart3,
 } from 'lucide-react';
 
 export default function LandingPage() {

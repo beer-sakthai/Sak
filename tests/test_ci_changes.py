@@ -34,6 +34,8 @@ def test_classify_changed_files_empty_and_docs_only() -> None:
         "package.json",
         "package-lock.json",
         "tsconfig.json",
+        ".github/apps-requirements.in",
+        ".github/apps-requirements.lock",
     ],
 )
 def test_classify_apps_triggers(path: str) -> None:
