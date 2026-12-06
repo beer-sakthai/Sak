@@ -51,23 +51,21 @@ jobs:
         if: always()
         run: |
           mkdir -p mutants
-          if [ -d mutants ]; then
-            uv run --extra dev --extra mutation mutmut results > mutants/mutmut-results.txt || true
-          fi
-          if [ -f mutants/mutmut-cicd-stats.json ]; then
-            uv run --extra dev --extra mutation python - <<'PY'
-            import json, os, pathlib
-            stats = json.loads(pathlib.Path("mutants/mutmut-cicd-stats.json").read_text(encoding="utf-8"))
-            summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-            if summary_path:
-                with open(summary_path, "a", encoding="utf-8") as fh:
-                    fh.write("## Weekly Mutation Testing Summary\n\n")
-                    fh.write("| Metric | Count |\n|---|---:|\n")
-                    for key in ("total", "killed", "survived", "timeout", "no_tests", "suspicious", "skipped", "segfault"):
-                        if key in stats:
-                            fh.write(f"| `{key}` | {stats[key]} |\n")
-            PY
-          fi
+          uv run --extra dev --extra mutation mutmut results > mutants/mutmut-results.txt || true
+          uv run --extra dev --extra mutation python - <<'PY'
+          import json, os, pathlib
+
+          stats_path = pathlib.Path("mutants/mutmut-cicd-stats.json")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if stats_path.is_file() and summary_path:
+              stats = json.loads(stats_path.read_text(encoding="utf-8"))
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("## Weekly Mutation Testing Summary\n\n")
+                  fh.write("| Metric | Count |\n|---|---:|\n")
+                  for key in ("total", "killed", "survived", "timeout", "no_tests", "suspicious", "skipped", "segfault"):
+                      if key in stats:
+                          fh.write(f"| `{key}` | {stats[key]} |\n")
+          PY
 
       - name: Upload mutation results artifact
         if: always()
