@@ -186,6 +186,9 @@ pytest_add_cli_args_test_selection = [
     "--deselect=tests/test_web_server.py::TestMainBlock::test_main_block_starts_server_and_exits_on_interrupt",
     "--deselect=tests/test_web_server.py::TestStaticFileServe::test_serves_file_within_static_root",
 ]
+# Invalidate cached mutant verdicts when shared fixtures (e.g. tests/conftest.py)
+# or dependency files change so `make mutation`'s survivor check never uses stale results.
+on_dependency_change = "rerun"
 
 # The canonical importable copy of the core package lives inside the SakThai
 # persona (personas/sakthai); the copies under the other five personas
