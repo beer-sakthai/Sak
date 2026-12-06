@@ -1,5 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+const _ENCODER = new TextEncoder();
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  const bufA = _ENCODER.encode(a);
+  const bufB = _ENCODER.encode(b);
+  const maxLen = Math.max(bufA.length, bufB.length);
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (bufA[i] ?? 0) ^ (bufB[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === "/api/health") return NextResponse.next();
 
@@ -14,7 +27,12 @@ export function middleware(request: NextRequest) {
   const authorization = request.headers.get("authorization") ?? "";
   const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   const cookie = request.cookies.get("sakthai_dashboard_token")?.value;
-  if (bearer === expected || cookie === expected) return NextResponse.next();
+  if (
+    (bearer !== undefined && timingSafeEqual(bearer, expected)) ||
+    (cookie !== undefined && timingSafeEqual(cookie, expected))
+  ) {
+    return NextResponse.next();
+  }
   return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 }
 

@@ -272,3 +272,64 @@ def test_cli_client_onboard_client_save_fails(
         )
     assert res.exit_code == 1
     assert "Error onboarding client:" in res.output
+
+
+def test_cli_client_json_error_envelopes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cover --json error paths across client show, test, and onboard."""
+    monkeypatch.setenv("SAKTHAI_CLIENTS_DIR", str(tmp_path / "clients"))
+    runner = CliRunner()
+
+    res_show = runner.invoke(main, ["client", "show", "missing-client", "--json"])
+    assert res_show.exit_code == 1
+    show_env = json.loads(res_show.output)
+    assert show_env["ok"] is False
+    assert show_env["error"]["code"] == "NOT_FOUND"
+
+    res_test = runner.invoke(main, ["client", "test", "missing-client", "--json"])
+    assert res_test.exit_code == 1
+    test_env = json.loads(res_test.output)
+    assert test_env["ok"] is False
+    assert test_env["error"]["code"] == "NOT_FOUND"
+
+    res_no_id = runner.invoke(main, ["client", "onboard", "--json"])
+    assert res_no_id.exit_code == 2
+    assert json.loads(res_no_id.output)["error"]["code"] == "USAGE_ERROR"
+
+    res_no_co = runner.invoke(main, ["client", "onboard", "--client-id", "acme", "--json"])
+    assert res_no_co.exit_code == 2
+    assert json.loads(res_no_co.output)["error"]["code"] == "USAGE_ERROR"
+
+    res_bad_users = runner.invoke(
+        main,
+        [
+            "client",
+            "onboard",
+            "--client-id",
+            "acme",
+            "--company",
+            "Acme",
+            "--allowed-users",
+            "bad-id",
+            "--json",
+        ],
+    )
+    assert res_bad_users.exit_code == 2
+    assert json.loads(res_bad_users.output)["error"]["code"] == "USAGE_ERROR"
+
+    with patch("sakthai.cli.client.onboard_client", side_effect=OSError("disk full")):
+        res_fail = runner.invoke(
+            main,
+            [
+                "client",
+                "onboard",
+                "--client-id",
+                "acme",
+                "--company",
+                "Acme",
+                "--json",
+            ],
+        )
+    assert res_fail.exit_code == 1
+    fail_env = json.loads(res_fail.output)
+    assert fail_env["ok"] is False
+    assert fail_env["error"]["code"] == "CLI_ERROR"

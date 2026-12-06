@@ -65,7 +65,7 @@ lint:
 #   make mutation        # run, then `uv run mutmut results` to list survivors
 mutation:
 	@echo "Running mutation testing (mutmut) on core seam modules..."
-	@uv run --extra dev --extra mutation mutmut run || true
+	@uv run --extra dev --extra mutation mutmut run
 	@uv run --extra mutation mutmut results
 
 # -- dashboard ---------------------------------------------------------------

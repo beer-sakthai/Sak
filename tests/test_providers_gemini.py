@@ -354,3 +354,48 @@ def test_call_gemini_stream_error_wrapped() -> None:
         pytest.raises(AgentError, match="Gemini API call failed"),
     ):
         call_gemini(client, "gemini-2.0-flash", "sys", (), [], 0, on_token=lambda _t: None)
+
+
+def test_gemini_provider_quota_wait_sleep_and_postflight_without_usage() -> None:
+    from sakthai.agent.providers.gemini_provider import (
+        call_gemini_decision,
+        call_gemini_interaction,
+    )
+
+    sentinel = MagicMock()
+    sentinel.preflight.return_value = ("gemini-4-hydrogen", 0.25)
+
+    part = MagicMock()
+    part.text = "ok"
+    part.function_call = None
+    cand = MagicMock()
+    cand.content.parts = [part]
+    cand.finish_reason = "STOP"
+    raw_resp = MagicMock()
+    raw_resp.candidates = [cand]
+    raw_resp.usage = None
+    raw_resp.usage_metadata = None
+
+    client = MagicMock()
+    client.models.generate_content.return_value = raw_resp
+    client.decisions.create.return_value = {"decision": "yes"}
+    client.interactions.create.return_value = {"id": "int-1"}
+
+    with (
+        patch("sakthai.agent.quota.get_quota_sentinel", return_value=sentinel),
+        patch("sakthai.agent.providers.gemini_provider.to_gemini_contents", return_value=[]),
+        patch("sakthai.agent.providers.gemini_provider.extract_usage", return_value={}),
+        patch("sakthai.agent.providers.gemini_provider.time.sleep") as sleep_mock,
+    ):
+        resp = call_gemini(client, "gemini-4-hydrogen", "sys", (), [], 0)
+        dec = call_gemini_decision(client, "input", {"q": {"type": "boolean"}})
+        inter = call_gemini_interaction(client, "hello")
+
+    assert resp.content[0].type == "text"
+    assert resp.content[0].text == "ok"
+    assert dec == {"decision": "yes"}
+    assert inter == {"id": "int-1"}
+    assert sleep_mock.call_count == 3
+    sleep_mock.assert_called_with(0.25)
+    assert sentinel.postflight.call_count == 3
+    sentinel.postflight.assert_called_with("gemini-4-hydrogen")

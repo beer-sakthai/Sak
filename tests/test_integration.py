@@ -190,3 +190,32 @@ def test_local_live_smoke(tmp_path: Path) -> None:
     finally:
         store.close()
     assert result.text.strip()
+
+
+@pytest.mark.skipif(not os.environ.get("HF_TOKEN"), reason="HF_TOKEN not set")
+def test_huggingface_live_smoke(tmp_path: Path) -> None:
+    """Exercises the `huggingface` router provider when HF_TOKEN is configured."""
+    import httpx
+
+    from sakthai.auth import AuthError
+
+    model = os.environ.get("SAKTHAI_HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+    store = MemoryStore(tmp_path / "memory.db")
+    try:
+        try:
+            result = run_agent(
+                "Reply with exactly the single word: pong",
+                store=store,
+                provider="huggingface",
+                model=model,
+                max_iterations=2,
+            )
+        except (AuthError, httpx.ConnectError, httpx.TimeoutException) as exc:
+            pytest.skip(f"Hugging Face unavailable (auth/network): {exc}")
+        except AgentError as exc:
+            if any(marker in str(exc) for marker in ("401", "402", "403", "429", "503")):
+                pytest.skip(f"Hugging Face unavailable (auth/quota/loading): {exc}")
+            raise
+    finally:
+        store.close()
+    assert result.text.strip()

@@ -298,3 +298,50 @@ def test_bot_main_token_validation_and_handler_registration(
     bot.main()
     assert fake_app.add_handler.call_count == 11
     fake_app.run_polling.assert_called_once_with()
+
+
+def test_every_registered_handler_except_help_enforces_authorization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Any new handler registered in bot.main() must pass _is_authorized or explicitly be help."""
+    from unittest.mock import MagicMock
+
+    registered: list[object] = []
+    fake_app = MagicMock()
+    fake_app.add_handler.side_effect = registered.append
+    fake_builder = MagicMock()
+    fake_builder.token.return_value = fake_builder
+    fake_builder.build.return_value = fake_app
+
+    monkeypatch.setattr(bot, "telegram_bot_token", lambda: "test-tg-token")
+    monkeypatch.setattr(bot, "ApplicationBuilder", lambda: fake_builder)
+    monkeypatch.setattr(bot, "_ensure_main_thread_event_loop", lambda: None)
+    bot.main()
+
+    assert len(registered) >= 11
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    ran: list[str] = []
+    monkeypatch.setattr(
+        bot,
+        "run_agent",
+        lambda task, **_: ran.append(task) or type("Result", (), {"text": "ok"})(),
+    )
+
+    seen_callbacks: set[object] = set()
+    for handler in registered:
+        callback = getattr(handler, "callback", None)
+        assert callback is not None, f"Registered handler {handler!r} lacks .callback"
+        if callback in seen_callbacks:
+            continue
+        seen_callbacks.add(callback)
+        if callback is bot.help_command:
+            continue
+        update = _Update(999, text="untrusted command")
+        context = _Context(args=["sakking"])
+        asyncio.run(callback(update, context))
+        assert update.message.replies == [_REFUSAL], (
+            f"Registered Telegram handler {callback!r} did not refuse unauthorized user"
+        )
+        assert ran == []

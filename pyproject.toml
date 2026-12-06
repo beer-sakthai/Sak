@@ -146,6 +146,10 @@ source_paths = [
     "personas/sakthai/agent/guardrails.py",
     "personas/sakthai/mcp/server.py",
     "personas/sakthai/mcp/client.py",
+    "personas/sakthai/mcp/http.py",
+    "personas/sakthai/web/server.py",
+    "personas/sakthai/config.py",
+    "personas/sakthai/giturl.py",
     "personas/sakthai/auth.py",
     "personas/sakthai/sandbox.py",
 ]
