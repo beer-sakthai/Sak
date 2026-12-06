@@ -792,3 +792,63 @@ def test_get_credential_source_new_providers_and_aliases(monkeypatch: pytest.Mon
     assert auth.get_credential_source("ollama") == "ollama_default"
     monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
     assert auth.get_credential_source("ollama") == "ollama_host"
+
+
+def test_codex_jwt_expiry_url_scoping_gateway_origin_and_opencode_zen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import base64
+
+    from sakthai.oauth import login_provider, save_oauth_credential
+
+    def _make_jwt(payload: dict[str, object]) -> str:
+        hdr = base64.urlsafe_b64encode(b'{"alg":"RS256"}').rstrip(b"=").decode("ascii")
+        body = (
+            base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8"))
+            .rstrip(b"=")
+            .decode("ascii")
+        )
+        return f"{hdr}.{body}.sig"
+
+    # Codex JWT exp validation: expired rejected, future accepted with expires_at
+    expired_jwt = _make_jwt({"exp": 100})
+    future_exp = int(time.time()) + 3600
+    future_jwt = _make_jwt({"exp": future_exp})
+
+    auth_file = Path(auth._codex_dir()) / "auth.json"
+    auth_file.write_text(json.dumps({"tokens": {"access_token": expired_jwt}}), encoding="utf-8")
+    assert auth.load_codex_cli_token() is None
+
+    auth_file.write_text(json.dumps({"tokens": {"access_token": future_jwt}}), encoding="utf-8")
+    rec = auth._read_codex_cli_file_record()
+    assert rec is not None
+    assert rec["access_token"] == future_jwt
+    assert rec["expires_at"] == future_exp * 1000
+
+    # Codex ChatGPT OAuth ignores generic OPENAI_BASE_URL / OPENAI_API_BASE
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://custom-proxy.example/v1")
+    assert auth.resolve_codex_credentials() == (
+        "https://chatgpt.com/backend-api/codex",
+        future_jwt,
+    )
+    monkeypatch.setenv("CODEX_API_BASE", "https://codex-dedicated.example/v1/")
+    assert auth.resolve_codex_credentials() == (
+        "https://codex-dedicated.example/v1",
+        future_jwt,
+    )
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("CODEX_API_BASE", raising=False)
+
+    # OpenRouter saved OAuth reused when SAKTHAI_GATEWAY_URL matches origin, skipped otherwise
+    save_oauth_credential("openrouter", "sk-or-saved", base_url="https://openrouter.ai/api/v1")
+    monkeypatch.setenv("SAKTHAI_GATEWAY_URL", "https://openrouter.ai/api/v1/")
+    assert auth.resolve_gateway_credentials() == ("https://openrouter.ai/api/v1", "sk-or-saved")
+    monkeypatch.setenv("SAKTHAI_GATEWAY_URL", "https://other-gateway.local/v1")
+    assert auth.resolve_gateway_credentials() == ("https://other-gateway.local/v1", "nokey")
+    monkeypatch.delenv("SAKTHAI_GATEWAY_URL", raising=False)
+
+    # OpenCode Zen preserves /zen/v1 base URL; env override still wins
+    login_provider("opencode-zen", method="token", token="zen-secret-tok")
+    assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/v1", "zen-secret-tok")
+    monkeypatch.setenv("SAKTHAI_OPENCODE_API_BASE", "https://custom-oc.example/v1")
+    assert auth.resolve_opencode_credentials() == ("https://custom-oc.example/v1", "zen-secret-tok")

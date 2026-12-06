@@ -71,7 +71,7 @@ def _build_login_summary(canonical: str, default_model: str | None) -> dict[str,
         "source": meta.get("source"),
         "auth_type": meta.get("auth_type"),
         "base_url": meta.get("base_url"),
-        "account_id": meta.get("account_id"),
+        "has_account_id": bool(meta.get("has_account_id")),
         "updated_at": meta.get("updated_at"),
         "default_model": default_model,
         "oauth_store": _store_location(),
@@ -101,7 +101,7 @@ def _do_login(
     on_info = None if (out.json or out.quiet) else click.echo
     try:
         login_provider(
-            canonical,
+            provider,
             method=method,
             token=token,
             open_browser=not no_browser,
@@ -177,8 +177,42 @@ def _do_logout(out: OutputContext, provider: str | None, clear_all: bool) -> Non
     out.emit(payload_one, text_fn=_print_one, exit_code=EXIT_OK)
 
 
+_PUBLIC_SOURCE_LABELS: dict[str, str] = {
+    "api_key": "api_key",
+    "auth_token": "auth_token",  # nosec B105 — metadata label
+    "oauth_store": "oauth_store",
+    "claude_cli": "claude_cli",
+    "gemini_cli": "gemini_cli",
+    "openai_api_key": "openai_api_key",
+    "openai_api_base": "openai_api_base",
+    "ollama_host": "ollama_host",
+    "ollama_default": "ollama_default",
+    "codex_cli": "codex_cli",
+    "opencode_api_key": "opencode_api_key",
+    "opencode_cli": "opencode_cli",
+    "hf_token": "hf_token",  # nosec B105 — metadata label
+    "hf_cli": "hf_cli",
+    "gateway_url": "gateway_url",
+    "openrouter_oauth": "openrouter_oauth",
+    "copilot_cli": "copilot_cli",
+}
+
+
 def _emit_auth_statuses(out: OutputContext) -> None:
-    statuses = all_provider_auth_statuses()
+    statuses = [
+        {
+            "provider": str(row["provider"]),
+            "label": str(row["label"]),
+            "aliases": [str(a) for a in row["aliases"]],
+            "authenticated": bool(row["authenticated"]),
+            "source": _PUBLIC_SOURCE_LABELS.get(str(row["source"])) if row.get("source") else None,
+            "oauth_saved": bool(row["oauth_saved"]),
+            "cli_available": bool(row["cli_available"]),
+            "cli_command": str(row["cli_command"]) if row.get("cli_command") else None,
+            "env_hint": str(row["env_hint"]) if row.get("env_hint") else "",
+        }
+        for row in all_provider_auth_statuses()
+    ]
     payload = {"providers": statuses, "oauth_store": _store_location()}
 
     def _print_human() -> None:
@@ -191,7 +225,10 @@ def _emit_auth_statuses(out: OutputContext) -> None:
             )
             name = f"{row['provider']:<12}"
             src = row["source"] or "not configured"
-            aliases = f" ({', '.join(row['aliases'])})" if row["aliases"] else ""
+            alias_list = row["aliases"]
+            aliases = (
+                f" ({', '.join(alias_list)})" if isinstance(alias_list, list) and alias_list else ""
+            )
             cli_note = ""
             if not ok and row.get("cli_command"):
                 cli_note = (

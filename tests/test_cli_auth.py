@@ -581,3 +581,38 @@ def test_codex_responses_edge_cases_and_setup_unlink_rollback(
     res = CliRunner().invoke(main, ["setup"], input="7\noauth\n\nn\nn\n")
     assert res.exit_code == 1
     assert not oauth.oauth_store_path().exists()
+
+    # Codex SSE response.failed / error events raise AgentError instead of returning partial text
+    fail_stream = "\n".join(
+        [
+            'data: {"type": "response.output_text.delta", "delta": "partial"}',
+            'data: {"type": "response.failed", "response": {"error": {"message": "rate limited"}}}',
+        ]
+    )
+    c_fail = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, text=fail_stream)),
+        base_url="https://chatgpt.com/backend-api/codex",
+    )
+    with pytest.raises(AgentError, match="rate limited"):
+        openai_provider.call_openai_compat(
+            c_fail, "m", "sys", (), [{"role": "user", "content": "x"}], 0
+        )
+    c_fail.close()
+
+    # Codex SSE response.incomplete preserves incomplete_details -> stop_reason == "max_tokens"
+    inc_stream = "\n".join(
+        [
+            'data: {"type": "response.output_text.delta", "delta": "truncated"}',
+            'data: {"type": "response.incomplete", "response": {"incomplete_details": {"reason": "max_output_tokens"}}}',
+        ]
+    )
+    c_inc = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, text=inc_stream)),
+        base_url="https://chatgpt.com/backend-api/codex",
+    )
+    r_inc = openai_provider.call_openai_compat(
+        c_inc, "m", "sys", (), [{"role": "user", "content": "x"}], 0
+    )
+    assert r_inc.stop_reason == "max_tokens"
+    assert r_inc.content[0].text == "truncated"
+    c_inc.close()

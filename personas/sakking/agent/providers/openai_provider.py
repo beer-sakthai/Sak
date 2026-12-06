@@ -405,7 +405,16 @@ def _stream_responses(
                 item = event.get("item")
                 if isinstance(item, dict):
                     done_items.append(item)
-            elif etype in ("response.completed", "response.done"):
+            elif etype in ("response.failed", "error"):
+                resp_raw = event.get("response")
+                resp_err: dict[str, Any] = resp_raw if isinstance(resp_raw, dict) else {}
+                err_obj = event.get("error") or resp_err.get("error")
+                if isinstance(err_obj, dict):
+                    msg = str(err_obj.get("message") or err_obj.get("code") or err_obj)
+                else:
+                    msg = str(err_obj or event.get("message") or "unknown Codex stream error")
+                raise AgentError(f"Codex Responses API stream failed: {msg}")
+            elif etype in ("response.completed", "response.done", "response.incomplete"):
                 resp_obj = event.get("response")
                 if isinstance(resp_obj, dict):
                     completed = resp_obj
@@ -480,6 +489,8 @@ def _call_codex_responses(
 
     try:
         data = with_retry(_do_request)
+    except AgentError:
+        raise
     except Exception as exc:
         logger.error("Codex Responses API call failed: %s", exc)
         raise AgentError(f"Codex Responses API call failed: {exc}") from exc

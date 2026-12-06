@@ -887,3 +887,44 @@ def test_oauth_and_config_edge_branches(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(oauth, "run_cli_oauth_login", _spy_cli)
     oauth.login_provider("codex", method="cli", stdout_to_stderr=True)
     assert seen_kw == {"prov": "codex", "device_auth": False, "stdout_to_stderr": True}
+
+
+def test_legacy_huggingface_cli_openai_non_cli_and_opencode_zen_import(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # OpenAI has no CLI login command (prevents launching codex login then rejecting ChatGPT OAuth)
+    with pytest.raises(auth.AuthError, match="external CLI login"):
+        oauth.run_cli_oauth_login("openai")
+
+    # Legacy huggingface-cli fallback invokes `huggingface-cli login` (not `auth login`)
+    monkeypatch.setattr(
+        "shutil.which",
+        lambda name: "/usr/bin/huggingface-cli" if name == "huggingface-cli" else None,
+    )
+    seen_cmd: list[str] = []
+
+    def _hf_legacy_runner(cmd: list[str], **_kw: Any) -> Any:
+        seen_cmd.extend(cmd)
+        (Path(auth._hf_dir()) / "token").write_text("hf-legacy-tok", encoding="utf-8")
+        m = MagicMock()
+        m.returncode = 0
+        return m
+
+    hf_entry = oauth.run_cli_oauth_login("hf", runner=_hf_legacy_runner)
+    assert seen_cmd == ["/usr/bin/huggingface-cli", "login"]
+    assert hf_entry["access_token"] == "hf-legacy-tok"
+
+    # OpenCode Zen import preserves https://opencode.ai/zen/v1
+    (Path(auth._opencode_dir()) / "auth.json").write_text(
+        json.dumps(
+            {
+                "opencode-go": {"type": "oauth", "access": "go-tok"},
+                "opencode-zen": {"type": "oauth", "access": "zen-tok"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    zen_entry = oauth.import_cli_credentials("opencode-zen")
+    assert zen_entry is not None
+    assert zen_entry["access_token"] == "zen-tok"
+    assert zen_entry["base_url"] == "https://opencode.ai/zen/v1"

@@ -19,12 +19,14 @@ and native CLI credential stores (``~/.codex/auth.json``, ``~/.local/share/openc
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
 from datetime import UTC
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import anthropic
 
@@ -43,6 +45,28 @@ PROVIDER_ALIASES: dict[str, str] = {
 
 _OPENCODE_DEFAULT_KEYS: tuple[str, ...] = ("opencode", "opencode-go", "opencode-zen")
 CODEX_CHATGPT_API_BASE = "https://chatgpt.com/backend-api/codex"
+OPENCODE_GO_API_BASE = "https://opencode.ai/zen/go/v1"
+OPENCODE_ZEN_API_BASE = "https://opencode.ai/zen/v1"
+
+
+def _jwt_expiry_ms(token: str) -> int | None:
+    """Extract the ``exp`` claim (as epoch milliseconds) from an unverified JWT, if present."""
+    parts = token.split(".")
+    if len(parts) != 3 or not parts[1]:
+        return None
+    payload_b64 = parts[1]
+    padding = "=" * (-len(payload_b64) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(payload_b64 + padding)
+        data = json.loads(raw.decode("utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    exp = data.get("exp")
+    if isinstance(exp, (int, float)) and not isinstance(exp, bool) and exp > 0:
+        return int(exp * 1000)
+    return None
 
 
 def normalize_provider(provider: str) -> str:
@@ -197,16 +221,41 @@ def _read_codex_cli_file_record() -> dict[str, Any] | None:
     tokens = data.get("tokens")
     if isinstance(tokens, dict):
         token = tokens.get("access_token")
-        expiry = tokens.get("expires_at") or tokens.get("expiry_date") or 0
-        if isinstance(token, str) and token.strip() and not _expired(expiry):
+        if isinstance(token, str) and token.strip():
             res = token.strip()
+            expiry = (
+                tokens.get("expires_at") or tokens.get("expiry_date") or _jwt_expiry_ms(res) or 0
+            )
+            if not _expired(expiry):
+                register_secret(res)
+                rt = tokens.get("refresh_token")
+                clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+                if clean_rt:
+                    register_secret(clean_rt)
+                exp = int(expiry) if isinstance(expiry, (int, float)) and expiry > 0 else None
+                acct_raw = tokens.get("account_id") or data.get("account_id")
+                acct = acct_raw.strip() if isinstance(acct_raw, str) and acct_raw.strip() else None
+                return {
+                    "access_token": res,
+                    "refresh_token": clean_rt,
+                    "expires_at": exp,
+                    "account_id": acct,
+                    "auth_type": "chatgpt_oauth",
+                }
+    top_token = data.get("access_token")
+    if isinstance(top_token, str) and top_token.strip():
+        res = top_token.strip()
+        top_expiry = data.get("expires_at") or data.get("expiry_date") or _jwt_expiry_ms(res) or 0
+        if not _expired(top_expiry):
             register_secret(res)
-            rt = tokens.get("refresh_token")
+            rt = data.get("refresh_token")
             clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
             if clean_rt:
                 register_secret(clean_rt)
-            exp = int(expiry) if isinstance(expiry, (int, float)) and expiry > 0 else None
-            acct_raw = tokens.get("account_id") or data.get("account_id")
+            exp = (
+                int(top_expiry) if isinstance(top_expiry, (int, float)) and top_expiry > 0 else None
+            )
+            acct_raw = data.get("account_id")
             acct = acct_raw.strip() if isinstance(acct_raw, str) and acct_raw.strip() else None
             return {
                 "access_token": res,
@@ -215,25 +264,6 @@ def _read_codex_cli_file_record() -> dict[str, Any] | None:
                 "account_id": acct,
                 "auth_type": "chatgpt_oauth",
             }
-    top_token = data.get("access_token")
-    top_expiry = data.get("expires_at") or data.get("expiry_date") or 0
-    if isinstance(top_token, str) and top_token.strip() and not _expired(top_expiry):
-        res = top_token.strip()
-        register_secret(res)
-        rt = data.get("refresh_token")
-        clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
-        if clean_rt:
-            register_secret(clean_rt)
-        exp = int(top_expiry) if isinstance(top_expiry, (int, float)) and top_expiry > 0 else None
-        acct_raw = data.get("account_id")
-        acct = acct_raw.strip() if isinstance(acct_raw, str) and acct_raw.strip() else None
-        return {
-            "access_token": res,
-            "refresh_token": clean_rt,
-            "expires_at": exp,
-            "account_id": acct,
-            "auth_type": "chatgpt_oauth",
-        }
     api_key = data.get("OPENAI_API_KEY")
     if isinstance(api_key, str) and api_key.strip():
         res = api_key.strip()
@@ -494,13 +524,13 @@ def resolve_codex_credentials() -> tuple[str, str]:
             "No Codex credentials found. Run `sak login codex` (or `codex login`), "
             "or set OPENAI_API_KEY."
         )
-    explicit_base = os.environ.get("CODEX_API_BASE") or openai_api_base()
-    if explicit_base:
-        api_base = explicit_base
-    elif codex_auth_mode() == "chatgpt_oauth":
-        api_base = CODEX_CHATGPT_API_BASE
+    mode = codex_auth_mode()
+    if mode == "chatgpt_oauth":
+        api_base = os.environ.get("CODEX_API_BASE") or CODEX_CHATGPT_API_BASE
     else:
-        api_base = "https://api.openai.com/v1"
+        api_base = (
+            os.environ.get("CODEX_API_BASE") or openai_api_base() or "https://api.openai.com/v1"
+        )
     return api_base.rstrip("/"), token
 
 
@@ -524,7 +554,16 @@ def resolve_opencode_credentials() -> tuple[str, str]:
             "or set OPENCODE_API_KEY."
         )
     register_secret(token)
-    return opencode_api_base(), token
+    if os.environ.get("SAKTHAI_OPENCODE_API_BASE"):
+        api_base = opencode_api_base()
+    else:
+        entry = _saved_oauth_entry("opencode")
+        saved_base = entry.get("base_url") if entry else None
+        if isinstance(saved_base, str) and saved_base.strip().startswith(("http://", "https://")):
+            api_base = saved_base.strip().rstrip("/")
+        else:
+            api_base = opencode_api_base()
+    return api_base, token
 
 
 def resolve_ollama_credentials() -> tuple[str, str]:
@@ -559,6 +598,15 @@ def resolve_local_credentials() -> tuple[str, str]:
     return resolve_openai_credentials()
 
 
+def _same_origin(url_a: str, url_b: str) -> bool:
+    a = urlsplit(url_a)
+    b = urlsplit(url_b)
+    return bool(a.scheme and a.netloc) and (a.scheme.lower(), a.netloc.lower()) == (
+        b.scheme.lower(),
+        b.netloc.lower(),
+    )
+
+
 def resolve_gateway_credentials() -> tuple[str, str]:
     """Resolve the base URL and API key for an OpenAI-compatible AI gateway.
 
@@ -572,8 +620,9 @@ def resolve_gateway_credentials() -> tuple[str, str]:
     without one shadowing the other.
 
     Resolves base_url from ``SAKTHAI_GATEWAY_URL`` (or saved OpenRouter OAuth) and
-    api_key from ``SAKTHAI_GATEWAY_API_KEY``, falling back to ``"nokey"`` for
-    keyless gateways. Raises :class:`AuthError` when no gateway URL is configured.
+    api_key from ``SAKTHAI_GATEWAY_API_KEY`` (or saved OpenRouter OAuth when the
+    configured URL shares its origin), falling back to ``"nokey"`` for keyless
+    gateways. Raises :class:`AuthError` when no gateway URL is configured.
     """
     from .config import gateway_base_url
 
@@ -588,13 +637,19 @@ def resolve_gateway_credentials() -> tuple[str, str]:
             "OpenAI-compatible gateway endpoint (e.g. https://openrouter.ai/api/v1) "
             "or run `sak login openrouter`."
         )
-    api_key = (
+    env_key = (
         os.environ.get("SAKTHAI_GATEWAY_API_KEY")
         or os.environ.get("SAKTHAI_GATEWAY_TOKEN")
         or os.environ.get("SAKTHAI_GATEWAY_BEARER_TOKEN")
-        or "nokey"
     )
-    return base_url.rstrip("/"), api_key
+    if env_key:
+        return base_url.rstrip("/"), env_key
+    entry = _saved_oauth_entry("gateway")
+    if entry is not None:
+        saved_url = str(entry.get("base_url") or "https://openrouter.ai/api/v1")
+        if _same_origin(base_url, saved_url):
+            return base_url.rstrip("/"), str(entry["access_token"])
+    return base_url.rstrip("/"), "nokey"
 
 
 def resolve_huggingface_credentials() -> tuple[str, str]:

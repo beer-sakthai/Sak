@@ -33,6 +33,8 @@ from . import config, user_config
 from .auth import (
     _OPENCODE_DEFAULT_KEYS,
     CODEX_CHATGPT_API_BASE,
+    OPENCODE_GO_API_BASE,
+    OPENCODE_ZEN_API_BASE,
     PROVIDER_ALIASES,
     AuthError,
     _claude_dir,
@@ -100,6 +102,15 @@ _KNOWN_LOGIN_MODES: dict[str, str] = {
     "chatgpt_oauth": "chatgpt_oauth",
 }
 
+_KNOWN_BASE_URLS: dict[str, str] = {
+    CODEX_CHATGPT_API_BASE: CODEX_CHATGPT_API_BASE,
+    "https://api.openai.com/v1": "https://api.openai.com/v1",
+    OPENCODE_GO_API_BASE: OPENCODE_GO_API_BASE,
+    OPENCODE_ZEN_API_BASE: OPENCODE_ZEN_API_BASE,
+    "https://router.huggingface.co/v1": "https://router.huggingface.co/v1",
+    "https://openrouter.ai/api/v1": "https://openrouter.ai/api/v1",
+}
+
 
 @dataclass(frozen=True)
 class OAuthProviderSpec:
@@ -155,7 +166,7 @@ _PROVIDER_CATALOG: dict[str, OAuthProviderSpec] = {
         aliases=("opencode-go", "opencode-zen"),
         cli_bin="opencode",
         cli_login_cmd=("opencode", "auth", "login"),
-        default_base_url="https://opencode.ai/zen/go/v1",
+        default_base_url=OPENCODE_GO_API_BASE,
         env_hint="OPENCODE_API_KEY",
     ),
     "huggingface": OAuthProviderSpec(
@@ -192,8 +203,8 @@ _PROVIDER_CATALOG: dict[str, OAuthProviderSpec] = {
         name="openai",
         label="OpenAI API",
         aliases=(),
-        cli_bin="codex",
-        cli_login_cmd=("codex", "login"),
+        cli_bin=None,
+        cli_login_cmd=None,
         default_base_url="https://api.openai.com/v1",
         env_hint="OPENAI_API_KEY",
     ),
@@ -717,19 +728,15 @@ def describe_saved_login(provider: str) -> dict[str, Any]:
             "source": None,
             "auth_type": None,
             "base_url": None,
-            "account_id": None,
+            "has_account_id": False,
             "updated_at": None,
         }
     raw_source = str(entry.get("source") or "oauth")
     raw_mode = str(entry.get("auth_type") or "oauth")
     raw_url = entry.get("base_url")
-    safe_url = (
-        raw_url.strip()
-        if isinstance(raw_url, str) and raw_url.strip().startswith(("http://", "https://"))
-        else None
-    )
+    safe_url = _KNOWN_BASE_URLS.get(raw_url.strip()) if isinstance(raw_url, str) else None
     raw_acct = entry.get("account_id")
-    safe_acct = raw_acct.strip() if isinstance(raw_acct, str) and raw_acct.strip() else None
+    has_account_id = isinstance(raw_acct, str) and bool(raw_acct.strip())
     raw_updated = entry.get("updated_at")
     updated_at = int(raw_updated) if isinstance(raw_updated, (int, float)) else None
     return {
@@ -738,7 +745,7 @@ def describe_saved_login(provider: str) -> dict[str, Any]:
         "source": _KNOWN_LOGIN_SOURCES.get(raw_source, "oauth"),
         "auth_type": _KNOWN_LOGIN_MODES.get(raw_mode, "oauth"),
         "base_url": safe_url,
-        "account_id": safe_acct,
+        "has_account_id": has_account_id,
         "updated_at": updated_at,
     }
 
@@ -746,6 +753,7 @@ def describe_saved_login(provider: str) -> dict[str, Any]:
 def _read_native_cli_record(
     canonical: str,
     *,
+    preferred_alias: str | None = None,
     runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, Any] | None:
     """Parse one atomic, non-expired credential record from external CLI storage."""
@@ -857,7 +865,12 @@ def _read_native_cli_record(
         data = _read_json(_opencode_dir() / "auth.json")
         if not data:
             return None
-        for key in _OPENCODE_DEFAULT_KEYS:
+        ordered_keys = (
+            ("opencode-zen", "opencode", "opencode-go")
+            if preferred_alias == "opencode-zen"
+            else _OPENCODE_DEFAULT_KEYS
+        )
+        for key in ordered_keys:
             entry = data.get(key)
             tok = _extract_opencode_entry_token(entry)
             if not tok:
@@ -871,10 +884,16 @@ def _read_native_cli_record(
             clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
             if clean_rt:
                 config.register_secret(clean_rt)
+            base_url = (
+                OPENCODE_ZEN_API_BASE
+                if key == "opencode-zen" or preferred_alias == "opencode-zen"
+                else OPENCODE_GO_API_BASE
+            )
             return {
                 "access_token": tok,
                 "refresh_token": clean_rt,
                 "expires_at": int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
+                "base_url": base_url,
                 "auth_type": "oauth",
                 "source": "opencode_cli",
             }
@@ -937,11 +956,12 @@ def import_cli_credentials(
     runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, Any] | None:
     """Import an existing external CLI OAuth credential into ``~/.sakthai/oauth.json``."""
+    raw_alias = provider.strip().lower()
     canonical = normalize_provider(provider)
     if canonical == "gateway":
         return get_saved_oauth_entry("gateway")
 
-    record = _read_native_cli_record(canonical, runner=runner)
+    record = _read_native_cli_record(canonical, preferred_alias=raw_alias, runner=runner)
     if not record:
         return None
 
@@ -989,7 +1009,10 @@ def run_cli_oauth_login(
             f"CLI `{spec.cli_bin}` not found on PATH. Install `{spec.cli_bin}` first or pass `--token`."
         )
 
-    cmd = [exe, *spec.cli_login_cmd[1:]]
+    if canonical == "huggingface" and Path(exe).name.lower().startswith("huggingface-cli"):
+        cmd = [exe, "login"]
+    else:
+        cmd = [exe, *spec.cli_login_cmd[1:]]
     if canonical == "codex" and device_auth:
         cmd.append("--device-auth")
 
@@ -1001,7 +1024,7 @@ def run_cli_oauth_login(
     if rc != 0:
         raise AuthError(f"`{' '.join(cmd)}` failed with exit code {rc}.")
 
-    imported = import_cli_credentials(canonical, runner=runner)
+    imported = import_cli_credentials(provider, runner=runner)
     if not imported:
         raise AuthError(
             f"`{spec.cli_bin}` login completed, but no credentials were found for {canonical}."
@@ -1020,11 +1043,16 @@ def login_provider(
     on_info: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Authenticate to ``provider`` using OAuth, CLI delegation, or an explicit token."""
+    raw_alias = provider.strip().lower()
     canonical = normalize_provider(provider)
     spec = _PROVIDER_CATALOG.get(canonical)
     if spec is None:
         supported = ", ".join(sorted(_PROVIDER_CATALOG))
         raise AuthError(f"Unsupported provider {provider!r}. Supported: {supported}.")
+
+    resolved_base_url = (
+        OPENCODE_ZEN_API_BASE if raw_alias == "opencode-zen" else spec.default_base_url
+    )
 
     def _info(message: str) -> None:
         if on_info is not None:
@@ -1041,7 +1069,7 @@ def login_provider(
         save_oauth_credential(
             canonical,
             token.strip(),
-            base_url=spec.default_base_url,
+            base_url=resolved_base_url,
             auth_type="token",
             source="manual_token",
         )
@@ -1052,7 +1080,7 @@ def login_provider(
         return saved
 
     if method == "import":
-        imported = import_cli_credentials(canonical)
+        imported = import_cli_credentials(provider)
         if not imported:
             cli_hint = f"`{' '.join(spec.cli_login_cmd)}`" if spec.cli_login_cmd else spec.label
             raise AuthError(
@@ -1062,7 +1090,7 @@ def login_provider(
         return imported
 
     if method == "cli":
-        return _run_cli(canonical, dev_flag=device_auth)
+        return _run_cli(provider, dev_flag=device_auth)
 
     if method == "pkce" or (method == "auto" and canonical == "gateway"):
         if not spec.supports_pkce or not spec.authorize_url or not spec.token_url:
@@ -1084,7 +1112,7 @@ def login_provider(
             res["access_token"],
             refresh_token=res.get("refresh_token"),
             expires_at=res.get("expires_at"),
-            base_url=spec.default_base_url,
+            base_url=resolved_base_url,
             auth_type="oauth_pkce",
             source="openrouter_oauth" if canonical == "gateway" else "oauth_pkce",
         )
@@ -1110,7 +1138,7 @@ def login_provider(
                 res["access_token"],
                 refresh_token=res.get("refresh_token"),
                 expires_at=res.get("expires_at"),
-                base_url=spec.default_base_url,
+                base_url=resolved_base_url,
                 auth_type="oauth_device",
                 source="oauth_device",
             )
@@ -1123,7 +1151,7 @@ def login_provider(
         )
 
     # method == "auto"
-    imported = import_cli_credentials(canonical)
+    imported = import_cli_credentials(provider)
     if imported:
         _info(f"Imported existing {canonical} CLI credentials into {oauth_store_path()}.")
         return imported
@@ -1135,7 +1163,7 @@ def login_provider(
 
     if _find_cli_executable(spec) is not None and spec.cli_login_cmd is not None:
         _info(f"Launching `{' '.join(spec.cli_login_cmd)}` for {canonical} OAuth...")
-        return _run_cli(canonical, dev_flag=device_auth)
+        return _run_cli(provider, dev_flag=device_auth)
 
     cli_cmd_hint = f"`{' '.join(spec.cli_login_cmd)}`" if spec.cli_login_cmd else "the provider CLI"
     env_part = f" or set {spec.env_hint}" if spec.env_hint else ""
