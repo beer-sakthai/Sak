@@ -7,7 +7,7 @@ The live status lives in [`../PLAN.md`](../PLAN.md), the root
 
 ## Coverage series
 
-Six runs of the same analysis, each re-verifying the previous findings and
+Seven runs of the same analysis, each re-verifying the previous findings and
 asking one new question.
 
 | Date | Branch coverage | Uncovered statements | Partial branches |
@@ -18,14 +18,15 @@ asking one new question.
 | [2026-08-31](test-coverage-audit-2026-08-31.md) | 96.211% | 191 | 156 |
 | [2026-09-01](test-coverage-audit-2026-09-01.md) | 96.211% | 191 | 156 |
 | [2026-12-04](test-coverage-audit-2026-12-04.md) | 96.156% | 485 | 429 |
+| [2026-12-05](test-coverage-audit-2026-12-05.md) | 97.106% | 361 | 341 |
 
-The most recent measurement is **96.16%** branch coverage at `10c8313`, and
-**97.29%** after merging #17 and that round's tests. The September hermeticity
-and home-isolation findings are fixed, and so are the two security opt-in flags
-that treated `0`/`false` as on. The standing findings worth carrying forward:
-mutation testing still finds surviving mutants in security seams and is not run
-by CI, and the 96% discipline still applies only to the core package, not
-`apps/`.
+The most recent measurement is **97.11%** branch coverage at `b33def1`, and
+**97.13%** after that round's changes. That round fixed an MCP client hang that
+stalled startup when a server timed out, and added tests for the dashboard's
+API auth middleware and for `run_command`'s data-loss check. The standing
+findings worth carrying forward: mutation testing is still not run by CI, the
+smoke driver is not either, the dashboard compares its token with `===`, and
+the 96% discipline still applies only to the core package, not `apps/`.
 
 ## Security series
 

@@ -1,0 +1,91 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { config, middleware } from "@/middleware";
+
+const TOKEN = "dash-token-0123456789";
+
+function request(path: string, init: { authorization?: string; cookie?: string } = {}) {
+  const headers: Record<string, string> = {};
+  if (init.authorization !== undefined) headers.authorization = init.authorization;
+  if (init.cookie !== undefined) headers.cookie = init.cookie;
+  return new NextRequest(`http://localhost${path}`, { headers });
+}
+
+// NextResponse.next() marks the response so Next.js continues to the route.
+function passedThrough(res: Response): boolean {
+  return res.headers.get("x-middleware-next") === "1";
+}
+
+describe("dashboard API middleware", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("applies to every /api route", () => {
+    expect(config.matcher).toEqual(["/api/:path*"]);
+  });
+
+  it("lets /api/health through without a token, even when none is configured", () => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", "");
+    expect(passedThrough(middleware(request("/api/health")))).toBe(true);
+  });
+
+  it("does not extend the health exemption to look-alike paths", async () => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
+    for (const path of ["/api/health-check", "/api/health/details", "/api/healthz"]) {
+      const res = middleware(request(path));
+      expect(res.status, path).toBe(401);
+    }
+  });
+
+  it.each([["unset", undefined], ["empty", ""], ["blank", "   "]])(
+    "fails closed with 503 when the token is %s",
+    async (_label, value) => {
+      if (value === undefined) vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", undefined as unknown as string);
+      else vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", value);
+      const res = middleware(request("/api/memory", { authorization: `Bearer ${TOKEN}` }));
+      expect(res.status).toBe(503);
+      expect(passedThrough(res)).toBe(false);
+      expect(await res.json()).toEqual({
+        ok: false,
+        error: "Dashboard authentication is not configured.",
+      });
+    },
+  );
+
+  it.each([
+    ["Bearer header", { authorization: `Bearer ${TOKEN}` }],
+    ["lower-case scheme and padding", { authorization: `bearer   ${TOKEN}  ` }],
+    ["cookie", { cookie: `sakthai_dashboard_token=${TOKEN}` }],
+    ["cookie among others", { cookie: `theme=dark; sakthai_dashboard_token=${TOKEN}; a=b` }],
+  ])("accepts the token via %s", (_label, init) => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
+    expect(passedThrough(middleware(request("/api/memory", init)))).toBe(true);
+  });
+
+  it("trims whitespace around the configured token", () => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", `  ${TOKEN}\n`);
+    const res = middleware(request("/api/memory", { authorization: `Bearer ${TOKEN}` }));
+    expect(passedThrough(res)).toBe(true);
+  });
+
+  it.each([
+    ["no credentials", {}],
+    ["wrong token", { authorization: "Bearer not-the-token" }],
+    ["token prefix", { authorization: `Bearer ${TOKEN.slice(0, -1)}` }],
+    ["token with suffix", { authorization: `Bearer ${TOKEN}x` }],
+    ["different case", { authorization: `Bearer ${TOKEN.toUpperCase()}` }],
+    ["empty bearer", { authorization: "Bearer " }],
+    ["bare token, no scheme", { authorization: TOKEN }],
+    ["other scheme", { authorization: `Basic ${TOKEN}` }],
+    ["cookie under another name", { cookie: `sakthai_token=${TOKEN}` }],
+    ["wrong cookie value", { cookie: "sakthai_dashboard_token=nope" }],
+  ])("rejects %s with 401", async (_label, init) => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
+    const res = middleware(request("/api/memory", init));
+    expect(res.status).toBe(401);
+    expect(passedThrough(res)).toBe(false);
+    expect(await res.json()).toEqual({ ok: false, error: "Unauthorized" });
+  });
+});

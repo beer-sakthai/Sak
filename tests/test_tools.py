@@ -305,6 +305,23 @@ def test_run_command_allowlist_blocks_other_programs(
         tool_by_name("run_command").handler({"command": "cat /etc/passwd"}, store)
 
 
+@pytest.mark.parametrize("token", [None, "not-the-token"])
+def test_run_command_refuses_recursive_delete_of_allow_listed_program(
+    monkeypatch: pytest.MonkeyPatch, store, tmp_path: Path, token: str | None
+) -> None:
+    # The allow-list admits `rm`; DataLossGuardrail must still refuse a recursive
+    # delete without the command's own approval token, before anything runs.
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "build").mkdir()
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "rm")
+    args = {"command": "rm -rf build"}
+    if token is not None:
+        args["approval_token"] = token
+    with pytest.raises(PermissionError, match="DataLossGuardrail"):
+        tool_by_name("run_command").handler(args, store)
+    assert (tmp_path / "build").is_dir()
+
+
 def test_run_command_allowlist_refuses_local_program_with_allowed_name(
     monkeypatch: pytest.MonkeyPatch, store, tmp_path: Path
 ) -> None:
