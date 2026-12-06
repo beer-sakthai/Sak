@@ -15,10 +15,11 @@ import logging
 import os
 import re
 import shlex
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from ..config import SECRET_PATTERN, mail_allowlist
 from ..memory.store import MemoryStore
@@ -271,6 +272,374 @@ _SENSITIVE_NAME_RE = "|".join(
 _SENSITIVE_MARKER_RE = "|".join([r"/", r"~", r"(?:\.\./)+", _SENSITIVE_NAME_RE])
 _SENSITIVE_SCRIPT_PATH_RE = rf"(?:{_SENSITIVE_MARKER_RE})[a-zA-Z0-9\._/-]*"
 
+_UNICODE_NORMALIZATION_FORMS: tuple[Literal["NFKC", "NFC"], ...] = ("NFKC", "NFC")
+
+_HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)\s*(?:'([^']+)'|\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))")
+
+_SHELL_BINARIES: tuple[str, ...] = (
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+)
+
+_INTERPRETERS_WITH_EVAL_FLAG: tuple[str, ...] = (
+    "python",
+    "node",
+    "perl",
+    "ruby",
+    "php",
+    "tsx",
+    "ts-node",
+)
+
+_DESTRUCTIVE_BINARIES: tuple[str, ...] = (
+    "rm",
+    "rmdir",
+    "chmod",
+    "mv",
+    "cp",
+    "ln",
+    "tee",
+    "chown",
+    "chgrp",
+    "sed",
+    "truncate",
+    "shred",
+    "openssl",
+    "socat",
+    "ssh-keygen",
+    "ssh-copy-id",
+    "mkdir",
+    "touch",
+    "git",
+    "npm",
+    "yarn",
+    "pnpm",
+    "pip",
+    "pip3",
+    "sqlite",
+    "docker",
+    "podman",
+    "kubectl",
+    "chroot",
+    "nsenter",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "tsx",
+    "ts-node",
+    "deno",
+    "npx",
+    "poetry",
+    "pipenv",
+    "conda",
+    "busybox",
+    "toybox",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "nano",
+    "emacs",
+    "ed",
+    "composer",
+    "cargo",
+)
+
+_EXFILTRATION_BINARIES: tuple[str, ...] = (
+    "curl",
+    "wget",
+    "dir",
+    "vdir",
+    "openssl",
+    "socat",
+    "cat",
+    "grep",
+    "head",
+    "tail",
+    "strings",
+    "base64",
+    "awk",
+    "nc",
+    "netcat",
+    "python",
+    "node",
+    "perl",
+    "ruby",
+    "php",
+    "more",
+    "less",
+    "hexdump",
+    "od",
+    "sort",
+    "diff",
+    "tar",
+    "rsync",
+    "zip",
+    "unzip",
+    "7z",
+    "scp",
+    "sftp",
+    "ssh",
+    "ssh-add",
+    "ssh-keygen",
+    "ssh-copy-id",
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+    "ls",
+    "uniq",
+    "cut",
+    "file",
+    "stat",
+    "tac",
+    "rev",
+    "nl",
+    "xxd",
+    "column",
+    "gzip",
+    "gunzip",
+    "zcat",
+    "xz",
+    "xzcat",
+    "bzip2",
+    "bzcat",
+    "jq",
+    "paste",
+    "join",
+    "split",
+    "git",
+    "npm",
+    "yarn",
+    "pnpm",
+    "pip",
+    "pip3",
+    "sqlite",
+    "docker",
+    "podman",
+    "kubectl",
+    "chroot",
+    "nsenter",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "tsx",
+    "ts-node",
+    "deno",
+    "npx",
+    "poetry",
+    "pipenv",
+    "conda",
+    "busybox",
+    "toybox",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "nano",
+    "emacs",
+    "ed",
+    "composer",
+    "cargo",
+)
+
+# Common interpreters where sensitive paths can be embedded in arguments or heredocs.
+_INTERPRETER_BINARIES: tuple[str, ...] = (
+    "python",
+    "node",
+    "awk",
+    "perl",
+    "ruby",
+    "php",
+    "sed",
+    "grep",
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+    "sqlite",
+    "git",
+    "tsx",
+    "ts-node",
+    "deno",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "emacs",
+    "composer",
+    "cargo",
+)
+
+_CONTAINER_BINARIES: tuple[str, ...] = ("docker", "podman", "kubectl")
+
+_TRANSPARENT_WRAPPERS: tuple[str, ...] = (
+    "sudo",
+    "doas",
+    "xargs",
+    "env",
+    "timeout",
+    "nohup",
+    "setsid",
+    "nice",
+    "ionice",
+    "chrt",
+    "taskset",
+    "stdbuf",
+    "chroot",
+    "nsenter",
+    "unshare",
+    "pkexec",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "npx",
+    "deno",
+    "poetry",
+    "pipenv",
+    "conda",
+    "pnpm",
+    "yarn",
+    "npm",
+    "cargo",
+    "composer",
+    "busybox",
+    "toybox",
+)
+
+_SUBCOMMAND_WRAPPERS: tuple[str, ...] = (
+    "uv",
+    "pipx",
+    "bun",
+    "deno",
+    "poetry",
+    "pipenv",
+    "conda",
+    "pnpm",
+    "yarn",
+    "npm",
+    "cargo",
+    "composer",
+)
+
+_UNSHARE_PATH_FLAGS: frozenset[str] = frozenset({"--root", "--wd", "--mount-proc"})
+
+_WRAPPER_ARG_FLAGS: tuple[tuple[str | tuple[str, ...], frozenset[str]], ...] = (
+    ("timeout", frozenset({"-s", "--signal", "-k", "--kill-after"})),
+    ("nice", frozenset({"-n", "--adjustment"})),
+    ("ionice", frozenset({"-c", "-n", "-p"})),
+    ("chrt", frozenset({"-p"})),
+    ("taskset", frozenset({"-p", "-c"})),
+    ("stdbuf", frozenset({"-i", "-o", "-e"})),
+    ("nsenter", frozenset({"-t", "--target", "-S", "--setuid", "-G", "--setgid"})),
+    (
+        "unshare",
+        frozenset(
+            {
+                "-S",
+                "--setuid",
+                "-G",
+                "--setgid",
+                "--map-user",
+                "--map-group",
+                "--map-users",
+                "--map-groups",
+                "--root",
+                "--wd",
+                "--mount-proc",
+            }
+        ),
+    ),
+    ("pkexec", frozenset({"--user", "-u"})),
+    (("sudo", "doas"), frozenset({"-u", "-g", "-p", "-D", "-R", "-T"})),
+    (
+        "uv",
+        frozenset(
+            {
+                "--with",
+                "-p",
+                "--package",
+                "-m",
+                "--module",
+                "--python",
+                "--env-file",
+                "--directory",
+                "-C",
+                "--project",
+                "--settings",
+            }
+        ),
+    ),
+    ("pipx", frozenset({"--spec", "--index-url", "--pip-args", "--python"})),
+    ("bun", frozenset({"--cwd", "--env-file", "-c", "--config", "-e", "--entry-point"})),
+    ("bunx", frozenset({"-p", "--package", "--cwd", "--env-file"})),
+    ("npx", frozenset({"-p", "--package"})),
+    ("deno", frozenset({"-c", "--config", "-p", "--port", "--import-map", "--lock", "--ext"})),
+    ("conda", frozenset({"-n", "--name", "-p", "--prefix", "--cwd"})),
+    ("pnpm", frozenset({"--filter", "-c", "--dir", "--config"})),
+    ("yarn", frozenset({"--cwd"})),
+    ("poetry", frozenset({"-C", "--directory"})),
+    ("npm", frozenset({"--prefix", "--dir"})),
+    ("cargo", frozenset({"--manifest-path", "--target-dir"})),
+    ("composer", frozenset({"--working-dir", "-d"})),
+)
+
+_SECRET_ENV_KEYS: tuple[str, ...] = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "OPENAI_API_KEY",
+    "SAKTHAI_GATEWAY_API_KEY",
+    "TELEGRAM_BOT_TOKEN",
+    "HF_TOKEN",
+    "COMPOSIO_API_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "GITHUB_TOKEN",
+    "GITHUB_PAT",
+    "STRIPE_API_KEY",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_PUBLISHABLE_KEY",
+    "TWILIO_AUTH_TOKEN",
+    "TWILIO_API_KEY",
+    "MS_GRAPH_CLIENT_SECRET",
+    "MS_GRAPH_REFRESH_TOKEN",
+    "MSGRAPH_CLIENT_SECRET",
+)
+
 
 def _split_path_components(path: str) -> list[str]:
     """Split ``path`` on both POSIX and Windows separators.
@@ -322,9 +691,18 @@ def _has_traversal_or_home(path: str) -> bool:
     )
 
 
-def _is_sensitive_path(path: str, allow_local: bool = False) -> bool:
+def _is_sensitive_path(
+    path: str, allow_local: bool = False, *, _unicode_normalized: bool = False
+) -> bool:
     """Return True if the path targets a sensitive system directory or uses traversal."""
     path = path.strip(" \t\n\r\"'")
+    if not _unicode_normalized and not path.isascii():
+        for form in _UNICODE_NORMALIZATION_FORMS:
+            norm = unicodedata.normalize(form, path)
+            if norm != path and _is_sensitive_path(
+                norm, allow_local=allow_local, _unicode_normalized=True
+            ):
+                return True
     # Support checking flags or arguments with values like --file=/etc, field=@.env,
     # socat's FILE:/etc/passwd, or comma-separated paths (--mount src=/etc,dst=/x).
     # Every delimited component is checked recursively. Note: we only recurse on
@@ -553,6 +931,9 @@ def _delete_line_continuations(command: str) -> str:
     while i < n:
         ch = command[i]
         if ch == "\\" and quote != "'":
+            if command.startswith("\\\r\n", i):
+                i += 3
+                continue
             if command[i + 1 : i + 2] != "\n":
                 out.append(command[i : i + 2])
             i += 2
@@ -659,6 +1040,44 @@ def _scan_shell_structure(command: str) -> tuple[list[str], list[str]]:
     return segments, substitutions
 
 
+def _check_heredoc_bodies(command: str) -> GuardrailResult:
+    """Scan interpreter heredoc bodies for sensitive path references."""
+    lines = command.splitlines()
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        m = _HEREDOC_RE.search(line)
+        if not m:
+            i += 1
+            continue
+        strip_tabs = bool(m.group(1))
+        delim = m.group(2) or m.group(3) or m.group(4)
+        header_without_heredoc = _HEREDOC_RE.sub(" ", line)
+        tokens = re.split(r"[\s|;&()]+", header_without_heredoc)
+        has_interpreter = any(tok and _is_binary(tok, _INTERPRETER_BINARIES) for tok in tokens)
+        body_lines: list[str] = []
+        i += 1
+        while i < n:
+            cur = lines[i]
+            candidate_delim = (cur.lstrip("\t") if strip_tabs else cur).strip()
+            if candidate_delim == delim:
+                i += 1
+                break
+            body_lines.append(cur)
+            i += 1
+        if has_interpreter and body_lines:
+            body = "\n".join(body_lines)
+            for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, body):
+                candidate = match.group(0)
+                if _is_sensitive_path(candidate):
+                    return GuardrailResult(
+                        GuardrailAction.DENY,
+                        reason=f"Potentially dangerous heredoc script targeting {candidate!r} blocked.",
+                    )
+    return GuardrailResult(GuardrailAction.ALLOW)
+
+
 def _check_command_string(
     command: str,
     *,
@@ -673,6 +1092,10 @@ def _check_command_string(
     With ``shell_syntax=False`` the string is one plain argv (no operators, no
     substitutions): that is how the built-in ``run_command`` runs it.
     """
+    if shell_syntax and "<<" in command:
+        res = _check_heredoc_bodies(_delete_line_continuations(command))
+        if res.action == GuardrailAction.DENY:
+            return res
     segments, substitutions = _scan_shell_structure(command) if shell_syntax else ([command], [])
     # Bodies first: a substitution is executed before the command around it.
     for body in substitutions:
@@ -817,9 +1240,7 @@ def _check_destructive_tokens(
             for j in range(i - 1, -1, -1):
                 if parts[j].startswith("-"):
                     continue
-                if _is_binary(
-                    parts[j], ("bash", "sh", "zsh", "dash", "ksh", "fish", "ash", "csh", "tcsh")
-                ):
+                if _is_binary(parts[j], _SHELL_BINARIES):
                     shell_idx = j
                     break
                 break  # Not a flag and not a shell
@@ -867,11 +1288,10 @@ def _check_destructive_tokens(
             and i + 1 < len(parts)
         ):
             interp_idx = -1
-            interpreters_with_c = ("python", "node", "perl", "ruby", "php", "tsx", "ts-node")
             for j in range(i - 1, -1, -1):
                 if parts[j].startswith("-"):
                     continue
-                if _is_binary(parts[j], interpreters_with_c):
+                if _is_binary(parts[j], _INTERPRETERS_WITH_EVAL_FLAG):
                     interp_idx = j
                     break
                 break
@@ -891,214 +1311,12 @@ def _check_destructive_tokens(
                         )
 
     # 2. Prevent destructive or dangerous commands on sensitive paths.
-    destructive_binaries = (
-        "rm",
-        "rmdir",
-        "chmod",
-        "mv",
-        "cp",
-        "ln",
-        "tee",
-        "chown",
-        "chgrp",
-        "sed",
-        "truncate",
-        "shred",
-        "openssl",
-        "socat",
-        "ssh-keygen",
-        "ssh-copy-id",
-        "mkdir",
-        "touch",
-        "git",
-        "npm",
-        "yarn",
-        "pnpm",
-        "pip",
-        "pip3",
-        "sqlite",
-        "docker",
-        "podman",
-        "kubectl",
-        "chroot",
-        "nsenter",
-        "uv",
-        "pipx",
-        "bun",
-        "bunx",
-        "tsx",
-        "ts-node",
-        "deno",
-        "npx",
-        "poetry",
-        "pipenv",
-        "conda",
-        "busybox",
-        "toybox",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "nano",
-        "emacs",
-        "ed",
-        "composer",
-        "cargo",
-    )
-    exfiltration_binaries = (
-        "curl",
-        "wget",
-        "dir",
-        "vdir",
-        "openssl",
-        "socat",
-        "cat",
-        "grep",
-        "head",
-        "tail",
-        "strings",
-        "base64",
-        "awk",
-        "nc",
-        "netcat",
-        "python",
-        "node",
-        "perl",
-        "ruby",
-        "php",
-        "more",
-        "less",
-        "hexdump",
-        "od",
-        "sort",
-        "diff",
-        "tar",
-        "rsync",
-        "zip",
-        "unzip",
-        "7z",
-        "scp",
-        "sftp",
-        "ssh",
-        "ssh-add",
-        "ssh-keygen",
-        "ssh-copy-id",
-        "bash",
-        "sh",
-        "zsh",
-        "dash",
-        "ksh",
-        "fish",
-        "ash",
-        "csh",
-        "tcsh",
-        "ls",
-        "uniq",
-        "cut",
-        "file",
-        "stat",
-        "tac",
-        "rev",
-        "nl",
-        "xxd",
-        "column",
-        "gzip",
-        "gunzip",
-        "zcat",
-        "xz",
-        "xzcat",
-        "bzip2",
-        "bzcat",
-        "jq",
-        "paste",
-        "join",
-        "split",
-        "git",
-        "npm",
-        "yarn",
-        "pnpm",
-        "pip",
-        "pip3",
-        "sqlite",
-        "docker",
-        "podman",
-        "kubectl",
-        "chroot",
-        "nsenter",
-        "uv",
-        "pipx",
-        "bun",
-        "bunx",
-        "tsx",
-        "ts-node",
-        "deno",
-        "npx",
-        "poetry",
-        "pipenv",
-        "conda",
-        "busybox",
-        "toybox",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "nano",
-        "emacs",
-        "ed",
-        "composer",
-        "cargo",
-    )
-    # Common interpreters where sensitive paths can be embedded in arguments.
-    interpreters = (
-        "python",
-        "node",
-        "awk",
-        "perl",
-        "ruby",
-        "php",
-        "sed",
-        "grep",
-        "bash",
-        "sh",
-        "zsh",
-        "dash",
-        "ksh",
-        "fish",
-        "ash",
-        "csh",
-        "tcsh",
-        "sqlite",
-        "git",
-        "tsx",
-        "ts-node",
-        "deno",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "emacs",
-        "composer",
-        "cargo",
-    )
-
     for i, part in enumerate(parts):
-        is_dest = _is_binary(part, destructive_binaries)
-        is_exfil = _is_binary(part, exfiltration_binaries)
+        is_dest = _is_binary(part, _DESTRUCTIVE_BINARIES)
+        is_exfil = _is_binary(part, _EXFILTRATION_BINARIES)
         if is_dest or is_exfil:
             binary_name = os.path.basename(part)
-            is_interpreter = _is_binary(part, interpreters)
+            is_interpreter = _is_binary(part, _INTERPRETER_BINARIES)
             # Inspect tokens following the binary until a separator is hit.
             for subpart in parts[i + 1 :]:
                 # For destructive binaries, we don't allow targeting the current directory.
@@ -1213,7 +1431,7 @@ def _check_destructive_tokens(
 
     # 6. Specialized protection for container tools (docker, podman, kubectl).
     for i, part in enumerate(parts):
-        if _is_binary(part, ("docker", "podman", "kubectl")):
+        if _is_binary(part, _CONTAINER_BINARIES):
             binary_name = os.path.basename(part)
             for j, subpart in enumerate(parts[i + 1 :], i + 1):
                 # Check for volume mounts in docker/podman: -v /etc:/mnt or --mount type=bind,source=/etc,...
@@ -1252,76 +1470,16 @@ def _check_destructive_tokens(
                                 reason=f"potentially dangerous {binary_name!r} mount source {source_val!r} blocked.",
                             )
 
-                # cp copies files between host and container/pod
-                # (docker cp, podman cp, kubectl cp).
-                if subpart == "cp":
-                    for k in range(j + 1, len(parts)):
-                        if _is_sensitive_path(parts[k]):
-                            return GuardrailResult(
-                                GuardrailAction.DENY,
-                                reason=f"potentially dangerous '{binary_name} cp' on {parts[k]!r} blocked.",
-                            )
-
     # 7. Handle wrappers that don't use -c (sudo, doas, xargs, env, find -exec, timeout, etc.)
     for i, part in enumerate(parts):
         # sudo command ... or doas command ... or xargs command ... or env [VAR=VAL] command ...
-        transparent_wrappers = (
-            "sudo",
-            "doas",
-            "xargs",
-            "env",
-            "timeout",
-            "nohup",
-            "setsid",
-            "nice",
-            "ionice",
-            "chrt",
-            "taskset",
-            "stdbuf",
-            "chroot",
-            "nsenter",
-            "unshare",
-            "pkexec",
-            "uv",
-            "pipx",
-            "bun",
-            "bunx",
-            "npx",
-            "deno",
-            "poetry",
-            "pipenv",
-            "conda",
-            "pnpm",
-            "yarn",
-            "npm",
-            "cargo",
-            "composer",
-            "busybox",
-            "toybox",
-        )
-        if _is_binary(part, transparent_wrappers):
+        if _is_binary(part, _TRANSPARENT_WRAPPERS):
             # Most of these wrappers have flags. xargs and env are special.
             # We skip tokens that are likely arguments to the wrapper's flags.
             start_idx = i + 1
 
             # If the wrapper is uv, pipx, bun, deno, poetry, pipenv, conda, pnpm, yarn, npm, cargo, or composer, we want to look for subcommands.
-            if _is_binary(
-                part,
-                (
-                    "uv",
-                    "pipx",
-                    "bun",
-                    "deno",
-                    "poetry",
-                    "pipenv",
-                    "conda",
-                    "pnpm",
-                    "yarn",
-                    "npm",
-                    "cargo",
-                    "composer",
-                ),
-            ):
+            if _is_binary(part, _SUBCOMMAND_WRAPPERS):
                 run_idx = -1
                 for idx in range(i + 1, len(parts)):
                     if parts[idx] in ("run", "eval", "exec", "node"):
@@ -1360,94 +1518,14 @@ def _check_destructive_tokens(
                 start_idx += 1
                 # Skip the next token if this flag takes an argument.
                 # This is a heuristic for common wrappers.
-                if (
-                    _is_binary(part, "timeout")
-                    and flag_name in ("-s", "--signal", "-k", "--kill-after")
-                    or _is_binary(part, "nice")
-                    and flag_name in ("-n", "--adjustment")
-                    or _is_binary(part, "ionice")
-                    and flag_name in ("-c", "-n", "-p")
-                    or _is_binary(part, "chrt")
-                    and flag_name in ("-p")
-                    or _is_binary(part, "taskset")
-                    and flag_name in ("-p", "-c")
-                    or _is_binary(part, "stdbuf")
-                    and flag_name in ("-i", "-o", "-e")
-                    or _is_binary(part, "nsenter")
-                    and flag_name in ("-t", "--target", "-S", "--setuid", "-G", "--setgid")
-                    or _is_binary(part, "unshare")
-                    and flag_name
-                    in (
-                        "-S",
-                        "--setuid",
-                        "-G",
-                        "--setgid",
-                        "--map-user",
-                        "--map-group",
-                        "--map-users",
-                        "--map-groups",
-                        "--root",
-                        "--wd",
-                        "--mount-proc",
-                    )
-                    or _is_binary(part, "pkexec")
-                    and flag_name in ("--user", "-u")
-                    or _is_binary(part, ("sudo", "doas"))
-                    and flag_name
-                    in (
-                        "-u",
-                        "-g",
-                        "-p",
-                        "-D",
-                        "-R",
-                        "-T",
-                    )
-                    or _is_binary(part, "uv")
-                    and flag_name
-                    in (
-                        "--with",
-                        "-p",
-                        "--package",
-                        "-m",
-                        "--module",
-                        "--python",
-                        "--env-file",
-                        "--directory",
-                        "-C",
-                        "--project",
-                        "--settings",
-                    )
-                    or _is_binary(part, "pipx")
-                    and flag_name in ("--spec", "--index-url", "--pip-args", "--python")
-                    or _is_binary(part, "bun")
-                    and flag_name
-                    in ("--cwd", "--env-file", "-c", "--config", "-e", "--entry-point")
-                    or _is_binary(part, "bunx")
-                    and flag_name in ("-p", "--package", "--cwd", "--env-file")
-                    or _is_binary(part, "npx")
-                    and flag_name in ("-p", "--package")
-                    or _is_binary(part, "deno")
-                    and flag_name
-                    in ("-c", "--config", "-p", "--port", "--import-map", "--lock", "--ext")
-                    or _is_binary(part, "conda")
-                    and flag in ("-n", "--name", "-p", "--prefix", "--cwd")
-                    or _is_binary(part, "pnpm")
-                    and flag in ("--filter", "-c", "--dir", "--config")
-                    or _is_binary(part, "yarn")
-                    and flag in ("--cwd",)
-                    or _is_binary(part, "poetry")
-                    and flag in ("-C", "--directory")
-                    or _is_binary(part, "npm")
-                    and flag in ("--prefix", "--dir")
-                    or _is_binary(part, "cargo")
-                    and flag in ("--manifest-path", "--target-dir")
-                    or _is_binary(part, "composer")
-                    and flag in ("--working-dir", "-d")
+                if any(
+                    _is_binary(part, bins) and flag_name in flags
+                    for bins, flags in _WRAPPER_ARG_FLAGS
                 ):
                     if flag_val is not None:
                         if (
                             _is_binary(part, "unshare")
-                            and flag_name in ("--root", "--wd", "--mount-proc")
+                            and flag_name in _UNSHARE_PATH_FLAGS
                             and _is_sensitive_path(flag_val, allow_local=True)
                         ):
                             binary_name = os.path.basename(part)
@@ -1458,7 +1536,7 @@ def _check_destructive_tokens(
                     else:
                         if (
                             _is_binary(part, "unshare")
-                            and flag_name in ("--root", "--wd", "--mount-proc")
+                            and flag_name in _UNSHARE_PATH_FLAGS
                             and start_idx < len(parts)
                         ):
                             arg_val = parts[start_idx]
@@ -1520,16 +1598,18 @@ def _check_destructive_tokens(
                     break
                 exec_args.append(subpart)
 
-            # Heuristic: if find's target is sensitive, set context_sensitive.
-            targets_sensitive = False
-            # Search for find targets (tokens starting find's search) between find and -exec.
+            # Extract find path arguments between find_idx + 1 and i:
+            # skip leading -H/-L/-P, then collect tokens until -, !, or (.
+            find_paths: list[str] = []
             for p in parts[find_idx + 1 : i]:
-                if p.startswith("-"):
+                if not find_paths and p in ("-H", "-L", "-P"):
                     continue
-                # For find's targets, we allow local path unless it's destructive.
-                if _is_sensitive_path(p, allow_local=True):
-                    targets_sensitive = True
+                if p.startswith(("-", "!", "(")):
                     break
+                find_paths.append(p)
+            targets_sensitive = (not find_paths) or any(
+                _is_sensitive_path(p, allow_local=False) for p in find_paths
+            )
 
             res = _check_destructive_tokens(
                 exec_args,
@@ -1538,8 +1618,9 @@ def _check_destructive_tokens(
                 current_make_dir=current_make_dir,
             )
             if res.action == GuardrailAction.DENY:
-                if targets_sensitive:
-                    # Specific reason for find-exec when target is sensitive.
+                if targets_sensitive and any(
+                    marker in (res.reason or "") for marker in ("'{}'", "'+'")
+                ):
                     binary_name = os.path.basename(part)
                     return GuardrailResult(
                         GuardrailAction.DENY,
@@ -1673,29 +1754,6 @@ def _block_output_with_secrets(
         )
 
     # 3. Block exact active environment credentials or registered extra secrets
-    secret_keys = [
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_AUTH_TOKEN",
-        "GEMINI_API_KEY",
-        "GOOGLE_API_KEY",
-        "OPENAI_API_KEY",
-        "SAKTHAI_GATEWAY_API_KEY",
-        "TELEGRAM_BOT_TOKEN",
-        "HF_TOKEN",
-        "COMPOSIO_API_KEY",
-        "AWS_ACCESS_KEY_ID",
-        "AWS_SECRET_ACCESS_KEY",
-        "GITHUB_TOKEN",
-        "GITHUB_PAT",
-        "STRIPE_API_KEY",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_PUBLISHABLE_KEY",
-        "TWILIO_AUTH_TOKEN",
-        "TWILIO_API_KEY",
-        "MS_GRAPH_CLIENT_SECRET",
-        "MS_GRAPH_REFRESH_TOKEN",
-        "MSGRAPH_CLIENT_SECRET",
-    ]
     secrets_to_check = set()
     try:
         from ..config import _EXTRA_SECRETS
@@ -1707,9 +1765,7 @@ def _block_output_with_secrets(
         pass
 
     try:
-        import os
-
-        for key in secret_keys:
+        for key in _SECRET_ENV_KEYS:
             val = os.environ.get(key)
             if isinstance(val, str) and len(val) > 5:
                 secrets_to_check.add(val)
