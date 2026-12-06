@@ -6,6 +6,7 @@ module should hard-code a path or read an env var that has a home in this file.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -115,11 +116,15 @@ REQUIRED_ENV_VARS: dict[str, str] = {
 
 OPTIONAL_ENV_VARS: dict[str, str] = {
     "ANTHROPIC_AUTH_TOKEN": "Bearer token alternative to ANTHROPIC_API_KEY",  # nosec B105 — description text
+    "CLAUDE_CODE_OAUTH_TOKEN": "Claude Code OAuth token alternative to ANTHROPIC_API_KEY",  # nosec B105 — description text
     "GEMINI_API_KEY": "Gemini API key — alternative provider",
     "GOOGLE_API_KEY": "Google API key — alternative provider",
     "OPENAI_API_KEY": "OpenAI API key — alternative provider",
     "OPENAI_API_BASE": "OpenAI API base URL (or use OPENAI_BASE_URL)",
     "OPENAI_BASE_URL": "OpenAI API base URL",
+    "CODEX_HOME": "Override Codex CLI home directory (default: ~/.codex)",
+    "OPENCODE_API_KEY": "OpenCode Zen/Go API key — alternative provider",  # nosec B105 — description text
+    "SAKTHAI_OPENCODE_API_BASE": "OpenCode Zen/Go OpenAI-compatible base URL (default: https://opencode.ai/zen/go/v1)",
     "SAKTHAI_FAST": "Enable fast-track mode for Telegram/systemd launches",
     "SAKTHAI_MODEL": "Default model for Telegram/systemd launches",
     "SAKTHAI_NO_MCP": "Skip external MCP servers for Telegram/systemd launches",
@@ -417,6 +422,11 @@ def huggingface_api_base() -> str:
     return os.environ.get("SAKTHAI_HF_API_BASE", "https://router.huggingface.co/v1").rstrip("/")
 
 
+def opencode_api_base() -> str:
+    """Return the OpenCode Zen/Go OpenAI-compatible API base URL."""
+    return os.environ.get("SAKTHAI_OPENCODE_API_BASE", "https://opencode.ai/zen/go/v1").rstrip("/")
+
+
 def sakthai_default_provider() -> str | None:
     """Return the default provider override for Telegram/systemd launches."""
     value = os.environ.get("SAKTHAI_PROVIDER", "").strip()
@@ -584,15 +594,19 @@ def _auth_report() -> dict[str, Any]:
     # Imported lazily so config.py has no hard dependency on the anthropic SDK.
     from .auth import (
         anthropic_credential_source,
+        codex_credential_source,
         gateway_credential_source,
         gemini_credential_source,
         huggingface_credential_source,
         load_gemini_cli_token,
         openai_credential_source,
+        opencode_credential_source,
     )
 
     anthropic_source = anthropic_credential_source()
     openai_source = openai_credential_source()
+    codex_source = codex_credential_source()
+    opencode_source = opencode_credential_source()
     gemini_source = gemini_credential_source()
     gateway_source = gateway_credential_source()
     huggingface_source = huggingface_credential_source()
@@ -602,6 +616,10 @@ def _auth_report() -> dict[str, Any]:
         "gemini_cli_oauth": load_gemini_cli_token() is not None,
         "openai_source": openai_source,
         "openai_ok": openai_source is not None,
+        "codex_source": codex_source,
+        "codex_ok": codex_source is not None,
+        "opencode_source": opencode_source,
+        "opencode_ok": opencode_source is not None,
         "gateway_source": gateway_source,
         "gateway_ok": gateway_source is not None,
         "huggingface_source": huggingface_source,
@@ -643,6 +661,7 @@ _EXTRA_SECRETS: set[str] = set()
 # Global cache for exact secrets to avoid rebuilding/sorting and env queries on every call
 _cached_exact_secrets_list: list[str] = []
 _cached_env_values: dict[str, str | None] = {}
+_cached_oauth_stat: tuple[Path, int, int] | None = None
 _secrets_dirty: bool = True
 
 
@@ -658,19 +677,43 @@ def register_secret(secret: str) -> None:
         _secrets_dirty = True
 
 
+def _oauth_store_secrets() -> set[str]:
+    """Read persisted token strings from ``~/.sakthai/oauth.json`` without importing auth/oauth."""
+    path = sakthai_home() / "oauth.json"
+    if not path.is_file():
+        return set()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return set()
+    if not isinstance(data, dict):
+        return set()
+    found: set[str] = set()
+    for entry in data.values():
+        if not isinstance(entry, dict):
+            continue
+        for field in ("access_token", "refresh_token"):
+            val = entry.get(field)
+            if isinstance(val, str) and len(val.strip()) > 5:
+                found.add(val.strip())
+    return found
+
+
 def _get_exact_secrets() -> list[str]:
     """Retrieve the sorted list of exact secrets from cache or environment.
 
     Only rebuilds the list if _secrets_dirty is True or any of the tracked
-    environment variables have changed since the last check.
+    environment variables or ``oauth.json`` have changed since the last check.
     """
-    global _secrets_dirty, _cached_exact_secrets_list, _cached_env_values
+    global _secrets_dirty, _cached_exact_secrets_list, _cached_env_values, _cached_oauth_stat
     secret_keys = [
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN",
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
         "OPENAI_API_KEY",
+        "OPENCODE_API_KEY",
         "SAKTHAI_GATEWAY_API_KEY",
         "TELEGRAM_BOT_TOKEN",
         "HF_TOKEN",
@@ -696,8 +739,20 @@ def _get_exact_secrets() -> list[str]:
             _cached_env_values[key] = val
             env_changed = True
 
-    if _secrets_dirty or env_changed:
+    oauth_path = sakthai_home() / "oauth.json"
+    current_oauth_stat: tuple[Path, int, int] | None = None
+    try:
+        st = oauth_path.stat()
+        current_oauth_stat = (oauth_path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        current_oauth_stat = None
+    oauth_changed = current_oauth_stat != _cached_oauth_stat
+    if oauth_changed:
+        _cached_oauth_stat = current_oauth_stat
+
+    if _secrets_dirty or env_changed or oauth_changed:
         secrets = set(_EXTRA_SECRETS)
+        secrets.update(_oauth_store_secrets())
         for val in _cached_env_values.values():
             if val:
                 secrets.add(val)

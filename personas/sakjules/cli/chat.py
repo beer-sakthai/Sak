@@ -75,6 +75,8 @@ def _make_read_input(prompt: str = "> ") -> Callable[[], str | None]:
             "/memory",
             "/learn",
             "/doctor",
+            "/auth",
+            "/login",
             "/goal",
             "/clear",
             "/reset",
@@ -163,7 +165,20 @@ def _make_confirm_tool(
 @click.option(
     "--provider",
     "-p",
-    type=click.Choice(["anthropic", "google", "openai", "ollama", "gateway", "huggingface"]),
+    type=click.Choice(
+        [
+            "anthropic",
+            "claude",
+            "google",
+            "gemini",
+            "openai",
+            "codex",
+            "opencode",
+            "ollama",
+            "gateway",
+            "huggingface",
+        ]
+    ),
     default=DEFAULT_CHAT_PROVIDER,
     show_default=True,
     help="LLM provider backend.",
@@ -215,11 +230,9 @@ def chat(
     # Hub model name to Ollama, and `--provider ollama --model sakthai` still
     # means local Ollama even though those are also the defaults.
     ctx = click.get_current_context()
-    flags_given = any(
-        ctx.get_parameter_source(name) is not click.core.ParameterSource.DEFAULT
-        for name in ("model", "provider")
-    )
-    if not flags_given:
+    model_given = ctx.get_parameter_source("model") is not click.core.ParameterSource.DEFAULT
+    provider_given = ctx.get_parameter_source("provider") is not click.core.ParameterSource.DEFAULT
+    if not model_given and not provider_given:
         # What `sak setup` saved (or SAKTHAI_PROVIDER/SAKTHAI_MODEL) outranks the
         # persona's own pair; a half-set pair is not usable and falls through.
         default_provider, default_model = user_config.default_model_pair()
@@ -227,6 +240,19 @@ def chat(
             default_provider, default_model = config.persona_model_defaults(persona)
         if default_provider and default_model:
             provider, model = default_provider, default_model
+    elif provider_given and not model_given and provider is not None:
+        from ..auth import normalize_provider
+
+        provider = normalize_provider(provider)
+        if provider != "ollama":
+            from ..agent.loop import resolve_run_model
+
+            resolved_provider, model = resolve_run_model(
+                model=None,
+                provider=provider,
+                config_defaults=user_config.default_model_pair(),
+            )
+            provider = resolved_provider or provider
 
     frontend = _resolve_ui(ui)
     soul_text = load_persona_soul(persona)

@@ -15,13 +15,20 @@ from typing import Any
 from ...auth import (
     AuthError,
     anthropic_credential_source,
+    codex_auth_mode,
+    codex_credential_source,
     gateway_credential_source,
     huggingface_credential_source,
+    load_codex_account_id,
     local_credential_source,
+    normalize_provider,
     openai_credential_source,
+    opencode_credential_source,
     resolve_anthropic_client,
+    resolve_codex_credentials,
     resolve_local_credentials,
     resolve_ollama_credentials,
+    resolve_opencode_credentials,
 )
 from .anthropic_provider import call_anthropic
 from .base import (
@@ -109,6 +116,10 @@ def _detect_from_model_name(model: str) -> str | None:
         return "local"
     if model_lower.startswith(("hf/", "huggingface/")):
         return "huggingface"
+    if model_lower.startswith(("opencode/", "opencode:")):
+        return "opencode"
+    if model_lower.startswith(("codex/", "codex:")) or "codex" in model_lower:
+        return "codex"
     if "ollama" in model_lower:
         return "ollama"
     if "gemini" in model_lower:
@@ -149,6 +160,10 @@ def _detect_from_credentials() -> str | None:
         return "openai"
     if anthropic_credential_source() is not None:
         return "anthropic"
+    if codex_credential_source() not in (None, "openai_api_key"):
+        return "codex"
+    if opencode_credential_source() is not None:
+        return "opencode"
     return None
 
 
@@ -295,6 +310,34 @@ def _build_huggingface_client() -> Any:
     return _openai_compat_client(api_base, api_key)
 
 
+def _build_codex_client() -> Any:
+    """Build an httpx client for OpenAI Codex credentials (ChatGPT OAuth or API key)."""
+    try:
+        api_base, api_key = resolve_codex_credentials()
+    except AuthError as exc:
+        raise AgentError(str(exc)) from exc
+
+    client = _openai_compat_client(api_base, api_key)
+    if codex_auth_mode() == "chatgpt_oauth":
+        account_id = load_codex_account_id()
+        if account_id:
+            client.headers["ChatGPT-Account-Id"] = account_id
+    if "/backend-api/codex" in api_base:
+        client.headers["OpenAI-Beta"] = "responses=experimental"
+        client.headers["originator"] = "codex_cli_rs"
+    return client
+
+
+def _build_opencode_client() -> Any:
+    """Build an httpx client for OpenCode Zen/Go endpoints."""
+    try:
+        api_base, api_key = resolve_opencode_credentials()
+    except AuthError as exc:
+        raise AgentError(str(exc)) from exc
+
+    return _openai_compat_client(api_base, api_key)
+
+
 def build_client(provider: str, client: Any | None) -> Any:
     """Construct the SDK client for ``provider``, or return an injected one.
 
@@ -304,17 +347,22 @@ def build_client(provider: str, client: Any | None) -> Any:
     if client is not None:
         return client
 
-    if provider == "google":
+    canonical = normalize_provider(provider)
+    if canonical == "google":
         return _build_google_client()
-    if provider == "openai":
-        return _build_openai_compat_client(provider)
-    if provider == "gateway":
+    if canonical == "openai":
+        return _build_openai_compat_client(canonical)
+    if canonical == "codex":
+        return _build_codex_client()
+    if canonical == "opencode":
+        return _build_opencode_client()
+    if canonical == "gateway":
         return _build_gateway_client()
-    if provider == "huggingface":
+    if canonical == "huggingface":
         return _build_huggingface_client()
-    if provider == "ollama":
+    if canonical == "ollama":
         return _build_ollama_client()
-    if provider == "local":
+    if canonical == "local":
         return _build_local_client()
 
     # Default to Anthropic
