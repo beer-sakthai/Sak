@@ -317,9 +317,10 @@ below are relative to `personas/sakthai/`.
   - A `ContextVar` chain caps depth at 2 and raises `DelegationDepthError` or
     `DelegationCycleError`.
   - It backs `delegate_to_persona`, `team/engine.py` and `client/verifier.py`.
-- **`agent/prompt_builder.py` / `agent/context_manager.py`** are an extracted,
-  tested seam that `loop.py` does **not** use yet. It still imports
-  `render_skills_prompt_block` from `skills.py`.
+- **`agent/prompt_builder.py`** is wired into `loop.py:_build_system()` and
+  `evolution/prompts/prompt_module.py` (`context_manager.py` removed).
+  `loop.py:_build_skills_block()` still imports `render_skills_prompt_block`
+  from `skills.py`.
 - **`agent/context_filter.py`**: `TurnSummarizationFilter` truncates old long
   turns; it does not summarize them.
 - **`agent/chat.py`** keeps terminal I/O injectable at the edges.
@@ -350,7 +351,7 @@ below are relative to `personas/sakthai/`.
   or `--tag`, it returns the newest matching facts across shards instead; that
   is how personas read each other's hand-offs.
 
-### Security (`agent/guardrails*.py`, `agent/security_hardening.py`)
+### Security (`agent/guardrails.py`, `agent/security_hardening.py`)
 
 - **`agent/guardrails.py`**: `GuardrailPolicy` checks every tool call, and
   `DEFAULT_POLICY` is what `run_agent` uses. It blocks:
@@ -359,10 +360,9 @@ below are relative to `personas/sakthai/`.
   - sensitive paths, matched case-insensitively for relative and absolute paths,
     including `make -C`/`-f`;
   - secret-bearing tool output.
-- **Hardening modules.** `security_hardening.py` is only partly live:
-  `mcp/manager.py` uses `MCPServerValidator`, `SecurityLevel` and
-  `get_sandbox_wrapper()`. Nothing outside tests imports
-  `guardrails_hardened.py`, and some of its tests assert nothing.
+- **Hardening modules.** `security_hardening.py` holds `MCPServerValidator`,
+  `SecurityLevel`, `SecurityEvent`, and `AuditLogger` (`guardrails_hardened.py`
+  removed; Unicode/heredoc/CRLF defenses live in `guardrails.py`).
 - **Regression tests.** Every closed bypass gets one (`test_guardrails_*`,
   `test_sentinel_*`, `test_security_*`).
 - **`web/server.py`**:
@@ -444,7 +444,8 @@ below are relative to `personas/sakthai/`.
   - `learn/` and `lead/` — fact capture and ingestion.
 - **`telegram/`**:
   - `bot.py` runs `run_agent()` in-process.
-  - `workflow_executor.run_workflow()` is tested but unused.
+  - `workflow_executor.get_available_workflows()` lists installed workflow
+    skills for `/workflows` and `/workflow`.
   - It is held to a lower bar: mypy ignores it and coverage omits `bot.py`.
 
 ## Tests
