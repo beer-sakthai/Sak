@@ -1,20 +1,8 @@
 """
-Functions for building and rendering the agent's system prompt.
+Functions for building the agent's system prompt.
 """
 
 from __future__ import annotations
-
-import logging
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
-
-from ..skills import default_skill_roots, find_skill
-from ..skills import render_skills_prompt_block as _render_skills
-
-if TYPE_CHECKING:
-    from ..skills import SkillInfo
-
-logger = logging.getLogger(__name__)
 
 # 5 Core Evolvable Prompt Sections
 DEFAULT_AGENT_IDENTITY = (
@@ -54,33 +42,6 @@ PLATFORM_HINTS = (
     "- Output clear, GitHub-flavored markdown with code fences for snippets.\n"
     "- Keep explanations concise and direct; favor working commands and concrete diffs over verbose exposition."
 )
-
-
-def render_skills_prompt_block(skills: Sequence[SkillInfo], caveman: str | None = None) -> str:
-    """
-    Renders the skills section of the system prompt.
-
-    Args:
-        skills: A sequence of SkillInfo objects.
-        caveman: Optional caveman mode level.
-
-    Returns:
-        A string representing the skills block.
-    """
-    names = [s.name for s in skills]
-    block = _render_skills(names)
-
-    if caveman:
-        caveman_skill = find_skill("caveman", *default_skill_roots())
-        if caveman_skill:
-            block += (
-                f"\n\n{caveman_skill.body}\n\nACTIVE CAVEMAN LEVEL: {caveman}\n"
-                f"Respond using the rules of {caveman} level strictly."
-            )
-        else:
-            logger.warning("Caveman skill not found; compression mode disabled.")
-
-    return block
 
 
 def build_system_prompt(

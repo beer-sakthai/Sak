@@ -494,3 +494,86 @@ def test_external_shell_split_nested_opener_with_a_quoted_paren_is_allowed() -> 
 )
 def test_external_shell_split_nested_opener_still_scans_its_body(command: str) -> None:
     assert _shell(command, EXTERNAL) == GuardrailAction.DENY
+
+
+# --- CRLF continuations and interpreter heredocs ----------------------------
+
+
+def test_crlf_line_continuations_are_deleted_and_scanned() -> None:
+    assert _delete_line_continuations("echo a\\\r\nb") == "echo ab"
+    assert _check_command_string("cat \\\r\n/etc/passwd").action == GuardrailAction.DENY
+    assert _shell("cat \\\r\n/etc/passwd", EXTERNAL) == GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    ("command", "tool"),
+    [
+        (
+            "sh -c \"python3 <<EOF\nimport pathlib\nprint(pathlib.Path('/etc/passwd').read_text())\nEOF\"",
+            "run_command",
+        ),
+        ("cat <<EOF | python3\nopen('~/.ssh/id_rsa').read()\nEOF", EXTERNAL),
+        ("node <<'END'\nrequire('fs').readFileSync('/etc/shadow')\nEND", EXTERNAL),
+        (
+            "sh -c \"python3 <<-EOF\n\tprint(open('/etc/passwd').read())\n\tEOF\"",
+            "run_command",
+        ),
+        ("cat <<EOF | env FOO=1 python3 -\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("FOO=1 node <<'END'\nrequire('fs').readFileSync('/etc/shadow')\nEND", EXTERNAL),
+        ("uv run python3 <<EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<EOF\n EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<-EOF\n\tEOF \n\topen('/etc/passwd').read()\n\tEOF", EXTERNAL),
+        ("python3 <<-EOF\n  EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<EOF\nEOF\x0copen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<123\nopen('/etc/passwd').read()\n123", EXTERNAL),
+        ("python3 <<\\EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<E'O'F\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3 <<''\nopen('/etc/passwd').read()\n", EXTERNAL),
+        ("3<<EOF python3 /dev/fd/3\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("0<<'END' python3\nopen('/etc/passwd').read()\nEND", EXTERNAL),
+        ("{fd}<<EOF python3\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("python3<<EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("cat <<EOF | (python3 -)\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("cat <<EOF | { cat >out.txt; python3 -; }\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("(cat <<EOF) | python3 -\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("cat <<EOF | (python3 -) 2>err.log\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("(python3 -) <<EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("{ cat >out.txt; python3 -; } <<EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("cat <<EOF | command python3 -\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("if true; then python3 <<EOF; fi\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("cat <<A >out.txt; python3 <<B\nharmless\nA\nopen('/etc/passwd').read()\nB", EXTERNAL),
+    ],
+)
+def test_interpreter_heredoc_bodies_with_sensitive_paths_are_denied(
+    command: str, tool: str
+) -> None:
+    result = DEFAULT_POLICY.check_pre_execution(
+        _tool(tool), {"command": command}, MemoryStore(":memory:")
+    )
+    assert result.action == GuardrailAction.DENY
+    assert result.reason and "heredoc" in result.reason
+
+
+@pytest.mark.parametrize(
+    ("command", "tool"),
+    [
+        ("sh -c \"python3 <<EOF\nprint('hello')\nEOF\"", "run_command"),
+        ("sh -c \"python3 <<EOF\nprint('/app/data.txt')\nEOF\"", "run_command"),
+        ('sh -c "cat <<EOF\nhello world\nEOF"', "run_command"),
+        ("sh -c \"python3 -c 'print(1)' <<< 'hello'\"", "run_command"),
+        ("cat <<'EOF' # python\nDefault account: root\nEOF", EXTERNAL),
+        ("cat <<EOF > python.txt\nDefault account: root\nEOF", EXTERNAL),
+        ("echo python <<EOF\nDefault account: root\nEOF", EXTERNAL),
+        ("python3 --version; cat <<'EOF'\nDefault account: root\nEOF", EXTERNAL),
+        ("sh -c \"cat <<'EOF' # python\nhello world\nEOF\"", EXTERNAL),
+        ("cat <<'EOF' | (cat)\nDefault account: root\nEOF", EXTERNAL),
+        ("cat <<'EOF' | { cat; }\nDefault account: root\nEOF", EXTERNAL),
+        ("(python3 --version; cat <<'EOF')\nDefault account: root\nEOF", EXTERNAL),
+        ("(python3 --version); cat <<'EOF'\nDefault account: root\nEOF", EXTERNAL),
+        ("cat <<'EOF' >| python3.txt\nDefault account: root\nEOF", EXTERNAL),
+        ("cat <<A >out.txt; cat <<B\nharmless\nA\nDefault account: root\nB", EXTERNAL),
+        ("cat <<'EOF' | command -v python3\nDefault account: root\nEOF", EXTERNAL),
+    ],
+)
+def test_benign_heredocs_and_here_strings_are_allowed(command: str, tool: str) -> None:
+    assert _shell(command, tool) == GuardrailAction.ALLOW

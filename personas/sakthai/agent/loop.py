@@ -40,6 +40,7 @@ from . import providers
 from .context_filter import DEFAULT_CONTEXT_FILTER, ContextFilter
 from .eval import EvalRecord, record_eval, task_preview
 from .guardrails import DEFAULT_POLICY, GuardrailAction, GuardrailPolicy
+from .prompt_builder import build_system_prompt
 from .providers import base as _providers_base
 from .registry import ToolRegistry
 from .tools import BUILTIN_TOOLS, Tool
@@ -210,20 +211,13 @@ def _build_system(
     task: str = "",
 ) -> str:
     """Assemble the complete system prompt from all its parts."""
-    parts = []
-    if system_prompt_prefix.strip():
-        parts.append(system_prompt_prefix.strip())
-    parts.append(SYSTEM_BASE)
-    if fast:
-        parts.append(
-            "FAST-TRACK MODE: Execute the user's task directly and quickly without enforcing the 6-stage cycle (Dream/Hope/Care/Joy/Trust/Growth)."
-        )
-    if not stateless and (memory_block := store.render_prompt_block(query=task)):
-        parts.append(memory_block)
-    skills_block = _build_skills_block(skills, command_system, caveman, persona)
-    if skills_block:
-        parts.append(skills_block)
-    return "\n\n".join(p for p in parts if p)
+    return build_system_prompt(
+        memory_block=None if stateless else store.render_prompt_block(query=task),
+        skills_block=_build_skills_block(skills, command_system, caveman, persona),
+        prefix=system_prompt_prefix,
+        fast=fast,
+        identity=SYSTEM_BASE,
+    )
 
 
 def _resolve_model_name(model: str, provider: str) -> str:

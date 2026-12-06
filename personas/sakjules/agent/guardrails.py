@@ -15,10 +15,11 @@ import logging
 import os
 import re
 import shlex
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from ..config import SECRET_PATTERN, mail_allowlist
 from ..memory.store import MemoryStore
@@ -274,6 +275,381 @@ _SENSITIVE_NAME_RE = "|".join(
 _SENSITIVE_MARKER_RE = "|".join([r"/", r"~", r"(?:\.\./)+", _SENSITIVE_NAME_RE])
 _SENSITIVE_SCRIPT_PATH_RE = rf"(?:{_SENSITIVE_MARKER_RE})[a-zA-Z0-9\._/-]*"
 
+_UNICODE_NORMALIZATION_FORMS: tuple[Literal["NFKC", "NFC"], ...] = ("NFKC", "NFC")
+
+_HEREDOC_RE = re.compile(
+    r"(?:(?<![^\s;|&(){}])(?:[0-9]+|\{[A-Za-z_][A-Za-z0-9_]*\}))?"
+    r"(?<!<)<<(?!<)(-?)[ \t]*"
+    r"((?:'[^']*'|\"(?:\\.|[^\"\\])*\"|\\.|[^\s;|&()<>'\"\\])+)"
+)
+_HEREDOC_REDIR_PREFIX_RE = re.compile(
+    r"^(?:[0-9]+|\{[A-Za-z_][A-Za-z0-9_]*\}|&)?(?:&>>|>>|>&|>\||<<<|<>|<&|>|<)(.*)$"
+)
+
+_SHELL_BINARIES: tuple[str, ...] = (
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+)
+
+_INTERPRETERS_WITH_EVAL_FLAG: tuple[str, ...] = (
+    "python",
+    "node",
+    "perl",
+    "ruby",
+    "php",
+    "tsx",
+    "ts-node",
+)
+
+_DESTRUCTIVE_BINARIES: tuple[str, ...] = (
+    "rm",
+    "rmdir",
+    "chmod",
+    "mv",
+    "cp",
+    "ln",
+    "tee",
+    "chown",
+    "chgrp",
+    "sed",
+    "truncate",
+    "shred",
+    "openssl",
+    "socat",
+    "ssh-keygen",
+    "ssh-copy-id",
+    "mkdir",
+    "touch",
+    "git",
+    "npm",
+    "yarn",
+    "pnpm",
+    "pip",
+    "pip3",
+    "sqlite",
+    "docker",
+    "podman",
+    "kubectl",
+    "chroot",
+    "nsenter",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "tsx",
+    "ts-node",
+    "deno",
+    "npx",
+    "poetry",
+    "pipenv",
+    "conda",
+    "busybox",
+    "toybox",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "nano",
+    "emacs",
+    "ed",
+    "composer",
+    "cargo",
+)
+
+_EXFILTRATION_BINARIES: tuple[str, ...] = (
+    "curl",
+    "wget",
+    "dir",
+    "vdir",
+    "openssl",
+    "socat",
+    "cat",
+    "grep",
+    "head",
+    "tail",
+    "strings",
+    "base64",
+    "awk",
+    "nc",
+    "netcat",
+    "python",
+    "node",
+    "perl",
+    "ruby",
+    "php",
+    "more",
+    "less",
+    "hexdump",
+    "od",
+    "sort",
+    "diff",
+    "tar",
+    "rsync",
+    "zip",
+    "unzip",
+    "7z",
+    "scp",
+    "sftp",
+    "ssh",
+    "ssh-add",
+    "ssh-keygen",
+    "ssh-copy-id",
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+    "ls",
+    "uniq",
+    "cut",
+    "file",
+    "stat",
+    "tac",
+    "rev",
+    "nl",
+    "xxd",
+    "column",
+    "gzip",
+    "gunzip",
+    "zcat",
+    "xz",
+    "xzcat",
+    "bzip2",
+    "bzcat",
+    "jq",
+    "paste",
+    "join",
+    "split",
+    "git",
+    "npm",
+    "yarn",
+    "pnpm",
+    "pip",
+    "pip3",
+    "sqlite",
+    "docker",
+    "podman",
+    "kubectl",
+    "chroot",
+    "nsenter",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "tsx",
+    "ts-node",
+    "deno",
+    "npx",
+    "poetry",
+    "pipenv",
+    "conda",
+    "busybox",
+    "toybox",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "nano",
+    "emacs",
+    "ed",
+    "composer",
+    "cargo",
+)
+
+# Common interpreters where sensitive paths can be embedded in arguments or heredocs.
+_INTERPRETER_BINARIES: tuple[str, ...] = (
+    "python",
+    "node",
+    "awk",
+    "perl",
+    "ruby",
+    "php",
+    "sed",
+    "grep",
+    "bash",
+    "sh",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "ash",
+    "csh",
+    "tcsh",
+    "sqlite",
+    "git",
+    "tsx",
+    "ts-node",
+    "deno",
+    "psql",
+    "mysql",
+    "mariadb",
+    "mongo",
+    "mongosh",
+    "redis-cli",
+    "vim",
+    "vi",
+    "emacs",
+    "composer",
+    "cargo",
+)
+
+_CONTAINER_BINARIES: tuple[str, ...] = ("docker", "podman", "kubectl")
+
+_TRANSPARENT_WRAPPERS: tuple[str, ...] = (
+    "sudo",
+    "doas",
+    "xargs",
+    "env",
+    "timeout",
+    "nohup",
+    "setsid",
+    "nice",
+    "ionice",
+    "chrt",
+    "taskset",
+    "stdbuf",
+    "chroot",
+    "nsenter",
+    "unshare",
+    "pkexec",
+    "uv",
+    "pipx",
+    "bun",
+    "bunx",
+    "npx",
+    "deno",
+    "poetry",
+    "pipenv",
+    "conda",
+    "pnpm",
+    "yarn",
+    "npm",
+    "cargo",
+    "composer",
+    "busybox",
+    "toybox",
+)
+
+_SUBCOMMAND_WRAPPERS: tuple[str, ...] = (
+    "uv",
+    "pipx",
+    "bun",
+    "deno",
+    "poetry",
+    "pipenv",
+    "conda",
+    "pnpm",
+    "yarn",
+    "npm",
+    "cargo",
+    "composer",
+)
+
+_UNSHARE_PATH_FLAGS: frozenset[str] = frozenset({"--root", "--wd", "--mount-proc"})
+
+_WRAPPER_ARG_FLAGS: tuple[tuple[str | tuple[str, ...], frozenset[str]], ...] = (
+    ("timeout", frozenset({"-s", "--signal", "-k", "--kill-after"})),
+    ("nice", frozenset({"-n", "--adjustment"})),
+    ("ionice", frozenset({"-c", "-n", "-p"})),
+    ("chrt", frozenset({"-p"})),
+    ("taskset", frozenset({"-p", "-c"})),
+    ("stdbuf", frozenset({"-i", "-o", "-e"})),
+    ("nsenter", frozenset({"-t", "--target", "-S", "--setuid", "-G", "--setgid"})),
+    (
+        "unshare",
+        frozenset(
+            {
+                "-S",
+                "--setuid",
+                "-G",
+                "--setgid",
+                "--map-user",
+                "--map-group",
+                "--map-users",
+                "--map-groups",
+                "--root",
+                "--wd",
+                "--mount-proc",
+            }
+        ),
+    ),
+    ("pkexec", frozenset({"--user", "-u"})),
+    (("sudo", "doas"), frozenset({"-u", "-g", "-p", "-D", "-R", "-T"})),
+    (
+        "uv",
+        frozenset(
+            {
+                "--with",
+                "-p",
+                "--package",
+                "-m",
+                "--module",
+                "--python",
+                "--env-file",
+                "--directory",
+                "-C",
+                "--project",
+                "--settings",
+            }
+        ),
+    ),
+    ("pipx", frozenset({"--spec", "--index-url", "--pip-args", "--python"})),
+    ("bun", frozenset({"--cwd", "--env-file", "-c", "--config", "-e", "--entry-point"})),
+    ("bunx", frozenset({"-p", "--package", "--cwd", "--env-file"})),
+    ("npx", frozenset({"-p", "--package"})),
+    ("deno", frozenset({"-c", "--config", "-p", "--port", "--import-map", "--lock", "--ext"})),
+    ("conda", frozenset({"-n", "--name", "-p", "--prefix", "--cwd"})),
+    ("pnpm", frozenset({"--filter", "-c", "--dir", "--config"})),
+    ("yarn", frozenset({"--cwd"})),
+    ("poetry", frozenset({"-C", "--directory"})),
+    ("npm", frozenset({"--prefix", "--dir"})),
+    ("cargo", frozenset({"--manifest-path", "--target-dir"})),
+    ("composer", frozenset({"--working-dir", "-d"})),
+)
+
+_SECRET_ENV_KEYS: tuple[str, ...] = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "OPENAI_API_KEY",
+    "SAKTHAI_GATEWAY_API_KEY",
+    "TELEGRAM_BOT_TOKEN",
+    "HF_TOKEN",
+    "COMPOSIO_API_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "GITHUB_TOKEN",
+    "GITHUB_PAT",
+    "STRIPE_API_KEY",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_PUBLISHABLE_KEY",
+    "TWILIO_AUTH_TOKEN",
+    "TWILIO_API_KEY",
+    "MS_GRAPH_CLIENT_SECRET",
+    "MS_GRAPH_REFRESH_TOKEN",
+    "MSGRAPH_CLIENT_SECRET",
+)
+
 
 def _split_path_components(path: str) -> list[str]:
     """Split ``path`` on both POSIX and Windows separators.
@@ -325,9 +701,18 @@ def _has_traversal_or_home(path: str) -> bool:
     )
 
 
-def _is_sensitive_path(path: str, allow_local: bool = False) -> bool:
+def _is_sensitive_path(
+    path: str, allow_local: bool = False, *, _unicode_normalized: bool = False
+) -> bool:
     """Return True if the path targets a sensitive system directory or uses traversal."""
     path = path.strip(" \t\n\r\"'")
+    if not _unicode_normalized and not path.isascii():
+        for form in _UNICODE_NORMALIZATION_FORMS:
+            norm = unicodedata.normalize(form, path)
+            if norm != path and _is_sensitive_path(
+                norm, allow_local=allow_local, _unicode_normalized=True
+            ):
+                return True
     # Support checking flags or arguments with values like --file=/etc, field=@.env,
     # socat's FILE:/etc/passwd, or comma-separated paths (--mount src=/etc,dst=/x).
     # Every delimited component is checked recursively. Note: we only recurse on
@@ -556,6 +941,9 @@ def _delete_line_continuations(command: str) -> str:
     while i < n:
         ch = command[i]
         if ch == "\\" and quote != "'":
+            if command.startswith("\\\r\n", i):
+                i += 3
+                continue
             if command[i + 1 : i + 2] != "\n":
                 out.append(command[i : i + 2])
             i += 2
@@ -662,6 +1050,472 @@ def _scan_shell_structure(command: str) -> tuple[list[str], list[str]]:
     return segments, substitutions
 
 
+def _strip_shell_comment(line: str) -> str:
+    """Truncate ``line`` at an unquoted shell ``#`` comment."""
+    quote = ""
+    i, n = 0, len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+        elif quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            i += 1
+        elif ch == "#" and (i == 0 or line[i - 1] in " \t;|&()"):
+            return line[:i]
+        else:
+            i += 1
+    return line
+
+
+def _is_unquoted_at(text: str, target: int) -> bool:
+    """Return True if index ``target`` in ``text`` sits outside quotes and escapes."""
+    quote = ""
+    i = 0
+    while i < target:
+        ch = text[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+        elif quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            i += 1
+        else:
+            i += 1
+    return quote == ""
+
+
+def _unquote_heredoc_delimiter(raw: str) -> str:
+    """Apply POSIX shell quote removal to a heredoc delimiter word."""
+    out: list[str] = []
+    i, n = 0, len(raw)
+    quote = ""
+    while i < n:
+        ch = raw[i]
+        if quote == "'":
+            if ch == "'":
+                quote = ""
+            else:
+                out.append(ch)
+            i += 1
+        elif quote == '"':
+            if ch == "\\" and i + 1 < n and raw[i + 1] in ('"', "\\", "$", "`"):
+                out.append(raw[i + 1])
+                i += 2
+            elif ch == '"':
+                quote = ""
+                i += 1
+            else:
+                out.append(ch)
+                i += 1
+        elif ch in ("'", '"'):
+            quote = ch
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            out.append(raw[i + 1])
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _find_unquoted_heredocs(line: str) -> list[re.Match[str]]:
+    """Return all unquoted heredoc operator matches on ``line`` in order."""
+    return [m for m in _HEREDOC_RE.finditer(line) if _is_unquoted_at(line, m.start())]
+
+
+def _is_group_open_brace(text: str, idx: int, *, at_cmd_start: bool) -> bool:
+    return at_cmd_start and text[idx] == "{" and (idx + 1 == len(text) or text[idx + 1] in " \t;\n")
+
+
+def _is_group_close_brace(text: str, idx: int, *, brace_depth: int) -> bool:
+    return (
+        brace_depth > 0
+        and text[idx] == "}"
+        and (idx == 0 or text[idx - 1] in " \t;|&()")
+        and (idx + 1 == len(text) or text[idx + 1] in " \t;|&()<>0123456789")
+    )
+
+
+def _split_top_level_statements(text: str) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` spans split on top-level ``;``, ``&``, ``&&``, ``||``."""
+    quote = ""
+    paren_depth = brace_depth = 0
+    at_cmd_start = True
+    spans: list[tuple[int, int]] = []
+    start = i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            at_cmd_start = False
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            at_cmd_start = False
+            i += 1
+            continue
+        delim_len = 0
+        if paren_depth == 0 and brace_depth == 0:
+            if ch == ";":
+                delim_len = 1
+            elif text.startswith(("&&", "||"), i):
+                delim_len = 2
+            elif ch == "&":
+                prev = text[i - 1] if i > 0 else ""
+                nxt = text[i + 1 : i + 2]
+                if prev not in "<>|" and nxt != ">":
+                    delim_len = 1
+        if delim_len:
+            spans.append((start, i))
+            i += delim_len
+            start = i
+            at_cmd_start = True
+            continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            at_cmd_start = False
+        elif _is_group_open_brace(text, i, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(text, i, brace_depth=brace_depth):
+            brace_depth -= 1
+            at_cmd_start = False
+        elif text.startswith("|&", i):
+            i += 2
+            at_cmd_start = True
+            continue
+        elif (ch == "|" and (i == 0 or text[i - 1] != ">")) or (
+            ch == "!" and at_cmd_start and (i + 1 == n or text[i + 1] in " \t")
+        ):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
+        i += 1
+    spans.append((start, n))
+    return spans
+
+
+def _extract_pipeline_for_span(line: str, pos: int) -> tuple[str, int]:
+    """Return the shell pipeline slice containing ``pos`` and its relative offset."""
+    for start, end in _split_top_level_statements(line):
+        if start <= pos < end:
+            return line[start:end], pos - start
+    return line, pos
+
+
+def _strip_unquoted_heredocs(pipeline: str) -> str:
+    """Replace unquoted heredoc operators in ``pipeline`` with single spaces."""
+    out: list[str] = []
+    last = 0
+    for match in _HEREDOC_RE.finditer(pipeline):
+        if _is_unquoted_at(pipeline, match.start()):
+            out.append(pipeline[last : match.start()])
+            out.append(" ")
+            last = match.end()
+    out.append(pipeline[last:])
+    return "".join(out)
+
+
+def _split_unquoted_pipes(pipeline: str) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` stage spans split on top-level ``|`` and ``|&``."""
+    quote = ""
+    paren_depth = brace_depth = 0
+    at_cmd_start = True
+    stages: list[tuple[int, int]] = []
+    start = i = 0
+    n = len(pipeline)
+    while i < n:
+        ch = pipeline[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            at_cmd_start = False
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            at_cmd_start = False
+            i += 1
+            continue
+        if (
+            paren_depth == 0
+            and brace_depth == 0
+            and ch == "|"
+            and (i == 0 or pipeline[i - 1] != ">")
+        ):
+            stages.append((start, i))
+            i += 2 if pipeline[i + 1 : i + 2] == "&" else 1
+            start = i
+            at_cmd_start = True
+            continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            at_cmd_start = False
+        elif _is_group_open_brace(pipeline, i, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(pipeline, i, brace_depth=brace_depth):
+            brace_depth -= 1
+            at_cmd_start = False
+        elif ch == ";" or pipeline.startswith(("&&", "||"), i):
+            i += 2 if pipeline[i] in "&|" else 1
+            at_cmd_start = True
+            continue
+        elif (
+            ch == "&"
+            and (i == 0 or pipeline[i - 1] not in "<>|")
+            and pipeline[i + 1 : i + 2] != ">"
+        ) or (ch == "!" and at_cmd_start and (i + 1 == n or pipeline[i + 1] in " \t")):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
+        i += 1
+    stages.append((start, n))
+    return stages
+
+
+def _unwrap_shell_group(stage: str) -> tuple[str, int] | None:
+    """Return ``(inner, offset)`` when ``stage`` begins with a ``(...)`` or ``{...}`` group."""
+    n = len(stage)
+    i = 0
+    while i < n:
+        while i < n and stage[i] in " \t":
+            i += 1
+        if i < n and stage[i] == "!" and (i + 1 == n or stage[i + 1] in " \t"):
+            i += 1
+            continue
+        break
+    if i >= n:
+        return None
+    if stage[i] == "(":
+        paren_depth, brace_depth = 1, 0
+    elif stage[i] == "{" and (i + 1 == n or stage[i + 1] in " \t;\n"):
+        paren_depth, brace_depth = 0, 1
+    else:
+        return None
+    inner_start = j = i + 1
+    quote = ""
+    at_cmd_start = True
+    while j < n:
+        ch = stage[j]
+        if ch == "\\" and quote != "'":
+            j += 2
+            at_cmd_start = False
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            j += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            at_cmd_start = False
+            j += 1
+            continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            if paren_depth == 0 and brace_depth == 0:
+                return stage[inner_start:j], inner_start
+            at_cmd_start = False
+        elif _is_group_open_brace(stage, j, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(stage, j, brace_depth=brace_depth):
+            brace_depth -= 1
+            if paren_depth == 0 and brace_depth == 0:
+                return stage[inner_start:j], inner_start
+            at_cmd_start = False
+        elif ch == ";" or stage.startswith(("&&", "||", "|&"), j):
+            j += 2 if stage[j] in "&|" else 1
+            at_cmd_start = True
+            continue
+        elif (
+            (ch == "|" and (j == 0 or stage[j - 1] != ">"))
+            or (ch == "&" and (j == 0 or stage[j - 1] not in "<>|") and stage[j + 1 : j + 2] != ">")
+            or (ch == "!" and at_cmd_start and (j + 1 == n or stage[j + 1] in " \t"))
+        ):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
+        j += 1
+    return stage[inner_start:], inner_start
+
+
+def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
+    """Return True if parsed simple-command tokens execute an interpreter."""
+    idx = 0
+    n = len(tokens)
+    while idx < n:
+        tok = tokens[idx]
+        if "=" in tok and not tok.startswith("-"):
+            idx += 1
+            continue
+        redir = _HEREDOC_REDIR_PREFIX_RE.match(tok)
+        if redir:
+            idx += 2 if not redir.group(1) and idx + 1 < n else 1
+            continue
+        break
+    if idx >= n:
+        return False
+    cmd = tokens[idx]
+    if _is_binary(cmd, _INTERPRETER_BINARIES):
+        return True
+    if cmd in ("eval", "exec", "!", "if", "then", "elif", "else", "do", "while", "until"):
+        return _tokens_invoke_interpreter(tokens[idx + 1 :])
+    if cmd in ("command", "time"):
+        next_idx = idx + 1
+        while next_idx < n and tokens[next_idx].startswith("-"):
+            flag = tokens[next_idx]
+            next_idx += 1
+            if flag == "--":
+                break
+            if cmd == "command" and (set(flag[1:]) & {"v", "V"}):
+                return False
+        return _tokens_invoke_interpreter(tokens[next_idx:])
+    if not _is_binary(cmd, _TRANSPARENT_WRAPPERS):
+        return False
+
+    next_idx = idx + 1
+    if _is_binary(cmd, _SUBCOMMAND_WRAPPERS):
+        sub_idx = next(
+            (j for j in range(next_idx, n) if tokens[j] in ("run", "eval", "exec", "node")),
+            -1,
+        )
+        if sub_idx == -1:
+            return False
+        if tokens[sub_idx] == "eval" and _is_binary(cmd, ("bun", "deno")):
+            return True
+        next_idx = sub_idx + 1
+
+    while next_idx < n and tokens[next_idx].startswith("-"):
+        flag = tokens[next_idx]
+        if flag == "--":
+            next_idx += 1
+            break
+        flag_name = flag.partition("=")[0]
+        next_idx += 1
+        if "=" not in flag and any(
+            _is_binary(cmd, bins) and flag_name in flags for bins, flags in _WRAPPER_ARG_FLAGS
+        ):
+            next_idx += 1
+
+    if _is_binary(cmd, "env"):
+        while next_idx < n and "=" in tokens[next_idx] and not tokens[next_idx].startswith("-"):
+            next_idx += 1
+    if (
+        _is_binary(cmd, ("timeout", "chroot"))
+        and next_idx < n
+        and not tokens[next_idx].startswith("-")
+    ):
+        next_idx += 1
+    return _tokens_invoke_interpreter(tokens[next_idx:])
+
+
+def _stage_invokes_interpreter(stage: str) -> bool:
+    """Return True if a shell pipeline stage (including subshell/brace groups) runs an interpreter."""
+    if not stage.strip():
+        return False
+    unwrapped = _unwrap_shell_group(stage)
+    if unwrapped is not None:
+        inner, _ = unwrapped
+        return any(
+            _stage_invokes_interpreter(inner[s + ps : s + pe])
+            for s, e in _split_top_level_statements(inner)
+            for ps, pe in _split_unquoted_pipes(inner[s:e])
+        )
+    try:
+        tokens = shlex.split(stage, posix=True)
+    except ValueError:
+        return True
+    return _tokens_invoke_interpreter(tokens)
+
+
+def _heredoc_header_invokes_interpreter(uncommented: str, match_pos: int) -> bool:
+    """Return True if the pipeline receiving a heredoc runs an interpreter."""
+    pipeline, rel_pos = _extract_pipeline_for_span(uncommented, match_pos)
+    for s, e in _split_unquoted_pipes(pipeline):
+        stage = pipeline[s:e]
+        if s <= rel_pos < e:
+            unwrapped = _unwrap_shell_group(stage)
+            if unwrapped is not None:
+                inner, inner_offset = unwrapped
+                local_pos = rel_pos - s
+                if inner_offset <= local_pos < inner_offset + len(inner):
+                    if _heredoc_header_invokes_interpreter(inner, local_pos - inner_offset):
+                        return True
+                    continue
+        if _stage_invokes_interpreter(_strip_unquoted_heredocs(stage)):
+            return True
+    return False
+
+
+def _check_heredoc_bodies(command: str) -> GuardrailResult:
+    """Scan interpreter heredoc bodies for sensitive path references."""
+    lines = command.replace("\r\n", "\n").split("\n")
+    i = 0
+    n = len(lines)
+    while i < n:
+        uncommented = _strip_shell_comment(lines[i])
+        matches = _find_unquoted_heredocs(uncommented)
+        if not matches:
+            i += 1
+            continue
+        i += 1
+        for m in matches:
+            strip_tabs = bool(m.group(1))
+            delim = _unquote_heredoc_delimiter(m.group(2))
+            has_interpreter = _heredoc_header_invokes_interpreter(uncommented, m.start())
+            body_lines: list[str] = []
+            while i < n:
+                cur = lines[i]
+                candidate_delim = cur.lstrip("\t") if strip_tabs else cur
+                if candidate_delim == delim:
+                    i += 1
+                    break
+                body_lines.append(cur)
+                i += 1
+            if has_interpreter and body_lines:
+                body = "\n".join(body_lines)
+                for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, body):
+                    candidate = match.group(0)
+                    if _is_sensitive_path(candidate):
+                        return GuardrailResult(
+                            GuardrailAction.DENY,
+                            reason=(
+                                "Potentially dangerous heredoc script targeting "
+                                f"{candidate!r} blocked."
+                            ),
+                        )
+    return GuardrailResult(GuardrailAction.ALLOW)
+
+
 def _check_command_string(
     command: str,
     *,
@@ -676,6 +1530,10 @@ def _check_command_string(
     With ``shell_syntax=False`` the string is one plain argv (no operators, no
     substitutions): that is how the built-in ``run_command`` runs it.
     """
+    if shell_syntax and "<<" in command:
+        res = _check_heredoc_bodies(_delete_line_continuations(command))
+        if res.action == GuardrailAction.DENY:
+            return res
     segments, substitutions = _scan_shell_structure(command) if shell_syntax else ([command], [])
     # Bodies first: a substitution is executed before the command around it.
     for body in substitutions:
@@ -704,108 +1562,121 @@ def _check_command_string(
     return GuardrailResult(GuardrailAction.ALLOW)
 
 
-def _check_destructive_tokens(
+def _check_make_invocation(
     parts: list[str],
-    context_sensitive: bool = False,
-    checked_makefiles: set[str] | None = None,
-    current_make_dir: str = ".",
+    i: int,
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    current_make_dir: str,
 ) -> GuardrailResult:
-    """Recursively check tokens for destructive commands.
+    """Inspect a ``make`` invocation and recursively scan its Makefile recipes."""
+    make_dir = current_make_dir
+    makefile_path = None
 
-    If ``context_sensitive`` is True, discovery placeholders like '{}' and '+'
-    are treated as sensitive paths (used by find -exec to target the discovered
-    files).
-    """
-    if not parts:
+    idx = i + 1
+    while idx < len(parts):
+        arg = parts[idx]
+        if arg in ("-C", "--directory") and idx + 1 < len(parts):
+            make_dir = parts[idx + 1]
+            idx += 2
+        elif arg.startswith("-C"):
+            make_dir = arg[2:]
+            idx += 1
+        elif arg in ("-f", "--file", "--makefile") and idx + 1 < len(parts):
+            makefile_path = parts[idx + 1]
+            idx += 2
+        elif arg.startswith("-f"):
+            makefile_path = arg[2:]
+            idx += 1
+        else:
+            idx += 1
+
+    if _is_sensitive_path(make_dir, allow_local=True) and not _is_local_make_dir(make_dir):
+        return GuardrailResult(
+            GuardrailAction.DENY,
+            reason=f"Potentially dangerous 'make' command in sensitive directory {make_dir!r} blocked.",
+        )
+
+    if not makefile_path:
+        for name in ("GNUmakefile", "makefile", "Makefile"):
+            candidate = os.path.join(make_dir, name)
+            if os.path.isfile(candidate):
+                makefile_path = candidate
+                break
+    elif not os.path.isabs(makefile_path):
+        makefile_path = os.path.join(make_dir, makefile_path)
+
+    if not makefile_path:
         return GuardrailResult(GuardrailAction.ALLOW)
 
-    # 1. Handle nested commands in wrappers (recursion)
+    checked = set() if checked_makefiles is None else checked_makefiles
+    abs_makefile_path = os.path.abspath(makefile_path)
+    if abs_makefile_path in checked:
+        return GuardrailResult(GuardrailAction.ALLOW)
+
+    if _is_sensitive_path(makefile_path) and not _is_local_make_dir(makefile_path):
+        return GuardrailResult(
+            GuardrailAction.DENY,
+            reason=f"Potentially dangerous 'make' command on sensitive file {makefile_path!r} blocked.",
+        )
+    if os.path.isfile(makefile_path):
+        new_checked = checked | {abs_makefile_path}
+        try:
+            with open(makefile_path, encoding="utf-8", errors="ignore") as f:
+                content = f.read()
+
+            for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, content):
+                candidate = match.group(0)
+                if _is_sensitive_path(candidate):
+                    return GuardrailResult(
+                        GuardrailAction.DENY,
+                        reason=f"Potentially dangerous 'make' command loading makefile with sensitive path {candidate!r} blocked.",
+                    )
+
+            for line in content.splitlines():
+                if line.startswith("\t"):
+                    recipe = line.lstrip("\t").strip()
+                    while recipe and recipe[0] in ("@", "-", "+"):
+                        recipe = recipe[1:].strip()
+                    if recipe:
+                        res = _check_command_string(
+                            recipe,
+                            context_sensitive=context_sensitive,
+                            checked_makefiles=new_checked,
+                            current_make_dir=make_dir,
+                        )
+                        if res.action == GuardrailAction.DENY:
+                            return GuardrailResult(
+                                GuardrailAction.DENY,
+                                reason=f"Potentially destructive command in makefile recipe blocked: {res.reason}",
+                            )
+        except Exception:  # nosec B110 — safe swallow of makefile parsing/reading errors
+            pass
+
+    return GuardrailResult(GuardrailAction.ALLOW)
+
+
+def _check_nested_wrapper_commands(
+    parts: list[str],
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    current_make_dir: str,
+) -> GuardrailResult:
+    """Check section 1 nested wrappers (make, shell -c, eval/exec, interpreter -c/-e)."""
     for i, part in enumerate(parts):
         # 1d. make command scanning Makefile recipes
         if _is_binary(part, "make"):
-            make_dir = current_make_dir
-            makefile_path = None
-
-            idx = i + 1
-            while idx < len(parts):
-                arg = parts[idx]
-                if arg in ("-C", "--directory") and idx + 1 < len(parts):
-                    make_dir = parts[idx + 1]
-                    idx += 2
-                elif arg.startswith("-C"):
-                    make_dir = arg[2:]
-                    idx += 1
-                elif arg in ("-f", "--file", "--makefile") and idx + 1 < len(parts):
-                    makefile_path = parts[idx + 1]
-                    idx += 2
-                elif arg.startswith("-f"):
-                    makefile_path = arg[2:]
-                    idx += 1
-                else:
-                    idx += 1
-
-            if _is_sensitive_path(make_dir, allow_local=True) and not _is_local_make_dir(make_dir):
-                return GuardrailResult(
-                    GuardrailAction.DENY,
-                    reason=f"Potentially dangerous 'make' command in sensitive directory {make_dir!r} blocked.",
-                )
-
-            if not makefile_path:
-                for name in ("GNUmakefile", "makefile", "Makefile"):
-                    candidate = os.path.join(make_dir, name)
-                    if os.path.isfile(candidate):
-                        makefile_path = candidate
-                        break
-            else:
-                if not os.path.isabs(makefile_path):
-                    makefile_path = os.path.join(make_dir, makefile_path)
-
-            if makefile_path:
-                if checked_makefiles is None:
-                    checked_makefiles = set()
-
-                abs_makefile_path = os.path.abspath(makefile_path)
-                if abs_makefile_path in checked_makefiles:
-                    continue
-
-                if _is_sensitive_path(makefile_path) and not _is_local_make_dir(makefile_path):
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"Potentially dangerous 'make' command on sensitive file {makefile_path!r} blocked.",
-                    )
-                if os.path.isfile(makefile_path):
-                    new_checked = checked_makefiles | {abs_makefile_path}
-                    try:
-                        with open(makefile_path, encoding="utf-8", errors="ignore") as f:
-                            content = f.read()
-
-                        for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, content):
-                            candidate = match.group(0)
-                            if _is_sensitive_path(candidate):
-                                return GuardrailResult(
-                                    GuardrailAction.DENY,
-                                    reason=f"Potentially dangerous 'make' command loading makefile with sensitive path {candidate!r} blocked.",
-                                )
-
-                        for line in content.splitlines():
-                            if line.startswith("\t"):
-                                recipe = line.lstrip("\t").strip()
-                                while recipe and recipe[0] in ("@", "-", "+"):
-                                    recipe = recipe[1:].strip()
-                                if recipe:
-                                    res = _check_command_string(
-                                        recipe,
-                                        context_sensitive=context_sensitive,
-                                        checked_makefiles=new_checked,
-                                        current_make_dir=make_dir,
-                                    )
-                                    if res.action == GuardrailAction.DENY:
-                                        return GuardrailResult(
-                                            GuardrailAction.DENY,
-                                            reason=f"Potentially destructive command in makefile recipe blocked: {res.reason}",
-                                        )
-                    except Exception:  # nosec B110 — safe swallow of makefile parsing/reading errors
-                        pass
+            res = _check_make_invocation(
+                parts,
+                i,
+                context_sensitive=context_sensitive,
+                checked_makefiles=checked_makefiles,
+                current_make_dir=current_make_dir,
+            )
+            if res.action == GuardrailAction.DENY:
+                return res
 
         # 1a. bash -c "..." or sh -c "..." (including combined flags like -xc)
         # Search backwards for the shell binary to handle intermediate flags (e.g. bash -v -c).
@@ -820,9 +1691,7 @@ def _check_destructive_tokens(
             for j in range(i - 1, -1, -1):
                 if parts[j].startswith("-"):
                     continue
-                if _is_binary(
-                    parts[j], ("bash", "sh", "zsh", "dash", "ksh", "fish", "ash", "csh", "tcsh")
-                ):
+                if _is_binary(parts[j], _SHELL_BINARIES):
                     shell_idx = j
                     break
                 break  # Not a flag and not a shell
@@ -870,11 +1739,10 @@ def _check_destructive_tokens(
             and i + 1 < len(parts)
         ):
             interp_idx = -1
-            interpreters_with_c = ("python", "node", "perl", "ruby", "php", "tsx", "ts-node")
             for j in range(i - 1, -1, -1):
                 if parts[j].startswith("-"):
                     continue
-                if _is_binary(parts[j], interpreters_with_c):
+                if _is_binary(parts[j], _INTERPRETERS_WITH_EVAL_FLAG):
                     interp_idx = j
                     break
                 break
@@ -893,215 +1761,17 @@ def _check_destructive_tokens(
                             reason=f"Potentially dangerous {binary_name!r} script targeting {candidate!r} blocked.",
                         )
 
-    # 2. Prevent destructive or dangerous commands on sensitive paths.
-    destructive_binaries = (
-        "rm",
-        "rmdir",
-        "chmod",
-        "mv",
-        "cp",
-        "ln",
-        "tee",
-        "chown",
-        "chgrp",
-        "sed",
-        "truncate",
-        "shred",
-        "openssl",
-        "socat",
-        "ssh-keygen",
-        "ssh-copy-id",
-        "mkdir",
-        "touch",
-        "git",
-        "npm",
-        "yarn",
-        "pnpm",
-        "pip",
-        "pip3",
-        "sqlite",
-        "docker",
-        "podman",
-        "kubectl",
-        "chroot",
-        "nsenter",
-        "uv",
-        "pipx",
-        "bun",
-        "bunx",
-        "tsx",
-        "ts-node",
-        "deno",
-        "npx",
-        "poetry",
-        "pipenv",
-        "conda",
-        "busybox",
-        "toybox",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "nano",
-        "emacs",
-        "ed",
-        "composer",
-        "cargo",
-    )
-    exfiltration_binaries = (
-        "curl",
-        "wget",
-        "dir",
-        "vdir",
-        "openssl",
-        "socat",
-        "cat",
-        "grep",
-        "head",
-        "tail",
-        "strings",
-        "base64",
-        "awk",
-        "nc",
-        "netcat",
-        "python",
-        "node",
-        "perl",
-        "ruby",
-        "php",
-        "more",
-        "less",
-        "hexdump",
-        "od",
-        "sort",
-        "diff",
-        "tar",
-        "rsync",
-        "zip",
-        "unzip",
-        "7z",
-        "scp",
-        "sftp",
-        "ssh",
-        "ssh-add",
-        "ssh-keygen",
-        "ssh-copy-id",
-        "bash",
-        "sh",
-        "zsh",
-        "dash",
-        "ksh",
-        "fish",
-        "ash",
-        "csh",
-        "tcsh",
-        "ls",
-        "uniq",
-        "cut",
-        "file",
-        "stat",
-        "tac",
-        "rev",
-        "nl",
-        "xxd",
-        "column",
-        "gzip",
-        "gunzip",
-        "zcat",
-        "xz",
-        "xzcat",
-        "bzip2",
-        "bzcat",
-        "jq",
-        "paste",
-        "join",
-        "split",
-        "git",
-        "npm",
-        "yarn",
-        "pnpm",
-        "pip",
-        "pip3",
-        "sqlite",
-        "docker",
-        "podman",
-        "kubectl",
-        "chroot",
-        "nsenter",
-        "uv",
-        "pipx",
-        "bun",
-        "bunx",
-        "tsx",
-        "ts-node",
-        "deno",
-        "npx",
-        "poetry",
-        "pipenv",
-        "conda",
-        "busybox",
-        "toybox",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "nano",
-        "emacs",
-        "ed",
-        "composer",
-        "cargo",
-    )
-    # Common interpreters where sensitive paths can be embedded in arguments.
-    interpreters = (
-        "python",
-        "node",
-        "awk",
-        "perl",
-        "ruby",
-        "php",
-        "sed",
-        "grep",
-        "bash",
-        "sh",
-        "zsh",
-        "dash",
-        "ksh",
-        "fish",
-        "ash",
-        "csh",
-        "tcsh",
-        "sqlite",
-        "git",
-        "tsx",
-        "ts-node",
-        "deno",
-        "psql",
-        "mysql",
-        "mariadb",
-        "mongo",
-        "mongosh",
-        "redis-cli",
-        "vim",
-        "vi",
-        "emacs",
-        "composer",
-        "cargo",
-    )
+    return GuardrailResult(GuardrailAction.ALLOW)
 
+
+def _check_binary_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult:
+    """Check section 2 destructive, exfiltration, and interpreter binaries on sensitive paths."""
     for i, part in enumerate(parts):
-        is_dest = _is_binary(part, destructive_binaries)
-        is_exfil = _is_binary(part, exfiltration_binaries)
+        is_dest = _is_binary(part, _DESTRUCTIVE_BINARIES)
+        is_exfil = _is_binary(part, _EXFILTRATION_BINARIES)
         if is_dest or is_exfil:
             binary_name = os.path.basename(part)
-            is_interpreter = _is_binary(part, interpreters)
+            is_interpreter = _is_binary(part, _INTERPRETER_BINARIES)
             # Inspect tokens following the binary until a separator is hit.
             for subpart in parts[i + 1 :]:
                 # For destructive binaries, we don't allow targeting the current directory.
@@ -1128,8 +1798,11 @@ def _check_destructive_tokens(
                             GuardrailAction.DENY,
                             reason=f"Potentially dangerous '{binary_name}' command with sensitive path in arguments blocked.",
                         )
+    return GuardrailResult(GuardrailAction.ALLOW)
 
-    # 3. Specialized protection for dd (input/output file).
+
+def _check_dd_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult:
+    """Check section 3 ``dd`` ``if=``/``of=`` operands against sensitive paths."""
     for i, part in enumerate(parts):
         if _is_binary(part, "dd"):
             for subpart in parts[i + 1 :]:
@@ -1147,8 +1820,11 @@ def _check_destructive_tokens(
                             GuardrailAction.DENY,
                             reason=f"{op} {binary_name!r} on {val!r} blocked.",
                         )
+    return GuardrailResult(GuardrailAction.ALLOW)
 
-    # 4. Prevent shell redirections targeting sensitive paths.
+
+def _check_redirection_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult:
+    """Check section 4 shell redirections targeting sensitive paths."""
     for i, part in enumerate(parts):
         # We look for redirection operators (>, >>, 1>, 2>, &>, >&, >|, <, etc.)
         # Pattern: optional digit or '&', then '&>>', '>>', '>&', '>|', '<>', '<&', '>', or '<'
@@ -1168,55 +1844,66 @@ def _check_destructive_tokens(
                     GuardrailAction.DENY,
                     reason=f"destructive redirection to {target!r} blocked.",
                 )
+    return GuardrailResult(GuardrailAction.ALLOW)
 
-    # 5. Specialized protection for find (discovery, -delete, -fprint).
+
+def _check_find_command(
+    parts: list[str], *, context_sensitive: bool
+) -> tuple[int, GuardrailResult]:
+    """Check section 5 ``find`` invocations (-fprint*, -delete, sensitive root discovery)."""
     find_idx = -1
     for i, part in enumerate(parts):
         if _is_binary(part, "find"):
             find_idx = i
             break
-    if find_idx != -1:
-        after_find = parts[find_idx + 1 :]
+    if find_idx == -1:
+        return find_idx, GuardrailResult(GuardrailAction.ALLOW)
 
-        # 5a. Block destructive file-writing variants (-fprint, etc.)
-        for i, part in enumerate(after_find):
-            if part in ("-fprint", "-fprint0", "-fls", "-fprintf") and i + 1 < len(after_find):
-                target = after_find[i + 1]
-                if _is_sensitive_path(target, allow_local=False) or (
-                    context_sensitive and target in ("{}", "+")
-                ):
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"destructive 'find {part}' on {target!r} blocked.",
-                    )
+    after_find = parts[find_idx + 1 :]
 
-        # 5b. Block destructive deletion (-delete) on sensitive paths.
-        if "-delete" in after_find:
-            for part in after_find:
-                if part.startswith("-"):
-                    continue
-                if _is_sensitive_path(part, allow_local=False) or (
-                    context_sensitive and part in ("{}", "+")
-                ):
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"destructive 'find -delete' on {part!r} blocked.",
-                    )
+    # 5a. Block destructive file-writing variants (-fprint, etc.)
+    for i, part in enumerate(after_find):
+        if part in ("-fprint", "-fprint0", "-fls", "-fprintf") and i + 1 < len(after_find):
+            target = after_find[i + 1]
+            if _is_sensitive_path(target, allow_local=False) or (
+                context_sensitive and target in ("{}", "+")
+            ):
+                return find_idx, GuardrailResult(
+                    GuardrailAction.DENY,
+                    reason=f"destructive 'find {part}' on {target!r} blocked.",
+                )
 
-        # 5c. Block unauthorized discovery of sensitive system roots.
-        # find [path...] [expression]
+    # 5b. Block destructive deletion (-delete) on sensitive paths.
+    if "-delete" in after_find:
         for part in after_find:
             if part.startswith("-"):
                 continue
-            if _is_sensitive_path(part, allow_local=True):
-                return GuardrailResult(
+            if _is_sensitive_path(part, allow_local=False) or (
+                context_sensitive and part in ("{}", "+")
+            ):
+                return find_idx, GuardrailResult(
                     GuardrailAction.DENY,
-                    reason=f"Potentially dangerous 'find' command on {part!r} blocked.",
+                    reason=f"destructive 'find -delete' on {part!r} blocked.",
                 )
 
-    # 6. Specialized protection for container tools (docker, podman, kubectl).
+    # 5c. Block unauthorized discovery of sensitive system roots.
+    # find [path...] [expression]
+    for part in after_find:
+        if part.startswith("-"):
+            continue
+        if _is_sensitive_path(part, allow_local=True):
+            return find_idx, GuardrailResult(
+                GuardrailAction.DENY,
+                reason=f"Potentially dangerous 'find' command on {part!r} blocked.",
+            )
+
+    return find_idx, GuardrailResult(GuardrailAction.ALLOW)
+
+
+def _check_container_mounts(parts: list[str]) -> GuardrailResult:
+    """Check section 6 container volume/mount arguments for sensitive host paths."""
     for i, part in enumerate(parts):
-        if _is_binary(part, ("docker", "podman", "kubectl")):
+        if _is_binary(part, _CONTAINER_BINARIES):
             binary_name = os.path.basename(part)
             for j, subpart in enumerate(parts[i + 1 :], i + 1):
                 # Check for volume mounts in docker/podman: -v /etc:/mnt or --mount type=bind,source=/etc,...
@@ -1254,300 +1941,266 @@ def _check_destructive_tokens(
                                 GuardrailAction.DENY,
                                 reason=f"potentially dangerous {binary_name!r} mount source {source_val!r} blocked.",
                             )
+    return GuardrailResult(GuardrailAction.ALLOW)
 
-                # cp copies files between host and container/pod
-                # (docker cp, podman cp, kubectl cp).
-                if subpart == "cp":
-                    for k in range(j + 1, len(parts)):
-                        if _is_sensitive_path(parts[k]):
-                            return GuardrailResult(
-                                GuardrailAction.DENY,
-                                reason=f"potentially dangerous '{binary_name} cp' on {parts[k]!r} blocked.",
-                            )
 
-    # 7. Handle wrappers that don't use -c (sudo, doas, xargs, env, find -exec, timeout, etc.)
-    for i, part in enumerate(parts):
-        # sudo command ... or doas command ... or xargs command ... or env [VAR=VAL] command ...
-        transparent_wrappers = (
-            "sudo",
-            "doas",
-            "xargs",
-            "env",
-            "timeout",
-            "nohup",
-            "setsid",
-            "nice",
-            "ionice",
-            "chrt",
-            "taskset",
-            "stdbuf",
-            "chroot",
-            "nsenter",
-            "unshare",
-            "pkexec",
-            "uv",
-            "pipx",
-            "bun",
-            "bunx",
-            "npx",
-            "deno",
-            "poetry",
-            "pipenv",
-            "conda",
-            "pnpm",
-            "yarn",
-            "npm",
-            "cargo",
-            "composer",
-            "busybox",
-            "toybox",
-        )
-        if _is_binary(part, transparent_wrappers):
-            # Most of these wrappers have flags. xargs and env are special.
-            # We skip tokens that are likely arguments to the wrapper's flags.
-            start_idx = i + 1
+def _check_transparent_wrapper(
+    parts: list[str],
+    i: int,
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    current_make_dir: str,
+) -> GuardrailResult:
+    """Check section 7a transparent/subcommand wrappers and recursively scan wrapped tokens."""
+    part = parts[i]
+    start_idx = i + 1
 
-            # If the wrapper is uv, pipx, bun, deno, poetry, pipenv, conda, pnpm, yarn, npm, cargo, or composer, we want to look for subcommands.
-            if _is_binary(
-                part,
-                (
-                    "uv",
-                    "pipx",
-                    "bun",
-                    "deno",
-                    "poetry",
-                    "pipenv",
-                    "conda",
-                    "pnpm",
-                    "yarn",
-                    "npm",
-                    "cargo",
-                    "composer",
-                ),
-            ):
-                run_idx = -1
-                for idx in range(i + 1, len(parts)):
-                    if parts[idx] in ("run", "eval", "exec", "node"):
-                        run_idx = idx
-                        break
-                if run_idx == -1:
-                    continue
-                # If bun eval or deno eval is found, recursively scan the script argument for sensitive paths
-                if (
-                    parts[run_idx] == "eval"
-                    and run_idx + 1 < len(parts)
-                    and _is_binary(part, ("bun", "deno"))
-                ):
-                    script = parts[run_idx + 1]
-                    for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, script):
-                        candidate = match.group(0)
-                        if _is_sensitive_path(candidate):
-                            binary_name = os.path.basename(part)
-                            return GuardrailResult(
-                                GuardrailAction.DENY,
-                                reason=f"Potentially dangerous {binary_name!r} eval script targeting {candidate!r} blocked.",
-                            )
-                start_idx = run_idx + 1
-
-            while start_idx < len(parts) and parts[start_idx].startswith("-"):
-                flag = parts[start_idx]
-                if flag == "--":
-                    start_idx += 1
-                    break
-
-                flag_name = flag
-                flag_val = None
-                if "=" in flag:
-                    flag_name, flag_val = flag.split("=", 1)
-
-                start_idx += 1
-                # Skip the next token if this flag takes an argument.
-                # This is a heuristic for common wrappers.
-                if (
-                    _is_binary(part, "timeout")
-                    and flag_name in ("-s", "--signal", "-k", "--kill-after")
-                    or _is_binary(part, "nice")
-                    and flag_name in ("-n", "--adjustment")
-                    or _is_binary(part, "ionice")
-                    and flag_name in ("-c", "-n", "-p")
-                    or _is_binary(part, "chrt")
-                    and flag_name in ("-p")
-                    or _is_binary(part, "taskset")
-                    and flag_name in ("-p", "-c")
-                    or _is_binary(part, "stdbuf")
-                    and flag_name in ("-i", "-o", "-e")
-                    or _is_binary(part, "nsenter")
-                    and flag_name in ("-t", "--target", "-S", "--setuid", "-G", "--setgid")
-                    or _is_binary(part, "unshare")
-                    and flag_name
-                    in (
-                        "-S",
-                        "--setuid",
-                        "-G",
-                        "--setgid",
-                        "--map-user",
-                        "--map-group",
-                        "--map-users",
-                        "--map-groups",
-                        "--root",
-                        "--wd",
-                        "--mount-proc",
-                    )
-                    or _is_binary(part, "pkexec")
-                    and flag_name in ("--user", "-u")
-                    or _is_binary(part, ("sudo", "doas"))
-                    and flag_name
-                    in (
-                        "-u",
-                        "-g",
-                        "-p",
-                        "-D",
-                        "-R",
-                        "-T",
-                    )
-                    or _is_binary(part, "uv")
-                    and flag_name
-                    in (
-                        "--with",
-                        "-p",
-                        "--package",
-                        "-m",
-                        "--module",
-                        "--python",
-                        "--env-file",
-                        "--directory",
-                        "-C",
-                        "--project",
-                        "--settings",
-                    )
-                    or _is_binary(part, "pipx")
-                    and flag_name in ("--spec", "--index-url", "--pip-args", "--python")
-                    or _is_binary(part, "bun")
-                    and flag_name
-                    in ("--cwd", "--env-file", "-c", "--config", "-e", "--entry-point")
-                    or _is_binary(part, "bunx")
-                    and flag_name in ("-p", "--package", "--cwd", "--env-file")
-                    or _is_binary(part, "npx")
-                    and flag_name in ("-p", "--package")
-                    or _is_binary(part, "deno")
-                    and flag_name
-                    in ("-c", "--config", "-p", "--port", "--import-map", "--lock", "--ext")
-                    or _is_binary(part, "conda")
-                    and flag in ("-n", "--name", "-p", "--prefix", "--cwd")
-                    or _is_binary(part, "pnpm")
-                    and flag in ("--filter", "-c", "--dir", "--config")
-                    or _is_binary(part, "yarn")
-                    and flag in ("--cwd",)
-                    or _is_binary(part, "poetry")
-                    and flag in ("-C", "--directory")
-                    or _is_binary(part, "npm")
-                    and flag in ("--prefix", "--dir")
-                    or _is_binary(part, "cargo")
-                    and flag in ("--manifest-path", "--target-dir")
-                    or _is_binary(part, "composer")
-                    and flag in ("--working-dir", "-d")
-                ):
-                    if flag_val is not None:
-                        if (
-                            _is_binary(part, "unshare")
-                            and flag_name in ("--root", "--wd", "--mount-proc")
-                            and _is_sensitive_path(flag_val, allow_local=True)
-                        ):
-                            binary_name = os.path.basename(part)
-                            return GuardrailResult(
-                                GuardrailAction.DENY,
-                                reason=f"potentially dangerous '{binary_name} {flag_name}' on {flag_val!r} blocked.",
-                            )
-                    else:
-                        if (
-                            _is_binary(part, "unshare")
-                            and flag_name in ("--root", "--wd", "--mount-proc")
-                            and start_idx < len(parts)
-                        ):
-                            arg_val = parts[start_idx]
-                            if _is_sensitive_path(arg_val, allow_local=True):
-                                binary_name = os.path.basename(part)
-                                return GuardrailResult(
-                                    GuardrailAction.DENY,
-                                    reason=f"potentially dangerous '{binary_name} {flag_name}' on {arg_val!r} blocked.",
-                                )
-                        start_idx += 1
-
-            # env might have arguments like VAR=VAL before the command.
-            if _is_binary(part, "env"):
-                while start_idx < len(parts) and "=" in parts[start_idx]:
-                    start_idx += 1
-
-            # timeout has a duration argument that is NOT a flag.
-            if (
-                _is_binary(part, "timeout")
-                and start_idx < len(parts)
-                and not parts[start_idx].startswith("-")
-            ):
-                start_idx += 1
-
-            # chroot has the NEWROOT argument that is NOT a flag.
-            if (
-                _is_binary(part, "chroot")
-                and start_idx < len(parts)
-                and not parts[start_idx].startswith("-")
-            ):
-                # The NEWROOT itself might be sensitive (e.g. chroot /etc).
-                if _is_sensitive_path(parts[start_idx], allow_local=True):
+    # If the wrapper is uv, pipx, bun, deno, poetry, pipenv, conda, pnpm, yarn, npm, cargo, or composer, we want to look for subcommands.
+    if _is_binary(part, _SUBCOMMAND_WRAPPERS):
+        run_idx = -1
+        for idx in range(i + 1, len(parts)):
+            if parts[idx] in ("run", "eval", "exec", "node"):
+                run_idx = idx
+                break
+        if run_idx == -1:
+            return GuardrailResult(GuardrailAction.ALLOW)
+        # If bun eval or deno eval is found, recursively scan the script argument for sensitive paths
+        if (
+            parts[run_idx] == "eval"
+            and run_idx + 1 < len(parts)
+            and _is_binary(part, ("bun", "deno"))
+        ):
+            script = parts[run_idx + 1]
+            for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, script):
+                candidate = match.group(0)
+                if _is_sensitive_path(candidate):
+                    binary_name = os.path.basename(part)
                     return GuardrailResult(
                         GuardrailAction.DENY,
-                        reason=f"potentially dangerous 'chroot' on {parts[start_idx]!r} blocked.",
+                        reason=f"Potentially dangerous {binary_name!r} eval script targeting {candidate!r} blocked.",
                     )
+        start_idx = run_idx + 1
+
+    while start_idx < len(parts) and parts[start_idx].startswith("-"):
+        flag = parts[start_idx]
+        if flag == "--":
+            start_idx += 1
+            break
+
+        flag_name = flag
+        flag_val = None
+        if "=" in flag:
+            flag_name, flag_val = flag.split("=", 1)
+
+        start_idx += 1
+        # Skip the next token if this flag takes an argument.
+        # This is a heuristic for common wrappers.
+        if any(_is_binary(part, bins) and flag_name in flags for bins, flags in _WRAPPER_ARG_FLAGS):
+            if flag_val is not None:
+                if (
+                    _is_binary(part, "unshare")
+                    and flag_name in _UNSHARE_PATH_FLAGS
+                    and _is_sensitive_path(flag_val, allow_local=True)
+                ):
+                    binary_name = os.path.basename(part)
+                    return GuardrailResult(
+                        GuardrailAction.DENY,
+                        reason=f"potentially dangerous '{binary_name} {flag_name}' on {flag_val!r} blocked.",
+                    )
+            else:
+                if (
+                    _is_binary(part, "unshare")
+                    and flag_name in _UNSHARE_PATH_FLAGS
+                    and start_idx < len(parts)
+                ):
+                    arg_val = parts[start_idx]
+                    if _is_sensitive_path(arg_val, allow_local=True):
+                        binary_name = os.path.basename(part)
+                        return GuardrailResult(
+                            GuardrailAction.DENY,
+                            reason=f"potentially dangerous '{binary_name} {flag_name}' on {arg_val!r} blocked.",
+                        )
                 start_idx += 1
 
-            res = _check_destructive_tokens(
-                parts[start_idx:],
+    # env might have arguments like VAR=VAL before the command.
+    if _is_binary(part, "env"):
+        while start_idx < len(parts) and "=" in parts[start_idx]:
+            start_idx += 1
+
+    # timeout has a duration argument that is NOT a flag.
+    if (
+        _is_binary(part, "timeout")
+        and start_idx < len(parts)
+        and not parts[start_idx].startswith("-")
+    ):
+        start_idx += 1
+
+    # chroot has the NEWROOT argument that is NOT a flag.
+    if (
+        _is_binary(part, "chroot")
+        and start_idx < len(parts)
+        and not parts[start_idx].startswith("-")
+    ):
+        # The NEWROOT itself might be sensitive (e.g. chroot /etc).
+        if _is_sensitive_path(parts[start_idx], allow_local=True):
+            return GuardrailResult(
+                GuardrailAction.DENY,
+                reason=f"potentially dangerous 'chroot' on {parts[start_idx]!r} blocked.",
+            )
+        start_idx += 1
+
+    return _check_destructive_tokens(
+        parts[start_idx:],
+        context_sensitive=context_sensitive,
+        checked_makefiles=checked_makefiles,
+        current_make_dir=current_make_dir,
+    )
+
+
+def _extract_find_starting_paths(parts: Sequence[str], start: int, end: int) -> list[str]:
+    """Extract starting-point paths between ``find`` and ``-exec*`` after leading options."""
+    find_paths: list[str] = []
+    idx = start
+    while idx < end:
+        tok = parts[idx]
+        if tok == "--":
+            idx += 1
+            break
+        if tok in ("-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"):
+            idx += 1
+            continue
+        if tok in ("-D", "-O"):
+            idx += 2 if idx + 1 < end else 1
+            continue
+        if tok.startswith(("-D", "-O")) and len(tok) > 2:
+            idx += 1
+            continue
+        if tok == "-f" and idx + 1 < end:
+            find_paths.append(parts[idx + 1])
+            idx += 2
+            continue
+        break
+    while idx < end:
+        tok = parts[idx]
+        if tok.startswith(("-", "!", "(")):
+            break
+        find_paths.append(tok)
+        idx += 1
+    return find_paths
+
+
+def _check_find_exec(
+    parts: list[str],
+    i: int,
+    find_idx: int,
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    current_make_dir: str,
+) -> GuardrailResult:
+    """Check section 7b ``find -exec/-execdir/-ok/-okdir`` payloads."""
+    part = parts[i]
+    # We don't filter out {} and + here anymore because we want the
+    # recursive scanner to see them if they are being used destructively.
+    # We still stop at the terminator.
+    exec_args: list[str] = []
+    for subpart in parts[i + 1 :]:
+        if subpart in ("\\;", ";", "+"):
+            if subpart == "+":
+                exec_args.append(subpart)
+            break
+        exec_args.append(subpart)
+
+    find_paths = _extract_find_starting_paths(parts, find_idx + 1, i)
+    targets_sensitive = (not find_paths) or any(
+        _is_sensitive_path(p, allow_local=False) for p in find_paths
+    )
+
+    res = _check_destructive_tokens(
+        exec_args,
+        context_sensitive=targets_sensitive,
+        checked_makefiles=checked_makefiles,
+        current_make_dir=current_make_dir,
+    )
+    if res.action == GuardrailAction.DENY:
+        if targets_sensitive and any(marker in (res.reason or "") for marker in ("'{}'", "'+'")):
+            binary_name = os.path.basename(part)
+            return GuardrailResult(
+                GuardrailAction.DENY,
+                reason=f"destructive 'find {binary_name}' on sensitive path blocked.",
+            )
+        return res
+    return GuardrailResult(GuardrailAction.ALLOW)
+
+
+def _check_destructive_tokens(
+    parts: list[str],
+    context_sensitive: bool = False,
+    checked_makefiles: set[str] | None = None,
+    current_make_dir: str = ".",
+) -> GuardrailResult:
+    """Recursively check tokens for destructive commands.
+
+    If ``context_sensitive`` is True, discovery placeholders like '{}' and '+'
+    are treated as sensitive paths (used by find -exec to target the discovered
+    files).
+    """
+    if not parts:
+        return GuardrailResult(GuardrailAction.ALLOW)
+
+    res = _check_nested_wrapper_commands(
+        parts,
+        context_sensitive=context_sensitive,
+        checked_makefiles=checked_makefiles,
+        current_make_dir=current_make_dir,
+    )
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    res = _check_binary_targets(parts, context_sensitive=context_sensitive)
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    res = _check_dd_targets(parts, context_sensitive=context_sensitive)
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    res = _check_redirection_targets(parts, context_sensitive=context_sensitive)
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    find_idx, res = _check_find_command(parts, context_sensitive=context_sensitive)
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    res = _check_container_mounts(parts)
+    if res.action == GuardrailAction.DENY:
+        return res
+
+    for i, part in enumerate(parts):
+        if _is_binary(part, _TRANSPARENT_WRAPPERS):
+            res = _check_transparent_wrapper(
+                parts,
+                i,
                 context_sensitive=context_sensitive,
                 checked_makefiles=checked_makefiles,
                 current_make_dir=current_make_dir,
             )
             if res.action == GuardrailAction.DENY:
                 return res
-        # find ... -exec/ok command ...
         if part in ("-exec", "-execdir", "-ok", "-okdir") and any(
             _is_binary(p, "find") for p in parts[:i]
         ):
-            # We don't filter out {} and + here anymore because we want the
-            # recursive scanner to see them if they are being used destructively.
-            # We still stop at the terminator.
-            exec_args: list[str] = []
-            for subpart in parts[i + 1 :]:
-                if subpart in ("\\;", ";", "+"):
-                    if subpart == "+":
-                        exec_args.append(subpart)
-                    break
-                exec_args.append(subpart)
-
-            # Heuristic: if find's target is sensitive, set context_sensitive.
-            targets_sensitive = False
-            # Search for find targets (tokens starting find's search) between find and -exec.
-            for p in parts[find_idx + 1 : i]:
-                if p.startswith("-"):
-                    continue
-                # For find's targets, we allow local path unless it's destructive.
-                if _is_sensitive_path(p, allow_local=True):
-                    targets_sensitive = True
-                    break
-
-            res = _check_destructive_tokens(
-                exec_args,
-                context_sensitive=targets_sensitive,
+            res = _check_find_exec(
+                parts,
+                i,
+                find_idx,
+                context_sensitive=context_sensitive,
                 checked_makefiles=checked_makefiles,
                 current_make_dir=current_make_dir,
             )
             if res.action == GuardrailAction.DENY:
-                if targets_sensitive:
-                    # Specific reason for find-exec when target is sensitive.
-                    binary_name = os.path.basename(part)
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"destructive 'find {binary_name}' on sensitive path blocked.",
-                    )
                 return res
 
     return GuardrailResult(GuardrailAction.ALLOW)
@@ -1676,29 +2329,6 @@ def _block_output_with_secrets(
         )
 
     # 3. Block exact active environment credentials or registered extra secrets
-    secret_keys = [
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_AUTH_TOKEN",
-        "GEMINI_API_KEY",
-        "GOOGLE_API_KEY",
-        "OPENAI_API_KEY",
-        "SAKTHAI_GATEWAY_API_KEY",
-        "TELEGRAM_BOT_TOKEN",
-        "HF_TOKEN",
-        "COMPOSIO_API_KEY",
-        "AWS_ACCESS_KEY_ID",
-        "AWS_SECRET_ACCESS_KEY",
-        "GITHUB_TOKEN",
-        "GITHUB_PAT",
-        "STRIPE_API_KEY",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_PUBLISHABLE_KEY",
-        "TWILIO_AUTH_TOKEN",
-        "TWILIO_API_KEY",
-        "MS_GRAPH_CLIENT_SECRET",
-        "MS_GRAPH_REFRESH_TOKEN",
-        "MSGRAPH_CLIENT_SECRET",
-    ]
     secrets_to_check = set()
     try:
         from ..config import _EXTRA_SECRETS
@@ -1710,9 +2340,7 @@ def _block_output_with_secrets(
         pass
 
     try:
-        import os
-
-        for key in secret_keys:
+        for key in _SECRET_ENV_KEYS:
             val = os.environ.get(key)
             if isinstance(val, str) and len(val) > 5:
                 secrets_to_check.add(val)

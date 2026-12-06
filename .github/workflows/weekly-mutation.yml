@@ -21,7 +21,7 @@ jobs:
   mutation:
     name: Mutation testing (mutmut)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     permissions:
       contents: read
     steps:
@@ -50,8 +50,7 @@ jobs:
       - name: Save mutation summary and results
         if: always()
         run: |
-          mkdir -p mutants
-          uv run --extra dev --extra mutation mutmut results > mutants/mutmut-results.txt || true
+          uv run --extra dev --extra mutation python scripts/run_mutation.py --results-only || true
           uv run --extra dev --extra mutation python - <<'PY'
           import json, os, pathlib
 
