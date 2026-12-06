@@ -636,6 +636,29 @@ def slash_result(
             f"Providers: anthropic={auth.get('anthropic_ok')} gemini={auth.get('gemini_ok')} hf={auth.get('huggingface_ok')}"
         )
         return True, goal, [Panel(text, title="Diagnostics", box=box.ROUNDED)]
+    if verb in ("/auth", "/login"):
+        from ..oauth import all_provider_auth_statuses
+
+        rows = all_provider_auth_statuses()
+        lines: list[str] = []
+        for row in rows:
+            mark = "[green]✓[/green]" if row["authenticated"] else "[dim]○[/dim]"
+            src = row["source"] or "not configured"
+            lines.append(f"{mark} [bold]{row['provider']:<12}[/bold] {src}")
+        lines.append(
+            "\n[dim]Run `sak login <provider>` (e.g. claude, gemini, codex, opencode) to sign in.[/dim]"
+        )
+        return (
+            True,
+            goal,
+            [
+                Panel(
+                    Text.from_markup("\n".join(lines)),
+                    title="OAuth & Provider Auth",
+                    box=box.ROUNDED,
+                )
+            ],
+        )
     if verb == "/learn":
         if rest and store:
             store.add_fact(rest, source_session="cli")

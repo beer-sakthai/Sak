@@ -51,7 +51,15 @@ def _has_provider_credentials(auth: dict[str, object]) -> bool:
     this is what decides whether ``run``/``chat`` can reach a model. A local
     Ollama at the default address needs no env var and is not detected here.
     """
-    keys = ("anthropic_ok", "openai_ok", "gateway_ok", "huggingface_ok", "gemini_ok")
+    keys = (
+        "anthropic_ok",
+        "openai_ok",
+        "codex_ok",
+        "opencode_ok",
+        "gateway_ok",
+        "huggingface_ok",
+        "gemini_ok",
+    )
     return any(bool(auth.get(k)) for k in keys) or bool(auth.get("gemini_cli_oauth"))
 
 
@@ -117,17 +125,30 @@ def doctor(out: OutputContext | None = None, **_kwargs: Any) -> None:
     label = {
         "api_key": "ANTHROPIC_API_KEY env var",
         "auth_token": "ANTHROPIC_AUTH_TOKEN env var",  # nosec B105 — UI label
+        "oauth_store": "Sak OAuth (~/.sakthai/oauth.json)",  # nosec B105 — UI label
         "claude_cli": "Claude CLI (~/.claude/.credentials.json)",
     }.get(auth.get("anthropic_source") or "")
     if label:
         click.echo(f"  {_ok()} Anthropic    : {label}")
     else:
         click.echo(f"  {_err()} Anthropic    : none found")
-        click.echo(click.style("      → set ANTHROPIC_API_KEY or run `claude login`", fg="yellow"))
+        click.echo(
+            click.style("      → set ANTHROPIC_API_KEY or run `sak login claude`", fg="yellow")
+        )
     gemini = auth.get("gemini_cli_oauth", False)
     click.echo(
         f"  {_flag(gemini, optional=True)} Gemini CLI   : "
-        f"{'active' if gemini else 'not found (optional — `gemini auth login`)'}"
+        f"{'active' if gemini else 'not found (optional — `sak login gemini`)'}"
+    )
+    codex_src = auth.get("codex_source")
+    click.echo(
+        f"  {_flag(bool(codex_src), optional=True)} Codex CLI    : "
+        f"{codex_src or 'not found (optional — `sak login codex`)'}"
+    )
+    opencode_src = auth.get("opencode_source")
+    click.echo(
+        f"  {_flag(bool(opencode_src), optional=True)} OpenCode     : "
+        f"{opencode_src or 'not found (optional — `sak login opencode`)'}"
     )
 
     _report_mcp_supply_chain()

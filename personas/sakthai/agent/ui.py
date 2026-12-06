@@ -54,6 +54,7 @@ SLASH_COMMANDS: tuple[tuple[str, str, str], ...] = (
     ("/memory", "", "show recent memory facts"),
     ("/learn", "<fact>", "store a new fact in memory"),
     ("/doctor", "", "run health diagnostics"),
+    ("/auth", "", "show OAuth and provider login status"),
     ("/goal", "<text>", "pin a goal that steers replies; /goal alone clears it"),
     ("/clear", "", "clear the screen"),
     ("/reset", "", "reset conversation history"),

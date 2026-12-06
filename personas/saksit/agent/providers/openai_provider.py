@@ -256,6 +256,248 @@ def _parse_openai_response(data: dict[str, Any], iteration: int) -> Response:
     return Response(stop_reason=stop_reason, content=blocks, usage=extract_usage(data))
 
 
+def _is_codex_responses_client(client: Any) -> bool:
+    """True when ``client`` targets the ChatGPT Codex ``/backend-api/codex`` backend."""
+    return "/backend-api/codex" in str(getattr(client, "base_url", ""))
+
+
+def _format_responses_tools(tools: tuple[Tool, ...]) -> list[dict[str, Any]]:
+    """Convert internal Tool objects to OpenAI Responses API function tool schema."""
+    return [
+        {
+            "type": "function",
+            "name": t.name,
+            "description": t.description,
+            "parameters": t.input_schema,
+        }
+        for t in tools
+    ]
+
+
+def _to_responses_input(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert internal chat messages into OpenAI Responses API ``input`` items."""
+    items: list[dict[str, Any]] = []
+    for msg in messages:
+        role = msg["role"]
+        content = msg["content"]
+        if isinstance(content, str):
+            items.append({"role": role, "content": content})
+            continue
+        if not isinstance(content, list):
+            continue
+        if role == "assistant":
+            texts = [
+                str(block_field(b, "text"))
+                for b in content
+                if block_field(b, "type") == "text" and block_field(b, "text")
+            ]
+            if texts:
+                items.append({"role": "assistant", "content": "".join(texts)})
+            for b in content:
+                if block_field(b, "type") == "tool_use":
+                    items.append(
+                        {
+                            "type": "function_call",
+                            "call_id": block_field(b, "id"),
+                            "name": block_field(b, "name"),
+                            "arguments": json.dumps(block_field(b, "input", {})),
+                        }
+                    )
+        else:
+            for b in content:
+                if block_field(b, "type") == "tool_result":
+                    raw_out = block_field(b, "content", "")
+                    out_str = raw_out if isinstance(raw_out, str) else json.dumps(raw_out)
+                    items.append(
+                        {
+                            "type": "function_call_output",
+                            "call_id": block_field(b, "tool_use_id"),
+                            "output": out_str,
+                        }
+                    )
+                else:
+                    text = block_field(b, "text")
+                    if text:
+                        items.append({"role": "user", "content": text})
+    return items
+
+
+def _parse_responses_payload(data: dict[str, Any], iteration: int) -> Response:
+    """Normalize a ChatGPT Codex ``/responses`` payload into :class:`Response`."""
+    output = data.get("output") or []
+    blocks: list[Any] = []
+    has_tool_call = False
+    for idx, item in enumerate(output):
+        if not isinstance(item, dict):
+            continue
+        itype = item.get("type")
+        if itype == "message":
+            for part in item.get("content") or []:
+                if (
+                    isinstance(part, dict)
+                    and part.get("type") in ("output_text", "text")
+                    and part.get("text")
+                ):
+                    blocks.append(Block("text", text=str(part["text"])))
+        elif itype == "function_call":
+            has_tool_call = True
+            fn_name = str(item.get("name") or "")
+            raw_args = item.get("arguments") or "{}"
+            if isinstance(raw_args, str):
+                try:
+                    fn_args = json.loads(raw_args)
+                except Exception:
+                    fn_args = {}
+            else:
+                fn_args = raw_args
+            call_id = str(
+                item.get("call_id") or item.get("id") or f"call_{fn_name}_{iteration}_{idx}"
+            )
+            blocks.append(Block("tool_use", id=call_id, name=fn_name, input=dict(fn_args or {})))
+
+    if not blocks and isinstance(data.get("output_text"), str) and data["output_text"]:
+        blocks.append(Block("text", text=data["output_text"]))
+    if not blocks and not output:
+        raise AgentError("Codex Responses API returned no output.")
+
+    incomplete = data.get("incomplete_details")
+    if has_tool_call:
+        stop_reason = "tool_use"
+    elif isinstance(incomplete, dict) and incomplete.get("reason") == "max_output_tokens":
+        stop_reason = "max_tokens"
+    else:
+        stop_reason = "end_turn"
+    return Response(stop_reason=stop_reason, content=blocks, usage=extract_usage(data))
+
+
+def _stream_responses(
+    client: Any,
+    payload: dict[str, Any],
+    on_token: Callable[[str], None] | None,
+) -> dict[str, Any]:
+    """Consume a Codex ``/responses`` SSE stream into a single response dict."""
+    text_parts: list[str] = []
+    done_items: list[dict[str, Any]] = []
+    completed: dict[str, Any] | None = None
+
+    with client.stream("POST", "/responses", json=payload) as resp:
+        resp.raise_for_status()
+        for line in resp.iter_lines():
+            if not line or not line.startswith("data:"):
+                continue
+            data_str = line[len("data:") :].strip()
+            if data_str == "[DONE]":
+                break
+            try:
+                event = json.loads(data_str)
+            except Exception:  # nosec B112
+                continue
+            if not isinstance(event, dict):
+                continue
+            etype = event.get("type")
+            if etype == "response.output_text.delta":
+                delta = event.get("delta")
+                if isinstance(delta, str) and delta:
+                    text_parts.append(delta)
+                    if on_token is not None:
+                        on_token(delta)
+            elif etype == "response.output_item.done":
+                item = event.get("item")
+                if isinstance(item, dict):
+                    done_items.append(item)
+            elif etype in ("response.failed", "error"):
+                resp_raw = event.get("response")
+                resp_err: dict[str, Any] = resp_raw if isinstance(resp_raw, dict) else {}
+                err_obj = event.get("error") or resp_err.get("error")
+                if isinstance(err_obj, dict):
+                    msg = str(err_obj.get("message") or err_obj.get("code") or err_obj)
+                else:
+                    msg = str(err_obj or event.get("message") or "unknown Codex stream error")
+                raise AgentError(f"Codex Responses API stream failed: {msg}")
+            elif etype in ("response.completed", "response.done", "response.incomplete"):
+                resp_obj = event.get("response")
+                if isinstance(resp_obj, dict):
+                    completed = resp_obj
+
+    if completed is not None:
+        if not completed.get("output"):
+            if done_items:
+                completed = {**completed, "output": done_items}
+            elif text_parts:
+                completed = {
+                    **completed,
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [{"type": "output_text", "text": "".join(text_parts)}],
+                        }
+                    ],
+                }
+        return completed
+
+    fallback_output = done_items or (
+        [
+            {
+                "type": "message",
+                "content": [{"type": "output_text", "text": "".join(text_parts)}],
+            }
+        ]
+        if text_parts
+        else []
+    )
+    return {"output": fallback_output, "usage": {}}
+
+
+def _call_codex_responses(
+    client: Any,
+    model: str,
+    system: str,
+    tools: tuple[Tool, ...],
+    messages: list[dict[str, Any]],
+    iteration: int,
+    on_token: Callable[[str], None] | None = None,
+) -> Response:
+    """Invoke the ChatGPT Codex ``/responses`` endpoint."""
+    use_stream = hasattr(client, "stream")
+    payload: dict[str, Any] = {
+        "model": model,
+        "instructions": system,
+        "input": _to_responses_input(messages),
+        "store": False,
+        "stream": use_stream,
+    }
+    if tools:
+        payload["tools"] = _format_responses_tools(tools)
+
+    _do_request: Callable[[], dict[str, Any]]
+    if use_stream:
+
+        def _do_stream() -> dict[str, Any]:
+            return _stream_responses(client, payload, on_token)
+
+        _do_request = _do_stream
+    elif hasattr(client, "post"):
+
+        def _do_post() -> dict[str, Any]:
+            resp = client.post("/responses", json=payload)
+            resp.raise_for_status()
+            return resp.json()  # type: ignore[no-any-return]
+
+        _do_request = _do_post
+    else:
+        raise AgentError(f"Unsupported client type: {type(client)}")
+
+    try:
+        data = with_retry(_do_request)
+    except AgentError:
+        raise
+    except Exception as exc:
+        logger.error("Codex Responses API call failed: %s", exc)
+        raise AgentError(f"Codex Responses API call failed: {exc}") from exc
+
+    return _parse_responses_payload(data, iteration)
+
+
 def call_openai_compat(
     client: Any,
     model: str,
@@ -271,6 +513,9 @@ def call_openai_compat(
     the reply is consumed as Server-Sent Events and text deltas are forwarded to
     the callback; otherwise a single non-streaming request is made.
     """
+    if _is_codex_responses_client(client):
+        return _call_codex_responses(client, model, system, tools, messages, iteration, on_token)
+
     openai_tools = _format_openai_tools(tools)
 
     payload: dict[str, Any] = {

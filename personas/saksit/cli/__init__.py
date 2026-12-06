@@ -35,7 +35,22 @@ _COMMANDS: dict[str, tuple[str, str, str]] = {
         "Recall facts (and observations) matching QUERY, or filter by --tag.",
     ),
     "memory": (".memory", "memory", "Inspect and manage persistent memory."),
-    # System
+    # System & Auth
+    "auth": (
+        ".auth_cli",
+        "auth_cmd",
+        "Manage OAuth and CLI logins (Claude, Gemini, Codex, OpenCode, HF, Gateway).",
+    ),
+    "login": (
+        ".auth_cli",
+        "login_cmd",
+        "Sign in to a model provider with OAuth or CLI credentials.",
+    ),
+    "logout": (
+        ".auth_cli",
+        "logout_cmd",
+        "Remove saved OAuth credentials for a provider.",
+    ),
     "doctor": (".system", "doctor", "Report environment, paths, memory, and credential status."),
     "setup": (".onboard", "setup", "Choose a provider, key and model, check them, and save them."),
     "status": (".system", "status", "A high-level health summary of everything needed to start."),

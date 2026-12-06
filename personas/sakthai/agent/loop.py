@@ -24,11 +24,14 @@ from typing import Any
 from .. import config as _config
 from ..auth import (
     anthropic_credential_source,
+    codex_credential_source,
     gateway_credential_source,
     gemini_credential_source,
     get_credential_source,
     huggingface_credential_source,
+    normalize_provider,
     openai_credential_source,
+    opencode_credential_source,
 )
 from ..config import redact_secrets, sessions_dir
 from ..memory.store import MemoryStore
@@ -49,6 +52,8 @@ DEFAULT_MODEL = "claude-opus-4-8"
 DEFAULT_SAFE_ANTHROPIC_MODEL = "claude-haiku-4-5"
 DEFAULT_OLLAMA_FALLBACK_MODEL = "qwen2.5-coder:7b"
 DEFAULT_OPENAI_SAFE_MODEL = "gpt-4o-mini"
+DEFAULT_CODEX_MODEL = "codex-mini-latest"
+DEFAULT_OPENCODE_MODEL = "deepseek-v4-flash"
 DEFAULT_HUGGINGFACE_MODEL = "Nanthasit/sakthai-context-1.5b-merged"
 DEFAULT_MAX_TOKENS = 16000
 DEFAULT_MAX_ITERATIONS = 12
@@ -217,6 +222,12 @@ def _build_system(
 
 def _resolve_model_name(model: str, provider: str) -> str:
     """Resolve the final model name, applying provider-specific defaults and deprecations."""
+    provider = normalize_provider(provider)
+    if provider == "codex" and model.lower().startswith("codex/"):
+        model = model[len("codex/") :]
+    elif provider == "opencode" and model.lower().startswith("opencode/"):
+        model = model[len("opencode/") :]
+
     base_name = model.rsplit("/", 1)[-1]
     if base_name in LEGACY_GEMINI_MODELS and (provider == "google" or "gemini" in model.lower()):
         substitute = LEGACY_GEMINI_MODELS[base_name]
@@ -234,6 +245,10 @@ def _resolve_model_name(model: str, provider: str) -> str:
         return "qwen2.5-coder:7b"
     if provider == "openai":
         return "qwen2.5-coder:7b" if os.environ.get("OLLAMA_HOST") else "gpt-4o"
+    if provider == "codex":
+        return DEFAULT_CODEX_MODEL
+    if provider == "opencode":
+        return DEFAULT_OPENCODE_MODEL
     if provider == "google":
         if os.environ.get("GEMINI_FREE_ONLY", "").lower() in ("1", "true", "yes"):
             return "gemini-4-hydrogen"
@@ -249,6 +264,8 @@ _EXPLICIT_MODEL_PREFIXES: tuple[tuple[str, str], ...] = (
     ("local/", "local"),
     ("hf/", "huggingface"),
     ("huggingface/", "huggingface"),
+    ("codex/", "codex"),
+    ("opencode/", "opencode"),
     ("gpt-", "openai"),
 )
 
@@ -259,7 +276,12 @@ def _explicit_model_provider(model: str) -> str | None:
     for prefix, prov in _EXPLICIT_MODEL_PREFIXES:
         if lower.startswith(prefix):
             return prov
-    for keyword, prov in (("ollama", "ollama"), ("gemini", "google"), ("openai", "openai")):
+    for keyword, prov in (
+        ("ollama", "ollama"),
+        ("gemini", "google"),
+        ("openai", "openai"),
+        ("codex", "codex"),
+    ):
         if keyword in lower:
             return prov
     return None
@@ -272,6 +294,7 @@ def _openai_targets_ollama() -> bool:
 
 def _safe_default_model_for_provider(provider: str) -> str:
     """Return a cost-safe default model for PROVIDER (never Opus)."""
+    provider = normalize_provider(provider)
     if provider == "google":
         if os.environ.get("GEMINI_FREE_ONLY", "").strip().lower() in ("1", "true", "yes"):
             return "gemini-4-hydrogen"
@@ -282,6 +305,8 @@ def _safe_default_model_for_provider(provider: str) -> str:
         "anthropic": DEFAULT_SAFE_ANTHROPIC_MODEL,
         "huggingface": DEFAULT_HUGGINGFACE_MODEL,
         "openai": DEFAULT_OPENAI_SAFE_MODEL,
+        "codex": DEFAULT_CODEX_MODEL,
+        "opencode": DEFAULT_OPENCODE_MODEL,
         "gateway": DEFAULT_OPENAI_SAFE_MODEL,
         "ollama": DEFAULT_OLLAMA_FALLBACK_MODEL,
     }.get(provider, DEFAULT_SAFE_ANTHROPIC_MODEL)
@@ -322,10 +347,14 @@ def resolve_run_model(
     2. User config defaults ``(cfg_provider, cfg_model)`` from ``~/.sakthai/config.toml``.
     3. Persona ``config/config.yaml`` defaults when ``--persona`` is specified.
     4. Reachable local Ollama (prefers ``sakthai``, then ``qwen2.5-coder:7b``, else first installed model).
-    5. Available cloud credentials (Gemini → Anthropic Haiku → Hugging Face → OpenAI → Gateway).
+    5. Available cloud credentials (Gemini → Anthropic Haiku → Hugging Face → OpenAI → Gateway → Codex → OpenCode).
     6. Fallback ``("anthropic", "claude-haiku-4-5")`` when no credentials exist.
     """
+    if provider is not None:
+        provider = normalize_provider(provider)
     cfg_provider, cfg_model = config_defaults
+    if cfg_provider is not None:
+        cfg_provider = normalize_provider(cfg_provider)
     if model:
         if provider is None:
             explicit = _explicit_model_provider(model)
@@ -380,6 +409,10 @@ def resolve_run_model(
         return "openai", DEFAULT_OPENAI_SAFE_MODEL
     if gateway_credential_source() is not None:
         return "gateway", DEFAULT_OPENAI_SAFE_MODEL
+    if codex_credential_source() not in (None, "openai_api_key"):
+        return "codex", DEFAULT_CODEX_MODEL
+    if opencode_credential_source() is not None:
+        return "opencode", DEFAULT_OPENCODE_MODEL
 
     return "anthropic", DEFAULT_SAFE_ANTHROPIC_MODEL
 
@@ -587,7 +620,7 @@ def _agent_turn(
             client, model, system, tools, messages, iteration, on_token=on_token
         )
         usage_tracker.record(**response.usage)
-    elif provider in ("openai", "huggingface"):
+    elif provider in ("openai", "huggingface", "codex", "opencode"):
         response = _call_openai_compat(
             client, model, system, tools, messages, iteration, on_token=on_token
         )
@@ -653,7 +686,7 @@ def run_agent(
     if parsed:
         command_system, task = parsed
 
-    provider = provider or _detect_provider(client, model)
+    provider = normalize_provider(provider) if provider else _detect_provider(client, model)
     model = _resolve_model_name(model, provider)
     client = _build_client(provider, client)
     if provider == "ollama":
@@ -817,7 +850,7 @@ def preflight(
     ``sakthai run --dry-run`` so a run can be validated at zero token cost.
     ``runnable`` is True when a usable credential for the resolved provider exists.
     """
-    resolved = provider or _detect_provider(client, model)
+    resolved = normalize_provider(provider) if provider else _detect_provider(client, model)
     effective_model = _resolve_model_name(model, resolved)
     cred_source = get_credential_source(resolved)
     if resolved == "ollama":

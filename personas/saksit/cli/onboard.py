@@ -42,6 +42,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         "SAKTHAI_GATEWAY_API_KEY",
         url_var="SAKTHAI_GATEWAY_URL",
     ),
+    ProviderSpec("codex", "OpenAI Codex (OAuth / key)", "OPENAI_API_KEY"),
+    ProviderSpec("opencode", "OpenCode Go / Zen (OAuth / key)", "OPENCODE_API_KEY"),
 )
 
 _CHECK_TASK = "Reply with the single word OK."
@@ -149,7 +151,19 @@ def _ask_credentials(spec: ProviderSpec) -> dict[str, str]:
         ):
             return {}
         shadowing = _shell_value(spec.key_var)
-        entered[spec.key_var] = str(click.prompt(spec.key_var, hide_input=True)).strip()
+        raw_val = str(
+            click.prompt(f"{spec.key_var} (or type 'oauth' to login)", hide_input=True)
+        ).strip()
+        if raw_val.lower() in ("oauth", "login"):
+            from ..auth import AuthError
+            from ..oauth import login_provider
+
+            try:
+                login_provider(spec.name, on_info=click.echo)
+            except AuthError as exc:
+                raise click.ClickException(str(exc)) from exc
+            return {}
+        entered[spec.key_var] = raw_val
         if shadowing:
             click.secho(
                 f"  Note: {spec.key_var} is also exported in your shell, and that value "
@@ -178,6 +192,29 @@ def _restore(previous: dict[str, str | None]) -> None:
             os.environ[var] = value
 
 
+def _snapshot_oauth_store() -> tuple[bool, str | None]:
+    from ..oauth import oauth_store_path
+
+    path = oauth_store_path()
+    if not path.is_file():
+        return False, None
+    try:
+        return True, path.read_text(encoding="utf-8")
+    except OSError:
+        return True, None
+
+
+def _restore_oauth_store(snapshot: tuple[bool, str | None]) -> None:
+    from ..oauth import oauth_store_path
+
+    existed, raw = snapshot
+    path = oauth_store_path()
+    if not existed:
+        path.unlink(missing_ok=True)
+    elif raw is not None:
+        user_config._write_private(path, raw)
+
+
 @click.command()
 def setup() -> None:
     """Choose a provider, key and model, check them, and save them."""
@@ -188,6 +225,7 @@ def setup() -> None:
     click.echo(f"  Keys go to {user_config.env_path()} (readable only by you)")
 
     previous: dict[str, str | None] = {}
+    oauth_snapshot = _snapshot_oauth_store()
     try:
         while True:
             spec = _ask_provider(saved[0])
@@ -206,15 +244,19 @@ def setup() -> None:
             click.echo(f"  {error}")
             if click.confirm("Try again?", default=True):
                 _restore(previous)
+                _restore_oauth_store(oauth_snapshot)
                 previous.clear()
+                oauth_snapshot = _snapshot_oauth_store()
                 continue
             if click.confirm("Save anyway?", default=False):
                 break
             _restore(previous)
+            _restore_oauth_store(oauth_snapshot)
             click.echo(f"Nothing saved. Run `{prog} setup` again when ready.")
             raise click.exceptions.Exit(1)
     except click.Abort:
         _restore(previous)
+        _restore_oauth_store(oauth_snapshot)
         raise
 
     if entered:
