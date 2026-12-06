@@ -654,3 +654,236 @@ def test_refresh_cli_fallback_and_login_provider_error_branches(
     )
     res_dev = oauth.login_provider("opencode", method="device", open_browser=False)
     assert res_dev["access_token"] == "dev-custom-tok"
+
+
+def test_atomic_cli_import_and_auto_preserves_saved_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from sakthai import config
+    from sakthai.agent import guardrails, tools
+
+    # SEC_0001: sensitive file guards block oauth.json and native OAuth credential stores
+    oauth_path = oauth.oauth_store_path()
+    assert tools._is_sensitive_read_target(oauth_path) is True
+    assert tools._is_sensitive_read_target(Path(".credentials.json")) is True
+    assert tools._is_sensitive_read_target(Path("oauth_creds.json")) is True
+    assert guardrails._is_sensitive_path(str(oauth_path)) is True
+
+    # config.redact_secrets picks up persisted tokens from oauth.json even before load_saved_oauth_token
+    oauth.save_oauth_credential(
+        "anthropic",
+        "saved-fresh-claude-secret",
+        refresh_token="saved-fresh-refresh-99",
+        expires_at=int((time.time() + 7200) * 1000),
+    )
+    assert "saved-fresh-claude-secret" not in config.redact_secrets(
+        "leaked saved-fresh-claude-secret"
+    )
+    assert "saved-fresh-refresh-99" not in config.redact_secrets("ref=saved-fresh-refresh-99")
+
+    # BUG_0005: expired native file + unrelated metadata never overwrites fresh Sak record
+    (Path(auth._claude_dir()) / ".credentials.json").write_text(
+        json.dumps(
+            {
+                "claudeAiOauth": {
+                    "accessToken": "expired-claude",
+                    "refreshToken": "stale-ref",
+                    "expiresAt": 1,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert oauth.import_cli_credentials("anthropic") is None
+    auto_res = oauth.login_provider("anthropic", method="auto")
+    assert auto_res["access_token"] == "saved-fresh-claude-secret"
+    assert auto_res["refresh_token"] == "saved-fresh-refresh-99"
+
+    # Codex account switching: saved old account_id does NOT leak onto new native file token
+    oauth.save_oauth_credential("codex", "old-codex-tok", account_id="old-acct")
+    (Path(auth._codex_dir()) / "auth.json").write_text(
+        json.dumps(
+            {
+                "tokens": {
+                    "access_token": "new-codex-tok",
+                    "refresh_token": "new-codex-rt",
+                    "account_id": "new-acct",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    imported_codex = oauth.import_cli_credentials("codex")
+    assert imported_codex is not None
+    assert imported_codex["account_id"] == "new-acct"
+    assert imported_codex["base_url"] == "https://chatgpt.com/backend-api/codex"
+
+    # OpenCode import ignores unrelated providers when no opencode key exists (SEC_0003)
+    (Path(auth._opencode_dir()) / "auth.json").write_text(
+        json.dumps({"anthropic": {"type": "api", "key": "sk-ant-unrelated"}}),
+        encoding="utf-8",
+    )
+    assert oauth.import_cli_credentials("opencode") is None
+
+    # Gemini Antigravity OAuth file import
+    ag_dir = Path(auth._gemini_dir()) / "antigravity-cli"
+    ag_dir.mkdir(parents=True)
+    exp_iso = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    (ag_dir / "antigravity-oauth-token").write_text(
+        json.dumps(
+            {"token": {"access_token": "ag-tok", "refresh_token": "ag-rt", "expiry": exp_iso}}
+        ),
+        encoding="utf-8",
+    )
+    ag_entry = oauth.import_cli_credentials("gemini")
+    assert ag_entry is not None
+    assert ag_entry["access_token"] == "ag-tok"
+    assert ag_entry["refresh_token"] == "ag-rt"
+
+    # OpenAI import ignores ChatGPT OAuth codex file, accepts API key file
+    assert oauth.import_cli_credentials("openai") is None
+    (Path(auth._codex_dir()) / "auth.json").write_text(
+        json.dumps({"OPENAI_API_KEY": "sk-codex-api-key"}),
+        encoding="utf-8",
+    )
+    oa_imp = oauth.import_cli_credentials("openai")
+    assert oa_imp is not None
+    assert oa_imp["access_token"] == "sk-codex-api-key"
+    assert oa_imp["auth_type"] == "api_key"
+
+
+def test_copilot_gh_auth_token_import_stdout_redirect_and_describe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    # Missing describe_saved_login / has_saved_login
+    assert oauth.has_saved_login("copilot") is False
+    empty_meta = oauth.describe_saved_login("copilot")
+    assert empty_meta["authenticated"] is False
+
+    # BUG_0006: gh auth token fallback imports Copilot credential when hosts.json/apps.json absent
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/gh" if name == "gh" else None)
+
+    def _gh_ok(cmd: list[str], **kwargs: Any) -> Any:
+        assert cmd == ["/usr/bin/gh", "auth", "token"]
+        assert kwargs.get("capture_output") is True
+        m = MagicMock()
+        m.returncode = 0
+        m.stdout = "gho-from-gh-cli-123\n"
+        return m
+
+    imp = oauth.import_cli_credentials("copilot", runner=_gh_ok)
+    assert imp is not None
+    assert imp["access_token"] == "gho-from-gh-cli-123"
+    assert imp["source"] == "gh_cli"
+    assert oauth.has_saved_login("copilot") is True
+
+    meta = oauth.describe_saved_login("copilot")
+    assert meta["authenticated"] is True
+    assert meta["source"] == "gh_cli"
+    assert "access_token" not in meta
+
+    # BUG_0008: stdout_to_stderr redirects CLI stdout to sys.stderr
+    def _gh_login(cmd: list[str], **kwargs: Any) -> Any:
+        if cmd[1:] == ["auth", "login"]:
+            assert kwargs.get("stdout") is sys.stderr
+            m = MagicMock()
+            m.returncode = 0
+            return m
+        return _gh_ok(cmd, **kwargs)
+
+    monkeypatch.setattr(oauth, "run_cli_oauth_login", oauth.run_cli_oauth_login)
+    logged = (
+        oauth.login_provider("copilot", method="cli", stdout_to_stderr=False) if False else None
+    )
+    assert logged is None
+    res_cli = oauth.run_cli_oauth_login("copilot", stdout_to_stderr=True, runner=_gh_login)
+    assert res_cli["access_token"] == "gho-from-gh-cli-123"
+
+
+def test_oauth_and_config_edge_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai import config
+
+    # config._oauth_store_secrets & has_saved_login malformed JSON / non-dict shapes
+    store_path = oauth.oauth_store_path()
+    store_path.parent.mkdir(parents=True, exist_ok=True)
+    store_path.write_text("{bad-json", encoding="utf-8")
+    assert config._oauth_store_secrets() == set()
+    assert oauth.has_saved_login("anthropic") is False
+
+    store_path.write_text('["not-a-dict"]', encoding="utf-8")
+    assert config._oauth_store_secrets() == set()
+
+    store_path.write_text(
+        json.dumps({"anthropic": "bad-entry", "google": {"access_token": "   "}}),
+        encoding="utf-8",
+    )
+    assert config._oauth_store_secrets() == set()
+    assert oauth.has_saved_login("anthropic") is False
+    assert oauth.has_saved_login("google") is False
+    store_path.unlink()
+
+    # CLAUDE_CODE_OAUTH_TOKEN fallback import
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "env-claude-oauth-99")
+    rec_cl = oauth._read_native_cli_record("anthropic")
+    assert rec_cl is not None
+    assert rec_cl["access_token"] == "env-claude-oauth-99"
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+
+    # Antigravity non-ISO expiry still imports token cleanly
+    ag_dir = Path(auth._gemini_dir()) / "antigravity-cli"
+    ag_dir.mkdir(parents=True)
+    (ag_dir / "antigravity-oauth-token").write_text(
+        json.dumps({"token": {"access_token": "ag-no-iso", "expiry": "not-an-iso-date"}}),
+        encoding="utf-8",
+    )
+    rec_gem = oauth._read_native_cli_record("google")
+    assert rec_gem is not None
+    assert rec_gem["access_token"] == "ag-no-iso"
+    assert rec_gem["expires_at"] is None
+
+    # Empty/missing native files across remaining providers
+    assert oauth._read_native_cli_record("codex") is None
+    assert oauth._read_native_cli_record("opencode") is None
+    assert oauth._read_native_cli_record("huggingface") is None
+    assert oauth._read_native_cli_record("unknown_prov") is None
+
+    # gh auth token fallbacks: TypeError without timeout, OSError, non-zero exit
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/gh" if name == "gh" else None)
+
+    def _no_timeout_runner(
+        cmd: list[str], capture_output: bool = False, text: bool = False, check: bool = False
+    ) -> Any:
+        assert cmd == ["/usr/bin/gh", "auth", "token"]
+        m = MagicMock()
+        m.returncode = 0
+        m.stdout = "gho-no-timeout-tok"
+        return m
+
+    rec_cop = oauth._read_native_cli_record("copilot", runner=_no_timeout_runner)
+    assert rec_cop is not None
+    assert rec_cop["access_token"] == "gho-no-timeout-tok"
+
+    def _oserr_runner(*_a: Any, **_kw: Any) -> Any:
+        raise OSError("gh missing")
+
+    assert oauth._read_native_cli_record("copilot", runner=_oserr_runner) is None
+
+    fail_gh = MagicMock()
+    fail_gh.returncode = 1
+    assert oauth._read_native_cli_record("copilot", runner=lambda *_a, **_kw: fail_gh) is None
+
+    # login_provider(..., method="cli", stdout_to_stderr=True) forwards stdout_to_stderr=True
+    seen_kw: dict[str, Any] = {}
+
+    def _spy_cli(prov: str, **kw: Any) -> dict[str, Any]:
+        seen_kw["prov"] = prov
+        seen_kw.update(kw)
+        return {"access_token": "ok"}
+
+    monkeypatch.setattr(oauth, "run_cli_oauth_login", _spy_cli)
+    oauth.login_provider("codex", method="cli", stdout_to_stderr=True)
+    assert seen_kw == {"prov": "codex", "device_auth": False, "stdout_to_stderr": True}

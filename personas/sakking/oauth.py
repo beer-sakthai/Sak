@@ -16,12 +16,14 @@ import os
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -29,28 +31,21 @@ import httpx
 
 from . import config, user_config
 from .auth import (
+    _OPENCODE_DEFAULT_KEYS,
+    CODEX_CHATGPT_API_BASE,
     PROVIDER_ALIASES,
     AuthError,
     _claude_dir,
     _codex_dir,
     _expired,
+    _extract_opencode_entry_token,
     _gemini_dir,
     _opencode_dir,
-    _read_claude_cli_file_token,
-    _read_codex_cli_file_token,
+    _read_codex_cli_file_record,
     _read_copilot_cli_file_token,
-    _read_gemini_cli_file_token,
     _read_hf_cli_file_token,
     _read_json,
-    _read_opencode_cli_file_token,
     get_credential_source,
-    load_claude_cli_token,
-    load_codex_account_id,
-    load_codex_cli_token,
-    load_copilot_cli_token,
-    load_gemini_cli_token,
-    load_hf_cli_token,
-    load_opencode_cli_token,
     normalize_provider,
 )
 
@@ -60,8 +55,10 @@ __all__ = [
     "PROVIDER_ALIASES",
     "all_provider_auth_statuses",
     "clear_oauth_store",
+    "describe_saved_login",
     "generate_pkce_pair",
     "get_saved_oauth_entry",
+    "has_saved_login",
     "import_cli_credentials",
     "load_oauth_store",
     "load_saved_oauth_token",
@@ -75,6 +72,33 @@ __all__ = [
     "run_pkce_oauth_flow",
     "save_oauth_credential",
 ]
+
+_KNOWN_LOGIN_SOURCES: dict[str, str] = {
+    "oauth": "oauth",
+    "oauth_pkce": "oauth_pkce",
+    "oauth_device": "oauth_device",
+    "oauth_refresh": "oauth_refresh",
+    "manual_token": "manual_token",  # nosec B105 — metadata label
+    "openrouter_oauth": "openrouter_oauth",
+    "anthropic_cli": "anthropic_cli",
+    "google_cli": "google_cli",
+    "codex_cli": "codex_cli",
+    "openai_cli": "openai_cli",
+    "opencode_cli": "opencode_cli",
+    "huggingface_cli": "huggingface_cli",
+    "copilot_cli": "copilot_cli",
+    "gh_cli": "gh_cli",
+    "oauth_store": "oauth_store",
+}
+
+_KNOWN_LOGIN_MODES: dict[str, str] = {
+    "oauth": "oauth",
+    "oauth_pkce": "oauth_pkce",
+    "oauth_device": "oauth_device",
+    "token": "token",  # nosec B105 — metadata label
+    "api_key": "api_key",
+    "chatgpt_oauth": "chatgpt_oauth",
+}
 
 
 @dataclass(frozen=True)
@@ -98,7 +122,7 @@ class OAuthProviderSpec:
     env_hint: str = ""
 
 
-OAUTH_PROVIDERS: dict[str, OAuthProviderSpec] = {
+_PROVIDER_CATALOG: dict[str, OAuthProviderSpec] = {
     "anthropic": OAuthProviderSpec(
         name="anthropic",
         label="Claude (Anthropic)",
@@ -174,6 +198,8 @@ OAUTH_PROVIDERS: dict[str, OAuthProviderSpec] = {
         env_hint="OPENAI_API_KEY",
     ),
 }
+
+OAUTH_PROVIDERS = _PROVIDER_CATALOG
 
 
 def oauth_store_path() -> Path:
@@ -590,7 +616,7 @@ def _find_cli_refresh_token(canonical: str) -> str | None:
         return str(rt) if isinstance(rt, str) and rt.strip() else None
     if canonical == "opencode":
         data = _read_json(_opencode_dir() / "auth.json") or {}
-        for key in ("opencode", "opencode-go", "opencode-zen", *data.keys()):
+        for key in _OPENCODE_DEFAULT_KEYS:
             entry = data.get(key)
             if (
                 isinstance(entry, dict)
@@ -664,88 +690,272 @@ def refresh_oauth_token(
     return entry
 
 
-def _cli_metadata(canonical: str) -> tuple[str | None, int | None, str | None]:
-    """Extract optional ``(refresh_token, expires_at_ms, account_id)`` from native CLI files."""
-    if canonical == "anthropic":
-        data = _read_json(_claude_dir() / ".credentials.json") or {}
-        oauth = data.get("claudeAiOauth")
-        if isinstance(oauth, dict):
-            rt = oauth.get("refreshToken")
-            exp = oauth.get("expiresAt")
-            return (
-                str(rt) if isinstance(rt, str) and rt else None,
-                int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
-                None,
-            )
-    elif canonical == "google":
-        data = _read_json(_gemini_dir() / "oauth_creds.json") or {}
-        rt = data.get("refresh_token")
-        exp = data.get("expiry_date")
-        return (
-            str(rt) if isinstance(rt, str) and rt else None,
-            int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
-            None,
-        )
-    elif canonical in ("codex", "openai"):
-        data = _read_json(_codex_dir() / "auth.json") or {}
-        tokens = data.get("tokens")
-        src = tokens if isinstance(tokens, dict) else data
-        rt = src.get("refresh_token")
-        exp = src.get("expires_at") or src.get("expiry_date")
-        acct = load_codex_account_id()
-        return (
-            str(rt) if isinstance(rt, str) and rt else None,
-            int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
-            acct,
-        )
-    elif canonical == "opencode":
-        data = _read_json(_opencode_dir() / "auth.json") or {}
-        for key in ("opencode", "opencode-go", "opencode-zen", *data.keys()):
-            entry = data.get(key)
-            if isinstance(entry, dict):
-                rt = entry.get("refresh")
-                exp = entry.get("expires") or entry.get("expiresAt") or entry.get("expires_at")
-                return (
-                    str(rt) if isinstance(rt, str) and rt else None,
-                    int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
-                    None,
-                )
-    return None, None, None
-
-
-def import_cli_credentials(provider: str) -> dict[str, Any] | None:
-    """Import an existing external CLI OAuth credential into ``~/.sakthai/oauth.json``."""
+def has_saved_login(provider: str) -> bool:
+    """Return True when ``provider`` has a non-expired entry in ``~/.sakthai/oauth.json``."""
     canonical = normalize_provider(provider)
-    token: str | None = None
-    if canonical == "anthropic":
-        token = _read_claude_cli_file_token() or load_claude_cli_token()
-    elif canonical == "google":
-        token = _read_gemini_cli_file_token() or load_gemini_cli_token()
-    elif canonical in ("codex", "openai"):
-        token = _read_codex_cli_file_token() or load_codex_cli_token()
-    elif canonical == "opencode":
-        token = _read_opencode_cli_file_token() or load_opencode_cli_token()
-    elif canonical == "huggingface":
-        token = _read_hf_cli_file_token() or load_hf_cli_token()
-    elif canonical == "copilot":
-        token = _read_copilot_cli_file_token() or load_copilot_cli_token()
-    elif canonical == "gateway":
-        return get_saved_oauth_entry("gateway")
+    data = _read_json(config.sakthai_home() / "oauth.json")
+    if not data:
+        return False
+    entry = data.get(canonical)
+    if not isinstance(entry, dict):
+        return False
+    raw = entry.get("access_token")
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    return not _expired(entry.get("expires_at", 0))
 
-    if not token:
+
+def describe_saved_login(provider: str) -> dict[str, Any]:
+    """Return non-secret metadata for a saved login without touching token values."""
+    canonical = normalize_provider(provider)
+    data = _read_json(config.sakthai_home() / "oauth.json")
+    entry = data.get(canonical) if isinstance(data, dict) else None
+    if not isinstance(entry, dict):
+        return {
+            "provider": canonical,
+            "authenticated": False,
+            "source": None,
+            "auth_type": None,
+            "base_url": None,
+            "account_id": None,
+            "updated_at": None,
+        }
+    raw_source = str(entry.get("source") or "oauth")
+    raw_mode = str(entry.get("auth_type") or "oauth")
+    raw_url = entry.get("base_url")
+    safe_url = (
+        raw_url.strip()
+        if isinstance(raw_url, str) and raw_url.strip().startswith(("http://", "https://"))
+        else None
+    )
+    raw_acct = entry.get("account_id")
+    safe_acct = raw_acct.strip() if isinstance(raw_acct, str) and raw_acct.strip() else None
+    raw_updated = entry.get("updated_at")
+    updated_at = int(raw_updated) if isinstance(raw_updated, (int, float)) else None
+    return {
+        "provider": canonical,
+        "authenticated": True,
+        "source": _KNOWN_LOGIN_SOURCES.get(raw_source, "oauth"),
+        "auth_type": _KNOWN_LOGIN_MODES.get(raw_mode, "oauth"),
+        "base_url": safe_url,
+        "account_id": safe_acct,
+        "updated_at": updated_at,
+    }
+
+
+def _read_native_cli_record(
+    canonical: str,
+    *,
+    runner: Callable[..., Any] = subprocess.run,
+) -> dict[str, Any] | None:
+    """Parse one atomic, non-expired credential record from external CLI storage."""
+    if canonical == "anthropic":
+        data = _read_json(_claude_dir() / ".credentials.json")
+        if data:
+            oauth = data.get("claudeAiOauth")
+            if isinstance(oauth, dict):
+                tok = oauth.get("accessToken")
+                exp = oauth.get("expiresAt", 0)
+                if isinstance(tok, str) and tok.strip() and not _expired(exp):
+                    clean_tok = tok.strip()
+                    config.register_secret(clean_tok)
+                    rt = oauth.get("refreshToken")
+                    clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+                    if clean_rt:
+                        config.register_secret(clean_rt)
+                    return {
+                        "access_token": clean_tok,
+                        "refresh_token": clean_rt,
+                        "expires_at": int(exp)
+                        if isinstance(exp, (int, float)) and exp > 0
+                        else None,
+                        "auth_type": "oauth",
+                        "source": "anthropic_cli",
+                    }
+        env_tok = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", "").strip()
+        if env_tok:
+            config.register_secret(env_tok)
+            return {
+                "access_token": env_tok,
+                "auth_type": "oauth",
+                "source": "anthropic_cli",
+            }
         return None
 
-    refresh_token, expires_at, account_id = _cli_metadata(canonical)
-    spec = OAUTH_PROVIDERS.get(canonical)
+    if canonical == "google":
+        data = _read_json(_gemini_dir() / "oauth_creds.json")
+        if data:
+            tok = data.get("access_token")
+            exp = data.get("expiry_date", 0)
+            if isinstance(tok, str) and tok.strip() and not _expired(exp):
+                clean_tok = tok.strip()
+                config.register_secret(clean_tok)
+                rt = data.get("refresh_token")
+                clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+                if clean_rt:
+                    config.register_secret(clean_rt)
+                return {
+                    "access_token": clean_tok,
+                    "refresh_token": clean_rt,
+                    "expires_at": int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
+                    "auth_type": "oauth",
+                    "source": "google_cli",
+                }
+        ag_data = _read_json(_gemini_dir() / "antigravity-cli" / "antigravity-oauth-token")
+        if ag_data:
+            token_info = ag_data.get("token")
+            if isinstance(token_info, dict):
+                tok = token_info.get("access_token")
+                if isinstance(tok, str) and tok.strip():
+                    expiry = token_info.get("expiry")
+                    exp_ms: int | None = None
+                    expired = False
+                    if isinstance(expiry, str) and expiry.strip():
+                        try:
+                            dt = datetime.fromisoformat(expiry.strip())
+                            expired = datetime.now(UTC) >= dt.astimezone(UTC)
+                            exp_ms = int(dt.timestamp() * 1000)
+                        except ValueError:
+                            expired = False
+                    if not expired:
+                        clean_tok = tok.strip()
+                        config.register_secret(clean_tok)
+                        rt = token_info.get("refresh_token")
+                        clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+                        if clean_rt:
+                            config.register_secret(clean_rt)
+                        return {
+                            "access_token": clean_tok,
+                            "refresh_token": clean_rt,
+                            "expires_at": exp_ms,
+                            "auth_type": "oauth",
+                            "source": "google_cli",
+                        }
+        return None
+
+    if canonical == "codex":
+        rec = _read_codex_cli_file_record()
+        if rec is None:
+            return None
+        rec["source"] = "codex_cli"
+        rec["base_url"] = (
+            CODEX_CHATGPT_API_BASE
+            if rec.get("auth_type") == "chatgpt_oauth"
+            else "https://api.openai.com/v1"
+        )
+        return rec
+
+    if canonical == "openai":
+        rec = _read_codex_cli_file_record()
+        if rec is None or rec.get("auth_type") != "api_key":
+            return None
+        rec["source"] = "codex_cli"
+        rec["base_url"] = "https://api.openai.com/v1"
+        return rec
+
+    if canonical == "opencode":
+        data = _read_json(_opencode_dir() / "auth.json")
+        if not data:
+            return None
+        for key in _OPENCODE_DEFAULT_KEYS:
+            entry = data.get(key)
+            tok = _extract_opencode_entry_token(entry)
+            if not tok:
+                continue
+            rt = entry.get("refresh") if isinstance(entry, dict) else None
+            exp = (
+                entry.get("expires") or entry.get("expiresAt") or entry.get("expires_at")
+                if isinstance(entry, dict)
+                else None
+            )
+            clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+            if clean_rt:
+                config.register_secret(clean_rt)
+            return {
+                "access_token": tok,
+                "refresh_token": clean_rt,
+                "expires_at": int(exp) if isinstance(exp, (int, float)) and exp > 0 else None,
+                "auth_type": "oauth",
+                "source": "opencode_cli",
+            }
+        return None
+
+    if canonical == "huggingface":
+        tok = _read_hf_cli_file_token()
+        if not tok:
+            return None
+        return {
+            "access_token": tok,
+            "auth_type": "token",
+            "source": "huggingface_cli",
+        }
+
+    if canonical == "copilot":
+        tok = _read_copilot_cli_file_token()
+        if tok:
+            return {
+                "access_token": tok,
+                "auth_type": "oauth",
+                "source": "copilot_cli",
+            }
+        gh_exe = shutil.which("gh")
+        if gh_exe:
+            try:
+                proc = runner(
+                    [gh_exe, "auth", "token"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=10,
+                )
+            except TypeError:
+                proc = runner(
+                    [gh_exe, "auth", "token"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError):
+                proc = None
+            if proc is not None and getattr(proc, "returncode", 1) == 0:
+                gh_tok = str(getattr(proc, "stdout", "") or "").strip()
+                if gh_tok:
+                    config.register_secret(gh_tok)
+                    return {
+                        "access_token": gh_tok,
+                        "auth_type": "oauth",
+                        "source": "gh_cli",
+                    }
+        return None
+
+    return None
+
+
+def import_cli_credentials(
+    provider: str,
+    *,
+    runner: Callable[..., Any] = subprocess.run,
+) -> dict[str, Any] | None:
+    """Import an existing external CLI OAuth credential into ``~/.sakthai/oauth.json``."""
+    canonical = normalize_provider(provider)
+    if canonical == "gateway":
+        return get_saved_oauth_entry("gateway")
+
+    record = _read_native_cli_record(canonical, runner=runner)
+    if not record:
+        return None
+
+    spec = _PROVIDER_CATALOG.get(canonical)
+    base_url = record.get("base_url") or (spec.default_base_url if spec else None)
     save_oauth_credential(
         canonical,
-        token,
-        refresh_token=refresh_token,
-        expires_at=expires_at,
-        account_id=account_id,
-        base_url=spec.default_base_url if spec else None,
-        auth_type="oauth",
-        source=f"{canonical}_cli",
+        str(record["access_token"]),
+        refresh_token=record.get("refresh_token"),
+        expires_at=record.get("expires_at"),
+        account_id=record.get("account_id"),
+        base_url=base_url,
+        auth_type=str(record.get("auth_type") or "oauth"),
+        source=str(record.get("source") or f"{canonical}_cli"),
     )
     return get_saved_oauth_entry(canonical)
 
@@ -764,11 +974,12 @@ def run_cli_oauth_login(
     provider: str,
     *,
     device_auth: bool = False,
+    stdout_to_stderr: bool = False,
     runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, Any]:
     """Delegate OAuth login to the provider's official CLI and import the credential."""
     canonical = normalize_provider(provider)
-    spec = OAUTH_PROVIDERS.get(canonical)
+    spec = _PROVIDER_CATALOG.get(canonical)
     if spec is None or not spec.cli_login_cmd or not spec.cli_bin:
         raise AuthError(f"Provider {canonical!r} does not have an external CLI login command.")
 
@@ -782,12 +993,15 @@ def run_cli_oauth_login(
     if canonical == "codex" and device_auth:
         cmd.append("--device-auth")
 
-    proc = runner(cmd, check=False)
+    if stdout_to_stderr:
+        proc = runner(cmd, check=False, stdout=sys.stderr)
+    else:
+        proc = runner(cmd, check=False)
     rc = getattr(proc, "returncode", 1)
     if rc != 0:
         raise AuthError(f"`{' '.join(cmd)}` failed with exit code {rc}.")
 
-    imported = import_cli_credentials(canonical)
+    imported = import_cli_credentials(canonical, runner=runner)
     if not imported:
         raise AuthError(
             f"`{spec.cli_bin}` login completed, but no credentials were found for {canonical}."
@@ -802,18 +1016,24 @@ def login_provider(
     token: str | None = None,
     open_browser: bool = True,
     device_auth: bool = False,
+    stdout_to_stderr: bool = False,
     on_info: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Authenticate to ``provider`` using OAuth, CLI delegation, or an explicit token."""
     canonical = normalize_provider(provider)
-    spec = OAUTH_PROVIDERS.get(canonical)
+    spec = _PROVIDER_CATALOG.get(canonical)
     if spec is None:
-        supported = ", ".join(sorted(OAUTH_PROVIDERS))
+        supported = ", ".join(sorted(_PROVIDER_CATALOG))
         raise AuthError(f"Unsupported provider {provider!r}. Supported: {supported}.")
 
     def _info(message: str) -> None:
         if on_info is not None:
             on_info(message)
+
+    def _run_cli(prov: str, *, dev_flag: bool) -> dict[str, Any]:
+        if stdout_to_stderr:
+            return run_cli_oauth_login(prov, device_auth=dev_flag, stdout_to_stderr=True)
+        return run_cli_oauth_login(prov, device_auth=dev_flag)
 
     if token is not None or method == "token":
         if not token or not token.strip():
@@ -842,7 +1062,7 @@ def login_provider(
         return imported
 
     if method == "cli":
-        return run_cli_oauth_login(canonical, device_auth=device_auth)
+        return _run_cli(canonical, dev_flag=device_auth)
 
     if method == "pkce" or (method == "auto" and canonical == "gateway"):
         if not spec.supports_pkce or not spec.authorize_url or not spec.token_url:
@@ -875,7 +1095,7 @@ def login_provider(
 
     if method == "device":
         if canonical == "codex":
-            return run_cli_oauth_login("codex", device_auth=True)
+            return _run_cli("codex", dev_flag=True)
         if spec.supports_device and spec.device_url and spec.token_url and spec.client_id:
             res = run_device_code_oauth_flow(
                 device_url=spec.device_url,
@@ -908,9 +1128,14 @@ def login_provider(
         _info(f"Imported existing {canonical} CLI credentials into {oauth_store_path()}.")
         return imported
 
+    existing_saved = get_saved_oauth_entry(canonical)
+    if existing_saved is not None:
+        _info(f"Using existing saved {canonical} credentials in {oauth_store_path()}.")
+        return existing_saved
+
     if _find_cli_executable(spec) is not None and spec.cli_login_cmd is not None:
         _info(f"Launching `{' '.join(spec.cli_login_cmd)}` for {canonical} OAuth...")
-        return run_cli_oauth_login(canonical, device_auth=device_auth)
+        return _run_cli(canonical, dev_flag=device_auth)
 
     cli_cmd_hint = f"`{' '.join(spec.cli_login_cmd)}`" if spec.cli_login_cmd else "the provider CLI"
     env_part = f" or set {spec.env_hint}" if spec.env_hint else ""
@@ -935,9 +1160,8 @@ def all_provider_auth_statuses() -> list[dict[str, Any]]:
     )
     rows: list[dict[str, Any]] = []
     for name in ordered:
-        spec = OAUTH_PROVIDERS.get(name)
+        spec = _PROVIDER_CATALOG.get(name)
         source = get_credential_source(name)
-        oauth_entry = get_saved_oauth_entry(name) if name != "ollama" else None
         cli_available = _find_cli_executable(spec) is not None if spec else False
         rows.append(
             {
@@ -946,7 +1170,7 @@ def all_provider_auth_statuses() -> list[dict[str, Any]]:
                 "aliases": list(spec.aliases) if spec else [],
                 "authenticated": source is not None,
                 "source": source,
-                "oauth_saved": oauth_entry is not None,
+                "oauth_saved": has_saved_login(name) if name != "ollama" else False,
                 "cli_available": cli_available,
                 "cli_command": " ".join(spec.cli_login_cmd)
                 if spec and spec.cli_login_cmd

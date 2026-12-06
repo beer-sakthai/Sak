@@ -15,6 +15,7 @@ from typing import Any
 from ...auth import (
     AuthError,
     anthropic_credential_source,
+    codex_auth_mode,
     codex_credential_source,
     gateway_credential_source,
     huggingface_credential_source,
@@ -310,16 +311,20 @@ def _build_huggingface_client() -> Any:
 
 
 def _build_codex_client() -> Any:
-    """Build an httpx client for OpenAI Codex credentials (including ChatGPT-Account-Id)."""
+    """Build an httpx client for OpenAI Codex credentials (ChatGPT OAuth or API key)."""
     try:
         api_base, api_key = resolve_codex_credentials()
     except AuthError as exc:
         raise AgentError(str(exc)) from exc
 
     client = _openai_compat_client(api_base, api_key)
-    account_id = load_codex_account_id()
-    if account_id:
-        client.headers["ChatGPT-Account-Id"] = account_id
+    if codex_auth_mode() == "chatgpt_oauth":
+        account_id = load_codex_account_id()
+        if account_id:
+            client.headers["ChatGPT-Account-Id"] = account_id
+    if "/backend-api/codex" in api_base:
+        client.headers["OpenAI-Beta"] = "responses=experimental"
+        client.headers["originator"] = "codex_cli_rs"
     return client
 
 

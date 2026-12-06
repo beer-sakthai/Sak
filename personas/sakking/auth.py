@@ -41,6 +41,9 @@ PROVIDER_ALIASES: dict[str, str] = {
     "github-copilot": "copilot",
 }
 
+_OPENCODE_DEFAULT_KEYS: tuple[str, ...] = ("opencode", "opencode-go", "opencode-zen")
+CODEX_CHATGPT_API_BASE = "https://chatgpt.com/backend-api/codex"
+
 
 def normalize_provider(provider: str) -> str:
     """Normalize a provider or alias name to its canonical identifier."""
@@ -186,7 +189,8 @@ def load_gemini_cli_token() -> str | None:
     return _read_gemini_cli_file_token()
 
 
-def _read_codex_cli_file_token() -> str | None:
+def _read_codex_cli_file_record() -> dict[str, Any] | None:
+    """Return an atomic credential record parsed from ``~/.codex/auth.json``."""
     data = _read_json(_codex_dir() / "auth.json")
     if not data:
         return None
@@ -197,19 +201,53 @@ def _read_codex_cli_file_token() -> str | None:
         if isinstance(token, str) and token.strip() and not _expired(expiry):
             res = token.strip()
             register_secret(res)
-            return res
+            rt = tokens.get("refresh_token")
+            clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+            if clean_rt:
+                register_secret(clean_rt)
+            exp = int(expiry) if isinstance(expiry, (int, float)) and expiry > 0 else None
+            acct_raw = tokens.get("account_id") or data.get("account_id")
+            acct = acct_raw.strip() if isinstance(acct_raw, str) and acct_raw.strip() else None
+            return {
+                "access_token": res,
+                "refresh_token": clean_rt,
+                "expires_at": exp,
+                "account_id": acct,
+                "auth_type": "chatgpt_oauth",
+            }
     top_token = data.get("access_token")
     top_expiry = data.get("expires_at") or data.get("expiry_date") or 0
     if isinstance(top_token, str) and top_token.strip() and not _expired(top_expiry):
         res = top_token.strip()
         register_secret(res)
-        return res
+        rt = data.get("refresh_token")
+        clean_rt = rt.strip() if isinstance(rt, str) and rt.strip() else None
+        if clean_rt:
+            register_secret(clean_rt)
+        exp = int(top_expiry) if isinstance(top_expiry, (int, float)) and top_expiry > 0 else None
+        acct_raw = data.get("account_id")
+        acct = acct_raw.strip() if isinstance(acct_raw, str) and acct_raw.strip() else None
+        return {
+            "access_token": res,
+            "refresh_token": clean_rt,
+            "expires_at": exp,
+            "account_id": acct,
+            "auth_type": "chatgpt_oauth",
+        }
     api_key = data.get("OPENAI_API_KEY")
     if isinstance(api_key, str) and api_key.strip():
         res = api_key.strip()
         register_secret(res)
-        return res
+        return {
+            "access_token": res,
+            "auth_type": "api_key",
+        }
     return None
+
+
+def _read_codex_cli_file_token() -> str | None:
+    record = _read_codex_cli_file_record()
+    return str(record["access_token"]) if record else None
 
 
 def load_codex_cli_token() -> str | None:
@@ -225,18 +263,13 @@ def load_codex_account_id() -> str | None:
     env_id = os.environ.get("CODEX_ACCOUNT_ID", "").strip()
     if env_id:
         return env_id
-    entry = _saved_oauth_entry("codex")
-    acct_saved = entry.get("account_id") if entry else None
-    if isinstance(acct_saved, str) and acct_saved.strip():
-        return acct_saved.strip()
-    data = _read_json(_codex_dir() / "auth.json")
-    if data:
-        tokens = data.get("tokens")
-        acct = tokens.get("account_id") if isinstance(tokens, dict) else None
-        acct = acct or data.get("account_id")
-        if isinstance(acct, str) and acct.strip():
-            return acct.strip()
-    return None
+    if _saved_oauth_token("codex") is not None:
+        entry = _saved_oauth_entry("codex")
+        acct_saved = entry.get("account_id") if entry else None
+        return acct_saved.strip() if isinstance(acct_saved, str) and acct_saved.strip() else None
+    record = _read_codex_cli_file_record()
+    acct = record.get("account_id") if record else None
+    return acct if isinstance(acct, str) and acct else None
 
 
 def _extract_opencode_entry_token(entry: Any) -> str | None:
@@ -272,8 +305,7 @@ def _read_opencode_cli_file_token(sub_provider: str | None = None) -> str | None
         return None
     if sub_provider is not None:
         return _extract_opencode_entry_token(data.get(sub_provider))
-    keys = list(dict.fromkeys(["opencode", "opencode-go", "opencode-zen", *data.keys()]))
-    for key in keys:
+    for key in _OPENCODE_DEFAULT_KEYS:
         tok = _extract_opencode_entry_token(data.get(key))
         if tok:
             return tok
@@ -385,44 +417,61 @@ def resolve_openai_credentials() -> tuple[str, str]:
         (base_url, api_key)
 
     Resolves base_url to:
-    1. OPENAI_BASE_URL or OPENAI_API_BASE if set.
-    2. OLLAMA_HOST + "/v1" if OLLAMA_HOST is set.
-    3. Otherwise "https://api.openai.com/v1" (when OPENAI_API_KEY or Codex OAuth is present).
-
-    Resolves api_key to:
-    1. OPENAI_API_KEY if set.
-    2. Codex OAuth token if present.
-    3. Otherwise "nokey".
+    1. OPENAI_BASE_URL or OPENAI_API_BASE if set (with OPENAI_API_KEY or ``"nokey"``;
+       never sends Codex or OpenAI OAuth tokens to arbitrary custom servers).
+    2. OLLAMA_HOST + ``"/v1"`` if OLLAMA_HOST is set (with OPENAI_API_KEY or ``"nokey"``).
+    3. Otherwise ``"https://api.openai.com/v1"`` using OPENAI_API_KEY, a saved
+       ``openai`` credential in ``~/.sakthai/oauth.json``, or a Codex API key.
     """
     from .config import ollama_host, openai_api_base
 
     if not openai_credential_source():
         raise AuthError(
             "No OpenAI credentials found. Please set OPENAI_API_KEY, "
-            "OPENAI_BASE_URL, or OLLAMA_HOST, or run `sak login codex`."
+            "OPENAI_BASE_URL, or OLLAMA_HOST, or run `sak login openai --token <key>`."
         )
 
     api_base = openai_api_base()
-    if not api_base:
-        if os.environ.get("OLLAMA_HOST"):
-            api_base = f"{ollama_host()}/v1"
-        else:
-            api_base = "https://api.openai.com/v1"
+    if api_base:
+        return api_base, os.environ.get("OPENAI_API_KEY") or "nokey"
 
-    api_key = os.environ.get("OPENAI_API_KEY") or load_codex_cli_token() or "nokey"
-    return api_base, api_key
+    if os.environ.get("OLLAMA_HOST"):
+        return f"{ollama_host()}/v1", os.environ.get("OPENAI_API_KEY") or "nokey"
+
+    codex_api_key = load_codex_cli_token() if codex_auth_mode() == "api_key" else None
+    api_key = (
+        os.environ.get("OPENAI_API_KEY") or _saved_oauth_token("openai") or codex_api_key or "nokey"
+    )
+    return "https://api.openai.com/v1", api_key
 
 
 def openai_credential_source() -> str | None:
     """Return a short label for the active OpenAI/Ollama credential, or None."""
     if os.environ.get("OPENAI_API_KEY"):
         return "openai_api_key"
+    if _saved_oauth_token("openai") is not None:
+        return "oauth_store"
     if os.environ.get("OPENAI_BASE_URL") or os.environ.get("OPENAI_API_BASE"):
         return "openai_api_base"
     if os.environ.get("OLLAMA_HOST"):
         return "ollama_host"
-    if load_codex_cli_token() is not None:
+    if codex_auth_mode() == "api_key" and load_codex_cli_token() is not None:
         return "codex_cli"
+    return None
+
+
+def codex_auth_mode() -> str | None:
+    """Return ``"chatgpt_oauth"`` or ``"api_key"`` for active Codex credentials, or None."""
+    if _saved_oauth_token("codex") is not None:
+        entry = _saved_oauth_entry("codex") or {}
+        if entry.get("auth_type") in ("api_key", "token") and not entry.get("account_id"):
+            return "api_key"
+        return "chatgpt_oauth"
+    record = _read_codex_cli_file_record()
+    if record is not None:
+        return str(record["auth_type"])
+    if os.environ.get("OPENAI_API_KEY"):
+        return "api_key"
     return None
 
 
@@ -445,7 +494,13 @@ def resolve_codex_credentials() -> tuple[str, str]:
             "No Codex credentials found. Run `sak login codex` (or `codex login`), "
             "or set OPENAI_API_KEY."
         )
-    api_base = os.environ.get("CODEX_API_BASE") or openai_api_base() or "https://api.openai.com/v1"
+    explicit_base = os.environ.get("CODEX_API_BASE") or openai_api_base()
+    if explicit_base:
+        api_base = explicit_base
+    elif codex_auth_mode() == "chatgpt_oauth":
+        api_base = CODEX_CHATGPT_API_BASE
+    else:
+        api_base = "https://api.openai.com/v1"
     return api_base.rstrip("/"), token
 
 

@@ -192,6 +192,29 @@ def _restore(previous: dict[str, str | None]) -> None:
             os.environ[var] = value
 
 
+def _snapshot_oauth_store() -> tuple[bool, str | None]:
+    from ..oauth import oauth_store_path
+
+    path = oauth_store_path()
+    if not path.is_file():
+        return False, None
+    try:
+        return True, path.read_text(encoding="utf-8")
+    except OSError:
+        return True, None
+
+
+def _restore_oauth_store(snapshot: tuple[bool, str | None]) -> None:
+    from ..oauth import oauth_store_path
+
+    existed, raw = snapshot
+    path = oauth_store_path()
+    if not existed:
+        path.unlink(missing_ok=True)
+    elif raw is not None:
+        user_config._write_private(path, raw)
+
+
 @click.command()
 def setup() -> None:
     """Choose a provider, key and model, check them, and save them."""
@@ -202,6 +225,7 @@ def setup() -> None:
     click.echo(f"  Keys go to {user_config.env_path()} (readable only by you)")
 
     previous: dict[str, str | None] = {}
+    oauth_snapshot = _snapshot_oauth_store()
     try:
         while True:
             spec = _ask_provider(saved[0])
@@ -220,15 +244,19 @@ def setup() -> None:
             click.echo(f"  {error}")
             if click.confirm("Try again?", default=True):
                 _restore(previous)
+                _restore_oauth_store(oauth_snapshot)
                 previous.clear()
+                oauth_snapshot = _snapshot_oauth_store()
                 continue
             if click.confirm("Save anyway?", default=False):
                 break
             _restore(previous)
+            _restore_oauth_store(oauth_snapshot)
             click.echo(f"Nothing saved. Run `{prog} setup` again when ready.")
             raise click.exceptions.Exit(1)
     except click.Abort:
         _restore(previous)
+        _restore_oauth_store(oauth_snapshot)
         raise
 
     if entered:

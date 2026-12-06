@@ -6,14 +6,15 @@ from typing import Any
 
 import click
 
-from .. import user_config
+from .. import config, user_config
 from ..auth import AuthError, normalize_provider
+from ..config import redact_secrets
 from ..oauth import (
     OAUTH_PROVIDERS,
     all_provider_auth_statuses,
     clear_oauth_store,
+    describe_saved_login,
     login_provider,
-    oauth_store_path,
     refresh_oauth_token,
     remove_oauth_credential,
 )
@@ -58,19 +59,22 @@ def _prompt_login_provider() -> str:
     return normalize_provider(picked)
 
 
-def _safe_entry_summary(
-    canonical: str, entry: dict[str, Any], default_model: str | None
-) -> dict[str, Any]:
+def _store_location() -> str:
+    return str(config.sakthai_home() / "oauth.json")
+
+
+def _build_login_summary(canonical: str, default_model: str | None) -> dict[str, Any]:
+    meta = describe_saved_login(canonical)
     return {
         "provider": canonical,
         "authenticated": True,
-        "source": entry.get("source"),
-        "auth_type": entry.get("auth_type"),
-        "base_url": entry.get("base_url"),
-        "account_id": entry.get("account_id"),
-        "updated_at": entry.get("updated_at"),
+        "source": meta.get("source"),
+        "auth_type": meta.get("auth_type"),
+        "base_url": meta.get("base_url"),
+        "account_id": meta.get("account_id"),
+        "updated_at": meta.get("updated_at"),
         "default_model": default_model,
-        "oauth_store": str(oauth_store_path()),
+        "oauth_store": _store_location(),
     }
 
 
@@ -96,16 +100,17 @@ def _do_login(
     canonical = normalize_provider(provider)
     on_info = None if (out.json or out.quiet) else click.echo
     try:
-        entry = login_provider(
+        login_provider(
             canonical,
             method=method,
             token=token,
             open_browser=not no_browser,
             device_auth=device_auth,
+            stdout_to_stderr=out.json,
             on_info=on_info,
         )
     except AuthError as exc:
-        out.error(str(exc), code="AUTH_ERROR", exc=exc, exit_code=EXIT_ERROR)
+        out.error(redact_secrets(str(exc)), code="AUTH_ERROR", exit_code=EXIT_ERROR)
         return
 
     default_model: str | None = None
@@ -118,7 +123,7 @@ def _do_login(
         else:
             out.warn(f"Provider {canonical!r} has no default chat model; skipped config.toml.")
 
-    summary = _safe_entry_summary(canonical, entry, default_model)
+    summary = _build_login_summary(canonical, default_model)
 
     def _print_human() -> None:
         click.echo(
@@ -139,7 +144,7 @@ def _do_login(
 def _do_logout(out: OutputContext, provider: str | None, clear_all: bool) -> None:
     if clear_all:
         count = clear_oauth_store()
-        payload = {"all": True, "cleared": count, "oauth_store": str(oauth_store_path())}
+        payload = {"all": True, "cleared": count, "oauth_store": _store_location()}
 
         def _print_all() -> None:
             click.echo(f"  ✓ Cleared {count} saved OAuth credential(s).")
@@ -160,7 +165,7 @@ def _do_logout(out: OutputContext, provider: str | None, clear_all: bool) -> Non
     payload_one = {
         "provider": canonical,
         "removed": removed,
-        "oauth_store": str(oauth_store_path()),
+        "oauth_store": _store_location(),
     }
 
     def _print_one() -> None:
@@ -174,7 +179,7 @@ def _do_logout(out: OutputContext, provider: str | None, clear_all: bool) -> Non
 
 def _emit_auth_statuses(out: OutputContext) -> None:
     statuses = all_provider_auth_statuses()
-    payload = {"providers": statuses, "oauth_store": str(oauth_store_path())}
+    payload = {"providers": statuses, "oauth_store": _store_location()}
 
     def _print_human() -> None:
         out.rainbow_header("Sak Authentication Status", persona="sakthai")
@@ -280,12 +285,12 @@ def auth_refresh(
     """Refresh a saved OAuth token using its refresh_token."""
     canonical = normalize_provider(provider)
     try:
-        entry = refresh_oauth_token(canonical, token_url=token_url, client_id=client_id)
+        refresh_oauth_token(canonical, token_url=token_url, client_id=client_id)
     except AuthError as exc:
-        out.error(str(exc), code="AUTH_ERROR", exc=exc, exit_code=EXIT_ERROR)
+        out.error(redact_secrets(str(exc)), code="AUTH_ERROR", exit_code=EXIT_ERROR)
         return
 
-    summary = _safe_entry_summary(canonical, entry, None)
+    summary = _build_login_summary(canonical, None)
 
     def _print_human() -> None:
         click.echo(

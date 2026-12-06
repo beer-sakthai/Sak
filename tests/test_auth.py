@@ -620,22 +620,60 @@ def test_codex_cli_token_formats_and_account_id(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_codex_credentials_and_openai_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
     with pytest.raises(auth.AuthError, match="No Codex credentials found"):
         auth.resolve_codex_credentials()
     assert auth.codex_credential_source() is None
+    assert auth.codex_auth_mode() is None
 
     auth_file = Path(auth._codex_dir()) / "auth.json"
     auth_file.write_text(json.dumps({"access_token": "codex-tok-123"}), encoding="utf-8")
+    assert auth.codex_auth_mode() == "chatgpt_oauth"
     assert auth.codex_credential_source() == "codex_cli"
-    assert auth.openai_credential_source() == "codex_cli"
-    assert auth.resolve_openai_credentials() == ("https://api.openai.com/v1", "codex-tok-123")
+    # ChatGPT subscription OAuth must NOT be sent to OpenAI Chat Completions or custom hosts
+    assert auth.openai_credential_source() is None
+    assert auth.resolve_codex_credentials() == (
+        "https://chatgpt.com/backend-api/codex",
+        "codex-tok-123",
+    )
+
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://custom-llm.local/v1")
+    assert auth.resolve_openai_credentials() == ("http://custom-llm.local/v1", "nokey")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+    assert auth.resolve_openai_credentials() == ("http://127.0.0.1:11434/v1", "nokey")
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
 
     monkeypatch.setenv("CODEX_API_BASE", "https://codex.proxy/v1/")
     assert auth.resolve_codex_credentials() == ("https://codex.proxy/v1", "codex-tok-123")
 
+    # API key inside ~/.codex/auth.json acts as api_key mode
+    auth_file.write_text(json.dumps({"OPENAI_API_KEY": "sk-from-codex-cfg"}), encoding="utf-8")
+    assert auth.codex_auth_mode() == "api_key"
+    assert auth.openai_credential_source() == "codex_cli"
+    assert auth.resolve_openai_credentials() == (
+        "https://api.openai.com/v1",
+        "sk-from-codex-cfg",
+    )
+
     auth_file.unlink()
+    save_oauth_credential("openai", "saved-openai-oauth", auth_type="token", source="manual_token")
+    assert auth.openai_credential_source() == "oauth_store"
+    assert auth.resolve_openai_credentials() == (
+        "https://api.openai.com/v1",
+        "saved-openai-oauth",
+    )
+
+    # Custom endpoint still receives nokey even when saved OpenAI token exists
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://proxy.example/v1")
+    assert auth.resolve_openai_credentials() == ("https://proxy.example/v1", "nokey")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+
     monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-direct")
     assert auth.codex_credential_source() == "openai_api_key"
+    assert auth.codex_auth_mode() == "api_key"
     assert auth.resolve_codex_credentials() == ("https://codex.proxy/v1", "sk-openai-direct")
 
 
@@ -651,6 +689,12 @@ def test_opencode_cli_token_and_resolution(monkeypatch: pytest.MonkeyPatch) -> N
         auth.resolve_opencode_credentials()
 
     auth_file = Path(auth._opencode_dir()) / "auth.json"
+    auth_file.write_text(
+        json.dumps({"anthropic": {"type": "api", "key": "sk-ant-unrelated"}}),
+        encoding="utf-8",
+    )
+    assert auth.load_opencode_cli_token() is None
+
     auth_file.write_text(
         json.dumps(
             {

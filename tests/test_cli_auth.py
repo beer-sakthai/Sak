@@ -105,10 +105,11 @@ def test_cli_login_interactive_menu_and_error_paths(monkeypatch: pytest.MonkeyPa
     assert res_missing.exit_code == 2
     assert json.loads(res_missing.output)["error"]["code"] == "USAGE_ERROR"
 
-    monkeypatch.setattr(
-        "sakthai.cli.auth_cli.login_provider",
-        lambda provider, **_kw: {"source": f"{provider}_cli", "auth_type": "oauth"},
-    )
+    def _mock_menu_login(provider: str, **_kw: Any) -> dict[str, Any]:
+        oauth.save_oauth_credential(provider, "menu-tok-123", source=f"{provider}_cli")
+        return oauth.get_saved_oauth_entry(provider) or {}
+
+    monkeypatch.setattr("sakthai.cli.auth_cli.login_provider", _mock_menu_login)
     res_menu = runner.invoke(main, ["login"], input="4\n")
     assert res_menu.exit_code == 0, res_menu.output
     assert "Signed in to opencode" in res_menu.output
@@ -250,10 +251,11 @@ def test_cli_auth_human_output_and_error_branches(monkeypatch: pytest.MonkeyPatc
     runner = CliRunner()
 
     # Interactive prompt picking by alias name ("claude") + non-chat --set-default warning (copilot)
-    monkeypatch.setattr(
-        "sakthai.cli.auth_cli.login_provider",
-        lambda provider, **_kw: {"source": f"{provider}_cli", "auth_type": "oauth"},
-    )
+    def _mock_alias_login(provider: str, **_kw: Any) -> dict[str, Any]:
+        oauth.save_oauth_credential(provider, "alias-tok-123", source=f"{provider}_cli")
+        return oauth.get_saved_oauth_entry(provider) or {}
+
+    monkeypatch.setattr("sakthai.cli.auth_cli.login_provider", _mock_alias_login)
     res_alias = runner.invoke(main, ["login"], input="claude\n")
     assert res_alias.exit_code == 0, res_alias.output
     assert "Signed in to anthropic" in res_alias.output
@@ -302,3 +304,280 @@ def test_cli_auth_human_output_and_error_branches(monkeypatch: pytest.MonkeyPatc
     res_out_all = runner.invoke(main, ["logout", "--all"])
     assert res_out_all.exit_code == 0
     assert "Cleared" in res_out_all.output
+
+
+def test_codex_chatgpt_responses_backend_and_streaming() -> None:
+    from sakthai.agent.providers.openai_provider import call_openai_compat
+    from sakthai.agent.tools import Tool
+
+    oauth.save_oauth_credential(
+        "codex",
+        "chatgpt-sub-tok",
+        account_id="acct-sub-9",
+        auth_type="chatgpt_oauth",
+        source="codex_cli",
+    )
+    built = build_client("codex", None)
+    assert str(built.base_url).rstrip("/") == "https://chatgpt.com/backend-api/codex"
+    assert built.headers["ChatGPT-Account-Id"] == "acct-sub-9"
+    assert built.headers["OpenAI-Beta"] == "responses=experimental"
+    assert built.headers["originator"] == "codex_cli_rs"
+    built.close()
+
+    # Streaming SSE Responses API call + tool call conversion
+    sse_lines = [
+        'data: {"type": "response.output_text.delta", "delta": "Hel"}',
+        'data: {"type": "response.output_text.delta", "delta": "lo!"}',
+        'data: {"type": "response.output_item.done", "item": {"type": "function_call", "call_id": "fc_1", "name": "echo", "arguments": "{\\"x\\": 1}"}}',
+        'data: {"type": "response.completed", "response": {"usage": {"input_tokens": 5, "output_tokens": 3}}}',
+        "data: [DONE]",
+    ]
+    sse_body = "\n".join(sse_lines) + "\n"
+
+    def _sse_handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/responses")
+        body = json.loads(request.content.decode("utf-8"))
+        assert body["store"] is False
+        assert body["stream"] is True
+        assert body["instructions"] == "sys prompt"
+        return httpx.Response(200, text=sse_body, headers={"content-type": "text/event-stream"})
+
+    streamed: list[str] = []
+    client = httpx.Client(
+        transport=httpx.MockTransport(_sse_handler),
+        base_url="https://chatgpt.com/backend-api/codex",
+    )
+    dummy_tool = Tool(
+        name="echo",
+        description="Echo",
+        input_schema={"type": "object", "properties": {"x": {"type": "integer"}}},
+        handler=lambda args, _store: str(args),
+    )
+    msgs: list[dict[str, Any]] = [
+        {"role": "user", "content": "hi"},
+        {
+            "role": "assistant",
+            "content": [
+                {"type": "text", "text": "thinking"},
+                {"type": "tool_use", "id": "fc_0", "name": "echo", "input": {"x": 0}},
+            ],
+        },
+        {
+            "role": "user",
+            "content": [{"type": "tool_result", "tool_use_id": "fc_0", "content": "0"}],
+        },
+    ]
+    resp = call_openai_compat(
+        client,
+        "codex-mini-latest",
+        "sys prompt",
+        (dummy_tool,),
+        msgs,
+        0,
+        on_token=streamed.append,
+    )
+    assert "".join(streamed) == "Hello!"
+    assert resp.stop_reason == "tool_use"
+    assert any(
+        b.type == "tool_use" and b.name == "echo" and b.input == {"x": 1} for b in resp.content
+    )
+    assert resp.usage == {"input_tokens": 5, "output_tokens": 3}
+    client.close()
+
+    # Non-streaming post()-only client against /backend-api/codex
+    class _PostOnlyClient:
+        base_url = "https://chatgpt.com/backend-api/codex"
+
+        def post(self, path: str, json: dict[str, Any]) -> Any:
+            assert path == "/responses"
+            assert json["stream"] is False
+            m = MagicMock()
+            m.raise_for_status.return_value = None
+            m.json.return_value = {
+                "output": [
+                    {"type": "message", "content": [{"type": "output_text", "text": "post-ok"}]}
+                ],
+                "usage": {"input_tokens": 4, "output_tokens": 2},
+            }
+            return m
+
+    resp2 = call_openai_compat(
+        _PostOnlyClient(),
+        "codex-mini-latest",
+        "sys",
+        (),
+        [{"role": "user", "content": "hi"}],
+        0,
+    )
+    assert resp2.stop_reason == "end_turn"
+    assert resp2.content[0].text == "post-ok"
+
+
+def test_chat_provider_selects_cloud_default_and_setup_rolls_back_oauth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sakthai.cli.chat as chat_cli
+
+    captured: list[tuple[str | None, str]] = []
+    monkeypatch.setattr(chat_cli, "_resolve_ui", lambda _ui: "inline")
+    monkeypatch.setattr(chat_cli, "_make_read_input", lambda: lambda: "/exit")
+    monkeypatch.setattr(
+        chat_cli,
+        "run_chat",
+        lambda **kw: captured.append((kw["provider"], kw["model"])),
+    )
+
+    res1 = CliRunner().invoke(main, ["chat", "--ui", "inline", "--no-mcp", "--provider", "codex"])
+    assert res1.exit_code == 0, res1.output
+    res2 = CliRunner().invoke(
+        main, ["chat", "--ui", "inline", "--no-mcp", "--provider", "opencode"]
+    )
+    assert res2.exit_code == 0, res2.output
+    res3 = CliRunner().invoke(main, ["chat", "--ui", "inline", "--no-mcp", "--provider", "ollama"])
+    assert res3.exit_code == 0, res3.output
+    assert captured == [
+        ("codex", "codex-mini-latest"),
+        ("opencode", "deepseek-v4-flash"),
+        ("ollama", "sakthai"),
+    ]
+
+    # BUG_0007: declined Save anyway rolls back OAuth credentials created during failed setup
+    oauth.save_oauth_credential("codex", "pre-existing-tok")
+    monkeypatch.setattr(onboard, "_checker", lambda *_a: "network blocked")
+
+    def _failing_setup_login(provider: str, **_kw: Any) -> dict[str, Any]:
+        oauth.save_oauth_credential(provider, "aborted-new-tok")
+        return {"access_token": "aborted-new-tok"}
+
+    monkeypatch.setattr(oauth, "login_provider", _failing_setup_login)
+    # Choose provider 7 (codex), decline "Found a key or login for it. Use it?" -> n,
+    # type "oauth", accept model, Try again? -> n, Save anyway? -> n
+    res_cancel = CliRunner().invoke(main, ["setup"], input="7\nn\noauth\n\nn\nn\n")
+    assert res_cancel.exit_code == 1
+    assert oauth.load_saved_oauth_token("codex") == "pre-existing-tok"
+
+    # BUG_0008: --method cli --json passes stdout_to_stderr=True and emits pure JSON
+    cli_calls: list[bool] = []
+
+    def _fake_json_cli_login(provider: str, **kw: Any) -> dict[str, Any]:
+        cli_calls.append(bool(kw.get("stdout_to_stderr")))
+        oauth.save_oauth_credential(provider, "json-cli-tok", source="opencode_cli")
+        return oauth.get_saved_oauth_entry(provider) or {}
+
+    monkeypatch.setattr("sakthai.cli.auth_cli.login_provider", _fake_json_cli_login)
+    res_cli_json = CliRunner().invoke(main, ["login", "opencode", "--method", "cli", "--json"])
+    assert res_cli_json.exit_code == 0, res_cli_json.output
+    assert cli_calls == [True]
+    parsed = json.loads(res_cli_json.output)
+    assert parsed["ok"] is True
+    assert parsed["data"]["provider"] == "opencode"
+
+
+def test_codex_responses_edge_cases_and_setup_unlink_rollback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.agent.providers import openai_provider
+
+    # _to_responses_input edge shapes: user text block, non-string tool_result, non-list content
+    inp = openai_provider._to_responses_input(
+        [
+            {"role": "user", "content": [{"type": "text", "text": "hello"}]},
+            {
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": "t1", "content": {"a": 1}}],
+            },
+            {"role": "user", "content": 123},
+        ]
+    )
+    assert inp[0] == {"role": "user", "content": "hello"}
+    assert json.loads(inp[1]["output"]) == {"a": 1}
+
+    # _parse_responses_payload: invalid tool JSON args, output_text fallback, max_output_tokens, empty error
+    parsed_bad_args = openai_provider._parse_responses_payload(
+        {
+            "output": [
+                "not-a-dict",
+                {"type": "function_call", "call_id": "c1", "name": "fn", "arguments": "{bad"},
+            ],
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+        },
+        0,
+    )
+    assert parsed_bad_args.content[0].input == {}
+
+    parsed_max = openai_provider._parse_responses_payload(
+        {
+            "output": [],
+            "output_text": "cut-short",
+            "incomplete_details": {"reason": "max_output_tokens"},
+        },
+        0,
+    )
+    assert parsed_max.stop_reason == "max_tokens"
+    assert parsed_max.content[0].text == "cut-short"
+
+    with pytest.raises(AgentError, match="returned no output"):
+        openai_provider._parse_responses_payload({"output": []}, 0)
+
+    # _stream_responses: blank lines, bad JSON, completed without output (text_parts), no-completed fallback
+    stream1 = "\n".join(
+        [
+            "",
+            "event: ping",
+            "data: {not-json",
+            'data: ["not-a-dict"]',
+            'data: {"type": "response.output_text.delta", "delta": "hi"}',
+            'data: {"type": "response.completed", "response": {"usage": {"input_tokens": 2, "output_tokens": 1}}}',
+            "data: [DONE]",
+        ]
+    )
+    c1 = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, text=stream1)),
+        base_url="https://chatgpt.com/backend-api/codex",
+    )
+    r1 = openai_provider.call_openai_compat(
+        c1, "m", "sys", (), [{"role": "user", "content": "x"}], 0
+    )
+    assert r1.content[0].text == "hi"
+    c1.close()
+
+    stream2 = 'data: {"type": "response.output_text.delta", "delta": "tail"}\n'
+    c2 = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, text=stream2)),
+        base_url="https://chatgpt.com/backend-api/codex",
+    )
+    r2 = openai_provider.call_openai_compat(
+        c2, "m", "sys", (), [{"role": "user", "content": "x"}], 0
+    )
+    assert r2.content[0].text == "tail"
+    c2.close()
+
+    # Unsupported client & exception wrapping in _call_codex_responses
+    class _BadBase:
+        base_url = "https://chatgpt.com/backend-api/codex"
+
+    with pytest.raises(AgentError, match="Unsupported client type"):
+        openai_provider._call_codex_responses(_BadBase(), "m", "s", (), [], 0)
+
+    class _FailingPost:
+        base_url = "https://chatgpt.com/backend-api/codex"
+
+        def post(self, *_a: Any, **_kw: Any) -> Any:
+            raise RuntimeError("boom")
+
+    with pytest.raises(AgentError, match="Codex Responses API call failed"):
+        openai_provider._call_codex_responses(_FailingPost(), "m", "s", (), [], 0)
+
+    # BUG_0007 rollback removes oauth.json completely when it did not exist beforehand
+    oauth.clear_oauth_store()
+    assert not oauth.oauth_store_path().exists()
+    monkeypatch.setattr(onboard, "_checker", lambda *_a: "bad endpoint")
+
+    def _new_setup_login(provider: str, **_kw: Any) -> dict[str, Any]:
+        oauth.save_oauth_credential(provider, "should-be-unlinked")
+        return {"access_token": "should-be-unlinked"}
+
+    monkeypatch.setattr(oauth, "login_provider", _new_setup_login)
+    res = CliRunner().invoke(main, ["setup"], input="7\noauth\n\nn\nn\n")
+    assert res.exit_code == 1
+    assert not oauth.oauth_store_path().exists()

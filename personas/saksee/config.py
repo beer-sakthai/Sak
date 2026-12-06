@@ -6,6 +6,7 @@ module should hard-code a path or read an env var that has a home in this file.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -660,6 +661,7 @@ _EXTRA_SECRETS: set[str] = set()
 # Global cache for exact secrets to avoid rebuilding/sorting and env queries on every call
 _cached_exact_secrets_list: list[str] = []
 _cached_env_values: dict[str, str | None] = {}
+_cached_oauth_stat: tuple[Path, int, int] | None = None
 _secrets_dirty: bool = True
 
 
@@ -675,13 +677,35 @@ def register_secret(secret: str) -> None:
         _secrets_dirty = True
 
 
+def _oauth_store_secrets() -> set[str]:
+    """Read persisted token strings from ``~/.sakthai/oauth.json`` without importing auth/oauth."""
+    path = sakthai_home() / "oauth.json"
+    if not path.is_file():
+        return set()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return set()
+    if not isinstance(data, dict):
+        return set()
+    found: set[str] = set()
+    for entry in data.values():
+        if not isinstance(entry, dict):
+            continue
+        for field in ("access_token", "refresh_token"):
+            val = entry.get(field)
+            if isinstance(val, str) and len(val.strip()) > 5:
+                found.add(val.strip())
+    return found
+
+
 def _get_exact_secrets() -> list[str]:
     """Retrieve the sorted list of exact secrets from cache or environment.
 
     Only rebuilds the list if _secrets_dirty is True or any of the tracked
-    environment variables have changed since the last check.
+    environment variables or ``oauth.json`` have changed since the last check.
     """
-    global _secrets_dirty, _cached_exact_secrets_list, _cached_env_values
+    global _secrets_dirty, _cached_exact_secrets_list, _cached_env_values, _cached_oauth_stat
     secret_keys = [
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
@@ -715,8 +739,20 @@ def _get_exact_secrets() -> list[str]:
             _cached_env_values[key] = val
             env_changed = True
 
-    if _secrets_dirty or env_changed:
+    oauth_path = sakthai_home() / "oauth.json"
+    current_oauth_stat: tuple[Path, int, int] | None = None
+    try:
+        st = oauth_path.stat()
+        current_oauth_stat = (oauth_path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        current_oauth_stat = None
+    oauth_changed = current_oauth_stat != _cached_oauth_stat
+    if oauth_changed:
+        _cached_oauth_stat = current_oauth_stat
+
+    if _secrets_dirty or env_changed or oauth_changed:
         secrets = set(_EXTRA_SECRETS)
+        secrets.update(_oauth_store_secrets())
         for val in _cached_env_values.values():
             if val:
                 secrets.add(val)
