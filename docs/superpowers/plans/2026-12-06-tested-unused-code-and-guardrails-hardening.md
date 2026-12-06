@@ -211,3 +211,44 @@ Run the targeted new tests to verify RED (`test_guardrails_normalization.py`, `t
    - `uv run --locked pytest tests/ -m "not integration" --cov=sakthai --cov-branch --cov-fail-under=96 -q`
 5. Verify `guardrails.py` mutant AST size reduction (< 15 MB vs prior 62 MB) by staging `mutants/_stage` via `scripts/run_mutation.py` (`stage_workspace(..., source_overrides=["personas/sakthai/agent/guardrails.py"], clean=True)`), running `mutmut` mutant generation or starting `mutmut` long enough to generate `mutants/_stage/mutants/src/sakthai/agent/guardrails.py` (or running `mutmut.create_mutants`), inspecting file size, and removing `mutants/` immediately (`rm -rf mutants`). Ensure `git status -s` shows no untracked `.coverage` or `mutants/` files.
 6. Commit all Task 5 changes (`chore(personas,docs): sync persona mirrors, update PLAN.md §8, and refresh metrics snapshot`), then verify `uv run --locked python scripts/check_persona_mirror_edits.py --base origin/main --head HEAD` passes exit 0.
+
+---
+
+### Task 6: Decompose `_check_destructive_tokens` to Eliminate Mutmut AST Blowup & Refresh Stale Docs
+
+**Files:**
+- Modify: `personas/sakthai/agent/guardrails.py`, `CLAUDE.md`, `docs/capabilities.md`
+- Synced mirrors: `personas/{sakking,saksee,saksit,sakjules,saktan}/agent/guardrails.py` (ONLY via `uv run --locked python scripts/sync_personas.py`)
+
+**Requirements:**
+1. **Pure behavior-preserving decomposition of `_check_destructive_tokens` (`personas/sakthai/agent/guardrails.py:1127-1631`):**
+   Split sections 1–7 into focused module-level private helpers (~35–85 lines each), keeping `_check_destructive_tokens` as a short dispatcher (~25–35 lines) running sections 1–7 in the EXACT original order and returning the first `GuardrailAction.DENY`:
+   - `_check_make_invocation(parts: list[str], i: int, *, context_sensitive: bool, checked_makefiles: set[str] | None, current_make_dir: str) -> GuardrailResult` (section 1d: `make -C/-f` & Makefile recipe scan)
+   - `_check_nested_wrapper_commands(parts: list[str], *, context_sensitive: bool, checked_makefiles: set[str] | None, current_make_dir: str) -> GuardrailResult` (section 1 loop: calls `_check_make_invocation` for 1d, plus 1a `bash -c`, 1b `eval`/`exec`, 1c `python -c`/`node -e`)
+   - `_check_binary_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult` (section 2: `_DESTRUCTIVE_BINARIES`, `_EXFILTRATION_BINARIES`, `_INTERPRETER_BINARIES`)
+   - `_check_dd_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult` (section 3: `dd` `if=`/`of=`)
+   - `_check_redirection_targets(parts: list[str], *, context_sensitive: bool) -> GuardrailResult` (section 4: shell redirections)
+   - `_check_find_command(parts: list[str], *, context_sensitive: bool) -> tuple[int, GuardrailResult]` (section 5: returns `(find_idx, result)` covering 5a `-fprint*`, 5b `-delete`, 5c discovery)
+   - `_check_container_mounts(parts: list[str]) -> GuardrailResult` (section 6: `_CONTAINER_BINARIES` `-v`/`--volume`/`--mount`)
+   - `_check_transparent_wrapper(parts: list[str], i: int, *, context_sensitive: bool, checked_makefiles: set[str] | None, current_make_dir: str) -> GuardrailResult` (section 7a: `_TRANSPARENT_WRAPPERS`, `_SUBCOMMAND_WRAPPERS`, `_WRAPPER_ARG_FLAGS`, `unshare`, `env`, `timeout`, `chroot`, recursive `_check_destructive_tokens`)
+   - `_check_find_exec(parts: list[str], i: int, find_idx: int, *, context_sensitive: bool, checked_makefiles: set[str] | None, current_make_dir: str) -> GuardrailResult` (section 7b: `-exec`/`-execdir`/`-ok`/`-okdir` with `find_paths` extraction and placeholder-marker reason preservation)
+   - Keep every error message string, argument signature of `_check_destructive_tokens`, and short-circuit order identical. (Note: inside section 1a/1b/1c, if multiple tokens exist in `parts`, preserve exact check order so the first `DENY` matches identically.)
+2. **Refresh stale docs:**
+   - `CLAUDE.md`:
+     - Lines 320–322: update `agent/prompt_builder.py` / `agent/context_manager.py` note to state `agent/prompt_builder.py` is wired into `loop.py:_build_system()` and `evolution/prompts/prompt_module.py` (`context_manager.py` removed).
+     - Lines 353, 362–365: change heading `agent/guardrails*.py` -> `agent/guardrails.py`; update hardening bullet to state `security_hardening.py` holds `MCPServerValidator`, `SecurityLevel`, `SecurityEvent`, and `AuditLogger` (`guardrails_hardened.py` removed; Unicode/heredoc/CRLF defenses live in `guardrails.py`).
+     - Line 447: update `workflow_executor.run_workflow() is tested but unused.` -> `workflow_executor.get_available_workflows()` lists installed workflow skills for `/workflows` and `/workflow`.
+   - `docs/capabilities.md` line 113: update `` (`safety.py`, `guardrails_hardened.py`) `` -> `` (`safety.py`, `tools.py`) `` and `` (`check_data_loss_guardrail`) `` -> `` (`DataLossGuardrail`) ``.
+3. **Sync mirrors & Verify (ALL must pass with 0 errors):**
+   - `uv run --locked python scripts/sync_personas.py && uv run --locked python scripts/sync_personas.py --check`
+   - Stage `personas/sakthai/agent/guardrails.py` via `scripts/run_mutation.py:stage_workspace(..., source_overrides=["personas/sakthai/agent/guardrails.py"], clean=True)`, run `mutmut.__main__.create_mutants(1)` to normal completion (must finish cleanly without spinning and `mutants/_stage/mutants/src/sakthai/agent/guardrails.py` must be `< 15 MB`), record exact byte size & wall time, then `rm -rf mutants`.
+   - `uv run --locked ruff check personas/sakthai tests scripts/run_mutation.py`
+   - `uv run --locked ruff format --check personas/sakthai tests scripts/run_mutation.py`
+   - `uv run --locked mypy personas/sakthai`
+   - `uv run --locked bandit -c pyproject.toml -r personas/sakthai`
+   - `uv run --locked python scripts/gen_readme_metrics.py --check`
+   - `uv run --locked pytest tests/ -m "not integration" --cov=sakthai --cov-branch --cov-fail-under=96 -q` (confirm `>= 96.5%` and `0` failures; `rm -f .coverage`).
+4. **Commit & Check:**
+   - Commit all Task 6 changes with message:
+     `refactor(guardrails,docs): split _check_destructive_tokens into section helpers and update stale docs`
+   - Verify `uv run --locked python scripts/check_persona_mirror_edits.py --base origin/main --head HEAD` exits 0 and `git status -s` is completely clean.
