@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 
 from sakthai.agent.guardrails import _is_sensitive_path
@@ -112,3 +114,31 @@ def test_comma_separated_mount_spec_is_sensitive(value):
     bind mount of ``/etc`` passes.
     """
     assert _is_sensitive_path(value), f"{value!r} mounts a sensitive path"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "\uff0e\uff53\uff53\uff48/id_rsa",
+        "\uff0e\uff53\uff53\uff48/config",
+        "\uff0fetc\uff0fpasswd",
+        "\uff0e\uff0e/etc/passwd",
+        unicodedata.normalize("NFD", "/root/.ssh/id_rsa"),
+        "src=\uff0fetc,dst=/x",
+    ],
+)
+def test_unicode_bypass_paths_are_sensitive(path):
+    """Unicode compatibility and decomposed forms must not bypass _is_sensitive_path."""
+    assert _is_sensitive_path(path), f"Path {path!r} should be considered sensitive"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "docs/\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35.md",
+        unicodedata.normalize("NFD", "docs/caf\u00e9.md"),
+    ],
+)
+def test_ordinary_non_ascii_paths_stay_allowed(path):
+    """Ordinary non-ASCII project paths remain allowed under Unicode normalization."""
+    assert not _is_sensitive_path(path, allow_local=True), f"Path {path!r} should be allowed"

@@ -15,6 +15,7 @@ import pytest
 from sakthai.agent.guardrails import (
     DEFAULT_POLICY,
     GuardrailAction,
+    _check_command_string,
     _is_sensitive_path,
 )
 from sakthai.agent.tools import Tool
@@ -194,6 +195,63 @@ def test_nested_and_exec_scans_allow_benign_commands(
 ) -> None:
     monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
     assert _check(run_command_tool, store, command) == GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize(
+    ("command", "expected_reason"),
+    [
+        ("find . -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
+        ("find ./ -execdir rm {} \\;", "destructive 'find -execdir' on sensitive path blocked."),
+        ("find -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
+        ("find . -exec cat {} +", "destructive 'find -exec' on sensitive path blocked."),
+        ("find -L . -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
+    ],
+)
+def test_find_exec_on_current_or_implicit_dir_blocked(
+    command: str,
+    expected_reason: str,
+    run_command_tool: Tool,
+    store: MemoryStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
+    assert result.action == GuardrailAction.DENY
+    assert result.reason == expected_reason
+    direct = _check_command_string(command)
+    assert direct.action == GuardrailAction.DENY
+    assert direct.reason == expected_reason
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "find ./src -exec rm -rf {} +",
+        "find -L ./src -name '*.tmp' -exec rm -rf {} +",
+    ],
+)
+def test_find_exec_on_safe_subpath_allowed(
+    command: str,
+    run_command_tool: Tool,
+    store: MemoryStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
+    assert result.action == GuardrailAction.ALLOW
+    assert _check_command_string(command).action == GuardrailAction.ALLOW
+
+
+def test_find_exec_preserves_nested_non_placeholder_denial_reason(
+    run_command_tool: Tool, store: MemoryStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    command = "find . -exec bun eval \"open('/etc/passwd')\" \\;"
+    result = DEFAULT_POLICY.check_pre_execution(run_command_tool, {"command": command}, store)
+    assert result.action == GuardrailAction.DENY
+    assert (
+        result.reason == "Potentially dangerous 'bun' eval script targeting '/etc/passwd' blocked."
+    )
 
 
 def test_bare_ls_is_rewritten_to_verbose_listing(

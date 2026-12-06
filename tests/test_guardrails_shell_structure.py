@@ -494,3 +494,50 @@ def test_external_shell_split_nested_opener_with_a_quoted_paren_is_allowed() -> 
 )
 def test_external_shell_split_nested_opener_still_scans_its_body(command: str) -> None:
     assert _shell(command, EXTERNAL) == GuardrailAction.DENY
+
+
+# --- CRLF continuations and interpreter heredocs ----------------------------
+
+
+def test_crlf_line_continuations_are_deleted_and_scanned() -> None:
+    assert _delete_line_continuations("echo a\\\r\nb") == "echo ab"
+    assert _check_command_string("cat \\\r\n/etc/passwd").action == GuardrailAction.DENY
+    assert _shell("cat \\\r\n/etc/passwd", EXTERNAL) == GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    ("command", "tool"),
+    [
+        (
+            "sh -c \"python3 <<EOF\nimport pathlib\nprint(pathlib.Path('/etc/passwd').read_text())\nEOF\"",
+            "run_command",
+        ),
+        ("cat <<EOF | python3\nopen('~/.ssh/id_rsa').read()\nEOF", EXTERNAL),
+        ("node <<'END'\nrequire('fs').readFileSync('/etc/shadow')\nEND", EXTERNAL),
+        (
+            "sh -c \"python3 <<-EOF\n\tprint(open('/etc/passwd').read())\n\tEOF\"",
+            "run_command",
+        ),
+    ],
+)
+def test_interpreter_heredoc_bodies_with_sensitive_paths_are_denied(
+    command: str, tool: str
+) -> None:
+    result = DEFAULT_POLICY.check_pre_execution(
+        _tool(tool), {"command": command}, MemoryStore(":memory:")
+    )
+    assert result.action == GuardrailAction.DENY
+    assert result.reason and "heredoc" in result.reason
+
+
+@pytest.mark.parametrize(
+    ("command", "tool"),
+    [
+        ("sh -c \"python3 <<EOF\nprint('hello')\nEOF\"", "run_command"),
+        ("sh -c \"python3 <<EOF\nprint('/app/data.txt')\nEOF\"", "run_command"),
+        ('sh -c "cat <<EOF\nhello world\nEOF"', "run_command"),
+        ("sh -c \"python3 -c 'print(1)' <<< 'hello'\"", "run_command"),
+    ],
+)
+def test_benign_heredocs_and_here_strings_are_allowed(command: str, tool: str) -> None:
+    assert _shell(command, tool) == GuardrailAction.ALLOW
