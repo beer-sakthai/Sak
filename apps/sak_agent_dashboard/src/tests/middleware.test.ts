@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { config, middleware } from "@/middleware";
+import { config, middleware, timingSafeEqual } from "@/middleware";
 
 const TOKEN = "dash-token-0123456789";
 
@@ -87,5 +87,22 @@ describe("dashboard API middleware", () => {
     expect(res.status).toBe(401);
     expect(passedThrough(res)).toBe(false);
     expect(await res.json()).toEqual({ ok: false, error: "Unauthorized" });
+  });
+});
+
+describe("timingSafeEqual", () => {
+  it("matches identical strings and empty strings", () => {
+    expect(timingSafeEqual("", "")).toBe(true);
+    expect(timingSafeEqual(TOKEN, TOKEN)).toBe(true);
+    expect(timingSafeEqual("токен-🔑", "токен-🔑")).toBe(true);
+  });
+
+  it("rejects single-character differences and length mismatches", () => {
+    expect(timingSafeEqual("X" + TOKEN.slice(1), TOKEN)).toBe(false);
+    expect(timingSafeEqual(TOKEN.slice(0, 5) + "X" + TOKEN.slice(6), TOKEN)).toBe(false);
+    expect(timingSafeEqual(TOKEN.slice(0, -1) + "X", TOKEN)).toBe(false);
+    expect(timingSafeEqual(TOKEN.slice(0, -1), TOKEN)).toBe(false);
+    expect(timingSafeEqual(`${TOKEN}x`, TOKEN)).toBe(false);
+    expect(timingSafeEqual("", "a")).toBe(false);
   });
 });

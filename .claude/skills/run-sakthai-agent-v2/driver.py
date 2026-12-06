@@ -261,7 +261,7 @@ def smoke() -> int:
                 "-p",
                 "anthropic",
                 "--with-skills",
-                "sakthai-security-red-teaming",
+                "SakThai-hf-security-and-safetensors",
             ],
             preflight_env,
         )

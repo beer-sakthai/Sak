@@ -585,3 +585,45 @@ async def test_inspect_writing_config_missing_module() -> None:
         data = await inspect_writing_config(config=cfg)
         assert data["enabled"] is True
         assert data["meta"]["variationKey"] == "fallback"
+
+
+def test_cli_write_inspect_raw_and_empty_prompt_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.cli import main as cli_main
+
+    runner = CliRunner()
+    fake_inspect = AsyncMock(
+        return_value={
+            "enabled": True,
+            "config": {
+                "provider": {"name": "Anthropic"},
+                "model": {"name": "claude-sonnet"},
+                "instructions": "Be brief.",
+            },
+        }
+    )
+    with patch("sakthai.cli.write.inspect_writing_config", fake_inspect):
+        res_raw = runner.invoke(cli_main, ["write", "--inspect", "--raw"])
+        assert res_raw.exit_code == 0
+        assert json.loads(res_raw.output)["enabled"] is True
+
+        res_raw_q = runner.invoke(cli_main, ["write", "--inspect", "--raw", "-q"])
+        assert res_raw_q.exit_code == 0
+        assert res_raw_q.output == ""
+
+    # Empty stdin in JSON mode exits 2 with USAGE_ERROR envelope
+    res_empty_json = runner.invoke(cli_main, ["write", "--json"], input="")
+    assert res_empty_json.exit_code == 2
+    assert json.loads(res_empty_json.output)["error"]["code"] == "USAGE_ERROR"
+
+    # Empty stdin in text mode exits 1
+    res_empty_text = runner.invoke(cli_main, ["write"], input="")
+    assert res_empty_text.exit_code == 1
+    assert "prompt cannot be empty" in res_empty_text.output
+
+    # Simulated TTY with --json and no prompt exits 2 with USAGE_ERROR envelope
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    res_tty_json = runner.invoke(cli_main, ["write", "--json"])
+    assert res_tty_json.exit_code == 2
+    assert json.loads(res_tty_json.output)["error"]["code"] == "USAGE_ERROR"
