@@ -192,6 +192,7 @@ pytest_add_cli_args_test_selection = [
 # watched files do not trigger repeated full reruns before commit.
 on_dependency_change = "rerun"
 use_git_change_detection = false
+use_git_change_detection = false
 cache_invalidation_files = [
     "personas/*/config/*.yaml",
     "personas/*/config/*.json",
