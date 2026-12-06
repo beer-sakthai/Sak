@@ -928,3 +928,52 @@ def test_legacy_huggingface_cli_openai_non_cli_and_opencode_zen_import(
     assert zen_entry is not None
     assert zen_entry["access_token"] == "zen-tok"
     assert zen_entry["base_url"] == "https://opencode.ai/zen/v1"
+
+
+def test_auto_login_without_cli_points_to_token_and_codex(monkeypatch: pytest.MonkeyPatch) -> None:
+    """OpenAI has no delegated login, so the error must not blame a missing binary."""
+    monkeypatch.setattr(
+        "shutil.which", lambda name: f"/usr/bin/{name}" if name == "codex" else None
+    )
+    with pytest.raises(auth.AuthError) as exc_info:
+        oauth.login_provider("openai", method="auto")
+    message = str(exc_info.value)
+    assert "not on PATH" not in message
+    assert "--token <value>" in message
+    assert "OPENAI_API_KEY" in message
+    assert "sak login codex" in message
+
+    no_cli_spec = oauth.OAuthProviderSpec(
+        name="copilot", label="No-CLI", aliases=(), cli_bin=None, cli_login_cmd=None
+    )
+    monkeypatch.setitem(oauth.OAUTH_PROVIDERS, "copilot", no_cli_spec)
+    with pytest.raises(auth.AuthError) as no_cli_exc:
+        oauth.login_provider("copilot", method="auto")
+    assert "sak login codex" not in str(no_cli_exc.value)
+    assert "not on PATH" not in str(no_cli_exc.value)
+
+
+def test_opencode_plan_import_never_crosses_plans() -> None:
+    """An explicit Zen or Go import must not save the other plan's key under its URL."""
+    store = Path(auth._opencode_dir()) / "auth.json"
+    store.write_text(
+        json.dumps({"opencode-go": {"type": "oauth", "access": "go-only"}}), encoding="utf-8"
+    )
+    assert oauth.import_cli_credentials("opencode-zen") is None
+    go_entry = oauth.import_cli_credentials("opencode-go")
+    assert go_entry is not None
+    assert (go_entry["access_token"], go_entry["base_url"]) == (
+        "go-only",
+        auth.OPENCODE_GO_API_BASE,
+    )
+
+    store.write_text(
+        json.dumps({"opencode-zen": {"type": "oauth", "access": "zen-only"}}), encoding="utf-8"
+    )
+    assert oauth.import_cli_credentials("opencode-go") is None
+    generic = oauth.import_cli_credentials("opencode")
+    assert generic is not None
+    assert (generic["access_token"], generic["base_url"]) == (
+        "zen-only",
+        auth.OPENCODE_ZEN_API_BASE,
+    )

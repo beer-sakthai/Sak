@@ -852,3 +852,35 @@ def test_codex_jwt_expiry_url_scoping_gateway_origin_and_opencode_zen(
     assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/v1", "zen-secret-tok")
     monkeypatch.setenv("SAKTHAI_OPENCODE_API_BASE", "https://custom-oc.example/v1")
     assert auth.resolve_opencode_credentials() == ("https://custom-oc.example/v1", "zen-secret-tok")
+
+
+def test_gateway_saved_token_matches_effective_default_port(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    for var in ("SAKTHAI_GATEWAY_TOKEN", "SAKTHAI_GATEWAY_BEARER_TOKEN"):
+        monkeypatch.delenv(var, raising=False)
+    save_oauth_credential("gateway", "or-tok", base_url="https://openrouter.ai/api/v1")
+
+    monkeypatch.setenv("SAKTHAI_GATEWAY_URL", "https://OpenRouter.ai:443/api/v1")
+    assert auth.resolve_gateway_credentials()[1] == "or-tok"
+
+    for other in (
+        "https://openrouter.ai:8443/api/v1",  # different port
+        "http://openrouter.ai/api/v1",  # different scheme
+        "https://openrouter.ai:bad/api/v1",  # unparsable port
+        "ftp://openrouter.ai/api/v1",  # no default port
+    ):
+        monkeypatch.setenv("SAKTHAI_GATEWAY_URL", other)
+        assert auth.resolve_gateway_credentials()[1] == "nokey", other
+
+
+def test_opencode_env_key_never_pairs_with_saved_zen_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    save_oauth_credential("opencode", "zen-key", base_url="https://opencode.ai/zen/v1")
+    assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/v1", "zen-key")
+
+    monkeypatch.setenv("OPENCODE_API_KEY", "go-env-key")
+    assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/go/v1", "go-env-key")

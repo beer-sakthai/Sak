@@ -554,7 +554,8 @@ def resolve_opencode_credentials() -> tuple[str, str]:
             "or set OPENCODE_API_KEY."
         )
     register_secret(token)
-    if os.environ.get("SAKTHAI_OPENCODE_API_BASE"):
+    # A saved login's URL belongs to the saved token, never to an OPENCODE_API_KEY.
+    if os.environ.get("SAKTHAI_OPENCODE_API_BASE") or os.environ.get("OPENCODE_API_KEY"):
         api_base = opencode_api_base()
     else:
         entry = _saved_oauth_entry("opencode")
@@ -598,13 +599,23 @@ def resolve_local_credentials() -> tuple[str, str]:
     return resolve_openai_credentials()
 
 
+def _origin(url: str) -> tuple[str, str, int] | None:
+    """Return ``(scheme, host, effective port)`` for an http(s) URL, or None."""
+    parts = urlsplit(url)
+    scheme = parts.scheme.lower()
+    default_port = {"https": 443, "http": 80}.get(scheme)
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    if default_port is None or not parts.hostname:
+        return None
+    return scheme, parts.hostname, port or default_port
+
+
 def _same_origin(url_a: str, url_b: str) -> bool:
-    a = urlsplit(url_a)
-    b = urlsplit(url_b)
-    return bool(a.scheme and a.netloc) and (a.scheme.lower(), a.netloc.lower()) == (
-        b.scheme.lower(),
-        b.netloc.lower(),
-    )
+    origin_a = _origin(url_a)
+    return origin_a is not None and origin_a == _origin(url_b)
 
 
 def resolve_gateway_credentials() -> tuple[str, str]:

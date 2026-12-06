@@ -865,11 +865,11 @@ def _read_native_cli_record(
         data = _read_json(_opencode_dir() / "auth.json")
         if not data:
             return None
-        ordered_keys = (
-            ("opencode-zen", "opencode", "opencode-go")
-            if preferred_alias == "opencode-zen"
-            else _OPENCODE_DEFAULT_KEYS
-        )
+        # An explicit plan alias never falls back to the other plan's record.
+        ordered_keys = {
+            "opencode-zen": ("opencode-zen", "opencode"),
+            "opencode-go": ("opencode-go", "opencode"),
+        }.get(preferred_alias or "", _OPENCODE_DEFAULT_KEYS)
         for key in ordered_keys:
             entry = data.get(key)
             tok = _extract_opencode_entry_token(entry)
@@ -1167,6 +1167,14 @@ def login_provider(
 
     cli_cmd_hint = f"`{' '.join(spec.cli_login_cmd)}`" if spec.cli_login_cmd else "the provider CLI"
     env_part = f" or set {spec.env_hint}" if spec.env_hint else ""
+    if spec.cli_bin is None:
+        chatgpt_hint = (
+            " For a ChatGPT subscription, use `sak login codex`." if canonical == "openai" else ""
+        )
+        raise AuthError(
+            f"Cannot auto-login to {canonical}: no saved credentials found. "
+            f"Pass `--token <value>`{env_part}.{chatgpt_hint}"
+        )
     raise AuthError(
         f"Cannot auto-login to {canonical}: no saved credentials found and `{spec.cli_bin or canonical}` "
         f"is not on PATH. Install and run {cli_cmd_hint}, pass `--token <value>`{env_part}."
