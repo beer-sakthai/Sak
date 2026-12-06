@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from click.testing import CliRunner
 
-from sakthai.agent.guardrails import GuardrailAction
-from sakthai.agent.guardrails_hardened import (
-    check_data_loss_guardrail,
-    create_pre_execution_guardrail_hardened,
-)
 from sakthai.agent.tools import BUILTIN_TOOLS
 from sakthai.agent_platform.agent_engine import (
     ModelPreset,
@@ -31,30 +27,36 @@ from sakthai.skills import SkillInfo, render_skills_progressive_summary
 
 
 class TestProTip1SafetyInterception:
-    """Pro-Tip 1: Safety Interception using DataLossGuardrail in guardrails."""
+    """Pro-Tip 1: Safety Interception using DataLossGuardrail and run_command."""
 
     def test_safe_command_allowed(self) -> None:
-        result = check_data_loss_guardrail("echo hello world")
-        assert result.action == GuardrailAction.ALLOW
+        result = DataLossGuardrail().verify_or_halt("echo hello world")
+        assert not result.is_destructive
+        assert not result.blocked
 
     def test_destructive_shell_command_denied_without_token(self) -> None:
-        result = check_data_loss_guardrail("rm -rf /tmp/data")
-        assert result.action == GuardrailAction.DENY
-        assert "Data loss guardrail violation" in (result.reason or "")
-        assert "Provide approval token" in (result.reason or "")
+        result = DataLossGuardrail().verify_or_halt("rm -rf /tmp/data")
+        assert result.is_destructive
+        assert result.blocked
+        assert "Destructive file deletion" in result.reason
 
     def test_destructive_shell_command_allowed_with_token(self) -> None:
         cmd = "rm -rf /tmp/data"
-        token = DataLossGuardrail().generate_approval_token(cmd)
-        result = check_data_loss_guardrail(cmd, approval_token=token)
-        assert result.action == GuardrailAction.ALLOW
+        guardrail = DataLossGuardrail()
+        token = guardrail.generate_approval_token(cmd)
+        result = guardrail.verify_or_halt(cmd, approval_token=token)
+        assert result.is_destructive
+        assert not result.blocked
+        assert "Explicitly authorized" in result.reason
 
     def test_destructive_shell_command_denied_with_invalid_token(self) -> None:
         cmd = "rm -rf /tmp/data"
-        result = check_data_loss_guardrail(cmd, approval_token="APPROVE_invalid")
-        assert result.action == GuardrailAction.DENY
+        result = DataLossGuardrail().verify_or_halt(cmd, approval_token="APPROVE_invalid")
+        assert result.is_destructive
+        assert result.blocked
 
     def test_destructive_cloud_commands_denied(self) -> None:
+        guardrail = DataLossGuardrail()
         for cmd in [
             "gsutil rm -r gs://my-bucket/data",
             "bq rm -f dataset.table",
@@ -63,48 +65,53 @@ class TestProTip1SafetyInterception:
             "terraform destroy",
             "kubectl delete namespace prod",
         ]:
-            res = check_data_loss_guardrail(cmd)
-            assert res.action == GuardrailAction.DENY, f"Expected {cmd} to be blocked"
+            res = guardrail.verify_or_halt(cmd)
+            assert res.is_destructive, f"Expected {cmd} to be flagged destructive"
+            assert res.blocked, f"Expected {cmd} to be blocked"
 
     def test_destructive_sql_denied(self) -> None:
-        res = check_data_loss_guardrail("DROP TABLE customer_records;")
-        assert res.action == GuardrailAction.DENY
-        assert "Data loss guardrail violation" in (res.reason or "")
+        res = DataLossGuardrail().verify_or_halt("DROP TABLE customer_records;")
+        assert res.is_destructive
+        assert res.blocked
+        assert "DROP" in res.reason
 
     def test_safe_sql_allowed(self) -> None:
-        res = check_data_loss_guardrail("SELECT * FROM users WHERE active = 1;")
-        assert res.action == GuardrailAction.ALLOW
+        res = DataLossGuardrail().verify_or_halt("SELECT * FROM users WHERE active = 1;")
+        assert not res.is_destructive
+        assert not res.blocked
 
-    def test_hardened_pre_check_denies_destructive_run_command(
+    def test_run_command_denies_destructive_command_without_token(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
-        from sakthai.agent import security_hardening as sh
-
-        sh._env_pinner = sh.EnvironmentVariablePinning()
-        guardrail = create_pre_execution_guardrail_hardened()
         store = MemoryStore(":memory:")
         cmd_tool = next(t for t in BUILTIN_TOOLS if t.name == "run_command")
-        res = guardrail(cmd_tool, {"command": "terraform destroy"}, store)
-        assert res.action == GuardrailAction.DENY
-        assert "Data loss guardrail violation" in (res.reason or "")
+        with (
+            patch("sakthai.agent.tools.subprocess.run") as mock_run,
+            pytest.raises(PermissionError, match="DataLossGuardrail"),
+        ):
+            cmd_tool.handler({"command": "terraform destroy"}, store)
+        mock_run.assert_not_called()
 
-    def test_hardened_pre_check_allows_destructive_run_command_with_token(
+    def test_run_command_allows_destructive_command_with_token(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
-        from sakthai.agent import security_hardening as sh
-
-        sh._env_pinner = sh.EnvironmentVariablePinning()
-        guardrail = create_pre_execution_guardrail_hardened()
         store = MemoryStore(":memory:")
         cmd = "git reset --hard HEAD"
         token = DataLossGuardrail().generate_approval_token(cmd)
         cmd_tool = next(t for t in BUILTIN_TOOLS if t.name == "run_command")
-        # Bypasses data loss check; reaches DEFAULT_POLICY check
-        res = guardrail(cmd_tool, {"command": cmd, "approval_token": token}, store)
-        # Note: DEFAULT_POLICY allows git reset (not rm -rf /), so action is ALLOW
-        assert res.action == GuardrailAction.ALLOW
+        fake_proc = subprocess.CompletedProcess(
+            args=["git", "reset", "--hard", "HEAD"],
+            returncode=0,
+            stdout="HEAD is now at abc123\n",
+            stderr="",
+        )
+        with patch("sakthai.agent.tools.subprocess.run", return_value=fake_proc) as mock_run:
+            out = cmd_tool.handler({"command": cmd, "approval_token": token}, store)
+        mock_run.assert_called_once()
+        assert "[exit 0]" in out
+        assert "HEAD is now at abc123" in out
 
 
 class TestProTip2ProgressiveDisclosureSkills:
