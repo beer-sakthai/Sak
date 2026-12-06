@@ -205,6 +205,12 @@ def test_nested_and_exec_scans_allow_benign_commands(
         ("find -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
         ("find . -exec cat {} +", "destructive 'find -exec' on sensitive path blocked."),
         ("find -L . -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
+        ("find -L -- . -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
+        (
+            "find -- -name '*.txt' -exec rm -rf {} +",
+            "destructive 'find -exec' on sensitive path blocked.",
+        ),
+        ("find -D exec -exec rm -rf {} +", "destructive 'find -exec' on sensitive path blocked."),
     ],
 )
 def test_find_exec_on_current_or_implicit_dir_blocked(
@@ -228,6 +234,9 @@ def test_find_exec_on_current_or_implicit_dir_blocked(
     [
         "find ./src -exec rm -rf {} +",
         "find -L ./src -name '*.tmp' -exec rm -rf {} +",
+        "find -- ./docs -name README.md -exec head -n 1 {} +",
+        "find -D exec ./docs -name README.md -exec head -n 1 {} +",
+        "find -O3 ./docs -exec head -n 1 {} +",
     ],
 )
 def test_find_exec_on_safe_subpath_allowed(

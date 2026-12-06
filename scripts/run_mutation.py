@@ -15,12 +15,33 @@ from typing import Any
 _COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 
 
-def _rewrite_source_path(raw: str) -> str:
-    if raw == "personas/sakthai":
-        return "src/sakthai"
-    if raw.startswith("personas/sakthai/"):
-        return f"src/sakthai/{raw.removeprefix('personas/sakthai/')}"
-    return raw
+def _rewrite_source_path(raw: str, repo_root: Path, stage_dir: Path) -> str:
+    stripped = raw.strip()
+    if not stripped:
+        raise ValueError("Empty mutation source path.")
+
+    repo_resolved = repo_root.resolve()
+    canonical_root = (repo_resolved / "personas" / "sakthai").resolve()
+    staged_root = (stage_dir.resolve() / "src" / "sakthai").resolve()
+    path = Path(stripped)
+
+    if not path.is_absolute() and path.parts[:2] == ("src", "sakthai"):
+        staged_resolved = (stage_dir.resolve() / path).resolve(strict=False)
+        if not staged_resolved.is_relative_to(staged_root):
+            raise ValueError(f"Mutation target {raw!r} escapes staged package {staged_root}")
+        rel = staged_resolved.relative_to(staged_root)
+    else:
+        resolved = (path if path.is_absolute() else (repo_resolved / path)).resolve(strict=False)
+        if not resolved.is_relative_to(canonical_root):
+            raise ValueError(
+                f"Mutation target {raw!r} resolves outside canonical package {canonical_root}"
+            )
+        rel = resolved.relative_to(canonical_root)
+        staged_resolved = (staged_root / rel).resolve(strict=False)
+        if not staged_resolved.is_relative_to(staged_root):
+            raise ValueError(f"Staged target for {raw!r} escapes staged package {staged_root}")
+
+    return "src/sakthai" if rel == Path(".") else (Path("src/sakthai") / rel).as_posix()
 
 
 def _rewrite_watched_pattern(raw: str) -> str:
@@ -111,9 +132,13 @@ def stage_workspace(
         if source_overrides
         else [str(p) for p in mutmut_cfg.get("source_paths", [])]
     )
-    mutmut_cfg["source_paths"] = [_rewrite_source_path(p) for p in raw_sources]
+    mutmut_cfg["source_paths"] = [
+        _rewrite_source_path(p, repo_root, stage_dir) for p in raw_sources
+    ]
     if "also_copy" in mutmut_cfg:
-        mutmut_cfg["also_copy"] = [_rewrite_source_path(str(p)) for p in mutmut_cfg["also_copy"]]
+        mutmut_cfg["also_copy"] = [
+            _rewrite_source_path(str(p), repo_root, stage_dir) for p in mutmut_cfg["also_copy"]
+        ]
     if "cache_invalidation_files" in mutmut_cfg:
         mutmut_cfg["cache_invalidation_files"] = [
             _rewrite_watched_pattern(str(p)) for p in raw_watched
@@ -214,7 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     stage_dir = mutants_out_dir / "_stage"
 
     if not args.results_only:
-        stage_dir = stage_workspace(repo_root, source_overrides=args.source, clean=args.clean)
+        try:
+            stage_dir = stage_workspace(repo_root, source_overrides=args.source, clean=args.clean)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         cmd = [sys.executable, "-m", "mutmut", "run"]
         if args.max_children is not None:
             cmd.extend(["--max-children", str(args.max_children)])

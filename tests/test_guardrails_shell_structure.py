@@ -518,6 +518,9 @@ def test_crlf_line_continuations_are_deleted_and_scanned() -> None:
             "sh -c \"python3 <<-EOF\n\tprint(open('/etc/passwd').read())\n\tEOF\"",
             "run_command",
         ),
+        ("cat <<EOF | env FOO=1 python3 -\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
+        ("FOO=1 node <<'END'\nrequire('fs').readFileSync('/etc/shadow')\nEND", EXTERNAL),
+        ("uv run python3 <<EOF\nopen('/etc/passwd').read()\nEOF", EXTERNAL),
     ],
 )
 def test_interpreter_heredoc_bodies_with_sensitive_paths_are_denied(
@@ -537,6 +540,11 @@ def test_interpreter_heredoc_bodies_with_sensitive_paths_are_denied(
         ("sh -c \"python3 <<EOF\nprint('/app/data.txt')\nEOF\"", "run_command"),
         ('sh -c "cat <<EOF\nhello world\nEOF"', "run_command"),
         ("sh -c \"python3 -c 'print(1)' <<< 'hello'\"", "run_command"),
+        ("cat <<'EOF' # python\nDefault account: root\nEOF", EXTERNAL),
+        ("cat <<EOF > python.txt\nDefault account: root\nEOF", EXTERNAL),
+        ("echo python <<EOF\nDefault account: root\nEOF", EXTERNAL),
+        ("python3 --version; cat <<'EOF'\nDefault account: root\nEOF", EXTERNAL),
+        ("sh -c \"cat <<'EOF' # python\nhello world\nEOF\"", EXTERNAL),
     ],
 )
 def test_benign_heredocs_and_here_strings_are_allowed(command: str, tool: str) -> None:

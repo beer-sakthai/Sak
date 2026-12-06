@@ -275,6 +275,7 @@ _SENSITIVE_SCRIPT_PATH_RE = rf"(?:{_SENSITIVE_MARKER_RE})[a-zA-Z0-9\._/-]*"
 _UNICODE_NORMALIZATION_FORMS: tuple[Literal["NFKC", "NFC"], ...] = ("NFKC", "NFC")
 
 _HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)\s*(?:'([^']+)'|\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))")
+_HEREDOC_REDIR_PREFIX_RE = re.compile(r"^(?:[0-9]|&)?(?:&>>|>>|>&|>\||<>|<&|>|<)(.*)$")
 
 _SHELL_BINARIES: tuple[str, ...] = (
     "bash",
@@ -1040,22 +1041,229 @@ def _scan_shell_structure(command: str) -> tuple[list[str], list[str]]:
     return segments, substitutions
 
 
+def _strip_shell_comment(line: str) -> str:
+    """Truncate ``line`` at an unquoted shell ``#`` comment."""
+    quote = ""
+    i, n = 0, len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+        elif quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            i += 1
+        elif ch == "#" and (i == 0 or line[i - 1] in " \t;|&()"):
+            return line[:i]
+        else:
+            i += 1
+    return line
+
+
+def _is_unquoted_at(text: str, target: int) -> bool:
+    """Return True if index ``target`` in ``text`` sits outside quotes and escapes."""
+    quote = ""
+    i = 0
+    while i < target:
+        ch = text[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+        elif quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            i += 1
+        else:
+            i += 1
+    return quote == ""
+
+
+def _find_unquoted_heredoc(line: str) -> re.Match[str] | None:
+    """Return the first unquoted heredoc operator match on ``line``, if any."""
+    for match in _HEREDOC_RE.finditer(line):
+        if _is_unquoted_at(line, match.start()):
+            return match
+    return None
+
+
+def _extract_pipeline_for_span(line: str, pos: int) -> str:
+    """Return the shell pipeline chunk in ``line`` containing character index ``pos``."""
+    quote = ""
+    start = 0
+    i, n = 0, len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            i += 1
+            continue
+        delim_len = 0
+        if ch in ";()":
+            delim_len = 1
+        elif line.startswith(("&&", "||"), i):
+            delim_len = 2
+        elif ch == "&":
+            prev = line[i - 1] if i > 0 else ""
+            nxt = line[i + 1 : i + 2]
+            if prev not in "<>|" and nxt != ">":
+                delim_len = 1
+        if delim_len:
+            if start <= pos < i:
+                return line[start:i]
+            i += delim_len
+            start = i
+            continue
+        i += 1
+    return line[start:n]
+
+
+def _strip_unquoted_heredocs(pipeline: str) -> str:
+    """Replace unquoted heredoc operators in ``pipeline`` with single spaces."""
+    out: list[str] = []
+    last = 0
+    for match in _HEREDOC_RE.finditer(pipeline):
+        if _is_unquoted_at(pipeline, match.start()):
+            out.append(pipeline[last : match.start()])
+            out.append(" ")
+            last = match.end()
+    out.append(pipeline[last:])
+    return "".join(out)
+
+
+def _split_unquoted_pipes(pipeline: str) -> list[str]:
+    """Split a shell pipeline on unquoted ``|`` and ``|&``."""
+    quote = ""
+    stages: list[str] = []
+    start = 0
+    i, n = 0, len(pipeline)
+    while i < n:
+        ch = pipeline[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            i += 1
+            continue
+        if ch == "|":
+            stages.append(pipeline[start:i])
+            i += 2 if pipeline[i + 1 : i + 2] == "&" else 1
+            start = i
+            continue
+        i += 1
+    stages.append(pipeline[start:n])
+    return stages
+
+
+def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
+    """Return True if parsed simple-command tokens execute an interpreter."""
+    idx = 0
+    n = len(tokens)
+    while idx < n:
+        tok = tokens[idx]
+        if "=" in tok and not tok.startswith("-"):
+            idx += 1
+            continue
+        redir = _HEREDOC_REDIR_PREFIX_RE.match(tok)
+        if redir:
+            idx += 2 if not redir.group(1) and idx + 1 < n else 1
+            continue
+        break
+    if idx >= n:
+        return False
+    cmd = tokens[idx]
+    if _is_binary(cmd, _INTERPRETER_BINARIES):
+        return True
+    if cmd in ("eval", "exec"):
+        return _tokens_invoke_interpreter(tokens[idx + 1 :])
+    if not _is_binary(cmd, _TRANSPARENT_WRAPPERS):
+        return False
+
+    next_idx = idx + 1
+    if _is_binary(cmd, _SUBCOMMAND_WRAPPERS):
+        sub_idx = next(
+            (j for j in range(next_idx, n) if tokens[j] in ("run", "eval", "exec", "node")),
+            -1,
+        )
+        if sub_idx == -1:
+            return False
+        if tokens[sub_idx] == "eval" and _is_binary(cmd, ("bun", "deno")):
+            return True
+        next_idx = sub_idx + 1
+
+    while next_idx < n and tokens[next_idx].startswith("-"):
+        flag = tokens[next_idx]
+        if flag == "--":
+            next_idx += 1
+            break
+        flag_name = flag.partition("=")[0]
+        next_idx += 1
+        if "=" not in flag and any(
+            _is_binary(cmd, bins) and flag_name in flags for bins, flags in _WRAPPER_ARG_FLAGS
+        ):
+            next_idx += 1
+
+    if _is_binary(cmd, "env"):
+        while next_idx < n and "=" in tokens[next_idx] and not tokens[next_idx].startswith("-"):
+            next_idx += 1
+    if (
+        _is_binary(cmd, ("timeout", "chroot"))
+        and next_idx < n
+        and not tokens[next_idx].startswith("-")
+    ):
+        next_idx += 1
+    return _tokens_invoke_interpreter(tokens[next_idx:])
+
+
+def _stage_invokes_interpreter(stage: str) -> bool:
+    """Return True if a shell pipeline stage invokes an interpreter binary."""
+    if not stage.strip():
+        return False
+    try:
+        tokens = shlex.split(stage, posix=True)
+    except ValueError:
+        return True
+    return _tokens_invoke_interpreter(tokens)
+
+
+def _heredoc_header_invokes_interpreter(uncommented: str, match_pos: int) -> bool:
+    """Return True if the pipeline receiving a heredoc runs an interpreter."""
+    pipeline = _strip_unquoted_heredocs(_extract_pipeline_for_span(uncommented, match_pos))
+    return any(_stage_invokes_interpreter(stage) for stage in _split_unquoted_pipes(pipeline))
+
+
 def _check_heredoc_bodies(command: str) -> GuardrailResult:
     """Scan interpreter heredoc bodies for sensitive path references."""
     lines = command.splitlines()
     i = 0
     n = len(lines)
     while i < n:
-        line = lines[i]
-        m = _HEREDOC_RE.search(line)
+        uncommented = _strip_shell_comment(lines[i])
+        m = _find_unquoted_heredoc(uncommented)
         if not m:
             i += 1
             continue
         strip_tabs = bool(m.group(1))
         delim = m.group(2) or m.group(3) or m.group(4)
-        header_without_heredoc = _HEREDOC_RE.sub(" ", line)
-        tokens = re.split(r"[\s|;&()]+", header_without_heredoc)
-        has_interpreter = any(tok and _is_binary(tok, _INTERPRETER_BINARIES) for tok in tokens)
+        has_interpreter = _heredoc_header_invokes_interpreter(uncommented, m.start())
         body_lines: list[str] = []
         i += 1
         while i < n:
@@ -1620,6 +1828,38 @@ def _check_transparent_wrapper(
     )
 
 
+def _extract_find_starting_paths(parts: Sequence[str], start: int, end: int) -> list[str]:
+    """Extract starting-point paths between ``find`` and ``-exec*`` after leading options."""
+    find_paths: list[str] = []
+    idx = start
+    while idx < end:
+        tok = parts[idx]
+        if tok == "--":
+            idx += 1
+            break
+        if tok in ("-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"):
+            idx += 1
+            continue
+        if tok in ("-D", "-O"):
+            idx += 2 if idx + 1 < end else 1
+            continue
+        if tok.startswith(("-D", "-O")) and len(tok) > 2:
+            idx += 1
+            continue
+        if tok == "-f" and idx + 1 < end:
+            find_paths.append(parts[idx + 1])
+            idx += 2
+            continue
+        break
+    while idx < end:
+        tok = parts[idx]
+        if tok.startswith(("-", "!", "(")):
+            break
+        find_paths.append(tok)
+        idx += 1
+    return find_paths
+
+
 def _check_find_exec(
     parts: list[str],
     i: int,
@@ -1642,15 +1882,7 @@ def _check_find_exec(
             break
         exec_args.append(subpart)
 
-    # Extract find path arguments between find_idx + 1 and i:
-    # skip leading -H/-L/-P, then collect tokens until -, !, or (.
-    find_paths: list[str] = []
-    for p in parts[find_idx + 1 : i]:
-        if not find_paths and p in ("-H", "-L", "-P"):
-            continue
-        if p.startswith(("-", "!", "(")):
-            break
-        find_paths.append(p)
+    find_paths = _extract_find_starting_paths(parts, find_idx + 1, i)
     targets_sensitive = (not find_paths) or any(
         _is_sensitive_path(p, allow_local=False) for p in find_paths
     )

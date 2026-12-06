@@ -135,3 +135,56 @@ def test_main_results_only_and_failure_paths(tmp_path: Path) -> None:
     exported = json.loads((repo / "mutants" / "mutmut-cicd-stats.json").read_text(encoding="utf-8"))
     assert exported == {"killed": 1, "survived": 1, "total": 2}
     assert [c[-1] for c in calls] == ["results", "export-cicd-stats"]
+
+
+def test_stage_workspace_accepts_canonical_absolute_and_dotslash_paths(tmp_path: Path) -> None:
+    repo = _write_sample_repo(tmp_path)
+    abs_giturl = str(repo / "personas" / "sakthai" / "giturl.py")
+    stage_dir = run_mutation.stage_workspace(
+        repo,
+        source_overrides=[abs_giturl, "./personas/sakthai/config"],
+    )
+    parsed = tomllib.loads((stage_dir / "pyproject.toml").read_text(encoding="utf-8"))
+    assert parsed["tool"]["mutmut"]["source_paths"] == [
+        "src/sakthai/giturl.py",
+        "src/sakthai/config",
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad_source",
+    [
+        "/tmp/outside_repo.py",
+        "personas/sakthai/../../outside.py",
+        "src/sakthai/../../outside.py",
+        "personas/sakking/giturl.py",
+        "   ",
+    ],
+)
+def test_stage_workspace_and_main_reject_paths_outside_canonical_package(
+    tmp_path: Path,
+    bad_source: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo = _write_sample_repo(tmp_path)
+
+    with pytest.raises(ValueError):
+        run_mutation.stage_workspace(repo, source_overrides=[bad_source])
+
+    with patch("scripts.run_mutation.subprocess.run") as mock_run:
+        rc = run_mutation.main(["--repo-root", str(repo), "--source", bad_source])
+
+    assert rc == 2
+    assert "error:" in capsys.readouterr().err
+    mock_run.assert_not_called()
+
+
+def test_stage_workspace_rejects_symlink_escaping_canonical_package(tmp_path: Path) -> None:
+    repo = _write_sample_repo(tmp_path)
+    outside = tmp_path / "secret.py"
+    outside.write_text("SECRET = 1\n", encoding="utf-8")
+    escape_link = repo / "personas" / "sakthai" / "escape.py"
+    escape_link.symlink_to(outside)
+
+    with pytest.raises(ValueError):
+        run_mutation.stage_workspace(repo, source_overrides=["personas/sakthai/escape.py"])
