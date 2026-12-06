@@ -65,11 +65,7 @@ lint:
 #   make mutation        # run, then `uv run mutmut results` to list survivors
 mutation:
 	@echo "Running mutation testing (mutmut) on core seam modules..."
-	@rm -f mutants/mutmut-cicd-stats.json
-	@uv run --extra dev --extra mutation mutmut run
-	@uv run --extra dev --extra mutation mutmut results
-	@uv run --extra dev --extra mutation mutmut export-cicd-stats
-	@uv run --extra dev --extra mutation python -c 'import json, pathlib, sys; p = pathlib.Path("mutants/mutmut-cicd-stats.json"); data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None; survived = int(data.get("survived", 0)) if data is not None else -1; sys.exit(f"mutmut did not produce {p}" if data is None else (f"mutmut found {survived} surviving mutant(s)" if survived > 0 else 0))'
+	@uv run --extra dev --extra mutation python scripts/run_mutation.py
 
 # -- dashboard ---------------------------------------------------------------
 
