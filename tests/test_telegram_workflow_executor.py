@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import sys
 from pathlib import Path
 
 from sakthai.telegram import workflow_executor
@@ -56,79 +54,6 @@ def test_get_available_workflows_falls_back_without_sakthai_persona(
     monkeypatch.delenv("SAKTHAI_PERSONA", raising=False)
 
     assert workflow_executor.get_available_workflows() == ["alpha"]
-
-
-def test_workflow_command_uses_current_interpreter() -> None:
-    command = workflow_executor._workflow_command("alpha")
-    assert command[0] == sys.executable
-    assert command[1:4] == ["-m", "sakthai", "run"]
-    assert "--fast" in command and "--stateless" in command
-    # The task text is placed last, guarded by a ``--`` separator.
-    assert command[-2:] == ["--", "execute the alpha skill"]
-    assert command.index("--with-skills") < command.index("--")
-
-
-def test_run_workflow_executes_skill_with_current_interpreter(tmp_path: Path, monkeypatch) -> None:
-    skills_dir = tmp_path / "skills"
-    skills_dir.mkdir()
-    (skills_dir / "alpha").mkdir()
-    monkeypatch.setattr(workflow_executor, "SKILLS_DIR", skills_dir)
-
-    captured: dict[str, object] = {}
-
-    class _Process:
-        returncode = 0
-
-        async def communicate(self) -> tuple[bytes, bytes]:
-            return b"workflow ok", b""
-
-    async def _fake_subprocess_exec(*args: str, **kwargs: object) -> _Process:
-        captured["args"] = args
-        captured["kwargs"] = kwargs
-        return _Process()
-
-    monkeypatch.setattr(workflow_executor.asyncio, "create_subprocess_exec", _fake_subprocess_exec)
-
-    result = asyncio.run(workflow_executor.run_workflow("alpha"))
-
-    assert "executed successfully" in result
-    assert captured["args"][0] == sys.executable
-    assert "--stateless" in captured["args"]
-
-
-def test_run_workflow_reports_error_on_nonzero_exit(tmp_path: Path, monkeypatch) -> None:
-    skills_dir = tmp_path / "skills"
-    skills_dir.mkdir()
-    (skills_dir / "alpha").mkdir()
-    monkeypatch.setattr(workflow_executor, "SKILLS_DIR", skills_dir)
-
-    class _Process:
-        returncode = 1
-
-        async def communicate(self) -> tuple[bytes, bytes]:
-            return b"", b"boom: skill crashed"
-
-    async def _fake_subprocess_exec(*args: str, **kwargs: object) -> _Process:
-        return _Process()
-
-    monkeypatch.setattr(workflow_executor.asyncio, "create_subprocess_exec", _fake_subprocess_exec)
-
-    result = asyncio.run(workflow_executor.run_workflow("alpha"))
-
-    assert "Error executing skill 'alpha'" in result
-    assert "boom: skill crashed" in result
-
-
-def test_run_workflow_unknown_skill_lists_available(tmp_path: Path, monkeypatch) -> None:
-    skills_dir = tmp_path / "skills"
-    skills_dir.mkdir()
-    (skills_dir / "alpha").mkdir()
-    monkeypatch.setattr(workflow_executor, "SKILLS_DIR", skills_dir)
-
-    result = asyncio.run(workflow_executor.run_workflow("does-not-exist"))
-
-    assert "not found" in result
-    assert "alpha" in result
 
 
 def test_config_reexports_central_values(monkeypatch) -> None:

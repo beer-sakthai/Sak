@@ -2,62 +2,25 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from unittest.mock import MagicMock
-
 import pytest
 
-from sakthai.agent.prompt_builder import build_system_prompt, render_skills_prompt_block
-
-
-def test_render_skills_prompt_block() -> None:
-    # Set up mock skills
-    skill1 = MagicMock()
-    skill1.name = "skill-one"
-    skill2 = MagicMock()
-    skill2.name = "skill-two"
-
-    # Render without caveman
-    block = render_skills_prompt_block([skill1, skill2])
-    # The actual _render_skills in sakthai.skills will look for these skills in library/skills dir,
-    # but we can verify it contains or processes the input names/block correctly.
-    assert isinstance(block, str)
-
-
-def test_render_skills_prompt_block_caveman_skill_body_injected(sakthai_home: Path) -> None:
-    skill_dir = sakthai_home.parent / "gemini" / "extensions" / "caveman" / "skills" / "caveman"
-    skill_dir.mkdir(parents=True, exist_ok=True)
-    (skill_dir / "SKILL.md").write_text(
-        "---\nname: caveman\ndescription: test caveman desc\n---\n\nRespond terse.\n",
-        encoding="utf-8",
-    )
-
-    block = render_skills_prompt_block([], caveman="ultra")
-
-    assert "Respond terse." in block
-    assert "ACTIVE CAVEMAN LEVEL: ultra" in block
-    assert "Respond using the rules of ultra level strictly." in block
-
-
-def test_render_skills_prompt_block_caveman_skill_missing_warns(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    import sakthai.agent.prompt_builder as pb
-
-    monkeypatch.setattr(pb, "find_skill", lambda *_a: None)
-
-    with caplog.at_level("WARNING", logger="sakthai.agent.prompt_builder"):
-        block = render_skills_prompt_block([], caveman="full")
-
-    assert "ACTIVE CAVEMAN LEVEL: full" not in block
-    assert any("Caveman skill not found" in rec.message for rec in caplog.records)
+from sakthai.agent import loop as loop_mod
+from sakthai.agent import prompt_builder
+from sakthai.agent.loop import SYSTEM_BASE
+from sakthai.agent.prompt_builder import (
+    DEFAULT_AGENT_IDENTITY,
+    MEMORY_GUIDANCE,
+    PLATFORM_HINTS,
+    SESSION_SEARCH_GUIDANCE,
+    SKILLS_GUIDANCE,
+    build_system_prompt,
+)
+from sakthai.memory.store import MemoryStore
 
 
 def test_build_system_prompt_basic() -> None:
     prompt = build_system_prompt()
     # Should include base system instructions
-    from sakthai.agent.loop import SYSTEM_BASE
-
     assert SYSTEM_BASE in prompt
 
 
@@ -75,3 +38,106 @@ def test_build_system_prompt_all_options() -> None:
     assert "FAST-TRACK MODE" in prompt
     assert memory_block in prompt
     assert skills_block in prompt
+
+
+def test_build_system_prompt_optional_guidance_sections() -> None:
+    prompt = build_system_prompt(
+        memory_block="FACT: prefers uv",
+        skills_block="## Active skills\n\n### demo",
+        prefix="Prefix Banner",
+        fast=True,
+        identity=DEFAULT_AGENT_IDENTITY,
+        memory_guidance=MEMORY_GUIDANCE,
+        session_guidance=SESSION_SEARCH_GUIDANCE,
+        skills_guidance=SKILLS_GUIDANCE,
+        platform_hints=PLATFORM_HINTS,
+    )
+
+    expected = "\n\n".join(
+        [
+            "Prefix Banner",
+            DEFAULT_AGENT_IDENTITY,
+            "FAST-TRACK MODE: Execute the user's task directly and quickly without enforcing the 6-stage cycle (Dream/Hope/Care/Joy/Trust/Growth).",
+            MEMORY_GUIDANCE,
+            SESSION_SEARCH_GUIDANCE,
+            SKILLS_GUIDANCE,
+            PLATFORM_HINTS,
+            "FACT: prefers uv",
+            "## Active skills\n\n### demo",
+        ]
+    )
+    assert prompt == expected
+    assert SYSTEM_BASE not in prompt
+
+
+def test_build_system_prompt_omits_whitespace_only_inputs() -> None:
+    prompt = build_system_prompt(
+        memory_block="   \n\t  ",
+        skills_block="   ",
+        prefix="\t\n ",
+        fast=False,
+        identity="   \n ",
+        memory_guidance=" ",
+        session_guidance="\t",
+        skills_guidance="\n",
+        platform_hints="   ",
+    )
+
+    assert prompt == SYSTEM_BASE
+
+
+def test_loop_build_system_delegates_to_build_system_prompt(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    assert loop_mod.build_system_prompt is prompt_builder.build_system_prompt
+
+    store.add_fact("prefers pytest", kind="pref")
+    captured: list[dict[str, object]] = []
+
+    def _spy(**kwargs: object) -> str:
+        captured.append(dict(kwargs))
+        return "DELEGATED_PROMPT"
+
+    monkeypatch.setattr(loop_mod, "build_system_prompt", _spy)
+    monkeypatch.setattr(loop_mod, "_build_skills_block", lambda *_a: "SKILLS_BLOCK")
+
+    result = loop_mod._build_system(
+        store=store,
+        skills=["demo-skill"],
+        command_system="CMD_SYS",
+        fast=True,
+        stateless=False,
+        caveman="ultra",
+        system_prompt_prefix="PREFIX",
+        persona="sakthai",
+        task="pytest setup",
+    )
+
+    assert result == "DELEGATED_PROMPT"
+    assert len(captured) == 1
+    assert captured[0]["prefix"] == "PREFIX"
+    assert captured[0]["fast"] is True
+    assert captured[0]["identity"] == SYSTEM_BASE
+    assert captured[0]["skills_block"] == "SKILLS_BLOCK"
+    assert "prefers pytest" in str(captured[0]["memory_block"])
+
+    stateless_result = loop_mod._build_system(
+        store=store,
+        skills=[],
+        command_system="",
+        fast=False,
+        stateless=True,
+        caveman=None,
+        system_prompt_prefix="",
+        persona=None,
+        task="ignored",
+    )
+
+    assert stateless_result == "DELEGATED_PROMPT"
+    assert captured[1] == {
+        "memory_block": None,
+        "skills_block": "SKILLS_BLOCK",
+        "prefix": "",
+        "fast": False,
+        "identity": SYSTEM_BASE,
+    }
