@@ -163,17 +163,84 @@ source_paths = [
 also_copy = [
     "personas/sakthai",
 ]
-# mutmut's stats phase runs the whole suite once with a trampoline that resolves
-# the (relative) ``source_paths`` against the *current* working directory on every
-# call into a mutated module. Tests that ``chdir`` into a tmp dir therefore crash
-# that phase ("No such file or directory: 'sakthai'"), aborting the whole run.
-# Deselect exactly those cwd-changing tests from the mutmut run (they exercise CLI
-# web-server / read_file path handling, not the mutated core logic, so the
-# survivor list is unaffected in practice). A renamed/removed node id here degrades
-# to a harmless pytest warning rather than an error.
+# mutmut copies only tests/ and ``also_copy`` (``personas/sakthai``) into ``mutants/``
+# on a fresh checkout, so repository-layout, workflow, script, and sibling-persona
+# tests fail baseline collection there (those continue to run in regular pytest CI).
+# Restrict mutmut's test selection to the core-seam test files covering the 13
+# ``source_paths`` modules, while deselecting the few tests inside those files
+# that ``chdir`` into tmp dirs, probe repo ``.git`` or sibling ``personas/``
+# relative to ``__file__``, or import ``scripts.serve_api``.
 pytest_add_cli_args_test_selection = [
-    "--deselect=tests/test_cli.py::test_serve_dashboard_starts_and_stops_on_interrupt",
-    "--deselect=tests/test_cli.py::test_dashboard_security_handler_sets_headers",
+    "tests/test_memory_store.py",
+    "tests/test_memory_aux.py",
+    "tests/test_memory_concurrent.py",
+    "tests/test_memory_merged.py",
+    "tests/test_memory_private_facts.py",
+    "tests/test_memory_secrets_redaction.py",
+    "tests/test_memory_ttl.py",
+    "tests/test_store_migrations.py",
+    "tests/test_store_properties.py",
+    "tests/test_agent_loop.py",
+    "tests/test_agent_loop_failure_seams.py",
+    "tests/test_skill_injection.py",
+    "tests/test_content_leak_guardrail.py",
+    "tests/test_tools.py",
+    "tests/test_tools_dispatch_coverage.py",
+    "tests/test_tools_overrides.py",
+    "tests/test_coding_tools.py",
+    "tests/test_hf_and_governance_tools.py",
+    "tests/test_ops_and_ci_tools.py",
+    "tests/test_scraping_and_media_tools.py",
+    "tests/test_sentinel_development_tools.py",
+    "tests/test_sentinel_ssh_tools.py",
+    "tests/test_registry.py",
+    "tests/test_guardrails.py",
+    "tests/test_guardrails_containers.py",
+    "tests/test_guardrails_env_leak.py",
+    "tests/test_guardrails_mail_allowlist.py",
+    "tests/test_guardrails_mcp_namespace.py",
+    "tests/test_guardrails_nested_args.py",
+    "tests/test_guardrails_normalization.py",
+    "tests/test_guardrails_properties.py",
+    "tests/test_guardrails_redirection.py",
+    "tests/test_guardrails_regex.py",
+    "tests/test_guardrails_relative_roots.py",
+    "tests/test_guardrails_sentinel.py",
+    "tests/test_guardrails_sentinel_bypasses.py",
+    "tests/test_guardrails_shell_structure.py",
+    "tests/test_guardrails_wrappers.py",
+    "tests/test_security_sentinel.py",
+    "tests/test_sentinel_gap_repro.py",
+    "tests/test_sentinel_new_gaps.py",
+    "tests/test_sentinel_ssh_leak.py",
+    "tests/test_sentinel_unmonitored_bypass.py",
+    "tests/test_triple_gate.py",
+    "tests/test_mcp_builtin_server_security.py",
+    "tests/test_mcp_client.py",
+    "tests/test_mcp_client_pagination.py",
+    "tests/test_mcp_client_resilience.py",
+    "tests/test_mcp_http.py",
+    "tests/test_mcp_lifecycle.py",
+    "tests/test_mcp_main.py",
+    "tests/test_mcp_manager.py",
+    "tests/test_mcp_manager_skip_gates.py",
+    "tests/test_mcp_protocol.py",
+    "tests/test_mcp_resources.py",
+    "tests/test_mcp_security_level.py",
+    "tests/test_mcp_server.py",
+    "tests/test_mcp_server_validator.py",
+    "tests/test_mcp_servers.py",
+    "tests/test_web_server.py",
+    "tests/test_web_api.py",
+    "tests/test_web_auth.py",
+    "tests/test_web_sentinel.py",
+    "tests/test_config_deployment_env.py",
+    "tests/test_config_reports.py",
+    "tests/test_home_isolation.py",
+    "tests/test_security_properties.py",
+    "tests/test_giturl.py",
+    "tests/test_auth.py",
+    "tests/test_sandbox.py",
     "--deselect=tests/test_tools.py::test_read_file_within_cwd",
     "--deselect=tests/test_tools.py::test_read_file_truncates_large_file",
     "--deselect=tests/test_tools.py::test_read_file_missing_file_raises",
@@ -181,10 +248,18 @@ pytest_add_cli_args_test_selection = [
     "--deselect=tests/test_tools.py::test_read_file_oserror_on_resolve",
     "--deselect=tests/test_tools.py::TestReadFileSymlink::test_symlink_to_outside_root_is_blocked",
     "--deselect=tests/test_tools.py::TestReadFileSymlink::test_symlink_within_root_is_allowed",
+    "--deselect=tests/test_coding_tools.py::test_allowed_write_roots_and_search_root_guards",
+    "--deselect=tests/test_ops_and_ci_tools.py::test_fleet_drift_watchdog",
     "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_creates_httpserver_with_correct_args",
     "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_custom_host_port",
     "--deselect=tests/test_web_server.py::TestMainBlock::test_main_block_starts_server_and_exits_on_interrupt",
     "--deselect=tests/test_web_server.py::TestStaticFileServe::test_serves_file_within_static_root",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_bind_directory",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_missing_web_dir",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_refuses_non_loopback_without_ack",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_refuses_empty_host",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_allows_non_loopback_when_acknowledged",
+    "--deselect=tests/test_web_server.py::TestHandlerEdgePaths::test_standalone_server_refuses_non_loopback_for_non_truthy_ack",
 ]
 # Invalidate cached mutant verdicts when shared fixtures (e.g. tests/conftest.py)
 # or watched dependency/config files change so `make mutation`'s survivor check

@@ -110,7 +110,7 @@ Every path except `/health` requires the bearer token configured via `sakthai we
 
 The `sakthai.agent_platform` subsystem unifies advanced agent engineering and enterprise orchestration capabilities:
 
-- **Accidental Data Loss Guardrails (`safety.py`, `guardrails_hardened.py`)**: Real-time evaluation of destructive shell commands (`rm -rf`, `gsutil rm`, `bq rm`, `git reset --hard`, `git clean -f`, `mkfs`, `dd`, `terraform destroy`, `kubectl delete ns/all`) and raw SQL mutations (`DROP`, `TRUNCATE`, unconstrained `DELETE`) with HMAC-based authorization tokens (`check_data_loss_guardrail`).
+- **Accidental Data Loss Guardrails (`safety.py`, `tools.py`)**: Real-time evaluation of destructive shell commands (`rm -rf`, `gsutil rm`, `bq rm`, `git reset --hard`, `git clean -f`, `mkfs`, `dd`, `terraform destroy`, `kubectl delete ns/all`) and raw SQL mutations (`DROP`, `TRUNCATE`, unconstrained `DELETE`) with HMAC-based authorization tokens (`DataLossGuardrail`).
 - **Reactive Python Dependency Detection & Isolated Runner (`dep_manager.py`)**: Environment introspection adhering to a strict hierarchy (`uv` → `poetry` → `pipenv` → `conda` → `venv+pip`), preventing global package pollution, plus automatic command wrapping (`wrap_with_isolated_runner` / `sakthai platform wrap-cmd`).
 - **Progressive Disclosure Customizations & Skills (`customizations.py`, `skills.py`)**: Hierarchical instruction resolution (`AGENTS.md`, `GEMINI.md`, `.rules.md`) and lightweight progressive disclosure summary tables (`render_skills_progressive_summary` / `sakthai platform skills`) to minimize prompt bloat.
 - **Jules Task Delegation (`jules_worker.py`)**: GitHub remote resolution, asynchronous patch planning, and delegation session formatting.
