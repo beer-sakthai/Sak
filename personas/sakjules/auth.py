@@ -1,13 +1,20 @@
-"""Credential resolution for the Anthropic and Google providers.
+"""Credential resolution for Anthropic, Google, OpenAI/Codex, OpenCode, HF, Copilot, and Gateways.
 
 Anthropic (:func:`resolve_anthropic_client`) tries, in order:
 
 1. ``ANTHROPIC_API_KEY``   — classic API key (X-Api-Key header)
 2. ``ANTHROPIC_AUTH_TOKEN`` — Bearer token
-3. the Claude CLI OAuth token in ``~/.claude/.credentials.json``
+3. saved Sak OAuth token in ``~/.sakthai/oauth.json`` or ``CLAUDE_CODE_OAUTH_TOKEN``
+4. the Claude CLI OAuth token in ``~/.claude/.credentials.json``
 
-Google (:func:`load_gemini_cli_token`) reads the Gemini CLI OAuth token from
-``~/.gemini/oauth_creds.json`` and returns the raw access-token string.
+Google (:func:`load_gemini_cli_token`) reads saved Sak OAuth credentials or the
+Gemini/Antigravity CLI OAuth token from ``~/.gemini/oauth_creds.json``.
+
+Codex (:func:`resolve_codex_credentials`), OpenCode (:func:`resolve_opencode_credentials`),
+Hugging Face (:func:`resolve_huggingface_credentials`), and Gateway
+(:func:`resolve_gateway_credentials`) similarly combine env vars, ``~/.sakthai/oauth.json``,
+and native CLI credential stores (``~/.codex/auth.json``, ``~/.local/share/opencode/auth.json``,
+``~/.cache/huggingface/token``, ``~/.config/github-copilot/hosts.json``).
 """
 
 from __future__ import annotations
@@ -23,6 +30,23 @@ import anthropic
 
 from .config import register_secret
 
+PROVIDER_ALIASES: dict[str, str] = {
+    "claude": "anthropic",
+    "gemini": "google",
+    "openai-codex": "codex",
+    "opencode-go": "opencode",
+    "opencode-zen": "opencode",
+    "hf": "huggingface",
+    "openrouter": "gateway",
+    "github-copilot": "copilot",
+}
+
+
+def normalize_provider(provider: str) -> str:
+    """Normalize a provider or alias name to its canonical identifier."""
+    key = provider.strip().lower()
+    return PROVIDER_ALIASES.get(key, key)
+
 
 class AuthError(RuntimeError):
     """Raised when no usable credential can be found."""
@@ -34,6 +58,32 @@ def _claude_dir() -> Path:
 
 def _gemini_dir() -> Path:
     return Path(os.environ.get("GEMINI_HOME", Path.home() / ".gemini"))
+
+
+def _codex_dir() -> Path:
+    return Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+
+
+def _opencode_dir() -> Path:
+    override = os.environ.get("OPENCODE_DATA_DIR")
+    if override:
+        return Path(override)
+    xdg = os.environ.get("XDG_DATA_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
+    return base / "opencode"
+
+
+def _hf_dir() -> Path:
+    return Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
+
+
+def _copilot_dir() -> Path:
+    override = os.environ.get("COPILOT_CONFIG_DIR")
+    if override:
+        return Path(override)
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".config"
+    return base / "github-copilot"
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -55,12 +105,29 @@ def _expired(expiry_ms: Any) -> bool:
     return ms > 0 and time.time() * 1000 >= ms
 
 
-def load_claude_cli_token() -> str | None:
-    """Return the Claude CLI OAuth access token, or None if missing/expired."""
+def _saved_oauth_entry(provider: str) -> dict[str, Any] | None:
+    from .oauth import get_saved_oauth_entry
+
+    return get_saved_oauth_entry(provider)
+
+
+def _saved_oauth_token(provider: str) -> str | None:
+    from .oauth import load_saved_oauth_token
+
+    return load_saved_oauth_token(provider)
+
+
+def _read_claude_cli_file_token() -> str | None:
+    env_tok = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", "").strip()
+    if env_tok:
+        register_secret(env_tok)
+        return env_tok
     data = _read_json(_claude_dir() / ".credentials.json")
     if not data:
         return None
     oauth = data.get("claudeAiOauth") or {}
+    if not isinstance(oauth, dict):
+        return None
     token = oauth.get("accessToken")
     if not token or _expired(oauth.get("expiresAt", 0)):
         return None
@@ -69,8 +136,15 @@ def load_claude_cli_token() -> str | None:
     return res
 
 
-def load_gemini_cli_token() -> str | None:
-    """Return the Gemini/Antigravity CLI OAuth access token, or None if missing/expired."""
+def load_claude_cli_token() -> str | None:
+    """Return the Claude OAuth access token (saved OAuth store, env, or CLI file)."""
+    saved = _saved_oauth_token("anthropic")
+    if saved:
+        return saved
+    return _read_claude_cli_file_token()
+
+
+def _read_gemini_cli_file_token() -> str | None:
     data = _read_json(_gemini_dir() / "oauth_creds.json")
     if data:
         token = data.get("access_token")
@@ -102,6 +176,164 @@ def load_gemini_cli_token() -> str | None:
                 return res
 
     return None
+
+
+def load_gemini_cli_token() -> str | None:
+    """Return the Gemini/Antigravity OAuth access token, or None if missing/expired."""
+    saved = _saved_oauth_token("google")
+    if saved:
+        return saved
+    return _read_gemini_cli_file_token()
+
+
+def _read_codex_cli_file_token() -> str | None:
+    data = _read_json(_codex_dir() / "auth.json")
+    if not data:
+        return None
+    tokens = data.get("tokens")
+    if isinstance(tokens, dict):
+        token = tokens.get("access_token")
+        expiry = tokens.get("expires_at") or tokens.get("expiry_date") or 0
+        if isinstance(token, str) and token.strip() and not _expired(expiry):
+            res = token.strip()
+            register_secret(res)
+            return res
+    top_token = data.get("access_token")
+    top_expiry = data.get("expires_at") or data.get("expiry_date") or 0
+    if isinstance(top_token, str) and top_token.strip() and not _expired(top_expiry):
+        res = top_token.strip()
+        register_secret(res)
+        return res
+    api_key = data.get("OPENAI_API_KEY")
+    if isinstance(api_key, str) and api_key.strip():
+        res = api_key.strip()
+        register_secret(res)
+        return res
+    return None
+
+
+def load_codex_cli_token() -> str | None:
+    """Return the Codex OAuth access token (saved OAuth store or ``~/.codex/auth.json``)."""
+    saved = _saved_oauth_token("codex")
+    if saved:
+        return saved
+    return _read_codex_cli_file_token()
+
+
+def load_codex_account_id() -> str | None:
+    """Return the ChatGPT account ID associated with a Codex OAuth login, if any."""
+    env_id = os.environ.get("CODEX_ACCOUNT_ID", "").strip()
+    if env_id:
+        return env_id
+    entry = _saved_oauth_entry("codex")
+    acct_saved = entry.get("account_id") if entry else None
+    if isinstance(acct_saved, str) and acct_saved.strip():
+        return acct_saved.strip()
+    data = _read_json(_codex_dir() / "auth.json")
+    if data:
+        tokens = data.get("tokens")
+        acct = tokens.get("account_id") if isinstance(tokens, dict) else None
+        acct = acct or data.get("account_id")
+        if isinstance(acct, str) and acct.strip():
+            return acct.strip()
+    return None
+
+
+def _extract_opencode_entry_token(entry: Any) -> str | None:
+    raw: str | None = None
+    if isinstance(entry, str):
+        raw = entry.strip()
+    elif isinstance(entry, dict):
+        expiry = entry.get("expires") or entry.get("expiresAt") or entry.get("expires_at") or 0
+        if _expired(expiry):
+            return None
+        candidate = (
+            entry.get("access_token")
+            or entry.get("access")
+            or entry.get("key")
+            or entry.get("token")
+        )
+        if isinstance(candidate, str):
+            raw = candidate.strip()
+    if not raw:
+        return None
+    if raw.startswith("{env:") and raw.endswith("}"):
+        var_name = raw[5:-1].strip()
+        raw = os.environ.get(var_name, "").strip()
+        if not raw:
+            return None
+    register_secret(raw)
+    return raw
+
+
+def _read_opencode_cli_file_token(sub_provider: str | None = None) -> str | None:
+    data = _read_json(_opencode_dir() / "auth.json")
+    if not data:
+        return None
+    if sub_provider is not None:
+        return _extract_opencode_entry_token(data.get(sub_provider))
+    keys = list(dict.fromkeys(["opencode", "opencode-go", "opencode-zen", *data.keys()]))
+    for key in keys:
+        tok = _extract_opencode_entry_token(data.get(key))
+        if tok:
+            return tok
+    return None
+
+
+def load_opencode_cli_token(sub_provider: str | None = None) -> str | None:
+    """Return an OpenCode token from ``~/.sakthai/oauth.json`` or ``~/.local/share/opencode/auth.json``."""
+    if sub_provider is None or normalize_provider(sub_provider) == "opencode":
+        saved = _saved_oauth_token("opencode")
+        if saved:
+            return saved
+    return _read_opencode_cli_file_token(sub_provider)
+
+
+def _read_hf_cli_file_token() -> str | None:
+    override = os.environ.get("HF_TOKEN_PATH")
+    path = Path(override) if override else _hf_dir() / "token"
+    if not path.is_file():
+        return None
+    try:
+        tok = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not tok:
+        return None
+    register_secret(tok)
+    return tok
+
+
+def load_hf_cli_token() -> str | None:
+    """Return the Hugging Face token from saved OAuth or ``~/.cache/huggingface/token``."""
+    saved = _saved_oauth_token("huggingface")
+    if saved:
+        return saved
+    return _read_hf_cli_file_token()
+
+
+def _read_copilot_cli_file_token() -> str | None:
+    base = _copilot_dir()
+    for fname in ("hosts.json", "apps.json"):
+        data = _read_json(base / fname)
+        if not data:
+            continue
+        for val in data.values():
+            if isinstance(val, dict):
+                tok = val.get("oauth_token")
+                if isinstance(tok, str) and tok.strip():
+                    res = tok.strip()
+                    register_secret(res)
+                    return res
+    return None
+
+
+def load_copilot_cli_token() -> str | None:
+    """Return the GitHub Copilot OAuth token from saved OAuth or ``hosts.json``/``apps.json``."""
+    saved = _saved_oauth_token("copilot")
+    if saved:
+        return saved
+    return _read_copilot_cli_file_token()
 
 
 def gemini_credential_source() -> str | None:
@@ -137,6 +369,8 @@ def anthropic_credential_source() -> str | None:
         return "api_key"
     if os.environ.get("ANTHROPIC_AUTH_TOKEN"):
         return "auth_token"
+    if _saved_oauth_token("anthropic") is not None:
+        return "oauth_store"
     if load_claude_cli_token() is not None:
         return "claude_cli"
     return None
@@ -153,18 +387,19 @@ def resolve_openai_credentials() -> tuple[str, str]:
     Resolves base_url to:
     1. OPENAI_BASE_URL or OPENAI_API_BASE if set.
     2. OLLAMA_HOST + "/v1" if OLLAMA_HOST is set.
-    3. Otherwise "https://api.openai.com/v1" (only if OPENAI_API_KEY is set).
+    3. Otherwise "https://api.openai.com/v1" (when OPENAI_API_KEY or Codex OAuth is present).
 
     Resolves api_key to:
     1. OPENAI_API_KEY if set.
-    2. Otherwise "nokey".
+    2. Codex OAuth token if present.
+    3. Otherwise "nokey".
     """
     from .config import ollama_host, openai_api_base
 
     if not openai_credential_source():
         raise AuthError(
             "No OpenAI credentials found. Please set OPENAI_API_KEY, "
-            "OPENAI_BASE_URL, or OLLAMA_HOST."
+            "OPENAI_BASE_URL, or OLLAMA_HOST, or run `sak login codex`."
         )
 
     api_base = openai_api_base()
@@ -174,7 +409,7 @@ def resolve_openai_credentials() -> tuple[str, str]:
         else:
             api_base = "https://api.openai.com/v1"
 
-    api_key = os.environ.get("OPENAI_API_KEY") or "nokey"
+    api_key = os.environ.get("OPENAI_API_KEY") or load_codex_cli_token() or "nokey"
     return api_base, api_key
 
 
@@ -186,7 +421,55 @@ def openai_credential_source() -> str | None:
         return "openai_api_base"
     if os.environ.get("OLLAMA_HOST"):
         return "ollama_host"
+    if load_codex_cli_token() is not None:
+        return "codex_cli"
     return None
+
+
+def codex_credential_source() -> str | None:
+    """Return a short label for the active Codex credential, or None."""
+    if load_codex_cli_token() is not None:
+        return "codex_cli"
+    if os.environ.get("OPENAI_API_KEY"):
+        return "openai_api_key"
+    return None
+
+
+def resolve_codex_credentials() -> tuple[str, str]:
+    """Resolve the base URL and token for OpenAI Codex calls."""
+    from .config import openai_api_base
+
+    token = load_codex_cli_token() or os.environ.get("OPENAI_API_KEY")
+    if not token:
+        raise AuthError(
+            "No Codex credentials found. Run `sak login codex` (or `codex login`), "
+            "or set OPENAI_API_KEY."
+        )
+    api_base = os.environ.get("CODEX_API_BASE") or openai_api_base() or "https://api.openai.com/v1"
+    return api_base.rstrip("/"), token
+
+
+def opencode_credential_source() -> str | None:
+    """Return a short label for the active OpenCode credential, or None."""
+    if os.environ.get("OPENCODE_API_KEY"):
+        return "opencode_api_key"
+    if load_opencode_cli_token() is not None:
+        return "opencode_cli"
+    return None
+
+
+def resolve_opencode_credentials() -> tuple[str, str]:
+    """Resolve the base URL and token for OpenCode Zen/Go calls."""
+    from .config import opencode_api_base
+
+    token = os.environ.get("OPENCODE_API_KEY") or load_opencode_cli_token()
+    if not token:
+        raise AuthError(
+            "No OpenCode credentials found. Run `sak login opencode` (or `opencode auth login`), "
+            "or set OPENCODE_API_KEY."
+        )
+    register_secret(token)
+    return opencode_api_base(), token
 
 
 def resolve_ollama_credentials() -> tuple[str, str]:
@@ -233,17 +516,22 @@ def resolve_gateway_credentials() -> tuple[str, str]:
     ``OLLAMA_*`` variables so a gateway and a direct OpenAI key can coexist
     without one shadowing the other.
 
-    Resolves base_url from ``SAKTHAI_GATEWAY_URL`` (required) and api_key from
-    ``SAKTHAI_GATEWAY_API_KEY``, falling back to ``"nokey"`` for keyless
-    gateways. Raises :class:`AuthError` when no gateway URL is configured.
+    Resolves base_url from ``SAKTHAI_GATEWAY_URL`` (or saved OpenRouter OAuth) and
+    api_key from ``SAKTHAI_GATEWAY_API_KEY``, falling back to ``"nokey"`` for
+    keyless gateways. Raises :class:`AuthError` when no gateway URL is configured.
     """
     from .config import gateway_base_url
 
     base_url = gateway_base_url()
     if not base_url:
+        entry = _saved_oauth_entry("gateway")
+        if entry is not None:
+            saved_url = str(entry.get("base_url") or "https://openrouter.ai/api/v1")
+            return saved_url.rstrip("/"), str(entry["access_token"])
         raise AuthError(
             "No AI gateway configured. Set SAKTHAI_GATEWAY_URL to an "
-            "OpenAI-compatible gateway endpoint (e.g. https://openrouter.ai/api/v1)."
+            "OpenAI-compatible gateway endpoint (e.g. https://openrouter.ai/api/v1) "
+            "or run `sak login openrouter`."
         )
     api_key = (
         os.environ.get("SAKTHAI_GATEWAY_API_KEY")
@@ -264,16 +552,15 @@ def resolve_huggingface_credentials() -> tuple[str, str]:
     ``SAKTHAI_HF_API_BASE``) is OpenAI-compatible, so it reuses the same
     ``call_openai_compat`` request path as the ``openai``/``ollama``/``gateway``
     providers. Unlike Ollama, the router requires authentication, so this raises
-    :class:`AuthError` when ``HF_TOKEN`` is not set rather than falling back to a
-    placeholder key.
+    :class:`AuthError` when neither ``HF_TOKEN`` nor a CLI login is found.
     """
     from .config import huggingface_api_base
 
-    token = os.environ.get("HF_TOKEN")
+    token = os.environ.get("HF_TOKEN") or load_hf_cli_token()
     if not token:
         raise AuthError(
             "No Hugging Face credentials found. Set HF_TOKEN to a Hugging Face "
-            "access token (https://huggingface.co/settings/tokens)."
+            "access token (https://huggingface.co/settings/tokens) or run `sak login huggingface`."
         )
     return huggingface_api_base(), token
 
@@ -282,6 +569,8 @@ def huggingface_credential_source() -> str | None:
     """Return a short label for the active Hugging Face credential, or None."""
     if os.environ.get("HF_TOKEN"):
         return "hf_token"
+    if load_hf_cli_token() is not None:
+        return "hf_cli"
     return None
 
 
@@ -300,23 +589,32 @@ def gateway_credential_source() -> str | None:
     """Return a short label for the active AI gateway config, or None."""
     if os.environ.get("SAKTHAI_GATEWAY_URL"):
         return "gateway_url"
+    if _saved_oauth_entry("gateway") is not None:
+        return "openrouter_oauth"
     return None
 
 
 def get_credential_source(provider: str) -> str | None:
     """Return a short label for the active credential for the given provider."""
-    if provider == "google":
+    canonical = normalize_provider(provider)
+    if canonical == "google":
         return gemini_credential_source()
-    if provider == "openai":
+    if canonical == "openai":
         return openai_credential_source()
-    if provider == "ollama":
+    if canonical == "codex":
+        return codex_credential_source()
+    if canonical == "opencode":
+        return opencode_credential_source()
+    if canonical == "ollama":
         # Ollama takes no key, and resolve_ollama_credentials() falls back to the
         # default local host, so there is always something to connect to.
         return "ollama_host" if os.environ.get("OLLAMA_HOST") else "ollama_default"
-    if provider == "gateway":
+    if canonical == "gateway":
         return gateway_credential_source()
-    if provider == "huggingface":
+    if canonical == "huggingface":
         return huggingface_credential_source()
-    if provider == "anthropic":
+    if canonical == "anthropic":
         return anthropic_credential_source()
+    if canonical == "copilot":
+        return "copilot_cli" if load_copilot_cli_token() is not None else None
     return None

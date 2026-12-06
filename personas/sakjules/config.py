@@ -115,11 +115,15 @@ REQUIRED_ENV_VARS: dict[str, str] = {
 
 OPTIONAL_ENV_VARS: dict[str, str] = {
     "ANTHROPIC_AUTH_TOKEN": "Bearer token alternative to ANTHROPIC_API_KEY",  # nosec B105 — description text
+    "CLAUDE_CODE_OAUTH_TOKEN": "Claude Code OAuth token alternative to ANTHROPIC_API_KEY",  # nosec B105 — description text
     "GEMINI_API_KEY": "Gemini API key — alternative provider",
     "GOOGLE_API_KEY": "Google API key — alternative provider",
     "OPENAI_API_KEY": "OpenAI API key — alternative provider",
     "OPENAI_API_BASE": "OpenAI API base URL (or use OPENAI_BASE_URL)",
     "OPENAI_BASE_URL": "OpenAI API base URL",
+    "CODEX_HOME": "Override Codex CLI home directory (default: ~/.codex)",
+    "OPENCODE_API_KEY": "OpenCode Zen/Go API key — alternative provider",  # nosec B105 — description text
+    "SAKTHAI_OPENCODE_API_BASE": "OpenCode Zen/Go OpenAI-compatible base URL (default: https://opencode.ai/zen/go/v1)",
     "SAKTHAI_FAST": "Enable fast-track mode for Telegram/systemd launches",
     "SAKTHAI_MODEL": "Default model for Telegram/systemd launches",
     "SAKTHAI_NO_MCP": "Skip external MCP servers for Telegram/systemd launches",
@@ -417,6 +421,11 @@ def huggingface_api_base() -> str:
     return os.environ.get("SAKTHAI_HF_API_BASE", "https://router.huggingface.co/v1").rstrip("/")
 
 
+def opencode_api_base() -> str:
+    """Return the OpenCode Zen/Go OpenAI-compatible API base URL."""
+    return os.environ.get("SAKTHAI_OPENCODE_API_BASE", "https://opencode.ai/zen/go/v1").rstrip("/")
+
+
 def sakthai_default_provider() -> str | None:
     """Return the default provider override for Telegram/systemd launches."""
     value = os.environ.get("SAKTHAI_PROVIDER", "").strip()
@@ -584,15 +593,19 @@ def _auth_report() -> dict[str, Any]:
     # Imported lazily so config.py has no hard dependency on the anthropic SDK.
     from .auth import (
         anthropic_credential_source,
+        codex_credential_source,
         gateway_credential_source,
         gemini_credential_source,
         huggingface_credential_source,
         load_gemini_cli_token,
         openai_credential_source,
+        opencode_credential_source,
     )
 
     anthropic_source = anthropic_credential_source()
     openai_source = openai_credential_source()
+    codex_source = codex_credential_source()
+    opencode_source = opencode_credential_source()
     gemini_source = gemini_credential_source()
     gateway_source = gateway_credential_source()
     huggingface_source = huggingface_credential_source()
@@ -602,6 +615,10 @@ def _auth_report() -> dict[str, Any]:
         "gemini_cli_oauth": load_gemini_cli_token() is not None,
         "openai_source": openai_source,
         "openai_ok": openai_source is not None,
+        "codex_source": codex_source,
+        "codex_ok": codex_source is not None,
+        "opencode_source": opencode_source,
+        "opencode_ok": opencode_source is not None,
         "gateway_source": gateway_source,
         "gateway_ok": gateway_source is not None,
         "huggingface_source": huggingface_source,
@@ -668,9 +685,11 @@ def _get_exact_secrets() -> list[str]:
     secret_keys = [
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN",
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
         "OPENAI_API_KEY",
+        "OPENCODE_API_KEY",
         "SAKTHAI_GATEWAY_API_KEY",
         "TELEGRAM_BOT_TOKEN",
         "HF_TOKEN",

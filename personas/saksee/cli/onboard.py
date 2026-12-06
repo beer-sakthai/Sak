@@ -42,6 +42,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         "SAKTHAI_GATEWAY_API_KEY",
         url_var="SAKTHAI_GATEWAY_URL",
     ),
+    ProviderSpec("codex", "OpenAI Codex (OAuth / key)", "OPENAI_API_KEY"),
+    ProviderSpec("opencode", "OpenCode Go / Zen (OAuth / key)", "OPENCODE_API_KEY"),
 )
 
 _CHECK_TASK = "Reply with the single word OK."
@@ -149,7 +151,19 @@ def _ask_credentials(spec: ProviderSpec) -> dict[str, str]:
         ):
             return {}
         shadowing = _shell_value(spec.key_var)
-        entered[spec.key_var] = str(click.prompt(spec.key_var, hide_input=True)).strip()
+        raw_val = str(
+            click.prompt(f"{spec.key_var} (or type 'oauth' to login)", hide_input=True)
+        ).strip()
+        if raw_val.lower() in ("oauth", "login"):
+            from ..auth import AuthError
+            from ..oauth import login_provider
+
+            try:
+                login_provider(spec.name, on_info=click.echo)
+            except AuthError as exc:
+                raise click.ClickException(str(exc)) from exc
+            return {}
+        entered[spec.key_var] = raw_val
         if shadowing:
             click.secho(
                 f"  Note: {spec.key_var} is also exported in your shell, and that value "

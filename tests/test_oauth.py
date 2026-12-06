@@ -1,0 +1,656 @@
+"""Unit tests for sakthai.oauth — storage, PKCE, device flow, refresh, CLI import/login."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import stat
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock
+
+import httpx
+import pytest
+
+from sakthai import auth, oauth
+from sakthai.config import redact_secrets
+
+
+@pytest.fixture(autouse=True)
+def _clean_oauth_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_API_BASE",
+        "OPENCODE_API_KEY",
+        "HF_TOKEN",
+        "SAKTHAI_GATEWAY_URL",
+        "SAKTHAI_GATEWAY_API_KEY",
+        "OLLAMA_HOST",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    for sub, env_var in (
+        ("claude", "CLAUDE_CONFIG_DIR"),
+        ("gemini", "GEMINI_HOME"),
+        ("codex", "CODEX_HOME"),
+        ("opencode", "OPENCODE_DATA_DIR"),
+        ("hf", "HF_HOME"),
+        ("copilot", "COPILOT_CONFIG_DIR"),
+    ):
+        p = tmp_path / sub
+        p.mkdir()
+        monkeypatch.setenv(env_var, str(p))
+
+
+def test_oauth_store_crud_and_permissions() -> None:
+    assert oauth.load_oauth_store() == {}
+    assert oauth.remove_oauth_credential("codex") is False
+    assert oauth.clear_oauth_store() == 0
+
+    with pytest.raises(auth.AuthError, match="empty"):
+        oauth.save_oauth_credential("codex", "   ")
+
+    path = oauth.save_oauth_credential(
+        "openai-codex",
+        "tok-secret-123456",
+        refresh_token="ref-secret-123456",
+        expires_at=int((time.time() + 3600) * 1000),
+        account_id="acct-1",
+        base_url="https://api.openai.com/v1/",
+    )
+    assert path == oauth.oauth_store_path()
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    assert (
+        redact_secrets("leaked tok-secret-123456 and ref-secret-123456")
+        == "leaked [REDACTED] and [REDACTED]"
+    )
+
+    entry = oauth.get_saved_oauth_entry("codex")
+    assert entry is not None
+    assert entry["access_token"] == "tok-secret-123456"
+    assert entry["base_url"] == "https://api.openai.com/v1"
+    assert oauth.load_saved_oauth_token("codex") == "tok-secret-123456"
+
+    # Second provider persists independently
+    oauth.save_oauth_credential("hf", "hf-secret-123456")
+    assert oauth.remove_oauth_credential("codex") is True
+    assert oauth.get_saved_oauth_entry("codex") is None
+    assert oauth.load_saved_oauth_token("huggingface") == "hf-secret-123456"
+    assert oauth.remove_oauth_credential("huggingface") is True
+    assert not path.exists()
+
+    oauth.save_oauth_credential("claude", "claude-secret-123")
+    assert oauth.clear_oauth_store() == 1
+    assert oauth.load_oauth_store() == {}
+
+
+def test_oauth_store_rejects_expired_and_malformed(tmp_path: Path) -> None:
+    path = oauth.oauth_store_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not-json", encoding="utf-8")
+    assert oauth.load_oauth_store() == {}
+
+    oauth.save_oauth_credential("codex", "expired-tok", expires_at=1)
+    assert oauth.get_saved_oauth_entry("codex") is None
+    assert oauth.load_saved_oauth_token("codex") is None
+
+
+def test_generate_pkce_pair_s256() -> None:
+    verifier, challenge = oauth.generate_pkce_pair()
+    expected = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
+        .rstrip(b"=")
+        .decode("ascii")
+    )
+    assert challenge == expected
+    assert len(verifier) >= 43
+
+
+def _spawn_callback_request(
+    url_holder: list[str], *, override_state: str | None = None, error: str | None = None
+) -> None:
+    parsed = urllib.parse.urlparse(url_holder[0])
+    qs = urllib.parse.parse_qs(parsed.query)
+    cb_url = qs.get("redirect_uri", qs.get("callback_url", [""]))[0]
+    state = override_state if override_state is not None else qs["state"][0]
+    if error:
+        target = f"{cb_url}?error={error}&error_description=denied"
+    else:
+        target = f"{cb_url}?code=auth-code-99&state={state}"
+    httpx.get(target, timeout=5.0)
+
+
+def test_run_pkce_oauth_flow_openrouter_and_standard(monkeypatch: pytest.MonkeyPatch) -> None:
+    posted: list[dict[str, Any]] = []
+
+    def _fake_post(url: str, **kwargs: Any) -> Any:
+        posted.append({"url": url, **kwargs})
+        resp = MagicMock()
+        resp.raise_for_status.return_value = None
+        if "openrouter" in url:
+            resp.json.return_value = {"key": "sk-or-pkce-abc"}
+        else:
+            resp.json.return_value = {
+                "access_token": "std-access-tok",
+                "refresh_token": "std-refresh-tok",
+                "expires_in": 3600,
+            }
+        return resp
+
+    monkeypatch.setattr(httpx, "post", _fake_post)
+
+    urls: list[str] = []
+
+    def _on_url(u: str) -> None:
+        urls.append(u)
+        threading.Thread(target=_spawn_callback_request, args=(urls,), daemon=True).start()
+
+    res_or = oauth.run_pkce_oauth_flow(
+        authorize_url="https://openrouter.ai/auth",
+        token_url="https://openrouter.ai/api/v1/auth/keys",
+        open_browser=False,
+        exchange_format="openrouter",
+        on_url=_on_url,
+    )
+    assert res_or["access_token"] == "sk-or-pkce-abc"
+    assert posted[0]["json"]["code"] == "auth-code-99"
+
+    urls.clear()
+    res_std = oauth.run_pkce_oauth_flow(
+        authorize_url="https://auth.example/authorize",
+        token_url="https://auth.example/token",
+        client_id="cid-1",
+        scopes="openid profile",
+        open_browser=False,
+        exchange_format="oauth",
+        on_url=_on_url,
+    )
+    assert res_std["access_token"] == "std-access-tok"
+    assert res_std["refresh_token"] == "std-refresh-tok"
+    assert "expires_at" in res_std
+    assert posted[1]["data"]["grant_type"] == "authorization_code"
+    assert posted[1]["data"]["client_id"] == "cid-1"
+
+
+def test_run_pkce_oauth_flow_error_and_state_mismatch_and_timeout() -> None:
+    urls: list[str] = []
+
+    def _on_bad_state(u: str) -> None:
+        urls.append(u)
+        threading.Thread(
+            target=_spawn_callback_request,
+            args=(urls,),
+            kwargs={"override_state": "wrong-state"},
+            daemon=True,
+        ).start()
+
+    with pytest.raises(auth.AuthError, match="state mismatch"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            on_url=_on_bad_state,
+        )
+
+    urls.clear()
+
+    def _on_err(u: str) -> None:
+        urls.append(u)
+        threading.Thread(
+            target=_spawn_callback_request,
+            args=(urls,),
+            kwargs={"error": "access_denied"},
+            daemon=True,
+        ).start()
+
+    with pytest.raises(auth.AuthError, match="denied"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            on_url=_on_err,
+        )
+
+    with pytest.raises(auth.AuthError, match="timed out"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            timeout=0.05,
+        )
+
+
+def test_run_device_code_oauth_flow_pending_slow_down_and_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    responses = [
+        (
+            200,
+            {
+                "device_code": "dev-123",
+                "user_code": "ABCD-1234",
+                "verification_uri": "https://auth.example/device",
+                "interval": 1,
+                "expires_in": 60,
+            },
+        ),
+        (400, {"error": "authorization_pending"}),
+        (400, {"error": "slow_down"}),
+        (
+            200,
+            {"access_token": "dev-access-tok", "refresh_token": "dev-ref-tok", "expires_in": 1800},
+        ),
+    ]
+
+    def _fake_post(url: str, **kwargs: Any) -> Any:
+        status, body = responses.pop(0)
+        resp = MagicMock()
+        resp.status_code = status
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = body
+        return resp
+
+    monkeypatch.setattr(httpx, "post", _fake_post)
+    slept: list[float] = []
+    prompted: list[tuple[str, str]] = []
+
+    res = oauth.run_device_code_oauth_flow(
+        device_url="https://auth.example/device",
+        token_url="https://auth.example/token",
+        client_id="cid-dev",
+        open_browser=False,
+        on_user_code=lambda uri, code: prompted.append((uri, code)),
+        sleep_fn=lambda s: slept.append(s),
+    )
+    assert res["access_token"] == "dev-access-tok"
+    assert res["refresh_token"] == "dev-ref-tok"
+    assert prompted == [("https://auth.example/device", "ABCD-1234")]
+    assert slept == [1.0, 1.0, 6.0]
+
+
+@pytest.mark.parametrize(
+    ("error_code", "expected_msg"),
+    [
+        ("expired_token", "expired"),
+        ("access_denied", "denied"),
+        ("invalid_client", "invalid_client"),
+    ],
+)
+def test_run_device_code_oauth_flow_errors(
+    monkeypatch: pytest.MonkeyPatch, error_code: str, expected_msg: str
+) -> None:
+    queue = [
+        (
+            200,
+            {
+                "device_code": "d1",
+                "user_code": "U1",
+                "verification_uri": "https://e",
+                "interval": 1,
+            },
+        ),
+        (400, {"error": error_code}),
+    ]
+
+    def _fake_post(url: str, **kwargs: Any) -> Any:
+        status, body = queue.pop(0)
+        resp = MagicMock()
+        resp.status_code = status
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = body
+        return resp
+
+    monkeypatch.setattr(httpx, "post", _fake_post)
+    with pytest.raises(auth.AuthError, match=expected_msg):
+        oauth.run_device_code_oauth_flow(
+            device_url="https://e/dev",
+            token_url="https://e/tok",
+            client_id="cid",
+            open_browser=False,
+            sleep_fn=lambda _s: None,
+        )
+
+
+def test_refresh_oauth_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(auth.AuthError, match="No refresh_token"):
+        oauth.refresh_oauth_token("codex", token_url="https://auth.example/token")
+
+    oauth.save_oauth_credential(
+        "codex",
+        "old-tok",
+        refresh_token="old-ref",
+        expires_at=1,
+        account_id="acct-1",
+    )
+
+    def _fake_post(url: str, **kwargs: Any) -> Any:
+        assert kwargs["data"]["refresh_token"] == "old-ref"
+        resp = MagicMock()
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = {
+            "access_token": "new-access-tok",
+            "refresh_token": "new-ref-tok",
+            "expires_in": 3600,
+        }
+        return resp
+
+    monkeypatch.setattr(httpx, "post", _fake_post)
+    updated = oauth.refresh_oauth_token(
+        "codex", token_url="https://auth.example/token", client_id="cid"
+    )
+    assert updated["access_token"] == "new-access-tok"
+    assert updated["refresh_token"] == "new-ref-tok"
+    assert updated["source"] == "oauth_refresh"
+    assert updated["account_id"] == "acct-1"
+
+
+def test_import_cli_credentials_across_providers() -> None:
+    future = int((time.time() + 3600) * 1000)
+    (Path(auth._claude_dir()) / ".credentials.json").write_text(
+        json.dumps(
+            {
+                "claudeAiOauth": {
+                    "accessToken": "c-tok",
+                    "refreshToken": "c-ref",
+                    "expiresAt": future,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    (Path(auth._gemini_dir()) / "oauth_creds.json").write_text(
+        json.dumps({"access_token": "g-tok", "refresh_token": "g-ref", "expiry_date": future}),
+        encoding="utf-8",
+    )
+    (Path(auth._codex_dir()) / "auth.json").write_text(
+        json.dumps(
+            {"tokens": {"access_token": "x-tok", "refresh_token": "x-ref", "account_id": "acct-x"}}
+        ),
+        encoding="utf-8",
+    )
+    (Path(auth._opencode_dir()) / "auth.json").write_text(
+        json.dumps({"opencode": {"type": "oauth", "access": "oc-tok", "refresh": "oc-ref"}}),
+        encoding="utf-8",
+    )
+    (Path(auth._hf_dir()) / "token").write_text("hf-tok", encoding="utf-8")
+    (Path(auth._copilot_dir()) / "hosts.json").write_text(
+        json.dumps({"github.com": {"oauth_token": "ghu-tok"}}),
+        encoding="utf-8",
+    )
+
+    assert oauth.import_cli_credentials("claude")["access_token"] == "c-tok"
+    assert oauth.import_cli_credentials("gemini")["access_token"] == "g-tok"
+    codex_entry = oauth.import_cli_credentials("codex")
+    assert codex_entry["access_token"] == "x-tok"
+    assert codex_entry["account_id"] == "acct-x"
+    assert oauth.import_cli_credentials("opencode")["access_token"] == "oc-tok"
+    assert oauth.import_cli_credentials("hf")["access_token"] == "hf-tok"
+    assert oauth.import_cli_credentials("copilot")["access_token"] == "ghu-tok"
+
+
+def test_run_cli_oauth_login_and_login_provider_modes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "shutil.which", lambda name: f"/usr/bin/{name}" if name == "codex" else None
+    )
+
+    def _fake_run(cmd: list[str], check: bool = False) -> Any:
+        assert "--device-auth" in cmd
+        (Path(auth._codex_dir()) / "auth.json").write_text(
+            json.dumps({"tokens": {"access_token": "cli-codex-tok"}}),
+            encoding="utf-8",
+        )
+        m = MagicMock()
+        m.returncode = 0
+        return m
+
+    entry = oauth.run_cli_oauth_login("codex", device_auth=True, runner=_fake_run)
+    assert entry["access_token"] == "cli-codex-tok"
+
+    # Token login
+    tok_entry = oauth.login_provider("opencode", method="token", token="manual-oc-tok")
+    assert tok_entry["access_token"] == "manual-oc-tok"
+    assert tok_entry["source"] == "manual_token"
+
+    # Import login
+    imp_entry = oauth.login_provider("codex", method="import")
+    assert imp_entry["access_token"] == "cli-codex-tok"
+
+    # Auto login uses CLI import if present
+    auto_entry = oauth.login_provider("codex", method="auto")
+    assert auto_entry["access_token"] == "cli-codex-tok"
+
+    # Unsupported provider raises AuthError
+    with pytest.raises(auth.AuthError, match="Unsupported provider"):
+        oauth.login_provider("nope-provider")
+
+    # Missing CLI fails cleanly
+    with pytest.raises(auth.AuthError, match="not found on PATH"):
+        oauth.login_provider("claude", method="cli")
+
+    # PKCE for gateway delegates to run_pkce_oauth_flow
+    monkeypatch.setattr(
+        oauth,
+        "run_pkce_oauth_flow",
+        lambda **_kw: {"access_token": "or-pkce-tok"},
+    )
+    gw_entry = oauth.login_provider("openrouter", method="auto", open_browser=False)
+    assert gw_entry["access_token"] == "or-pkce-tok"
+    assert gw_entry["base_url"] == "https://openrouter.ai/api/v1"
+
+
+def test_all_provider_auth_statuses() -> None:
+    oauth.save_oauth_credential("codex", "codex-tok")
+    rows = oauth.all_provider_auth_statuses()
+    by_name = {r["provider"]: r for r in rows}
+    assert {
+        "anthropic",
+        "google",
+        "codex",
+        "openai",
+        "opencode",
+        "huggingface",
+        "gateway",
+        "copilot",
+        "ollama",
+    } <= set(by_name)
+    assert by_name["codex"]["authenticated"] is True
+    assert by_name["codex"]["oauth_saved"] is True
+    assert by_name["ollama"]["authenticated"] is True
+
+
+def test_pkce_and_device_edge_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+    # _expiry_ms_from_payload invalid inputs
+    assert oauth._expiry_ms_from_payload({"expires_in": "bad"}) is None
+    assert oauth._expiry_ms_from_payload({"expires_in": -5}) is None
+
+    # PKCE 404 + missing code paths + token exchange error
+    def _bad_exchange(url: str, **kwargs: Any) -> Any:
+        m = MagicMock()
+        m.raise_for_status.return_value = None
+        m.json.return_value = {"unexpected": True}
+        return m
+
+    monkeypatch.setattr(httpx, "post", _bad_exchange)
+    urls: list[str] = []
+
+    def _hit_extra_paths(u: str) -> None:
+        urls.append(u)
+
+        def _req() -> None:
+            parsed = urllib.parse.urlparse(u)
+            qs = urllib.parse.parse_qs(parsed.query)
+            cb = qs["redirect_uri"][0]
+            base = cb.rsplit("/", 1)[0]
+            assert httpx.get(f"{base}/favicon.ico", timeout=5.0).status_code == 404
+            assert httpx.get(cb, timeout=5.0).status_code == 400
+            httpx.get(f"{cb}?code=c1&state={qs['state'][0]}", timeout=5.0)
+
+        threading.Thread(target=_req, daemon=True).start()
+
+    with pytest.raises(auth.AuthError, match="did not include an access token"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            on_url=_hit_extra_paths,
+        )
+
+    # Device initiation HTTP error
+    monkeypatch.setattr(httpx, "post", MagicMock(side_effect=httpx.ConnectError("offline")))
+    with pytest.raises(auth.AuthError, match="initiation failed"):
+        oauth.run_device_code_oauth_flow(
+            device_url="https://e/dev",
+            token_url="https://e/tok",
+            client_id="cid",
+            open_browser=False,
+        )
+
+    # Device missing device_code
+    no_dev = MagicMock()
+    no_dev.raise_for_status.return_value = None
+    no_dev.json.return_value = {}
+    monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: no_dev)
+    with pytest.raises(auth.AuthError, match="device_code"):
+        oauth.run_device_code_oauth_flow(
+            device_url="https://e/dev",
+            token_url="https://e/tok",
+            client_id="cid",
+            open_browser=False,
+        )
+
+    # Device timeout
+    ticks = iter([0.0, 0.0, 999.0])
+    monkeypatch.setattr(oauth.time, "monotonic", lambda: next(ticks, 999.0))
+    dev_init = MagicMock()
+    dev_init.raise_for_status.return_value = None
+    dev_init.json.return_value = {"device_code": "dc", "user_code": "UC", "interval": 0}
+    dev_pending = MagicMock()
+    dev_pending.status_code = 400
+    dev_pending.json.return_value = {"error": "authorization_pending"}
+    poll_queue = [dev_init, dev_pending]
+    monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: poll_queue.pop(0))
+    with pytest.raises(auth.AuthError, match="timed out"):
+        oauth.run_device_code_oauth_flow(
+            device_url="https://e/dev",
+            token_url="https://e/tok",
+            client_id="cid",
+            open_browser=False,
+            sleep_fn=lambda _s: None,
+        )
+
+
+def test_refresh_cli_fallback_and_login_provider_error_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # _find_cli_refresh_token across providers
+    (Path(auth._claude_dir()) / ".credentials.json").write_text(
+        json.dumps({"claudeAiOauth": {"refreshToken": "rt-claude"}}), encoding="utf-8"
+    )
+    (Path(auth._gemini_dir()) / "oauth_creds.json").write_text(
+        json.dumps({"refresh_token": "rt-gemini"}), encoding="utf-8"
+    )
+    (Path(auth._codex_dir()) / "auth.json").write_text(
+        json.dumps({"tokens": {"refresh_token": "rt-codex"}}), encoding="utf-8"
+    )
+    (Path(auth._opencode_dir()) / "auth.json").write_text(
+        json.dumps({"opencode": {"refresh": "rt-opencode"}}), encoding="utf-8"
+    )
+    assert oauth._find_cli_refresh_token("anthropic") == "rt-claude"
+    assert oauth._find_cli_refresh_token("google") == "rt-gemini"
+    assert oauth._find_cli_refresh_token("codex") == "rt-codex"
+    assert oauth._find_cli_refresh_token("opencode") == "rt-opencode"
+    assert oauth._find_cli_refresh_token("ollama") is None
+
+    # refresh_oauth_token error paths (HTTP error, non-dict, missing token)
+    monkeypatch.setattr(httpx, "post", MagicMock(side_effect=httpx.ConnectError("down")))
+    with pytest.raises(auth.AuthError, match="refresh failed"):
+        oauth.refresh_oauth_token("codex", token_url="https://auth.example/tok")
+
+    bad_json = MagicMock()
+    bad_json.raise_for_status.return_value = None
+    bad_json.json.return_value = ["not-a-dict"]
+    monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: bad_json)
+    with pytest.raises(auth.AuthError, match="invalid JSON"):
+        oauth.refresh_oauth_token("codex", token_url="https://auth.example/tok")
+
+    no_tok = MagicMock()
+    no_tok.raise_for_status.return_value = None
+    no_tok.json.return_value = {}
+    monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: no_tok)
+    with pytest.raises(auth.AuthError, match="omitted access_token"):
+        oauth.refresh_oauth_token("codex", token_url="https://auth.example/tok")
+
+    # Gateway import when saved vs missing
+    assert oauth.import_cli_credentials("gateway") is None
+    oauth.save_oauth_credential("gateway", "gw-tok")
+    assert oauth.import_cli_credentials("gateway")["access_token"] == "gw-tok"
+
+    # CLI login errors: non-CLI provider, non-zero exit code, missing creds post-login
+    with pytest.raises(auth.AuthError, match="external CLI login"):
+        oauth.run_cli_oauth_login("gateway")
+
+    monkeypatch.setattr(
+        "shutil.which", lambda name: f"/usr/bin/{name}" if name == "codex" else None
+    )
+    fail_proc = MagicMock()
+    fail_proc.returncode = 1
+    with pytest.raises(auth.AuthError, match="failed with exit code 1"):
+        oauth.run_cli_oauth_login("codex", runner=lambda *_a, **_kw: fail_proc)
+
+    # Clear codex auth file so post-login import finds nothing
+    (Path(auth._codex_dir()) / "auth.json").unlink()
+    ok_empty = MagicMock()
+    ok_empty.returncode = 0
+    with pytest.raises(auth.AuthError, match="no credentials were found"):
+        oauth.run_cli_oauth_login("codex", runner=lambda *_a, **_kw: ok_empty)
+
+    # login_provider error branches
+    with pytest.raises(auth.AuthError, match="No token supplied"):
+        oauth.login_provider("codex", method="token", token="")
+    with pytest.raises(auth.AuthError, match="No existing CLI credentials"):
+        oauth.login_provider("codex", method="import")
+    with pytest.raises(auth.AuthError, match="PKCE browser OAuth"):
+        oauth.login_provider("codex", method="pkce")
+    with pytest.raises(auth.AuthError, match="Device-code OAuth"):
+        oauth.login_provider("opencode", method="device")
+    with pytest.raises(auth.AuthError, match="Cannot auto-login"):
+        oauth.login_provider("claude", method="auto")
+
+    # method="device" for codex + custom device spec + auto CLI launch
+    monkeypatch.setattr(
+        oauth,
+        "run_cli_oauth_login",
+        lambda p, device_auth=False: {"access_token": f"{p}-{device_auth}"},
+    )
+    assert oauth.login_provider("codex", method="device")["access_token"] == "codex-True"
+    assert oauth.login_provider("codex", method="auto")["access_token"] == "codex-False"
+
+    custom_spec = oauth.OAuthProviderSpec(
+        name="opencode",
+        label="Custom",
+        aliases=(),
+        cli_bin=None,
+        cli_login_cmd=None,
+        supports_device=True,
+        device_url="https://auth.example/dev",
+        token_url="https://auth.example/tok",
+        client_id="cid",
+    )
+    monkeypatch.setitem(oauth.OAUTH_PROVIDERS, "opencode", custom_spec)
+    monkeypatch.setattr(
+        oauth,
+        "run_device_code_oauth_flow",
+        lambda **_kw: {"access_token": "dev-custom-tok"},
+    )
+    res_dev = oauth.login_provider("opencode", method="device", open_browser=False)
+    assert res_dev["access_token"] == "dev-custom-tok"

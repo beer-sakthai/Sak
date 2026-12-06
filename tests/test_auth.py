@@ -20,15 +20,39 @@ from sakthai import auth
 
 @pytest.fixture(autouse=True)
 def isolated_creds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Clear real Anthropic env vars and point the CLI config dirs at tmp."""
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
-    claude = tmp_path / "claude"
-    gemini = tmp_path / "gemini"
-    claude.mkdir()
-    gemini.mkdir()
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
-    monkeypatch.setenv("GEMINI_HOME", str(gemini))
+    """Clear real provider env vars and point CLI config dirs at tmp."""
+    for var in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_API_BASE",
+        "CODEX_API_BASE",
+        "CODEX_ACCOUNT_ID",
+        "OPENCODE_API_KEY",
+        "SAKTHAI_OPENCODE_API_BASE",
+        "HF_TOKEN",
+        "HF_TOKEN_PATH",
+        "SAKTHAI_GATEWAY_URL",
+        "SAKTHAI_GATEWAY_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OLLAMA_HOST",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    for subdir, env_var in (
+        ("claude", "CLAUDE_CONFIG_DIR"),
+        ("gemini", "GEMINI_HOME"),
+        ("codex", "CODEX_HOME"),
+        ("opencode", "OPENCODE_DATA_DIR"),
+        ("hf", "HF_HOME"),
+        ("copilot", "COPILOT_CONFIG_DIR"),
+    ):
+        d = tmp_path / subdir
+        d.mkdir()
+        monkeypatch.setenv(env_var, str(d))
     yield tmp_path
 
 
@@ -471,3 +495,256 @@ def test_get_credential_source_dispatches_per_provider(
     assert auth.get_credential_source("gateway") is not None
     assert auth.get_credential_source("huggingface") == "hf_token"
     assert auth.get_credential_source("unknown-provider") is None
+
+
+# -- normalize_provider & directory resolvers -------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (" CLAUDE ", "anthropic"),
+        ("gemini", "google"),
+        ("openai-codex", "codex"),
+        ("opencode-go", "opencode"),
+        ("opencode-zen", "opencode"),
+        ("hf", "huggingface"),
+        ("openrouter", "gateway"),
+        ("github-copilot", "copilot"),
+        ("codex", "codex"),
+    ],
+)
+def test_normalize_provider_aliases(raw: str, expected: str) -> None:
+    assert auth.normalize_provider(raw) == expected
+
+
+def test_xdg_and_default_dir_resolvers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENCODE_DATA_DIR", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
+    assert auth._opencode_dir() == tmp_path / "xdg-data" / "opencode"
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    assert auth._opencode_dir() == Path.home() / ".local" / "share" / "opencode"
+
+    monkeypatch.delenv("COPILOT_CONFIG_DIR", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-cfg"))
+    assert auth._copilot_dir() == tmp_path / "xdg-cfg" / "github-copilot"
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    assert auth._copilot_dir() == Path.home() / ".config" / "github-copilot"
+
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    assert auth._codex_dir() == Path.home() / ".codex"
+    monkeypatch.delenv("HF_HOME", raising=False)
+    assert auth._hf_dir() == Path.home() / ".cache" / "huggingface"
+
+
+# -- Claude & Gemini OAuth store + env -------------------------------------
+
+
+def test_claude_oauth_env_and_non_dict_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    creds = Path(auth._claude_dir()) / ".credentials.json"
+    creds.write_text(json.dumps({"claudeAiOauth": "bad-shape"}), encoding="utf-8")
+    assert auth.load_claude_cli_token() is None
+
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "claude-env-oauth")
+    assert auth.load_claude_cli_token() == "claude-env-oauth"
+    assert auth.anthropic_credential_source() == "claude_cli"
+
+
+def test_oauth_store_precedence_for_claude_and_gemini() -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    save_oauth_credential("claude", "saved-claude-oauth")
+    save_oauth_credential("gemini", "saved-gemini-oauth")
+
+    assert auth.load_claude_cli_token() == "saved-claude-oauth"
+    assert auth.anthropic_credential_source() == "oauth_store"
+    assert auth.load_gemini_cli_token() == "saved-gemini-oauth"
+    assert auth.gemini_credential_source() == "gemini_cli"
+
+
+# -- Codex CLI & account ID ------------------------------------------------
+
+
+def test_codex_cli_token_formats_and_account_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import remove_oauth_credential, save_oauth_credential
+
+    assert auth.load_codex_cli_token() is None
+    assert auth.load_codex_account_id() is None
+
+    auth_file = Path(auth._codex_dir()) / "auth.json"
+    auth_file.write_text(
+        json.dumps(
+            {
+                "tokens": {
+                    "access_token": "codex-nested-tok",
+                    "expires_at": _future_ms(),
+                    "account_id": "acct-nested",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert auth.load_codex_cli_token() == "codex-nested-tok"
+    assert auth.load_codex_account_id() == "acct-nested"
+
+    # Expired nested falls through to OPENAI_API_KEY
+    auth_file.write_text(
+        json.dumps(
+            {
+                "OPENAI_API_KEY": "sk-codex-fallback",
+                "tokens": {"access_token": "expired", "expires_at": 1},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert auth.load_codex_cli_token() == "sk-codex-fallback"
+
+    # Top-level access_token and account_id
+    auth_file.write_text(
+        json.dumps({"access_token": "top-codex-tok", "account_id": "acct-top"}),
+        encoding="utf-8",
+    )
+    assert auth.load_codex_cli_token() == "top-codex-tok"
+    assert auth.load_codex_account_id() == "acct-top"
+
+    # Saved oauth store takes precedence over auth.json
+    save_oauth_credential("codex", "saved-codex-oauth", account_id="acct-oauth")
+    assert auth.load_codex_cli_token() == "saved-codex-oauth"
+    assert auth.load_codex_account_id() == "acct-oauth"
+
+    monkeypatch.setenv("CODEX_ACCOUNT_ID", "acct-env")
+    assert auth.load_codex_account_id() == "acct-env"
+    remove_oauth_credential("codex")
+
+
+def test_codex_credentials_and_openai_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(auth.AuthError, match="No Codex credentials found"):
+        auth.resolve_codex_credentials()
+    assert auth.codex_credential_source() is None
+
+    auth_file = Path(auth._codex_dir()) / "auth.json"
+    auth_file.write_text(json.dumps({"access_token": "codex-tok-123"}), encoding="utf-8")
+    assert auth.codex_credential_source() == "codex_cli"
+    assert auth.openai_credential_source() == "codex_cli"
+    assert auth.resolve_openai_credentials() == ("https://api.openai.com/v1", "codex-tok-123")
+
+    monkeypatch.setenv("CODEX_API_BASE", "https://codex.proxy/v1/")
+    assert auth.resolve_codex_credentials() == ("https://codex.proxy/v1", "codex-tok-123")
+
+    auth_file.unlink()
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-direct")
+    assert auth.codex_credential_source() == "openai_api_key"
+    assert auth.resolve_codex_credentials() == ("https://codex.proxy/v1", "sk-openai-direct")
+
+
+# -- OpenCode CLI ----------------------------------------------------------
+
+
+def test_opencode_cli_token_and_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    assert auth.load_opencode_cli_token() is None
+    assert auth.opencode_credential_source() is None
+    with pytest.raises(auth.AuthError, match="No OpenCode credentials found"):
+        auth.resolve_opencode_credentials()
+
+    auth_file = Path(auth._opencode_dir()) / "auth.json"
+    auth_file.write_text(
+        json.dumps(
+            {
+                "expired_p": {"type": "oauth", "access": "old", "expires": 1},
+                "opencode": {"type": "oauth", "access": "oc-oauth-tok", "expires": _future_ms()},
+                "env_p": {"type": "api", "key": "{env:MY_OC_KEY}"},
+                "str_p": "plain-string-tok",
+                "bad_p": 123,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert auth.load_opencode_cli_token() == "oc-oauth-tok"
+    assert auth.load_opencode_cli_token("expired_p") is None
+    assert auth.load_opencode_cli_token("bad_p") is None
+    assert auth.load_opencode_cli_token("str_p") == "plain-string-tok"
+    assert auth.load_opencode_cli_token("env_p") is None
+    monkeypatch.setenv("MY_OC_KEY", "resolved-from-env")
+    assert auth.load_opencode_cli_token("env_p") == "resolved-from-env"
+
+    assert auth.opencode_credential_source() == "opencode_cli"
+    assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/go/v1", "oc-oauth-tok")
+
+    save_oauth_credential("opencode", "saved-oc-tok")
+    assert auth.load_opencode_cli_token() == "saved-oc-tok"
+
+    monkeypatch.setenv("OPENCODE_API_KEY", "oc-env-key")
+    monkeypatch.setenv("SAKTHAI_OPENCODE_API_BASE", "https://opencode.ai/zen/v1/")
+    assert auth.opencode_credential_source() == "opencode_api_key"
+    assert auth.resolve_opencode_credentials() == ("https://opencode.ai/zen/v1", "oc-env-key")
+
+
+# -- Hugging Face CLI, Copilot, and OpenRouter OAuth -----------------------
+
+
+def test_hf_cli_token_and_resolution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    assert auth.load_hf_cli_token() is None
+    tok_file = Path(auth._hf_dir()) / "token"
+    tok_file.write_text("", encoding="utf-8")
+    assert auth.load_hf_cli_token() is None
+
+    tok_file.write_text("hf_cli_token_123\n", encoding="utf-8")
+    assert auth.load_hf_cli_token() == "hf_cli_token_123"
+    assert auth.huggingface_credential_source() == "hf_cli"
+    assert auth.resolve_huggingface_credentials() == (
+        "https://router.huggingface.co/v1",
+        "hf_cli_token_123",
+    )
+
+    custom_path = tmp_path / "custom_hf_tok"
+    custom_path.write_text("hf_custom_path_tok", encoding="utf-8")
+    monkeypatch.setenv("HF_TOKEN_PATH", str(custom_path))
+    assert auth.load_hf_cli_token() == "hf_custom_path_tok"
+
+    save_oauth_credential("hf", "hf_saved_oauth")
+    assert auth.load_hf_cli_token() == "hf_saved_oauth"
+
+
+def test_copilot_cli_token_and_openrouter_oauth(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    assert auth.load_copilot_cli_token() is None
+    assert auth.get_credential_source("copilot") is None
+
+    apps = Path(auth._copilot_dir()) / "apps.json"
+    apps.write_text(
+        json.dumps({"github.com:Iv1": {"oauth_token": "ghu_apps_tok"}}), encoding="utf-8"
+    )
+    assert auth.load_copilot_cli_token() == "ghu_apps_tok"
+    assert auth.get_credential_source("github-copilot") == "copilot_cli"
+
+    hosts = Path(auth._copilot_dir()) / "hosts.json"
+    hosts.write_text(
+        json.dumps({"bad": "val", "github.com": {"oauth_token": "ghu_hosts_tok"}}), encoding="utf-8"
+    )
+    assert auth.load_copilot_cli_token() == "ghu_hosts_tok"
+
+    save_oauth_credential("copilot", "ghu_saved_oauth")
+    assert auth.load_copilot_cli_token() == "ghu_saved_oauth"
+
+    save_oauth_credential("openrouter", "sk-or-pkce-key", base_url="https://openrouter.ai/api/v1")
+    assert auth.gateway_credential_source() == "openrouter_oauth"
+    assert auth.resolve_gateway_credentials() == ("https://openrouter.ai/api/v1", "sk-or-pkce-key")
+
+
+def test_get_credential_source_new_providers_and_aliases(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sakthai.oauth import save_oauth_credential
+
+    save_oauth_credential("codex", "codex-tok")
+    save_oauth_credential("opencode", "oc-tok")
+    assert auth.get_credential_source("openai-codex") == "codex_cli"
+    assert auth.get_credential_source("opencode-go") == "opencode_cli"
+    assert auth.get_credential_source("ollama") == "ollama_default"
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+    assert auth.get_credential_source("ollama") == "ollama_host"

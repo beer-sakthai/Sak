@@ -75,6 +75,8 @@ def _make_read_input(prompt: str = "> ") -> Callable[[], str | None]:
             "/memory",
             "/learn",
             "/doctor",
+            "/auth",
+            "/login",
             "/goal",
             "/clear",
             "/reset",
@@ -163,7 +165,20 @@ def _make_confirm_tool(
 @click.option(
     "--provider",
     "-p",
-    type=click.Choice(["anthropic", "google", "openai", "ollama", "gateway", "huggingface"]),
+    type=click.Choice(
+        [
+            "anthropic",
+            "claude",
+            "google",
+            "gemini",
+            "openai",
+            "codex",
+            "opencode",
+            "ollama",
+            "gateway",
+            "huggingface",
+        ]
+    ),
     default=DEFAULT_CHAT_PROVIDER,
     show_default=True,
     help="LLM provider backend.",
