@@ -236,6 +236,7 @@ def test_find_exec_on_current_or_implicit_dir_blocked(
         "find -L ./src -name '*.tmp' -exec rm -rf {} +",
         "find -- ./docs -name README.md -exec head -n 1 {} +",
         "find -D exec ./docs -name README.md -exec head -n 1 {} +",
+        "find -O2 ./docs -name '*.tmp' -exec rm -rf {} +",
         "find -O3 ./docs -exec head -n 1 {} +",
     ],
 )

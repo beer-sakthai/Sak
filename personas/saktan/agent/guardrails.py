@@ -274,8 +274,14 @@ _SENSITIVE_SCRIPT_PATH_RE = rf"(?:{_SENSITIVE_MARKER_RE})[a-zA-Z0-9\._/-]*"
 
 _UNICODE_NORMALIZATION_FORMS: tuple[Literal["NFKC", "NFC"], ...] = ("NFKC", "NFC")
 
-_HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)\s*(?:'([^']+)'|\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))")
-_HEREDOC_REDIR_PREFIX_RE = re.compile(r"^(?:[0-9]|&)?(?:&>>|>>|>&|>\||<>|<&|>|<)(.*)$")
+_HEREDOC_RE = re.compile(
+    r"(?:(?<![^\s;|&(){}])(?:[0-9]+|\{[A-Za-z_][A-Za-z0-9_]*\}))?"
+    r"(?<!<)<<(?!<)(-?)[ \t]*"
+    r"((?:'[^']*'|\"(?:\\.|[^\"\\])*\"|\\.|[^\s;|&()<>'\"\\])+)"
+)
+_HEREDOC_REDIR_PREFIX_RE = re.compile(
+    r"^(?:[0-9]+|\{[A-Za-z_][A-Za-z0-9_]*\}|&)?(?:&>>|>>|>&|>\||<<<|<>|<&|>|<)(.*)$"
+)
 
 _SHELL_BINARIES: tuple[str, ...] = (
     "bash",
@@ -1083,23 +1089,72 @@ def _is_unquoted_at(text: str, target: int) -> bool:
     return quote == ""
 
 
-def _find_unquoted_heredoc(line: str) -> re.Match[str] | None:
-    """Return the first unquoted heredoc operator match on ``line``, if any."""
-    for match in _HEREDOC_RE.finditer(line):
-        if _is_unquoted_at(line, match.start()):
-            return match
-    return None
-
-
-def _extract_pipeline_for_span(line: str, pos: int) -> str:
-    """Return the shell pipeline chunk in ``line`` containing character index ``pos``."""
+def _unquote_heredoc_delimiter(raw: str) -> str:
+    """Apply POSIX shell quote removal to a heredoc delimiter word."""
+    out: list[str] = []
+    i, n = 0, len(raw)
     quote = ""
-    start = 0
-    i, n = 0, len(line)
     while i < n:
-        ch = line[i]
+        ch = raw[i]
+        if quote == "'":
+            if ch == "'":
+                quote = ""
+            else:
+                out.append(ch)
+            i += 1
+        elif quote == '"':
+            if ch == "\\" and i + 1 < n and raw[i + 1] in ('"', "\\", "$", "`"):
+                out.append(raw[i + 1])
+                i += 2
+            elif ch == '"':
+                quote = ""
+                i += 1
+            else:
+                out.append(ch)
+                i += 1
+        elif ch in ("'", '"'):
+            quote = ch
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            out.append(raw[i + 1])
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _find_unquoted_heredocs(line: str) -> list[re.Match[str]]:
+    """Return all unquoted heredoc operator matches on ``line`` in order."""
+    return [m for m in _HEREDOC_RE.finditer(line) if _is_unquoted_at(line, m.start())]
+
+
+def _is_group_open_brace(text: str, idx: int, *, at_cmd_start: bool) -> bool:
+    return at_cmd_start and text[idx] == "{" and (idx + 1 == len(text) or text[idx + 1] in " \t;\n")
+
+
+def _is_group_close_brace(text: str, idx: int, *, brace_depth: int) -> bool:
+    return (
+        brace_depth > 0
+        and text[idx] == "}"
+        and (idx == 0 or text[idx - 1] in " \t;|&()")
+        and (idx + 1 == len(text) or text[idx + 1] in " \t;|&()<>0123456789")
+    )
+
+
+def _split_top_level_statements(text: str) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` spans split on top-level ``;``, ``&``, ``&&``, ``||``."""
+    quote = ""
+    paren_depth = brace_depth = 0
+    at_cmd_start = True
+    spans: list[tuple[int, int]] = []
+    start = i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
         if ch == "\\" and quote != "'":
             i += 2
+            at_cmd_start = False
             continue
         if quote:
             if ch == quote:
@@ -1108,26 +1163,59 @@ def _extract_pipeline_for_span(line: str, pos: int) -> str:
             continue
         if ch in "'\"":
             quote = ch
+            at_cmd_start = False
             i += 1
             continue
         delim_len = 0
-        if ch in ";()":
-            delim_len = 1
-        elif line.startswith(("&&", "||"), i):
-            delim_len = 2
-        elif ch == "&":
-            prev = line[i - 1] if i > 0 else ""
-            nxt = line[i + 1 : i + 2]
-            if prev not in "<>|" and nxt != ">":
+        if paren_depth == 0 and brace_depth == 0:
+            if ch == ";":
                 delim_len = 1
+            elif text.startswith(("&&", "||"), i):
+                delim_len = 2
+            elif ch == "&":
+                prev = text[i - 1] if i > 0 else ""
+                nxt = text[i + 1 : i + 2]
+                if prev not in "<>|" and nxt != ">":
+                    delim_len = 1
         if delim_len:
-            if start <= pos < i:
-                return line[start:i]
+            spans.append((start, i))
             i += delim_len
             start = i
+            at_cmd_start = True
             continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            at_cmd_start = False
+        elif _is_group_open_brace(text, i, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(text, i, brace_depth=brace_depth):
+            brace_depth -= 1
+            at_cmd_start = False
+        elif text.startswith("|&", i):
+            i += 2
+            at_cmd_start = True
+            continue
+        elif (ch == "|" and (i == 0 or text[i - 1] != ">")) or (
+            ch == "!" and at_cmd_start and (i + 1 == n or text[i + 1] in " \t")
+        ):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
         i += 1
-    return line[start:n]
+    spans.append((start, n))
+    return spans
+
+
+def _extract_pipeline_for_span(line: str, pos: int) -> tuple[str, int]:
+    """Return the shell pipeline slice containing ``pos`` and its relative offset."""
+    for start, end in _split_top_level_statements(line):
+        if start <= pos < end:
+            return line[start:end], pos - start
+    return line, pos
 
 
 def _strip_unquoted_heredocs(pipeline: str) -> str:
@@ -1143,16 +1231,19 @@ def _strip_unquoted_heredocs(pipeline: str) -> str:
     return "".join(out)
 
 
-def _split_unquoted_pipes(pipeline: str) -> list[str]:
-    """Split a shell pipeline on unquoted ``|`` and ``|&``."""
+def _split_unquoted_pipes(pipeline: str) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` stage spans split on top-level ``|`` and ``|&``."""
     quote = ""
-    stages: list[str] = []
-    start = 0
-    i, n = 0, len(pipeline)
+    paren_depth = brace_depth = 0
+    at_cmd_start = True
+    stages: list[tuple[int, int]] = []
+    start = i = 0
+    n = len(pipeline)
     while i < n:
         ch = pipeline[i]
         if ch == "\\" and quote != "'":
             i += 2
+            at_cmd_start = False
             continue
         if quote:
             if ch == quote:
@@ -1161,16 +1252,117 @@ def _split_unquoted_pipes(pipeline: str) -> list[str]:
             continue
         if ch in "'\"":
             quote = ch
+            at_cmd_start = False
             i += 1
             continue
-        if ch == "|":
-            stages.append(pipeline[start:i])
+        if (
+            paren_depth == 0
+            and brace_depth == 0
+            and ch == "|"
+            and (i == 0 or pipeline[i - 1] != ">")
+        ):
+            stages.append((start, i))
             i += 2 if pipeline[i + 1 : i + 2] == "&" else 1
             start = i
+            at_cmd_start = True
             continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            at_cmd_start = False
+        elif _is_group_open_brace(pipeline, i, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(pipeline, i, brace_depth=brace_depth):
+            brace_depth -= 1
+            at_cmd_start = False
+        elif ch == ";" or pipeline.startswith(("&&", "||"), i):
+            i += 2 if pipeline[i] in "&|" else 1
+            at_cmd_start = True
+            continue
+        elif (
+            ch == "&"
+            and (i == 0 or pipeline[i - 1] not in "<>|")
+            and pipeline[i + 1 : i + 2] != ">"
+        ) or (ch == "!" and at_cmd_start and (i + 1 == n or pipeline[i + 1] in " \t")):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
         i += 1
-    stages.append(pipeline[start:n])
+    stages.append((start, n))
     return stages
+
+
+def _unwrap_shell_group(stage: str) -> tuple[str, int] | None:
+    """Return ``(inner, offset)`` when ``stage`` begins with a ``(...)`` or ``{...}`` group."""
+    n = len(stage)
+    i = 0
+    while i < n:
+        while i < n and stage[i] in " \t":
+            i += 1
+        if i < n and stage[i] == "!" and (i + 1 == n or stage[i + 1] in " \t"):
+            i += 1
+            continue
+        break
+    if i >= n:
+        return None
+    if stage[i] == "(":
+        paren_depth, brace_depth = 1, 0
+    elif stage[i] == "{" and (i + 1 == n or stage[i + 1] in " \t;\n"):
+        paren_depth, brace_depth = 0, 1
+    else:
+        return None
+    inner_start = j = i + 1
+    quote = ""
+    at_cmd_start = True
+    while j < n:
+        ch = stage[j]
+        if ch == "\\" and quote != "'":
+            j += 2
+            at_cmd_start = False
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            j += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            at_cmd_start = False
+            j += 1
+            continue
+        if ch == "(":
+            paren_depth += 1
+            at_cmd_start = True
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+            if paren_depth == 0 and brace_depth == 0:
+                return stage[inner_start:j], inner_start
+            at_cmd_start = False
+        elif _is_group_open_brace(stage, j, at_cmd_start=at_cmd_start):
+            brace_depth += 1
+            at_cmd_start = True
+        elif _is_group_close_brace(stage, j, brace_depth=brace_depth):
+            brace_depth -= 1
+            if paren_depth == 0 and brace_depth == 0:
+                return stage[inner_start:j], inner_start
+            at_cmd_start = False
+        elif ch == ";" or stage.startswith(("&&", "||", "|&"), j):
+            j += 2 if stage[j] in "&|" else 1
+            at_cmd_start = True
+            continue
+        elif (
+            (ch == "|" and (j == 0 or stage[j - 1] != ">"))
+            or (ch == "&" and (j == 0 or stage[j - 1] not in "<>|") and stage[j + 1 : j + 2] != ">")
+            or (ch == "!" and at_cmd_start and (j + 1 == n or stage[j + 1] in " \t"))
+        ):
+            at_cmd_start = True
+        elif ch not in " \t":
+            at_cmd_start = False
+        j += 1
+    return stage[inner_start:], inner_start
 
 
 def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
@@ -1192,8 +1384,18 @@ def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
     cmd = tokens[idx]
     if _is_binary(cmd, _INTERPRETER_BINARIES):
         return True
-    if cmd in ("eval", "exec"):
+    if cmd in ("eval", "exec", "!", "if", "then", "elif", "else", "do", "while", "until"):
         return _tokens_invoke_interpreter(tokens[idx + 1 :])
+    if cmd in ("command", "time"):
+        next_idx = idx + 1
+        while next_idx < n and tokens[next_idx].startswith("-"):
+            flag = tokens[next_idx]
+            next_idx += 1
+            if flag == "--":
+                break
+            if cmd == "command" and (set(flag[1:]) & {"v", "V"}):
+                return False
+        return _tokens_invoke_interpreter(tokens[next_idx:])
     if not _is_binary(cmd, _TRANSPARENT_WRAPPERS):
         return False
 
@@ -1234,9 +1436,17 @@ def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
 
 
 def _stage_invokes_interpreter(stage: str) -> bool:
-    """Return True if a shell pipeline stage invokes an interpreter binary."""
+    """Return True if a shell pipeline stage (including subshell/brace groups) runs an interpreter."""
     if not stage.strip():
         return False
+    unwrapped = _unwrap_shell_group(stage)
+    if unwrapped is not None:
+        inner, _ = unwrapped
+        return any(
+            _stage_invokes_interpreter(inner[s + ps : s + pe])
+            for s, e in _split_top_level_statements(inner)
+            for ps, pe in _split_unquoted_pipes(inner[s:e])
+        )
     try:
         tokens = shlex.split(stage, posix=True)
     except ValueError:
@@ -1246,43 +1456,60 @@ def _stage_invokes_interpreter(stage: str) -> bool:
 
 def _heredoc_header_invokes_interpreter(uncommented: str, match_pos: int) -> bool:
     """Return True if the pipeline receiving a heredoc runs an interpreter."""
-    pipeline = _strip_unquoted_heredocs(_extract_pipeline_for_span(uncommented, match_pos))
-    return any(_stage_invokes_interpreter(stage) for stage in _split_unquoted_pipes(pipeline))
+    pipeline, rel_pos = _extract_pipeline_for_span(uncommented, match_pos)
+    for s, e in _split_unquoted_pipes(pipeline):
+        stage = pipeline[s:e]
+        if s <= rel_pos < e:
+            unwrapped = _unwrap_shell_group(stage)
+            if unwrapped is not None:
+                inner, inner_offset = unwrapped
+                local_pos = rel_pos - s
+                if inner_offset <= local_pos < inner_offset + len(inner):
+                    if _heredoc_header_invokes_interpreter(inner, local_pos - inner_offset):
+                        return True
+                    continue
+        if _stage_invokes_interpreter(_strip_unquoted_heredocs(stage)):
+            return True
+    return False
 
 
 def _check_heredoc_bodies(command: str) -> GuardrailResult:
     """Scan interpreter heredoc bodies for sensitive path references."""
-    lines = command.splitlines()
+    lines = command.replace("\r\n", "\n").split("\n")
     i = 0
     n = len(lines)
     while i < n:
         uncommented = _strip_shell_comment(lines[i])
-        m = _find_unquoted_heredoc(uncommented)
-        if not m:
+        matches = _find_unquoted_heredocs(uncommented)
+        if not matches:
             i += 1
             continue
-        strip_tabs = bool(m.group(1))
-        delim = m.group(2) or m.group(3) or m.group(4)
-        has_interpreter = _heredoc_header_invokes_interpreter(uncommented, m.start())
-        body_lines: list[str] = []
         i += 1
-        while i < n:
-            cur = lines[i]
-            candidate_delim = (cur.lstrip("\t") if strip_tabs else cur).strip()
-            if candidate_delim == delim:
+        for m in matches:
+            strip_tabs = bool(m.group(1))
+            delim = _unquote_heredoc_delimiter(m.group(2))
+            has_interpreter = _heredoc_header_invokes_interpreter(uncommented, m.start())
+            body_lines: list[str] = []
+            while i < n:
+                cur = lines[i]
+                candidate_delim = cur.lstrip("\t") if strip_tabs else cur
+                if candidate_delim == delim:
+                    i += 1
+                    break
+                body_lines.append(cur)
                 i += 1
-                break
-            body_lines.append(cur)
-            i += 1
-        if has_interpreter and body_lines:
-            body = "\n".join(body_lines)
-            for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, body):
-                candidate = match.group(0)
-                if _is_sensitive_path(candidate):
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"Potentially dangerous heredoc script targeting {candidate!r} blocked.",
-                    )
+            if has_interpreter and body_lines:
+                body = "\n".join(body_lines)
+                for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, body):
+                    candidate = match.group(0)
+                    if _is_sensitive_path(candidate):
+                        return GuardrailResult(
+                            GuardrailAction.DENY,
+                            reason=(
+                                "Potentially dangerous heredoc script targeting "
+                                f"{candidate!r} blocked."
+                            ),
+                        )
     return GuardrailResult(GuardrailAction.ALLOW)
 
 

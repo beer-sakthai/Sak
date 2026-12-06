@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -15,21 +16,26 @@ from typing import Any
 _COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 
 
-def _rewrite_source_path(raw: str, repo_root: Path, stage_dir: Path) -> str:
+def _rewrite_source_path(raw: str, repo_root: Path) -> str:
     stripped = raw.strip()
     if not stripped:
         raise ValueError("Empty mutation source path.")
 
     repo_resolved = repo_root.resolve()
     canonical_root = (repo_resolved / "personas" / "sakthai").resolve()
-    staged_root = (stage_dir.resolve() / "src" / "sakthai").resolve()
     path = Path(stripped)
 
     if not path.is_absolute() and path.parts[:2] == ("src", "sakthai"):
-        staged_resolved = (stage_dir.resolve() / path).resolve(strict=False)
-        if not staged_resolved.is_relative_to(staged_root):
-            raise ValueError(f"Mutation target {raw!r} escapes staged package {staged_root}")
-        rel = staged_resolved.relative_to(staged_root)
+        norm = Path(os.path.normpath(path.as_posix()))
+        if norm.parts[:2] != ("src", "sakthai"):
+            raise ValueError(f"Mutation target {raw!r} escapes staged package src/sakthai")
+        canonical_candidate = canonical_root.joinpath(*path.parts[2:])
+        resolved = canonical_candidate.resolve(strict=False)
+        if not resolved.is_relative_to(canonical_root):
+            raise ValueError(
+                f"Mutation target {raw!r} resolves outside canonical package {canonical_root}"
+            )
+        rel = resolved.relative_to(canonical_root)
     else:
         resolved = (path if path.is_absolute() else (repo_resolved / path)).resolve(strict=False)
         if not resolved.is_relative_to(canonical_root):
@@ -37,9 +43,6 @@ def _rewrite_source_path(raw: str, repo_root: Path, stage_dir: Path) -> str:
                 f"Mutation target {raw!r} resolves outside canonical package {canonical_root}"
             )
         rel = resolved.relative_to(canonical_root)
-        staged_resolved = (staged_root / rel).resolve(strict=False)
-        if not staged_resolved.is_relative_to(staged_root):
-            raise ValueError(f"Staged target for {raw!r} escapes staged package {staged_root}")
 
     return "src/sakthai" if rel == Path(".") else (Path("src/sakthai") / rel).as_posix()
 
@@ -78,6 +81,34 @@ def stage_workspace(
     clean: bool = False,
 ) -> Path:
     """Create or refresh ``mutants/_stage`` with ``src/sakthai`` mirroring ``personas/sakthai``."""
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    pytest_cfg = dict(pyproject.get("tool", {}).get("pytest", {}).get("ini_options", {}))
+    mutmut_cfg = dict(pyproject.get("tool", {}).get("mutmut", {}))
+
+    raw_watched = [str(p) for p in mutmut_cfg.get("cache_invalidation_files", [])]
+    raw_sources = (
+        list(source_overrides)
+        if source_overrides
+        else [str(p) for p in mutmut_cfg.get("source_paths", [])]
+    )
+    mutmut_cfg["source_paths"] = [_rewrite_source_path(p, repo_root) for p in raw_sources]
+    if "also_copy" in mutmut_cfg:
+        mutmut_cfg["also_copy"] = [
+            _rewrite_source_path(str(p), repo_root) for p in mutmut_cfg["also_copy"]
+        ]
+    if "cache_invalidation_files" in mutmut_cfg:
+        mutmut_cfg["cache_invalidation_files"] = [
+            _rewrite_watched_pattern(str(p)) for p in raw_watched
+        ]
+
+    rendered = "\n".join(
+        [
+            _render_toml_section("tool.pytest.ini_options", pytest_cfg),
+            _render_toml_section("tool.mutmut", mutmut_cfg),
+        ]
+    )
+    tomllib.loads(rendered)
+
     stage_dir = repo_root / "mutants" / "_stage"
     if clean and stage_dir.exists():
         shutil.rmtree(stage_dir)
@@ -110,15 +141,10 @@ def stage_workspace(
     if lock_src.is_file():
         shutil.copy2(lock_src, stage_dir / "uv.lock")
 
-    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
-    pytest_cfg = dict(pyproject.get("tool", {}).get("pytest", {}).get("ini_options", {}))
-    mutmut_cfg = dict(pyproject.get("tool", {}).get("mutmut", {}))
-
     watched_dir = stage_dir / "_watched_configs"
     if watched_dir.exists():
         shutil.rmtree(watched_dir)
     watched_dir.mkdir(parents=True, exist_ok=True)
-    raw_watched = [str(p) for p in mutmut_cfg.get("cache_invalidation_files", [])]
     for pattern in raw_watched:
         for matched in sorted(repo_root.glob(pattern)):
             if matched.is_file():
@@ -127,30 +153,6 @@ def stage_workspace(
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(matched, dest)
 
-    raw_sources = (
-        list(source_overrides)
-        if source_overrides
-        else [str(p) for p in mutmut_cfg.get("source_paths", [])]
-    )
-    mutmut_cfg["source_paths"] = [
-        _rewrite_source_path(p, repo_root, stage_dir) for p in raw_sources
-    ]
-    if "also_copy" in mutmut_cfg:
-        mutmut_cfg["also_copy"] = [
-            _rewrite_source_path(str(p), repo_root, stage_dir) for p in mutmut_cfg["also_copy"]
-        ]
-    if "cache_invalidation_files" in mutmut_cfg:
-        mutmut_cfg["cache_invalidation_files"] = [
-            _rewrite_watched_pattern(str(p)) for p in raw_watched
-        ]
-
-    rendered = "\n".join(
-        [
-            _render_toml_section("tool.pytest.ini_options", pytest_cfg),
-            _render_toml_section("tool.mutmut", mutmut_cfg),
-        ]
-    )
-    tomllib.loads(rendered)
     (stage_dir / "pyproject.toml").write_text(rendered, encoding="utf-8")
     return stage_dir
 

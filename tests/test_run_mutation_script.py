@@ -157,6 +157,7 @@ def test_stage_workspace_accepts_canonical_absolute_and_dotslash_paths(tmp_path:
         "/tmp/outside_repo.py",
         "personas/sakthai/../../outside.py",
         "src/sakthai/../../outside.py",
+        "src/sakthai/../../personas/sakthai/giturl.py",
         "personas/sakking/giturl.py",
         "   ",
     ],
@@ -188,3 +189,30 @@ def test_stage_workspace_rejects_symlink_escaping_canonical_package(tmp_path: Pa
 
     with pytest.raises(ValueError):
         run_mutation.stage_workspace(repo, source_overrides=["personas/sakthai/escape.py"])
+
+    with pytest.raises(ValueError):
+        run_mutation.stage_workspace(repo, source_overrides=["src/sakthai/escape.py"])
+
+
+def test_clean_with_invalid_source_preserves_existing_stage(tmp_path: Path) -> None:
+    repo = _write_sample_repo(tmp_path)
+    stage_mutants = repo / "mutants" / "_stage" / "mutants"
+    stage_mutants.mkdir(parents=True)
+    prior_stats = stage_mutants / "mutmut-cicd-stats.json"
+    prior_payload = json.dumps({"killed": 20, "survived": 0})
+    prior_stats.write_text(prior_payload, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        run_mutation.stage_workspace(
+            repo,
+            source_overrides=["personas/sakking/giturl.py"],
+            clean=True,
+        )
+    assert prior_stats.read_text(encoding="utf-8") == prior_payload
+
+    with patch("scripts.run_mutation.subprocess.run") as mock_run:
+        rc = run_mutation.main(["--repo-root", str(repo), "--clean", "--source", "/tmp/outside.py"])
+
+    assert rc == 2
+    assert prior_stats.read_text(encoding="utf-8") == prior_payload
+    mock_run.assert_not_called()
