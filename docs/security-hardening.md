@@ -528,6 +528,87 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_run_command_allowlist_permits_exact_listed_path`,
   `::test_run_command_allowlist_listed_path_does_not_admit_bare_name`.
 
+### 22. The URL-fetch tools could be pointed at internal services
+- **Where:** `personas/sakthai/agent/scraping.py` (`ResilientWebFetcher`),
+  `personas/sakthai/agent/tools.py` (`_web_fetch_resilient`, `_read_url_content`),
+  and the new `personas/sakthai/netsafe.py`.
+- **Risk:** `web_fetch_resilient` passed any model-supplied URL to `urlopen`
+  with no scheme check and no address check. Loopback, cloud metadata
+  (`169.254.169.254`) and other internal services were reachable, and so were
+  `file://` and `ftp://` URLs. Its sibling `read_url_content` blocked private
+  hosts, but only for the first URL: `urlopen` then followed redirects
+  unchecked, so a public URL could bounce to a metadata endpoint, and the
+  response body had no size cap.
+- **Fix:** both tools now call `netsafe.fetch_public()`. It allows only
+  `http`/`https`; requires every resolved address to be globally routable
+  (private, loopback, link-local, CGNAT, multicast and IPv4-mapped IPv6 forms
+  are refused, as are `localhost`, `*.local`, `*.internal` and unresolvable
+  hosts); refuses URLs with whitespace, control characters or backslashes;
+  re-validates every redirect hop (at most 5); and bounds the body read. A
+  policy block raises `UnsafeURLError` (a `PermissionError`, keeping the
+  existing message); a bad scheme or malformed URL raises `ValueError`.
+  `ResilientWebFetcher.fetch` re-raises `UnsafeURLError` ahead of its
+  transport-error fallback: `PermissionError` is an `OSError`, so otherwise a
+  block would come back as a "reader fallback" result with status 200 and count
+  as a circuit-breaker failure. The persona opt-in `security.allow_private_urls`
+  (default `false`, and a malformed config fails closed) relaxes the address
+  rule only, never the scheme rule. The `web_fetch_resilient` timeout is
+  clamped to 1-60 seconds.
+- **Prevention pattern:** route every fetch of a model- or user-supplied URL
+  through one seam. Validate the scheme and the resolved addresses on the first
+  URL and on every redirect hop, bound the read, and make sure a policy error is
+  not caught by a retry or fallback handler written for network errors.
+- **Residual risk:** there is no DNS pinning. The host is resolved once to
+  check it and again to connect, so a hostile DNS server can answer "public"
+  and then "private" (DNS rebinding). Pinning would mean connecting to the
+  resolved IP, which bypasses `HTTP(S)_PROXY`, so it was left out. Restrict
+  egress at the network layer as well where the fetch tools run.
+- **Regression tests:** `tests/test_netsafe.py` (scheme and address matrices,
+  the redirect handler, and
+  `::test_default_opener_validates_every_redirect_hop` /
+  `::test_redirect_into_a_private_host_is_refused_before_dialling_it`, which
+  drive urllib's real redirect flow);
+  `tests/test_web_sentinel.py::test_read_url_content_reads_a_bounded_body`,
+  `::test_read_url_content_passes_config_policy_to_fetch_public`,
+  `::test_allow_private_urls_fails_closed_on_bad_config`;
+  `tests/test_scraping_and_media_tools.py::test_resilient_fetch_blocks_private_destinations`,
+  `::test_resilient_fetch_rejects_non_http_schemes`,
+  `::test_web_fetch_resilient_tool_blocks_metadata_endpoint_and_files`,
+  `::test_web_fetch_resilient_clamps_timeout`.
+
+### 23. Credentials embedded in URLs reached terminal output and error text
+- **Where:** `personas/sakthai/config.py` (`redact_secrets`),
+  `personas/sakthai/memory/sync.py` (`_run_git`, `sync_memory_via_http`, the git
+  result messages) and `personas/sakthai/cli/memory.py` (`memory sync` /
+  `memory pull` JSON output).
+- **Risk:** `redact_secrets` did not recognise a URL such as
+  `https://user:token@host/repo.git` or `https://host/sync?token=...`.
+  On a failing git command, `_run_git` printed the full argv, stdout and stderr
+  (git echoes the remote in its own errors) and re-raised a `CalledProcessError`
+  carrying the same argv, which `memory sync` shows as `Sync failed: <exc>`.
+  The success and merge messages, the HTTP sync errors and the JSON `remote`
+  field interpolated the raw URL.
+- **Fix:** `redact_secrets` masks URL userinfo (`user:pw@` becomes
+  `[REDACTED]@`) and the values of secret-named query parameters (`token`,
+  `access_token`, `api_key`, `key`, `secret`, `password`, `sig`, `signature`).
+  `ssh://git@host/r`, scp-style `git@host:path` and paths that merely contain
+  `:` and `@` are left alone. `_run_git` redacts what it prints and re-raises a
+  `CalledProcessError` with the same type and return code built from redacted
+  text. The git and HTTP result and error messages and the CLI JSON `remote`
+  field are redacted for display only: git still receives the working URL.
+- **Prevention pattern:** a value that may hold a credential is redacted at the
+  point it is displayed, logged or placed in an exception, never at the point it
+  is used. Redaction is by shape, so a bare opaque token used as the username
+  (`https://<token>@host/`, with no colon) is masked only when it matches a known
+  token prefix.
+- **Regression tests:** `tests/test_memory_secrets_redaction.py::test_redact_url_credentials`,
+  `::test_redact_leaves_urls_without_credentials_alone`,
+  `::test_redact_url_query_secrets`;
+  `tests/test_memory_sync.py::TestCredentialRedaction` (a real failing
+  `git remote add`, echoed stderr, the git and HTTP messages, and that git still
+  receives the real URL); `tests/test_cli.py::test_memory_sync_json_redacts_remote_credentials`,
+  `::test_memory_pull_json_redacts_remote_credentials`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |
