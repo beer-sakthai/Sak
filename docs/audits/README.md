@@ -20,6 +20,11 @@ asking one new question.
 | [2026-12-04](test-coverage-audit-2026-12-04.md) | 96.156% | 485 | 429 |
 | [2026-12-05](test-coverage-audit-2026-12-05.md) | 97.106% | 361 | 341 |
 
+The 2026-12-07 round is **not** part of this measured series: it re-counts
+structure statically instead of re-running the suite (the full suite was never
+runnable in the environment it was produced in). It is listed under
+[Other](#other) below.
+
 The most recent measurement is **97.11%** branch coverage at `b33def1`, and
 **97.13%** after that round's changes. That round fixed an MCP client hang that
 stalled startup when a server timed out, and added tests for the dashboard's
@@ -41,3 +46,4 @@ the 96% discipline still applies only to the core package, not `apps/`.
 | :--- | :--- | :--- |
 | 2026-08-08 | [repo-audit-2026-08-08.md](repo-audit-2026-08-08.md) | Whole-repository audit |
 | 2026-11-19 | [../workflow-dependency-security-audit-2026-11-19.md](../workflow-dependency-security-audit-2026-11-19.md) | Workflow dependency supply chain |
+| 2026-12-07 | [test-coverage-audit-2026-12-07.md](test-coverage-audit-2026-12-07.md) | Coverage perimeter: ungated `apps/`, triple-excluded `generate_report.py`, unanchored modules, mutation scope (static, no re-measurement) |
