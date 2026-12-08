@@ -278,3 +278,81 @@ def test_default_opener_validates_every_redirect_hop() -> None:
     assert isinstance(handler, netsafe._ValidatingRedirectHandler)
     assert handler.max_redirections == 5
     assert page.body == b"ok"
+
+
+# -- redirects through urllib's real machinery ---------------------------------
+
+_REDIRECT_TO_INTERNAL = (
+    b"HTTP/1.1 302 Found\r\nLocation: http://internal.example/secret\r\n"
+    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+)
+_REDIRECT_TO_B = (
+    b"HTTP/1.1 302 Found\r\nLocation: http://b.example/next\r\n"
+    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+)
+_SECRET_PAGE = b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nTOP SECRET"
+
+
+class _ScriptedSocket:
+    def __init__(self, raw: bytes) -> None:
+        self._raw = raw
+
+    def sendall(self, data: bytes) -> None:
+        return None
+
+    def makefile(self, *args: Any, **kwargs: Any) -> io.BytesIO:
+        return io.BytesIO(self._raw)
+
+    def close(self) -> None:
+        return None
+
+
+def _scripted_http(script: dict[str, bytes]) -> tuple[Any, list[str]]:
+    """An HTTPConnection that answers from ``script`` and records which hosts it dialled."""
+    import http.client
+
+    dialled: list[str] = []
+
+    class Connection(http.client.HTTPConnection):
+        def connect(self) -> None:
+            dialled.append(self.host)
+            self.sock = _ScriptedSocket(script[self.host])  # type: ignore[assignment]
+
+    return Connection, dialled
+
+
+def _resolve_hosts(mapping: dict[str, str]) -> Any:
+    def fake(host: str, port: int, *args: Any, **kwargs: Any) -> list[Any]:
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (mapping[host], port))]
+
+    return patch("socket.getaddrinfo", side_effect=fake)
+
+
+def test_redirect_into_a_private_host_is_refused_before_dialling_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    connection, dialled = _scripted_http(
+        {"public.example": _REDIRECT_TO_INTERNAL, "internal.example": _SECRET_PAGE}
+    )
+    hosts = {"public.example": PUBLIC_V4, "internal.example": "10.0.0.5"}
+    with (
+        _resolve_hosts(hosts),
+        patch("http.client.HTTPConnection", connection),
+        pytest.raises(UnsafeURLError),
+    ):
+        fetch_public("http://public.example/start")
+    assert dialled == ["public.example"]
+
+
+def test_public_redirect_chain_is_followed_and_reports_the_final_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    connection, dialled = _scripted_http({"a.example": _REDIRECT_TO_B, "b.example": _SECRET_PAGE})
+    hosts = {"a.example": PUBLIC_V4, "b.example": PUBLIC_V4}
+    with _resolve_hosts(hosts), patch("http.client.HTTPConnection", connection):
+        page = fetch_public("http://a.example/start")
+    assert dialled == ["a.example", "b.example"]
+    assert page.body == b"TOP SECRET"
+    assert page.final_url == "http://b.example/next"
