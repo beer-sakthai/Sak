@@ -2,38 +2,53 @@
 
 Eighth in the series, after [`2026-12-05`](./test-coverage-audit-2026-12-05.md).
 
-**Method differs from the previous seven.** The first seven rounds re-ran the
-full suite and re-measured. This round was started in an environment with no
-Python toolchain, so the analysis is **static**: no coverage percentage was
-re-taken, and every figure below is either quoted from the 5 Dec round or
-counted at `117a953`. Where a claim is static, it is labelled.
-
-The toolchain was installed partway through (`uv` + CPython 3.12.16 + pytest),
-which was enough to run the persona parity tests and confirm they behave as
-described, but not to run the full suite (`uv sync --all-extras` was not
-attempted). So §1 is verified by execution; the percentages are not.
+**Method.** The first seven rounds re-ran the full suite and re-measured.
+This round was written as a static analysis in an environment with no Python
+toolchain, so it carried no new percentage. It has since been rebased and
+re-verified: `uv` + CPython 3.12.16 are installed, the full suite was re-run at
+`769554d`, and every static figure below was recounted at that same commit.
+Figures carried over from the 5 Dec round are quoted as such; everything else is
+counted or measured here.
 
 Static counting used:
 
 ```bash
-git log --oneline -1                        # 117a953
-find personas/sakthai -name '*.py' -not -path '*/{evolution,skills,tests}/*' | wc -l
+git log --oneline -1                        # 769554d
+find personas/sakthai -name '*.py' -not -path '*/evolution/*' \
+  -not -path '*/skills/*' -not -path '*/tests/*' | wc -l
 diff -rq personas/sakthai personas/saksee   # drift, per persona
 grep -rn 'def test_' tests/*.py | wc -l
 ```
 
-**Headline.** No new percentage. The largest *apparent* gap — six copies of the
-package, one measured — is already mitigated by ADR-0001 and a tree-wide parity
-test, so it is a documented trade-off rather than an open hole. What remains
-open is narrower and unchanged: `apps/` has no coverage floor, three gates skip
-`generate_report.py`, 14 modules have no direct test, and mutation testing sees
-10% of the package.
+The `find` exclusions are spelled out because `find` does not expand braces:
+the earlier draft's `-not -path '*/{evolution,skills,tests}/*'` matched nothing,
+which is why §1 mixed two counting bases.
+
+The suite was re-run locally at `769554d`
+(`uv run pytest --cov=sakthai --cov-branch tests/`): 5,544 items collected,
+**99.2654%** branch coverage, and 10 failures that are environment-only — this
+box keeps `git` outside `/usr/bin` (the install-script sandbox hardcodes
+`PATH` to `/usr/bin:/bin`) and has no `gh` CLI, so `tests/test_install_script.py`
+and `tests/test_workflow_cache_hygiene.py` cannot pass here. CI on the same
+commit is green.
+
+**Headline.** Coverage re-measured at `769554d`: **99.27%** branch coverage over
+the canonical package (20,631 statements and branches, 73 uncovered statements,
+128 partial branches), against 97.11% on 5 Dec — the rise is the coverage work
+merged since, not a new test wave. The largest *apparent* gap — six copies of
+the package, one measured — is already mitigated by ADR-0001 and a tree-wide
+parity test, so it is a documented trade-off rather than an open hole. What
+remains open is narrower: `apps/` has no coverage floor, three gates skip
+`generate_report.py`, 12 modules have no direct test, and mutation testing
+covers 13 modules — 8.6% of the files, 25% of the lines.
 
 ---
 
 ## 0. Standing findings from 5 Dec
 
-| Finding (5 Dec §) | Status at `117a953` |
+Re-verified at `769554d`; no status changed.
+
+| Finding (5 Dec §) | Status at `769554d` |
 |---|---|
 | §2 dashboard compares token with `===` | **Fixed.** `apps/sak_agent_dashboard/src/middleware.ts:5` defines `timingSafeEqual`; lines 31–32 use it for bearer and cookie. |
 | §2 `api/gateway/{memory,team}/route.ts` untested | **Fixed.** `src/tests/gateway-memory-and-team-routes.test.ts` exists. |
@@ -56,14 +71,24 @@ Each persona carries a full copy of the installable package. Only
 measured by coverage (`source = ["sakthai"]`) and type-checked (`packages =
 ["sakthai"]`).
 
-| Tree | Python files | Lines | Coverage | mypy |
+Two bases, kept apart: the **package code** (the 18 installed subpackages plus
+the top-level modules — the part that ships six times) and the **persona
+overlay** (`tests/`, `skills/`, `evolution/` — the part that differs).
+
+| Tree | Package code (files / lines) | Persona overlay (files / lines) | Coverage | mypy |
 |---|---:|---:|---|---|
-| `personas/sakthai` | 152 | 47,953 | measured | checked |
-| `personas/sakjules` | 185 | 54,211 | none | none |
-| `personas/sakking` | 202 | 57,285 | none | none |
-| `personas/saksee` | 209 | 60,889 | none | none |
-| `personas/saksit` | 185 | 54,016 | none | none |
-| `personas/saktan` | 190 | 54,573 | none | none |
+| `personas/sakthai` | 152 / 47,953 | 66 / 13,054 | measured | checked |
+| `personas/sakjules` | 152 / 47,953 | 33 / 6,258 | none | none |
+| `personas/sakking` | 152 / 47,953 | 50 / 9,332 | none | none |
+| `personas/saksee` | 152 / 47,953 | 57 / 12,939 | none | none |
+| `personas/saksit` | 152 / 47,953 | 33 / 6,063 | none | none |
+| `personas/saktan` | 152 / 47,953 | 38 / 6,620 | none | none |
+
+The package-code rows are identical because the copies are byte-identical; only
+the overlay differs per persona. The previous round's table compared the
+canonical row counted *without* its overlay against persona rows counted *with*
+theirs, which made the copies look ~30% larger than the code they copy. Counting
+the two bases separately is the fix.
 
 This is **by design and already enforced**, per
 [ADR-0001](../adr/ADR-0001-persona-package-duplication.md) (Option B shipped
@@ -73,7 +98,8 @@ This is **by design and already enforced**, per
   byte-compares every `.py` in each of the five copies, detects a module that
   exists in one tree only, and anchors the walk to a floor of 100 files so a
   misrooted walk fails rather than passing vacuously.
-  **Verified:** 3 tests, 765 subtests, passing in 5.39s at `117a953`.
+  **Verified:** 3 tests, 765 subtests, passing at `769554d` (21.4s on the
+  machine used here).
 - `scripts/sync_personas.py` (`make sync-personas`) mirrors canonical into the
   five copies; `--check` reports drift without writing. It uses the same
   exclusion set as the parity test.
@@ -81,10 +107,12 @@ This is **by design and already enforced**, per
   **canonical** `personas/sakthai/` sources (`PACKAGE_SUBDIRS`/`PACKAGE_FILES`),
   so the five copies are not read by the build or the export.
 
-Consequence, stated plainly: coverage is collected for one sixth of the shipped
-Python, and parity is what makes that acceptable — a bug fixed in canonical is
-present in all six only while the copies match. Today they do. The residual
-risks are (a) a change applied to a copy instead of canonical,
+Consequence, stated plainly: coverage is collected for one of the six identical
+copies — 150 of the 1,189 Python files under `personas/` (12.6%), with
+`generate_report.py` and `telegram/bot.py` omitted from the measurement — and
+parity is what makes that acceptable: a bug fixed in canonical is present in all
+six only while the copies match. Today they do. The residual risks are (a) a
+change applied to a copy instead of canonical,
 `scripts/check_persona_mirror_edits.py` (wired into `ci.yml`) already rejects
 that, and (b) the copies cost ~905 tracked files of review noise. ADR-0001
 **Option C** (generate the copies on demand, as `compose_persona.py` does for
@@ -135,11 +163,11 @@ maintainer decision rather than a test fix.
 
 **Severity: medium** · *static*
 
-`apps/sak_agent_dashboard`: 88 source files, 28 test files, and
-`"test": "vitest run"`. `vitest.config.ts` declares no `coverage` block, so the
-dashboard's tests are not measured at all, let alone floored. `workflow_engine`
-was measured separately at 84% branch coverage in the 5 Dec round, with no
-floor. This is 5 Dec §5, item 5, still open.
+`apps/sak_agent_dashboard`: 118 source files (`.ts`/`.tsx` under `src/`), 29 of
+them test files, and `"test": "vitest run"`. `vitest.config.ts` declares no
+`coverage` block, so the dashboard's tests are not measured at all, let alone
+floored. `workflow_engine` was measured separately at 84% branch coverage in the
+5 Dec round, with no floor. This is 5 Dec §5, item 5, still open.
 
 Compare `services/patchflow`, which has a floor (`--cov-fail-under=85` in
 `ci.yml:144`) and an agent_workflow floor of 84 (`ci.yml:441`). The dashboard is
@@ -173,25 +201,28 @@ the current comment says nothing about why.
 
 ---
 
-## 5. Fourteen modules have no direct test reference
+## 5. Twelve modules have no direct test reference
 
-**Severity: medium** · *static*
+**Severity: medium** · *static* · `personas/sakthai/`
 
 Measured by grepping `tests/*.py` for each canonical module's dotted path. These
 are covered, if at all, only through CLI indirection — the same shape as the
 5 Dec §3 finding, where a mutant in `run_command`'s guardrail call survived
 1,325 tests.
 
+Two of the previous round's fourteen are anchored now: `cli/wiki.py` by
+`tests/test_cov_cli_wiki.py`, and `client/models.py` by
+`tests/test_cov100b_gateway_cli_agent_engine.py` and
+`tests/test_cov100c_guardrails_core.py` (both merged after the 5 Dec round).
+
 | Module | Lines |
 |---|---:|
-| `cli/wiki.py` | 624 |
 | `client/manager.py` | 228 |
 | `team/builtin_pipelines.py` | 193 |
 | `lead/revenue.py` | 179 |
 | `agent/quota/store.py` | 172 |
 | `cli/lead.py` | 169 |
 | `cli/cycle.py` | 133 |
-| `client/models.py` | 128 |
 | `cli/quota.py` | 110 |
 | `agent/theme.py` | 89 |
 | `cli/ci.py` | 78 |
@@ -199,24 +230,27 @@ are covered, if at all, only through CLI indirection — the same shape as the
 | `telegram/config.py` | 8 |
 | `generate_report.py` | 619 |
 
-`cli/wiki.py` is the largest file outside the guardrail seam with no direct
-test. `agent/quota/store.py` is quota accounting — cheap to test, expensive to
-get wrong.
+`client/manager.py` is the largest file outside the guardrail seam with no
+direct test. `agent/quota/store.py` is quota accounting — cheap to test,
+expensive to get wrong.
 
 ---
 
-## 6. Mutation testing covers 10% of the package
+## 6. Mutation testing covers 13 modules — 8.6% of the files, 25% of the lines
 
 **Severity: medium** · *static*
 
-`source_paths` (13 modules) now runs weekly and fails on survivors, which is a
-real improvement over the 5 Dec state. Scope, though, is
+`source_paths` (13 modules, 11,967 lines) now runs weekly and fails on
+survivors, which is a real improvement over the 5 Dec state. Against the
+canonical package that is 13 of 152 files (8.6%) but 11,967 of 47,953 lines
+(25.0%) — the previous round's "10% of the package" mixed the two units. Scope,
+though, is
 `memory/store.py`, `agent/{loop,tools,registry,guardrails}`, `mcp/*`,
 `web/server.py`, `config.py`, `giturl.py`, `auth.py`, `sandbox.py`.
 
 Not mutated: `gateway/` (2,752 lines), `team/` (2,448), `cli/` (9,589),
-`client/`, `telegram/`. `gateway/` and `team/` are the two largest untested
-surfaces that handle inbound requests.
+`client/` (908), `telegram/` (578). `gateway/` and `team/` are the two largest
+untested surfaces that handle inbound requests.
 
 ---
 
@@ -226,10 +260,15 @@ surfaces that handle inbound requests.
 
 | Pattern | Occurrences in `tests/` |
 |---|---:|
-| `monkeypatch.chdir` / `os.chdir` | 30 |
-| literal `port=NNNN` | 13 |
+| `monkeypatch.chdir` / `os.chdir` | 40 |
+| literal `port=NNNN` | 14 |
 | `time.sleep(` | 7 |
-| direct `os.environ[...]` writes | 22 |
+| direct `os.environ[...]` writes | 19 |
+
+Counted as regex matches across `tests/*.py` (316 files at `769554d`):
+`monkeypatch\.chdir|os\.chdir`, `port\s*=\s*\d{2,5}`, `time\.sleep\(` and
+`os\.environ\[[^\]]+\]\s*=`. The `chdir`, `port` and `os.environ` counts moved
+with the coverage tests merged since the 5 Dec round.
 
 `conftest.py` already isolates `HOME`, MCP config and the Ollama probe with
 autouse fixtures, which is why the suite is as stable as it is. The remaining
@@ -261,7 +300,7 @@ tests (5 Dec §5, unchanged).
 | File | Change |
 |---|---|
 | `docs/audits/test-coverage-audit-2026-12-07.md` | This document |
-| `docs/audits/README.md` | Indexed under "Other"; notes round 8 is not part of the measured series |
+| `docs/audits/README.md` | Indexed under the measured series; the standing-findings paragraph refreshed |
 
 No production code changed, and no test was added: my first draft of this round
 proposed a new tree-wide persona parity test, and verification showed
@@ -270,6 +309,13 @@ proposed a new tree-wide persona parity test, and verification showed
 check corrected two draft claims that are wrong and are not repeated here:
 parity is *not* limited to four modules, and `test_generate_report.py` *is*
 collected by `agent-self-evolution.yml` (§4).
+
+Re-verification at `769554d` — the base this round was rebased onto — changed
+four numbers the first draft had wrong: the §1 table mixed two counting bases,
+the §3 dashboard file counts did not reproduce at either base, the §5 "fourteen
+modules" list is down to twelve because `cli/wiki.py` and `client/models.py`
+gained direct tests in PRs #49–#52, and §6's "10% of the package" mixed files
+with lines.
 
 ---
 
@@ -280,8 +326,8 @@ collected by `agent-self-evolution.yml` (§4).
 2. **Floor the dashboard** (§3). Add `@vitest/coverage-v8`, ratchet at today's
    number, then raise. It is the only first-party tree with tests and no gate.
 3. **Resolve `generate_report.py`** (§4). Measure, delete, or document.
-4. **Direct tests for the top unanchored modules** (§5), starting `cli/wiki.py`
-   and `agent/quota/store.py`.
+4. **Direct tests for the top unanchored modules** (§5), starting
+   `client/manager.py` (228 lines) and `agent/quota/store.py`.
 5. **Widen mutation to `gateway/` and `team/`** (§6).
 6. **Ephemeral port fixture** plus a guard test banning literal ports (§7).
 7. **Decide the tested-but-unused modules** and the shadowed guardrail blocks
