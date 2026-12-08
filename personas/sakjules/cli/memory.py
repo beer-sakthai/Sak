@@ -776,6 +776,11 @@ def memory_family(
     )
 
 
+def _redact_url(url: str | None) -> str | None:
+    """A remote/endpoint URL safe to echo: embedded credentials and secret query values masked."""
+    return config.redact_secrets(url) if url else url
+
+
 @memory.command("sync")
 @click.option("--remote", default=None, help="Git remote URL to push the snapshot to.")
 @click.option("--http-url", default=None, help="HTTP URL to POST the snapshot to (fallback mode).")
@@ -863,7 +868,7 @@ def memory_sync(
         out.emit(
             {
                 "mode": "http" if http_url else "git",
-                "remote": http_url or remote,
+                "remote": _redact_url(http_url or remote),
                 "supermemory": supermemory,
                 "result": result,
             },
@@ -893,7 +898,7 @@ def memory_pull(ctx: click.Context, remote: str | None, out: OutputContext) -> N
             click.echo("Pulling memory...")
         result = pull_memory_from_git(remote)
         out.emit(
-            {"remote": remote, "result": result},
+            {"remote": _redact_url(remote), "result": result},
             text_fn=lambda: click.echo(result),
         )
     except Exception as exc:
