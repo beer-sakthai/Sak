@@ -2,7 +2,7 @@
 
 Point-in-time analyses of the House of Sak repository. Each document records
 what was true on its measurement date; none of them is a live status report.
-The live status lives in [`../PLAN.md`](../PLAN.md), the root
+The live status lives in [`../../PLAN.md`](../../PLAN.md), the root
 [`README.md`](../../README.md), and the `docs/metrics-snapshot.json` snapshot.
 
 ## Coverage series
