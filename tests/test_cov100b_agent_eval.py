@@ -80,6 +80,8 @@ def _memory_db(home: Path, persona: str, tables: list[str]) -> None:
     db_dir.mkdir(parents=True)
     conn = sqlite3.connect(db_dir / "memory.db")
     for table in tables:
+        # Test-only literals; the guard keeps the f-string from ever taking other input.
+        assert table.isidentifier(), table
         conn.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY)")
     conn.commit()
     conn.close()

@@ -132,7 +132,7 @@ def test_legacy_bench_json_ignores_scalar_yaml_output(
     assert envelope["data"]["report"] is None
 
 
-def test_legacy_bench_json_honours_no_color(
+def test_legacy_bench_json_honors_no_color(
     runner: CliRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: dict[str, str] = {}

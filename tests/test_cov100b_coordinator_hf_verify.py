@@ -123,7 +123,7 @@ def test_verify_url_rejects_url_without_hostname() -> None:
     assert verify_hf_upload.verify_url("https://", "Res") is False
 
 
-def test_verify_url_honours_explicit_port(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_verify_url_honors_explicit_port(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, object] = {}
 
     def fake_getaddrinfo(host: str, port: int, **_kw: object) -> list[tuple[object, ...]]:
