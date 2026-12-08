@@ -25,12 +25,14 @@ _PRIVATE_KEY_RE = re.compile(
     r"-----BEGIN [A-Z ]+ PRIVATE KEY-----[a-zA-Z0-9\s+/=\r\n]+-----END [A-Z ]+ PRIVATE KEY-----"
 )
 
-# Credentials embedded in a URL: `scheme://user:password@host` userinfo and
-# secret-named query parameters (`?token=...`). Neither has a fixed token shape,
-# so SECRET_PATTERN cannot catch them.
-_URL_CREDENTIALS_RE = re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+@")
+# Credentials embedded in a URL: `scheme://user:password@host` userinfo, a token used as
+# the whole userinfo (`scheme://<20+ token characters>@host`; anything shorter is read as a
+# user name such as `git`) and query parameters whose name ends in a secret word
+# (`?token=...`, `?client_secret=...`, `?X-Amz-Signature=...`). None has a fixed token
+# shape, so SECRET_PATTERN cannot catch them.
+_URL_CREDENTIALS_RE = re.compile(r"(?<=://)(?:[^/\s:@]+:[^/\s@]+|[A-Za-z0-9_~%-]{20,})@")
 _URL_QUERY_SECRET_RE = re.compile(
-    r"([?&](?:access_token|api_?key|token|key|secret|password|sig|signature)=)[^&#\s]+",
+    r"([?&](?:[a-z0-9]+[_.-])*(?:api_?key|token|key|secret|password|sig|signature)=)[^&#\s]+",
     re.IGNORECASE,
 )
 

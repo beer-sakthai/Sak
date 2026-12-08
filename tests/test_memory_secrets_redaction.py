@@ -245,6 +245,14 @@ def test_redact_microsoft_graph_secrets() -> None:
             "https://bob:ghp_" + "a" * 36 + "@host.example/r.git",
             "https://[REDACTED]@host.example/r.git",
         ),
+        # A token used as the whole userinfo has no colon and no known prefix: a legacy
+        # 40-hex GitHub token, an Azure DevOps PAT (52 base32 characters).
+        ("https://" + "0f" * 20 + "@github.com/o/r.git", "https://[REDACTED]@github.com/o/r.git"),
+        (
+            "git clone https://" + "a2b3" * 13 + "@dev.azure.com/org/p/_git/r failed",
+            "git clone https://[REDACTED]@dev.azure.com/org/p/_git/r failed",
+        ),
+        ("https://" + "Ab_-" * 5 + "@h.example/", "https://[REDACTED]@h.example/"),
     ],
 )
 def test_redact_url_credentials(raw: str, expected: str) -> None:
@@ -262,6 +270,15 @@ def test_redact_url_credentials(raw: str, expected: str) -> None:
         "https://host.example:8443/path",
         "see https://example.com/docs for details",
         "user:pw@host with no scheme",
+        # A colon-less userinfo is a user name unless it is token-sized (20+ token
+        # characters): short names, dotted names and long paths stay readable.
+        "ssh://hg@bitbucket.example/r",
+        "http://localhost@evil.example/",
+        "ssh://687fb7...d998@ssh.hf.jobs",
+        "https://www.example.com.verification.example@evil.example/",
+        "https://host.example/" + "x" * 30 + "@y",
+        "https://host.example?next=" + "x" * 30 + "@y",
+        "https://" + "x" * 19 + "@host.example/",
     ],
 )
 def test_redact_leaves_urls_without_credentials_alone(text: str) -> None:
@@ -282,8 +299,23 @@ def test_redact_leaves_urls_without_credentials_alone(text: str) -> None:
             "https://h.example/p?a=1&api_key=[REDACTED]#frag",
         ),
         ("https://h.example/p?Access_Token=zzz", "https://h.example/p?Access_Token=[REDACTED]"),
+        # Names that end in a secret word: OAuth, OIDC and signed-URL parameters.
+        (
+            "https://h.example/cb?client_secret=s3cr3t&refresh_token=rt-1&id_token=eyJ.x.y&state=ok",
+            "https://h.example/cb?client_secret=[REDACTED]&refresh_token=[REDACTED]"
+            "&id_token=[REDACTED]&state=ok",
+        ),
+        (
+            "https://b.example/o?X-Amz-Signature=abc&X-Amz-Security-Token=def&X-Amz-Date=1",
+            "https://b.example/o?X-Amz-Signature=[REDACTED]&X-Amz-Security-Token=[REDACTED]"
+            "&X-Amz-Date=1",
+        ),
+        ("https://h.example/p?private-token=zzz", "https://h.example/p?private-token=[REDACTED]"),
         ("https://h.example/p?page=2&sort=asc", "https://h.example/p?page=2&sort=asc"),
         ("https://h.example/p?monkey=1", "https://h.example/p?monkey=1"),
+        # A secret word inside a longer name, or ahead of another word, is not a secret value.
+        ("https://h.example/p?keyword=a&secretary=b", "https://h.example/p?keyword=a&secretary=b"),
+        ("https://h.example/p?token_type=bearer", "https://h.example/p?token_type=bearer"),
     ],
 )
 def test_redact_url_query_secrets(raw: str, expected: str) -> None:

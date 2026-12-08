@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import http.client
 import io
+import itertools
 import socket
+import urllib.parse
 import urllib.request
 from email.message import Message
 from typing import Any
@@ -102,6 +105,51 @@ def test_non_string_url_is_rejected() -> None:
         assert_public_http_url(None)  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("allow_private", [False, True])
+@pytest.mark.parametrize(
+    "url",
+    [
+        # urllib percent-decodes the host before dialing: these open 127.0.0.1.nip.io,
+        # localhost and a.b, while urlparse (and so a DNS check) sees the escaped text.
+        "http://%31%32%37.0.0.1.nip.io/",
+        "http://%6c%6f%63%61%6c%68%6f%73%74/",
+        "http://a%2eb.example/",
+        "http://[fe80::1%25eth0]/",
+        # urllib does not understand userinfo either, so the dialed name is not the judged one.
+        "http://127.0.0.1@public.example/",
+        "http://user:pw@public.example/",
+    ],
+)
+def test_rejects_hosts_that_urllib_would_read_differently(url: str, allow_private: bool) -> None:
+    # Wildcard DNS can answer a public address for the escaped text, which is what made
+    # this a bypass: the address check passes, then urllib dials the decoded name.
+    with _resolve(PUBLIC_V4), pytest.raises(ValueError, match="percent-escapes or credentials"):
+        assert_public_http_url(url, allow_private=allow_private)
+
+
+def test_validated_host_is_the_host_urllib_dials() -> None:
+    """Whatever the validator accepts, urllib must dial exactly the host that was judged."""
+    pieces = ["a", ".", "%41", "@", ":", "[", "]", "#", "?", "/", "ü"]
+    accepted = 0
+    with _resolve(PUBLIC_V4):
+        for length in range(1, 5):
+            for parts in itertools.product(pieces, repeat=length):
+                url = "http://" + "".join(parts) + "/p"
+                try:
+                    assert_public_http_url(url)
+                except (ValueError, UnsafeURLError):
+                    continue
+                try:
+                    dialed = http.client.HTTPConnection(urllib.request.Request(url).host).host
+                except (ValueError, http.client.InvalidURL):
+                    continue  # urllib refuses to dial it at all
+                judged = urllib.parse.urlparse(url).hostname
+                assert judged is not None, url
+                assert dialed.lower().strip("[]") == judged.lower().strip("[]"), url
+                accepted += 1
+    assert accepted > 100  # the corpus really does exercise accepted URLs
+
+
 # -- assert_public_http_url: destination policy ------------------------------
 
 
@@ -118,6 +166,14 @@ def test_non_string_url_is_rejected() -> None:
         "::1",
         "::ffff:127.0.0.1",  # IPv4-mapped loopback
         "fe80::1",
+        # NAT64 well-known prefix: judged by the IPv4 address it embeds, because
+        # `is_global` calls the whole /96 global.
+        "64:ff9b::7f00:1",  # 127.0.0.1
+        "64:ff9b::a00:5",  # 10.0.0.5
+        "64:ff9b::a9fe:a9fe",  # 169.254.169.254
+        # Deprecated IPv4-compatible form: `is_global` is true for these too.
+        "::7f00:1",
+        "::a00:5",
     ],
 )
 def test_blocks_non_public_resolved_addresses(address: str) -> None:
@@ -152,7 +208,10 @@ def test_blocks_unresolvable_host() -> None:
         assert_public_http_url("https://nowhere.example/")
 
 
-@pytest.mark.parametrize("address", [PUBLIC_V4, PUBLIC_V6])
+@pytest.mark.parametrize(
+    "address",
+    [PUBLIC_V4, PUBLIC_V6, "64:ff9b::808:808"],  # last: 8.8.8.8 behind the NAT64 prefix
+)
 def test_allows_public_addresses(address: str) -> None:
     with _resolve(address):
         assert_public_http_url("https://news.example/feed")
@@ -170,10 +229,14 @@ def test_allow_private_skips_address_checks_only() -> None:
             assert_public_http_url("file:///etc/hostname", allow_private=True)
 
 
-def test_error_text_never_contains_url_credentials() -> None:
-    with _no_dns(), pytest.raises(UnsafeURLError) as excinfo:
+def test_error_text_never_contains_url_secrets() -> None:
+    # Userinfo is refused outright; a token in the query string reaches the policy error.
+    with _no_dns(), pytest.raises(ValueError) as userinfo:
         assert_public_http_url("http://user:hunter2pw@127.0.0.1/")
-    assert "hunter2pw" not in str(excinfo.value)
+    assert "hunter2pw" not in str(userinfo.value)
+    with _no_dns(), pytest.raises(UnsafeURLError) as query_token:
+        assert_public_http_url("http://127.0.0.1/?token=hunter2pw")
+    assert "hunter2pw" not in str(query_token.value)
 
 
 # -- redirects -----------------------------------------------------------------
@@ -290,6 +353,10 @@ _REDIRECT_TO_B = (
     b"HTTP/1.1 302 Found\r\nLocation: http://b.example/next\r\n"
     b"Content-Length: 0\r\nConnection: close\r\n\r\n"
 )
+_REDIRECT_TO_ENCODED_HOST = (
+    b"HTTP/1.1 302 Found\r\nLocation: http://%31%32%37.0.0.1.nip.io/secret\r\n"
+    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+)
 _SECRET_PAGE = b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nTOP SECRET"
 
 
@@ -356,3 +423,17 @@ def test_public_redirect_chain_is_followed_and_reports_the_final_url(
     assert dialed == ["a.example", "b.example"]
     assert page.body == b"TOP SECRET"
     assert page.final_url == "http://b.example/next"
+
+
+def test_redirect_to_a_percent_encoded_host_is_refused_before_dialing_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    connection, dialed = _scripted_http({"public.example": _REDIRECT_TO_ENCODED_HOST})
+    with (
+        _resolve_hosts({"public.example": PUBLIC_V4}),
+        patch("http.client.HTTPConnection", connection),
+        pytest.raises(ValueError, match="percent-escapes or credentials"),
+    ):
+        fetch_public("http://public.example/start")
+    assert dialed == ["public.example"]

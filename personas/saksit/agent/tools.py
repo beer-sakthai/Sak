@@ -2112,7 +2112,8 @@ def _resolve_family_conflict(args: dict[str, Any], store: MemoryStore) -> str:
 def _allow_private_urls(store: MemoryStore) -> bool:
     """Whether the persona's config opts in to fetching private/loopback URLs.
 
-    Fails closed: an unreadable or malformed config leaves private URLs blocked.
+    Fails closed: an unreadable or malformed config leaves private URLs blocked, and so does
+    any value but the YAML boolean ``true`` (the string ``"false"`` is truthy, so it must not count).
     """
     import yaml
 
@@ -2128,7 +2129,7 @@ def _allow_private_urls(store: MemoryStore) -> bool:
         logger.warning("Ignoring unreadable security config %s: %s", cfg_file, exc)
         return False
     security = cfg_data.get("security", {}) if isinstance(cfg_data, dict) else {}
-    return isinstance(security, dict) and bool(security.get("allow_private_urls", False))
+    return isinstance(security, dict) and security.get("allow_private_urls") is True
 
 
 def _read_url_content(args: dict[str, Any], store: MemoryStore) -> str:

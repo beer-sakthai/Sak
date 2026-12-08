@@ -274,7 +274,22 @@ class TestWebSentinel(unittest.TestCase):
         from sakthai.memory.store import MemoryStore
 
         store = MagicMock(spec=MemoryStore)
-        for bad in ("security: [unterminated", "security: invalid", "- a\n- b\n"):
+        # Only the YAML boolean `true` opts in. A quoted "false" is a truthy string, and a
+        # number, list or null must not enable private destinations either.
+        not_a_boolean_true = (
+            'security:\n  allow_private_urls: "false"\n',
+            'security:\n  allow_private_urls: "true"\n',
+            "security:\n  allow_private_urls: 1\n",
+            "security:\n  allow_private_urls: [true]\n",
+            "security:\n  allow_private_urls:\n",
+            "security:\n  allow_private_urls: false\n",
+        )
+        for bad in (
+            "security: [unterminated",
+            "security: invalid",
+            "- a\n- b\n",
+            *not_a_boolean_true,
+        ):
             with (
                 patch("pathlib.Path.is_file", return_value=True),
                 patch("pathlib.Path.read_text", return_value=bad),

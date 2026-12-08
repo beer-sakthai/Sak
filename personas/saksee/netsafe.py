@@ -32,6 +32,11 @@ _MAX_REDIRECTS = 5
 _LOCAL_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "::1"})
 _LOCAL_SUFFIXES = (".local", ".internal")
 
+# IPv6 ranges that carry an IPv4 destination. A network-specific NAT64 prefix looks like any
+# other global address and cannot be recognized here; see docs/security-hardening.md.
+_NAT64_WELL_KNOWN = ipaddress.IPv6Network("64:ff9b::/96")
+_IPV4_COMPATIBLE = ipaddress.IPv6Network("::/96")  # deprecated by RFC 4291
+
 # Redirects forward request headers to whichever host answers, so a credential
 # header would follow a redirect to another origin.
 _CREDENTIAL_HEADERS = frozenset({"authorization", "cookie", "proxy-authorization"})
@@ -53,8 +58,15 @@ def _blocked(url: str) -> UnsafeURLError:
 
 
 def _is_public(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        address = address.ipv4_mapped
+    if isinstance(address, ipaddress.IPv6Address):
+        # `is_global` calls the NAT64 and IPv4-compatible ranges global whatever IPv4 address
+        # they carry, so judge the carried address (or refuse the deprecated range).
+        if address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
+        elif address in _NAT64_WELL_KNOWN:
+            address = ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
+        elif address in _IPV4_COMPATIBLE:
+            return False
     # `is_global` alone accepts multicast ranges on some Python versions.
     return address.is_global and not address.is_multicast
 
@@ -62,9 +74,10 @@ def _is_public(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
 def assert_public_http_url(url: str, *, allow_private: bool = False) -> None:
     """Raise unless ``url`` is an http(s) URL whose host resolves only to public addresses.
 
-    ``ValueError`` means the URL is malformed or uses another scheme.
+    ``ValueError`` means the URL is malformed, uses another scheme, or has an authority
+    that urllib would read differently from ``urlparse`` (userinfo or percent-escapes).
     ``UnsafeURLError`` means the destination is blocked by policy.
-    ``allow_private=True`` skips only the address checks; the scheme rule always applies.
+    ``allow_private=True`` skips only the address checks; the scheme and shape rules always apply.
     """
     if not isinstance(url, str) or not url.strip():
         raise ValueError("url is required")
@@ -79,6 +92,12 @@ def assert_public_http_url(url: str, *, allow_private: bool = False) -> None:
     hostname = (parsed.hostname or "").lower()
     if not hostname:
         raise ValueError("URL has no host")
+    # urllib percent-decodes the host before dialing it and does not understand userinfo,
+    # so a host containing either is judged as one name and opened as another:
+    # http://%31%32%37.0.0.1.nip.io/ resolves as written but dials 127.0.0.1.nip.io.
+    # A fetch URL's authority is a bare host[:port].
+    if "%" in parsed.netloc or "@" in parsed.netloc:
+        raise ValueError("URL host must not contain percent-escapes or credentials")
     try:
         port = parsed.port
     except ValueError as err:

@@ -543,31 +543,50 @@ every command it ran inherited it, alongside an allow-list that included
   `http`/`https`; requires every resolved address to be globally routable
   (private, loopback, link-local, CGNAT, multicast and IPv4-mapped IPv6 forms
   are refused, as are `localhost`, `*.local`, `*.internal` and unresolvable
-  hosts); refuses URLs with whitespace, control characters or backslashes;
-  re-validates every redirect hop (at most 5); and bounds the body read. A
+  hosts; an address in the NAT64 well-known prefix `64:ff9b::/96` is judged by
+  the IPv4 address it carries, and the deprecated IPv4-compatible range `::/96`
+  is refused, because `is_global` calls both ranges global whatever they
+  carry); refuses URLs with whitespace, control characters or backslashes,
+  and hosts with userinfo or percent-escapes (urllib percent-decodes the host
+  before dialing, so `http://%31%32%37.0.0.1.nip.io/` would pass the address
+  check as written and then dial `127.0.0.1.nip.io`); re-validates every
+  redirect hop (at most 5); and bounds the body read. A
   policy block raises `UnsafeURLError` (a `PermissionError`, keeping the
   existing message); a bad scheme or malformed URL raises `ValueError`.
   `ResilientWebFetcher.fetch` re-raises `UnsafeURLError` ahead of its
   transport-error fallback: `PermissionError` is an `OSError`, so otherwise a
   block would come back as a "reader fallback" result with status 200 and count
   as a circuit-breaker failure. The persona opt-in `security.allow_private_urls`
-  (default `false`, and a malformed config fails closed) relaxes the address
-  rule only, never the scheme rule. The `web_fetch_resilient` timeout is
-  clamped to 1-60 seconds.
+  (default `false`; only the YAML boolean `true` enables it, so a malformed
+  config or a value such as the string `"false"` fails closed) relaxes the
+  address rule only, never the scheme rule. The `web_fetch_resilient` timeout
+  is clamped to 1-60 seconds.
 - **Prevention pattern:** route every fetch of a model- or user-supplied URL
   through one seam. Validate the scheme and the resolved addresses on the first
   URL and on every redirect hop, bound the read, and make sure a policy error is
-  not caught by a retry or fallback handler written for network errors.
+  not caught by a retry or fallback handler written for network errors. Judge
+  the host exactly as the connector will read it: refuse any URL that
+  `urlparse` and `urllib` could split differently (userinfo, percent-escapes)
+  instead of normalizing it.
 - **Residual risk:** there is no DNS pinning. The host is resolved once to
   check it and again to connect, so a hostile DNS server can answer "public"
   and then "private" (DNS rebinding). Pinning would mean connecting to the
   resolved IP, which bypasses `HTTP(S)_PROXY`, so it was left out. Restrict
-  egress at the network layer as well where the fetch tools run.
+  egress at the network layer as well where the fetch tools run. A
+  network-specific NAT64 prefix (unlike `64:ff9b::/96`) looks like any other
+  global IPv6 address, so a private IPv4 service behind one is caught only when
+  the resolver also returns its A record: the check covers every address
+  `getaddrinfo` returns. Where a DNS64/NAT64 translator can reach internal
+  services, block them at egress too.
 - **Regression tests:** `tests/test_netsafe.py` (scheme and address matrices,
   the redirect handler, and
   `::test_default_opener_validates_every_redirect_hop` /
   `::test_redirect_into_a_private_host_is_refused_before_dialing_it`, which
-  drive urllib's real redirect flow);
+  drive urllib's real redirect flow;
+  `::test_rejects_hosts_that_urllib_would_read_differently`,
+  `::test_redirect_to_a_percent_encoded_host_is_refused_before_dialing_it` and
+  `::test_validated_host_is_the_host_urllib_dials`, which pins that whatever
+  the validator accepts is the host urllib dials);
   `tests/test_web_sentinel.py::test_read_url_content_reads_a_bounded_body`,
   `::test_read_url_content_passes_config_policy_to_fetch_public`,
   `::test_allow_private_urls_fails_closed_on_bad_config`;
@@ -589,18 +608,23 @@ every command it ran inherited it, alongside an allow-list that included
   The success and merge messages, the HTTP sync errors and the JSON `remote`
   field interpolated the raw URL.
 - **Fix:** `redact_secrets` masks URL userinfo (`user:pw@` becomes
-  `[REDACTED]@`) and the values of secret-named query parameters (`token`,
-  `access_token`, `api_key`, `key`, `secret`, `password`, `sig`, `signature`).
-  `ssh://git@host/r`, scp-style `git@host:path` and paths that merely contain
-  `:` and `@` are left alone. `_run_git` redacts what it prints and re-raises a
+  `[REDACTED]@`; so does a colon-less userinfo of 20 or more token characters,
+  `A-Za-z0-9_~%-`, such as `https://<40-hex token>@host/`) and the values of
+  query parameters whose name ends in a secret word (`token`, `key`,
+  `api_key`, `secret`, `password`, `sig`, `signature`): `client_secret`,
+  `refresh_token`, `id_token` and `X-Amz-Signature` are covered, `monkey`,
+  `keyword` and `token_type` are not. `ssh://git@host/r`, scp-style
+  `git@host:path` and paths that merely contain `:` and `@` are left alone. `_run_git` redacts what it prints and re-raises a
   `CalledProcessError` with the same type and return code built from redacted
   text. The git and HTTP result and error messages and the CLI JSON `remote`
   field are redacted for display only: git still receives the working URL.
 - **Prevention pattern:** a value that may hold a credential is redacted at the
   point it is displayed, logged or placed in an exception, never at the point it
-  is used. Redaction is by shape, so a bare opaque token used as the username
-  (`https://<token>@host/`, with no colon) is masked only when it matches a known
-  token prefix.
+  is used. Redaction is by shape, so it has limits: a colon-less userinfo
+  shorter than 20 characters is read as a user name (`git`), and a token that
+  contains `.` (a JWT) or another character outside that set is not matched.
+  The 20-character userinfo rule was checked against every `://` line in the
+  tracked text and changed none of them outside the new test fixtures.
 - **Regression tests:** `tests/test_memory_secrets_redaction.py::test_redact_url_credentials`,
   `::test_redact_leaves_urls_without_credentials_alone`,
   `::test_redact_url_query_secrets`;
