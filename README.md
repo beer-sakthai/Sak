@@ -567,7 +567,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 | Where to look | What it holds |
 | :--- | :--- |
 | [`CHANGELOG.md`](CHANGELOG.md) | Keep-a-Changelog history for the v2 rewrite. **Note:** it self-declares as lagging the repository — the six-persona layout, memory sharding, guardrail hardening, and the dashboard API are tracked in `PLAN.md` and the dated audits under `docs/` instead. |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/) | 33 dated implementation plans (whole-repo refactor, README synchronisation, workflow and cache optimisation, agent resilience, unified agent integration). |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/) | 33 dated implementation plans (whole-repo refactor, README synchronization, workflow and cache optimisation, agent resilience, unified agent integration). |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) | 20 design specifications that the plans above implement. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records — currently ADR-0001 on the six-persona package duplication. |
 | [`PLAN.md`](PLAN.md) | The repository-wide status table and milestone tracker. |
