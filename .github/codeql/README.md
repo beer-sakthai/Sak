@@ -7,7 +7,6 @@ arrangement failed in a way that was invisible from the outside.
 |---|---|
 | [`.github/workflows/codeql.yml`](../workflows/codeql.yml) | The analysis that runs in CI and uploads to code scanning |
 | [`codeql-config.yml`](./codeql-config.yml) | The scope — which trees are analysed and which are not |
-| [`scripts/codeql_local.sh`](../../scripts/codeql_local.sh) | The same analysis, on your machine, before you push |
 
 ## Advanced setup, not default setup
 
@@ -58,23 +57,10 @@ suites are set on the workflow's `matrix.include` entries and passed through to
 
 ## Running it locally
 
-```bash
-scripts/codeql_local.sh --check          # is the CLI usable?
-scripts/codeql_local.sh actions          # analyse one language
-scripts/codeql_local.sh                  # all three
-scripts/codeql_local.sh --sarif python   # keep the SARIF file
-```
+There is no local wrapper script in this repository: `scripts/codeql_local.sh`
+does not exist. To reproduce the analysis by hand, run the CodeQL CLI against
+the same suites that `codeql.yml` sets in `matrix.include`.
 
 You need the CodeQL **bundle** on `PATH`, not the bare CLI — the bundle ships
 the query packs, and a bare CLI will fail to resolve the suites above. Download
 it from the [`codeql-action` releases](https://github.com/github/codeql-action/releases).
-
-The script passes `--codescanning-config` so `paths-ignore` applies locally
-exactly as it does in CI; without that flag a local run reproduces all 545
-alerts the scope exists to keep off the dashboard. Databases are cached in
-`.codeql/` (gitignored) and reused until you pass `--rebuild`.
-
-**Keep the `SUITES` table in the script in step with `matrix.include` in the
-workflow.** A language analysed locally with a different suite than CI uses
-either invents findings that will never appear on the dashboard or hides ones
-that will.
