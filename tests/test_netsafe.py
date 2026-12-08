@@ -308,17 +308,17 @@ class _ScriptedSocket:
 
 
 def _scripted_http(script: dict[str, bytes]) -> tuple[Any, list[str]]:
-    """An HTTPConnection that answers from ``script`` and records which hosts it dialled."""
+    """An HTTPConnection that answers from ``script`` and records which hosts it dialed."""
     import http.client
 
-    dialled: list[str] = []
+    dialed: list[str] = []
 
     class Connection(http.client.HTTPConnection):
         def connect(self) -> None:
-            dialled.append(self.host)
+            dialed.append(self.host)
             self.sock = _ScriptedSocket(script[self.host])  # type: ignore[assignment]
 
-    return Connection, dialled
+    return Connection, dialed
 
 
 def _resolve_hosts(mapping: dict[str, str]) -> Any:
@@ -328,11 +328,11 @@ def _resolve_hosts(mapping: dict[str, str]) -> Any:
     return patch("socket.getaddrinfo", side_effect=fake)
 
 
-def test_redirect_into_a_private_host_is_refused_before_dialling_it(
+def test_redirect_into_a_private_host_is_refused_before_dialing_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
-    connection, dialled = _scripted_http(
+    connection, dialed = _scripted_http(
         {"public.example": _REDIRECT_TO_INTERNAL, "internal.example": _SECRET_PAGE}
     )
     hosts = {"public.example": PUBLIC_V4, "internal.example": "10.0.0.5"}
@@ -342,17 +342,17 @@ def test_redirect_into_a_private_host_is_refused_before_dialling_it(
         pytest.raises(UnsafeURLError),
     ):
         fetch_public("http://public.example/start")
-    assert dialled == ["public.example"]
+    assert dialed == ["public.example"]
 
 
 def test_public_redirect_chain_is_followed_and_reports_the_final_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
-    connection, dialled = _scripted_http({"a.example": _REDIRECT_TO_B, "b.example": _SECRET_PAGE})
+    connection, dialed = _scripted_http({"a.example": _REDIRECT_TO_B, "b.example": _SECRET_PAGE})
     hosts = {"a.example": PUBLIC_V4, "b.example": PUBLIC_V4}
     with _resolve_hosts(hosts), patch("http.client.HTTPConnection", connection):
         page = fetch_public("http://a.example/start")
-    assert dialled == ["a.example", "b.example"]
+    assert dialed == ["a.example", "b.example"]
     assert page.body == b"TOP SECRET"
     assert page.final_url == "http://b.example/next"

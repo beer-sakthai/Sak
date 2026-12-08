@@ -566,7 +566,7 @@ every command it ran inherited it, alongside an allow-list that included
 - **Regression tests:** `tests/test_netsafe.py` (scheme and address matrices,
   the redirect handler, and
   `::test_default_opener_validates_every_redirect_hop` /
-  `::test_redirect_into_a_private_host_is_refused_before_dialling_it`, which
+  `::test_redirect_into_a_private_host_is_refused_before_dialing_it`, which
   drive urllib's real redirect flow);
   `tests/test_web_sentinel.py::test_read_url_content_reads_a_bounded_body`,
   `::test_read_url_content_passes_config_policy_to_fetch_public`,
@@ -581,7 +581,7 @@ every command it ran inherited it, alongside an allow-list that included
   `personas/sakthai/memory/sync.py` (`_run_git`, `sync_memory_via_http`, the git
   result messages) and `personas/sakthai/cli/memory.py` (`memory sync` /
   `memory pull` JSON output).
-- **Risk:** `redact_secrets` did not recognise a URL such as
+- **Risk:** `redact_secrets` did not recognize a URL such as
   `https://user:token@host/repo.git` or `https://host/sync?token=...`.
   On a failing git command, `_run_git` printed the full argv, stdout and stderr
   (git echoes the remote in its own errors) and re-raised a `CalledProcessError`
