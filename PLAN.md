@@ -32,6 +32,9 @@ never duplicate content across files.
 
 All completed historical tasks (`✅ Done` / `[x]`) have been removed from the active plan files and consolidated here so only uncompleted work remains in one place.
 
+### 0. Test Coverage Gap Closure (2026-12-07)
+- [x] 2026-12-07 **Close four security-relevant coverage gaps from the 2026-12-07 analysis** — Added `tests/test_guardrails_operator_split.py`, `tests/test_tools_huggingface_errors.py`, `tests/test_tools_write_roots_diff.py`, `tests/test_auth_jwt_expiry.py` (66 tests, 1 strict xfail). Full suite 5,256 passed, coverage 97.06% → 97.16%. Found: the `_compute_unified_diff` fallback (tools.py 515–517) is unreachable; the difflib path glues a last line with no trailing newline (`-b+c`), xfail-pinned. Original scope: (a) guardrail shell splitter: regression tests for top-level `&`, `&&`, `||`, `|&`, `!` pipelines in `agent/guardrails.py`; (b) Hugging Face inference error paths in `agent/tools.py` (HTTP error, network error, no choices, empty completion); (c) `_allowed_write_roots` OSError and `_compute_unified_diff` fallback in `agent/tools.py`; (d) `_jwt_expiry_ms` malformed-token and non-numeric `exp` branches in `auth.py`. Tests only, no production change; coverage must stay ≥ 96% with the gap lines exercised.
+
 ### 1. Security & Repository Settings (Needs Beer / Maintainer Action)
 - [x] 2026-11-27 **Code scanning #21819 — OpenTelemetry API DoS** — Removed the unused LaunchDarkly observability package that pinned vulnerable OpenTelemetry 1.34.1, resolved the supported dependencies to patched versions, and updated the focused dependency test.
 - [x] 2026-11-16 **Repository quality review** — corrected the README's canonical package path and added a regression test for the documented validation commands.
