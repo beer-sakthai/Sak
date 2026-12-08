@@ -13,6 +13,7 @@ import difflib
 import fnmatch
 import json
 import logging
+import math
 import os
 import re
 import shlex
@@ -1635,6 +1636,17 @@ model = AutoModelForCausalLM.from_pretrained(model_id, device_map="auto")
     )
 
 
+def _fetch_timeout(raw: Any, default: float = 15.0) -> float:
+    """Clamp a model-supplied fetch timeout to 1-60 seconds; junk becomes ``default``."""
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value):
+        return default
+    return max(1.0, min(value, 60.0))
+
+
 def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
     """Fetch web content with rate-limit circuit breaking and dual-engine fallback."""
     from .scraping import _DEFAULT_FETCHER
@@ -1645,9 +1657,14 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
     url = url.strip()
 
     force_fallback = bool(args.get("force_fallback", False))
-    timeout = float(args.get("timeout", 15.0))
+    timeout = _fetch_timeout(args.get("timeout", 15.0))
 
-    result = _DEFAULT_FETCHER.fetch(url=url, force_fallback=force_fallback, timeout=timeout)
+    result = _DEFAULT_FETCHER.fetch(
+        url=url,
+        force_fallback=force_fallback,
+        timeout=timeout,
+        allow_private=_allow_private_urls(store),
+    )
     return json.dumps(result, indent=2)
 
 
