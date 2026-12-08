@@ -228,3 +228,65 @@ def test_redact_microsoft_graph_secrets() -> None:
         assert redact_secrets("msgraph_client_secret_xyz123") == "[REDACTED]"
         assert redact_secrets("msgraph_refresh_token_abc789") == "[REDACTED]"
         assert redact_secrets("mcp_msgraph_client_secret_def456") == "[REDACTED]"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("https://user:pw-9x@host.example/r.git", "https://[REDACTED]@host.example/r.git"),
+        (
+            "fatal: unable to access 'https://bob:hunter2pw@host.example/x/': 403",
+            "fatal: unable to access 'https://[REDACTED]@host.example/x/': 403",
+        ),
+        ("ssh://git:secretpw@host.example:22/r.git", "ssh://[REDACTED]@host.example:22/r.git"),
+        # A token-shaped password is caught by the pattern step first; the
+        # leftover `user:[REDACTED]@` userinfo must still collapse.
+        (
+            "https://bob:ghp_" + "a" * 36 + "@host.example/r.git",
+            "https://[REDACTED]@host.example/r.git",
+        ),
+    ],
+)
+def test_redact_url_credentials(raw: str, expected: str) -> None:
+    from sakthai.config import redact_secrets
+
+    assert redact_secrets(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "git@github.com:org/repo.git",
+        "ssh://git@host.example/repo.git",
+        "https://host.example/a:b@c",
+        "https://host.example:8443/path",
+        "see https://example.com/docs for details",
+        "user:pw@host with no scheme",
+    ],
+)
+def test_redact_leaves_urls_without_credentials_alone(text: str) -> None:
+    from sakthai.config import redact_secrets
+
+    assert redact_secrets(text) == text
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "https://h.example/hook?token=abc123&x=1",
+            "https://h.example/hook?token=[REDACTED]&x=1",
+        ),
+        (
+            "https://h.example/p?a=1&api_key=zzz#frag",
+            "https://h.example/p?a=1&api_key=[REDACTED]#frag",
+        ),
+        ("https://h.example/p?Access_Token=zzz", "https://h.example/p?Access_Token=[REDACTED]"),
+        ("https://h.example/p?page=2&sort=asc", "https://h.example/p?page=2&sort=asc"),
+        ("https://h.example/p?monkey=1", "https://h.example/p?monkey=1"),
+    ],
+)
+def test_redact_url_query_secrets(raw: str, expected: str) -> None:
+    from sakthai.config import redact_secrets
+
+    assert redact_secrets(raw) == expected

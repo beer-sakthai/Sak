@@ -25,6 +25,15 @@ _PRIVATE_KEY_RE = re.compile(
     r"-----BEGIN [A-Z ]+ PRIVATE KEY-----[a-zA-Z0-9\s+/=\r\n]+-----END [A-Z ]+ PRIVATE KEY-----"
 )
 
+# Credentials embedded in a URL: `scheme://user:password@host` userinfo and
+# secret-named query parameters (`?token=...`). Neither has a fixed token shape,
+# so SECRET_PATTERN cannot catch them.
+_URL_CREDENTIALS_RE = re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+@")
+_URL_QUERY_SECRET_RE = re.compile(
+    r"([?&](?:access_token|api_?key|token|key|secret|password|sig|signature)=)[^&#\s]+",
+    re.IGNORECASE,
+)
+
 # Repository root and bundled resource directories. The package no longer sits
 # directly under the repo root (its canonical copy lives at
 # personas/sakthai), so walk up from the package to the nearest
@@ -783,5 +792,10 @@ def redact_secrets(text: str) -> str:
 
     # Third, redact based on common patterns (defense-in-depth).
     text = _SECRET_RE.sub("[REDACTED]", text)
+
+    # Fourth, redact credentials embedded in URLs (userinfo, secret-named query params).
+    if "://" in text:
+        text = _URL_CREDENTIALS_RE.sub("[REDACTED]@", text)
+        text = _URL_QUERY_SECRET_RE.sub(r"\1[REDACTED]", text)
 
     return text
