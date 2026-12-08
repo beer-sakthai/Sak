@@ -504,8 +504,8 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-06 **Phase 1: Security & Core (`agent/tools.py`, `agent/guardrails.py`, `oauth.py`, `auth.py`, `mcp/client.py`)** — statement+branch tests in `tests/test_cov_tools.py`, `tests/test_cov_guardrails.py`, `tests/test_cov_oauth_auth.py`, `tests/test_cov_mcp_client.py` (tools 99.24%, oauth 99.64%, auth 99.69%, mcp/client 99.55%, plus guardrails shell parser & wildcard branches).
 - [x] 2026-12-06 **Phase 2: CLI (`cli/wiki.py`, `cli/eval.py`, `cli/system.py`, `cli/client.py`, `cli/gateway.py`)** — `CliRunner` tests in `tests/test_cov_cli_*.py` (`cli/wiki.py` 100.00%, `cli/system.py` 98.32%, `cli/gateway.py` 97.08%, `cli/eval.py` 96.94%, `cli/client.py` 96.18%).
 - [x] 2026-12-06 **Phase 3: Agent & Platform (`agent/tui.py`, `agent/eval.py`, `agent/chat.py`, `agent/writing_assistant.py`, `agent_platform/antigravity_agent.py`)** — `agent/tui.py` 100.00%, `agent/chat.py` 100.00%, `agent/writing_assistant.py` 100.00%, `agent_platform/antigravity_agent.py` 100.00%, `agent/eval.py` 99.11%.
-- [ ] **Phase 4: Long tail** — remaining modules below 100% after Phases 1-3; list genuinely unreachable lines instead of blind pragmas.
-- [/] 2026-12-06 **Phase 5: Verify & PR** — `ruff`, `mypy`, `bandit`, `pytest --cov=sakthai --cov-fail-under=96`, metrics snapshot; open PR, never merge.
+- [x] 2026-12-08 **Phase 4: Long tail** — closed remaining gaps across `agent/guardrails.py`, `team/orchestrator.py`, `agent/loop.py`, `agent/providers/__init__.py`, `agent/capability.py`, `mcp/manager.py`, `memory/session_search.py`, `client/models.py`, `cli/write.py`, `cli/onboard.py`, `cli/train.py`, `hf.py`, and `cycle/ops_daemon.py` (`tests/test_cov100c_*.py`).
+- [x] 2026-12-08 **Phase 5: Verify & PR** — `ruff`, `mypy`, `bandit`, `pytest --cov=sakthai --cov-fail-under=96`, metrics snapshot; PR opened for Beer's manual review and merge.
 
 ## 📋 Sub-Plans
 
