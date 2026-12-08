@@ -99,7 +99,7 @@ class TestWebSentinel(unittest.TestCase):
         store = MagicMock(spec=MemoryStore)
         with (
             patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
-            patch("urllib.request.urlopen", return_value=mock_response),
+            patch("urllib.request.OpenerDirector.open", return_value=mock_response),
         ):
             out, is_error = tool.safe_call({"url": "https://example.com/test"}, store)
             self.assertFalse(is_error, f"Expected success but got error: {out}")
@@ -150,11 +150,11 @@ class TestWebSentinel(unittest.TestCase):
                 "socket.getaddrinfo",
                 return_value=[(2, 1, 6, "", ("10.0.0.7", 80))],
             ),
-            patch("urllib.request.urlopen") as urlopen,
+            patch("urllib.request.OpenerDirector.open") as opener_open,
             self.assertRaises(PermissionError),
         ):
             _read_url_content({"url": "http://attacker.example/metadata"}, store)
-        urlopen.assert_not_called()
+        opener_open.assert_not_called()
 
     def test_read_url_content_allow_private_urls(self) -> None:
         from unittest.mock import MagicMock, patch
@@ -173,7 +173,7 @@ class TestWebSentinel(unittest.TestCase):
         with (
             patch("pathlib.Path.is_file", return_value=True),
             patch("pathlib.Path.read_text", return_value="security:\n  allow_private_urls: true\n"),
-            patch("urllib.request.urlopen", return_value=mock_resp),
+            patch("urllib.request.OpenerDirector.open", return_value=mock_resp),
         ):
             out, is_error = tool.safe_call({"url": "http://localhost:8080/metrics"}, store)
             self.assertFalse(is_error)
@@ -197,7 +197,7 @@ class TestWebSentinel(unittest.TestCase):
             patch("pathlib.Path.is_file", return_value=True),
             patch("pathlib.Path.read_text", return_value="security: not_a_dict\n"),
             patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
-            patch("urllib.request.urlopen", return_value=mock_resp),
+            patch("urllib.request.OpenerDirector.open", return_value=mock_resp),
         ):
             out, is_error = tool.safe_call({"url": "https://public-news.example.com/feed"}, store)
             self.assertFalse(is_error)
@@ -226,6 +226,65 @@ class TestWebSentinel(unittest.TestCase):
             self.assertRaises(PermissionError),
         ):
             _read_url_content({"url": "http://127.0.0.1"}, store)
+
+    def test_read_url_content_reads_a_bounded_body(self) -> None:
+        from unittest.mock import MagicMock, patch
+
+        from sakthai.agent.tools import _read_url_content
+        from sakthai.memory.store import MemoryStore
+
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = b"<html><body>Bounded</body></html>"
+        mock_resp.__enter__.return_value = mock_resp
+        store = MagicMock(spec=MemoryStore)
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch("urllib.request.OpenerDirector.open", return_value=mock_resp),
+        ):
+            _read_url_content({"url": "https://example.com/big"}, store)
+        # A fixed byte cap, never an unbounded read().
+        mock_resp.read.assert_called_once_with(2_000_000)
+
+    def test_read_url_content_passes_config_policy_to_fetch_public(self) -> None:
+        from unittest.mock import MagicMock, patch
+
+        from sakthai.agent.tools import _read_url_content
+        from sakthai.memory.store import MemoryStore
+        from sakthai.netsafe import FetchedPage
+
+        store = MagicMock(spec=MemoryStore)
+        page = FetchedPage(
+            status=200, body=b"<html><body>hi there</body></html>", final_url="http://x/"
+        )
+        with (
+            patch("sakthai.agent.tools._allow_private_urls", return_value=True),
+            patch("sakthai.agent.tools.fetch_public", return_value=page) as fetch,
+        ):
+            out = _read_url_content({"url": "http://localhost:8080/m"}, store)
+        fetch.assert_called_once()
+        self.assertEqual(fetch.call_args.args, ("http://localhost:8080/m",))
+        self.assertIs(fetch.call_args.kwargs["allow_private"], True)
+        self.assertEqual(fetch.call_args.kwargs["timeout"], 15)
+        self.assertIn("hi there", out)
+
+    def test_allow_private_urls_fails_closed_on_bad_config(self) -> None:
+        from unittest.mock import MagicMock, patch
+
+        from sakthai.agent.tools import _allow_private_urls
+        from sakthai.memory.store import MemoryStore
+
+        store = MagicMock(spec=MemoryStore)
+        for bad in ("security: [unterminated", "security: invalid", "- a\n- b\n"):
+            with (
+                patch("pathlib.Path.is_file", return_value=True),
+                patch("pathlib.Path.read_text", return_value=bad),
+            ):
+                self.assertFalse(_allow_private_urls(store), bad)
+        with (
+            patch("pathlib.Path.is_file", return_value=True),
+            patch("pathlib.Path.read_text", return_value="security:\n  allow_private_urls: true\n"),
+        ):
+            self.assertTrue(_allow_private_urls(store))
 
     def test_distill_html_edge_cases(self) -> None:
         # Empty and whitespace
