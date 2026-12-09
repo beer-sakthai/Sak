@@ -515,6 +515,13 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-08 **Phase 4: Long tail** — closed remaining gaps across `agent/guardrails.py`, `team/orchestrator.py`, `agent/loop.py`, `agent/providers/__init__.py`, `agent/capability.py`, `mcp/manager.py`, `memory/session_search.py`, `client/models.py`, `cli/write.py`, `cli/onboard.py`, `cli/train.py`, `hf.py`, and `cycle/ops_daemon.py` (`tests/test_cov100c_*.py`).
 - [x] 2026-12-08 **Phase 5: Verify & PR** — `ruff`, `mypy`, `bandit`, `pytest --cov=sakthai --cov-fail-under=96`, metrics snapshot; PR opened for Beer's manual review and merge.
 
+### 44. Monorepo Test Hardening (2026-12-09)
+- [x] 2026-12-09 **Phase 1: Ratchet Core Coverage Floor → 98%** — Updated `--cov-fail-under=98` in `.github/workflows/ci.yml`, `pyproject.toml`, guard tests (`test_ci_consolidation_guards.py`, `test_repo_hygiene.py`), and docs (`AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.github/pull_request_template.md`).
+- [x] 2026-12-09 **Phase 2: Services Coverage Gates (85%) + `inference-endpoint`** — Added `pytest-cov` to dev deps + `uv.lock` for `services/teams-copilot-mcp` (93.91%) and `services/sak-mcp-gateway` (88.79%), enforced `--cov-fail-under=85` in `.github/workflows/subprojects.yml`, and added `tests/test_inference_endpoint_poll.py`.
+- [x] 2026-12-09 **Phase 3: Hermetic Offline E2E Integration Tests** — Added `tests/test_e2e_hermetic.py` (fake CLI binary `sak login --method cli`, real stdio MCP server subprocess round-trip, real loopback HTTP gateway routing) running on every CI build.
+- [x] 2026-12-09 **Phase 4: Active Operational `scripts/` Unit Tests** — Added `tests/test_operational_scripts.py` covering `run_eval_loop.py`, `a2a-bus.py`, `graph_device_login.py`, `vision_card_update.py`, and `eval_soul_100x.py`.
+- [x] 2026-12-09 **Phase 5: Verify & PR** — Refreshed `docs/metrics-snapshot.json`, passed `make lint`, `mypy`, `bandit`, subproject tests, and full `pytest --cov=sakthai --cov-fail-under=98`; opened PR for Beer's manual review and merge.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

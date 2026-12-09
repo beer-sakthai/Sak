@@ -57,7 +57,7 @@ jobs:
         run: uv sync --locked --all-extras --dev
 
       - name: Run tests
-        run: uv run --locked pytest
+        run: uv run --locked pytest --cov=teams_copilot_mcp --cov-branch --cov-report=term-missing --cov-fail-under=85
 
   sak-mcp-gateway:
     name: sak-mcp-gateway
@@ -87,4 +87,4 @@ jobs:
         run: uv sync --locked --all-extras --dev
 
       - name: Run tests
-        run: uv run --locked pytest
+        run: uv run --locked pytest --cov=sak_mcp_gateway --cov-branch --cov-report=term-missing --cov-fail-under=85

@@ -1,0 +1,128 @@
+"""Unit tests for active operational scripts in ``scripts/``."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from typing import Any
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_script(monkeypatch: pytest.MonkeyPatch, rel_path: str, mod_name: str) -> ModuleType:
+    script_path = REPO_ROOT / rel_path
+    spec = importlib.util.spec_from_file_location(mod_name, script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, mod_name, mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_run_eval_loop_and_generate_html_viewer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    mod = _load_script(monkeypatch, "scripts/run_eval_loop.py", "_test_run_eval_loop")
+    results = mod.run_evaluation()
+    assert "metrics" in results and "cases" in results
+    out_html = tmp_path / "eval_viewer.html"
+    mod.generate_html_viewer(results, out_html)
+    assert out_html.is_file()
+    html_text = out_html.read_text(encoding="utf-8")
+    assert "<html" in html_text.lower()
+
+
+def test_a2a_bus_storage_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    mod = _load_script(monkeypatch, "scripts/a2a-bus.py", "_test_a2a_bus")
+    msg_file = tmp_path / "msgs.json"
+    task_file = tmp_path / "tasks.json"
+    monkeypatch.setattr(mod, "MSG_FILE", str(msg_file))
+    monkeypatch.setattr(mod, "TASKS_FILE", str(task_file))
+
+    assert mod.load_msgs() == []
+    mod.save_msgs([{"id": 1, "from": "sakthai", "to": "sakjules", "text": "ping"}])
+    assert mod.load_msgs() == [{"id": 1, "from": "sakthai", "to": "sakjules", "text": "ping"}]
+
+    assert isinstance(mod.load_tasks(), (list, dict))
+    mod.save_tasks([{"id": "t1", "status": "done"}])
+    assert mod.load_tasks() == [{"id": "t1", "status": "done"}]
+
+
+def test_graph_device_login_env_cache_and_missing_client_id(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    mod = _load_script(monkeypatch, "scripts/graph_device_login.py", "_test_graph_device_login")
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("TEST_GRAPH_KEY=val123\n# comment\n", encoding="utf-8")
+    monkeypatch.delenv("TEST_GRAPH_KEY", raising=False)
+    mod.load_env_file(env_file)
+    assert mod.os.environ.get("TEST_GRAPH_KEY") == "val123"
+    monkeypatch.delenv("TEST_GRAPH_KEY", raising=False)
+
+    cache_path = mod.write_token_cache("dummy_refresh_tok")
+    assert cache_path.is_file()
+    assert (
+        json.loads(cache_path.read_text(encoding="utf-8"))["refresh_token"] == "dummy_refresh_tok"
+    )
+
+    monkeypatch.delenv("MS_GRAPH_CLIENT_ID", raising=False)
+    monkeypatch.setattr(mod, "load_env_file", lambda p: None)
+    assert mod.main([]) != 0
+
+
+def test_vision_card_update_uploads_readme_hermetically(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    token_file = tmp_path / ".cache" / "huggingface" / "token"
+    token_file.parent.mkdir(parents=True)
+    token_file.write_text("hf_dummy_vision_tok\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    downloaded_readme = tmp_path / "downloaded_README.md"
+    downloaded_readme.write_text("---\ntags:\n- vision\n---\n# SakThai Vision\n", encoding="utf-8")
+    uploaded: list[dict[str, Any]] = []
+
+    class _FakeHfApi:
+        def __init__(self, token: str = "") -> None:
+            self.token = token
+
+        def upload_file(self, **kwargs: Any) -> str:
+            uploaded.append({"token": self.token, **kwargs})
+            return "https://huggingface.co/Nanthasit/sakthai-vision-7b/commit/mock"
+
+        def model_info(self, repo_id: str) -> Any:
+            return SimpleNamespace(cardData={"tags": ["vision", "sakthai"], "model-index": []})
+
+        def hf_hub_download(self, **kwargs: Any) -> str:
+            return str(downloaded_readme)
+
+    fake_hf = ModuleType("huggingface_hub")
+    fake_hf.HfApi = _FakeHfApi  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hf)
+
+    mod = _load_script(monkeypatch, "scripts/vision_card_update.py", "_test_vision_card_update")
+    assert mod.REPO == "Nanthasit/sakthai-vision-7b"
+    assert len(uploaded) == 1
+    assert uploaded[0]["repo_id"] == "Nanthasit/sakthai-vision-7b"
+    assert uploaded[0]["path_in_repo"] == "README.md"
+    assert isinstance(uploaded[0]["path_or_fileobj"], (bytes, io.BytesIO, str, Path))
+
+
+def test_eval_soul_100x_benchmark_and_html_report(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    mod = _load_script(monkeypatch, "scripts/eval_soul_100x.py", "_test_eval_soul_100x")
+    data = mod.run_benchmark(trials=2, persona="sakthai")
+    assert isinstance(data, dict)
+    out_file = tmp_path / "soul_report.html"
+    mod.generate_html_report(data, out_file)
+    assert out_file.is_file()
+    assert "sakthai" in out_file.read_text(encoding="utf-8").lower()
