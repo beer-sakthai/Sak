@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from ..memory.store import MemoryStore
-from .capture import VALID_LEAD_STATUSES
+from .capture import VALID_LEAD_STATUSES, validate_amount
 
 
 @dataclass
@@ -99,6 +99,8 @@ def update_lead_status(
         raise ValueError(
             f"Invalid lead status '{status}'. Valid statuses: {', '.join(VALID_LEAD_STATUSES)}"
         )
+    deal = validate_amount("deal_value", deal_value)
+    mrr = validate_amount("monthly_recurring_revenue", monthly_recurring_revenue)
 
     def _perform_update(target_store: MemoryStore) -> bool:
         fact = target_store.get_fact(lead_id)
@@ -113,10 +115,10 @@ def update_lead_status(
             payload = {"query": fact.value}
 
         payload["status"] = status_upper
-        if deal_value is not None:
-            payload["deal_value"] = float(deal_value)
-        if monthly_recurring_revenue is not None:
-            payload["monthly_recurring_revenue"] = float(monthly_recurring_revenue)
+        if deal is not None:
+            payload["deal_value"] = deal
+        if mrr is not None:
+            payload["monthly_recurring_revenue"] = mrr
         if notes is not None:
             payload["notes"] = notes.strip()
 

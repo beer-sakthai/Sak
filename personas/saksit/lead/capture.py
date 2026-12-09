@@ -3,11 +3,27 @@
 from __future__ import annotations
 
 import json
+import math
 from typing import Any
 
 from ..memory.store import MemoryStore
 
 VALID_LEAD_STATUSES: tuple[str, ...] = ("NEW", "QUOTED", "WON", "LOST")
+
+
+def validate_amount(name: str, value: float | None) -> float | None:
+    """Return ``value`` as a float, rejecting ``nan``, ``inf`` and negatives.
+
+    ``None`` means "not provided" and passes through. The check lives here, not
+    in Click: ``FloatRange(min=0)`` lets ``nan`` through because ``nan < 0`` is
+    false.
+    """
+    if value is None:
+        return None
+    amount = float(value)
+    if not math.isfinite(amount) or amount < 0:
+        raise ValueError(f"`{name}` must be a finite, non-negative number.")
+    return amount
 
 
 def capture_lead(
@@ -37,10 +53,12 @@ def capture_lead(
     if status is not None:
         st = status.upper().strip()
         payload["status"] = st if st in VALID_LEAD_STATUSES else "NEW"
-    if deal_value is not None:
-        payload["deal_value"] = float(deal_value)
-    if monthly_recurring_revenue is not None:
-        payload["monthly_recurring_revenue"] = float(monthly_recurring_revenue)
+    deal = validate_amount("deal_value", deal_value)
+    if deal is not None:
+        payload["deal_value"] = deal
+    mrr = validate_amount("monthly_recurring_revenue", monthly_recurring_revenue)
+    if mrr is not None:
+        payload["monthly_recurring_revenue"] = mrr
     if isinstance(notes, str) and notes.strip():
         payload["notes"] = notes.strip()
 

@@ -12,8 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from sakthai.lead.capture import capture_lead
+from sakthai.lead.capture import capture_lead, validate_amount
 from sakthai.memory.store import MemoryStore
+
+_BAD_AMOUNTS = [-1.0, -0.01, float("nan"), float("inf"), float("-inf")]
 
 
 def test_query_is_required_and_must_be_non_empty(store: MemoryStore) -> None:
@@ -81,6 +83,52 @@ def test_payload_preserves_non_ascii_characters(store: MemoryStore) -> None:
     # ensure_ascii=False keeps the raw character rather than a \uXXXX escape.
     assert "Renée" in fact.value
     assert json.loads(fact.value)["name"] == "Renée"
+
+
+def test_validate_amount_passes_none_through() -> None:
+    assert validate_amount("deal_value", None) is None
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(0, 0.0), (1500, 1500.0), (12.5, 12.5)])
+def test_validate_amount_returns_a_float(raw: float, expected: float) -> None:
+    result = validate_amount("deal_value", raw)
+    assert result == expected
+    assert isinstance(result, float)
+
+
+@pytest.mark.parametrize("bad", _BAD_AMOUNTS)
+def test_validate_amount_rejects_negative_and_non_finite(bad: float) -> None:
+    with pytest.raises(ValueError, match="`deal_value` must be a finite, non-negative number"):
+        validate_amount("deal_value", bad)
+
+
+def test_validate_amount_names_the_offending_field() -> None:
+    with pytest.raises(ValueError, match="`monthly_recurring_revenue`"):
+        validate_amount("monthly_recurring_revenue", -5.0)
+
+
+@pytest.mark.parametrize("bad", _BAD_AMOUNTS)
+@pytest.mark.parametrize("field", ["deal_value", "monthly_recurring_revenue"])
+def test_capture_lead_rejects_bad_amounts_and_stores_nothing(
+    store: MemoryStore, field: str, bad: float
+) -> None:
+    with pytest.raises(ValueError, match=f"`{field}` must be a finite, non-negative number"):
+        capture_lead(name="Ada", query="Need a quote", store=store, **{field: bad})
+    assert store.list_facts() == []
+
+
+def test_capture_lead_stores_zero_amounts(store: MemoryStore) -> None:
+    capture_lead(
+        name="Ada",
+        query="Need a quote",
+        deal_value=0,
+        monthly_recurring_revenue=0,
+        store=store,
+    )
+    (fact,) = store.list_facts()
+    payload = json.loads(fact.value)
+    assert payload["deal_value"] == 0.0
+    assert payload["monthly_recurring_revenue"] == 0.0
 
 
 def test_default_store_branch_writes_to_sakthai_home(

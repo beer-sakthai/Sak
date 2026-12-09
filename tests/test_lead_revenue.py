@@ -134,6 +134,44 @@ def test_update_lead_status_validation_and_errors(store: MemoryStore) -> None:
     assert update_lead_status(9999, "LOST", store=store) is False
 
 
+@pytest.mark.parametrize("bad", [-5.0, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("field", ["deal_value", "monthly_recurring_revenue"])
+def test_update_lead_status_rejects_bad_amounts_and_leaves_lead_unchanged(
+    store: MemoryStore, field: str, bad: float
+) -> None:
+    lead_id = capture_lead(
+        name="Frank", email="f@test.com", query="Quote", deal_value=100.0, store=store
+    )
+    before = get_lead_by_id(lead_id, store=store)
+
+    with pytest.raises(ValueError, match=f"`{field}` must be a finite, non-negative number"):
+        update_lead_status(lead_id, "WON", store=store, **{field: bad})
+
+    assert get_lead_by_id(lead_id, store=store) == before
+
+
+def test_update_lead_status_checks_amounts_before_looking_the_lead_up(
+    store: MemoryStore,
+) -> None:
+    # A bad amount is an input error whether or not the id exists, so the
+    # caller never gets a quiet ``False`` that hides it.
+    with pytest.raises(ValueError, match="deal_value"):
+        update_lead_status(9999, "WON", deal_value=-1.0, store=store)
+
+
+def test_update_lead_status_accepts_zero_amounts(store: MemoryStore) -> None:
+    lead_id = capture_lead(
+        name="Gus", email="g@test.com", query="Quote", deal_value=50.0, store=store
+    )
+    assert update_lead_status(
+        lead_id, "QUOTED", deal_value=0.0, monthly_recurring_revenue=0.0, store=store
+    )
+    lead = get_lead_by_id(lead_id, store=store)
+    assert lead is not None
+    assert lead["deal_value"] == 0.0
+    assert lead["monthly_recurring_revenue"] == 0.0
+
+
 def test_calculate_lead_revenue_metrics(store: MemoryStore) -> None:
     # Empty store
     empty_metrics = calculate_lead_revenue_metrics(store=store)
