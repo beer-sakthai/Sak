@@ -40,15 +40,21 @@ def test_version_and_help_import_no_command_modules() -> None:
     assert loaded == []
 
 
-def _commands_section(group: click.Group) -> str:
-    output = CliRunner().invoke(group, ["--help"], prog_name="sak").output
-    return output.split("Commands:\n", 1)[1]
+def _help_output(group: click.Group) -> str:
+    return CliRunner().invoke(group, ["--help"], prog_name="sak").output
 
 
 def test_help_lists_each_command_with_its_own_help() -> None:
-    """The stored help in the lazy table must match each command's docstring."""
-    eager = click.Group("sak", commands={name: main.commands[name] for name in main.commands})
-    assert _commands_section(main) == _commands_section(eager)
+    """The stored help in the lazy table must match each visible command's docstring."""
+    help_text = _help_output(main)
+    limit = 60
+    for name in main.commands:
+        cmd = main.commands[name]
+        if main.commands.is_hidden(name):
+            assert f"\n  {name} " not in help_text
+            continue
+        assert main.commands.short_help(name, limit) == cmd.get_short_help_str(limit)
+        assert f"\n  {name} " in help_text
 
 
 def test_added_command_runs_and_can_be_removed() -> None:
@@ -62,7 +68,7 @@ def test_added_command_runs_and_can_be_removed() -> None:
     try:
         assert len(main.commands) == before + 1
         assert CliRunner().invoke(main, ["ping"]).output == "pong\n"
-        assert "Answer pong." in _commands_section(main)
+        assert "Answer pong." in _help_output(main)
     finally:
         del main.commands["ping"]
     assert "ping" not in main.commands
