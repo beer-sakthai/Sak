@@ -15,6 +15,7 @@ import pytest
 from sakthai.agent.guardrails import (
     GuardrailAction,
     _check_nested_wrapper_commands,
+    _check_transparent_wrapper,
     _split_top_level_statements,
     _split_unquoted_pipes,
     _tokens_invoke_interpreter,
@@ -264,3 +265,113 @@ def test_eval_multi_argument_command_string_is_scanned() -> None:
         _check_nested_wrapper_commands(["eval", "cat .env", "x"], **_CTX).action
         is GuardrailAction.DENY
     )
+
+
+_TW_CTX = {"context_sensitive": True, "checked_makefiles": None, "current_make_dir": "."}
+
+
+@pytest.mark.parametrize(
+    ("parts", "i"),
+    [
+        (["npm", "run", "cat", ".env"], 0),
+        (["uv", "run", "cat", ".env"], 0),
+        (["uv", "exec", "cat", ".env"], 0),
+        (["npm", "node", "cat", ".env"], 0),
+        (["npx", "cat", ".env"], 0),
+        (["sudo", "cat", ".env"], 0),
+        (["sudo", "-u", "root", "cat", ".env"], 0),
+        (["timeout", "5", "cat", ".env"], 0),
+        (["timeout", "-s", "9", "5", "cat", ".env"], 0),
+        (["timeout", "--signal=9", "5", "cat", ".env"], 0),
+        (["timeout", "--", "-s", "cat", ".env"], 0),
+        (["env", "A=1", "cat", ".env"], 0),
+        (["env", "cat", ".env"], 0),
+        (["nice", "-n", "5", "cat", ".env"], 0),
+        (["busybox", "cat", ".env"], 0),
+        (["chroot", "x", "cat", ".env"], 0),
+    ],
+)
+def test_transparent_wrappers_deny_wrapped_sensitive_commands(parts: list[str], i: int) -> None:
+    assert _check_transparent_wrapper(parts, i, **_TW_CTX).action is GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    ("parts", "i", "fragment"),
+    [
+        (["bun", "eval", "open('.env')"], 0, "'bun' eval script targeting '.env'"),
+        (["deno", "eval", "open('.env')"], 0, "'deno' eval script targeting '.env'"),
+        (["unshare", "--root=/etc", "ls"], 0, "'unshare --root' on '/etc'"),
+        (["unshare", "--root", "/etc", "ls"], 0, "'unshare --root' on '/etc'"),
+        (["chroot", "/etc", "ls"], 0, "'chroot' on '/etc'"),
+    ],
+)
+def test_transparent_wrappers_name_the_blocked_target(
+    parts: list[str], i: int, fragment: str
+) -> None:
+    result = _check_transparent_wrapper(parts, i, **_TW_CTX)
+    assert result.action is GuardrailAction.DENY
+    assert fragment in (result.reason or "")
+
+
+@pytest.mark.parametrize(
+    ("parts", "i"),
+    [
+        (["npm", "install", "cat", ".env"], 0),  # no run/eval/exec/node subcommand
+        (["bun", "eval", "print(1)"], 0),
+        (["npx", "cat", "x"], 0),
+        (["sudo", "-u", "x", "ls"], 0),
+        (["unshare", "--root", "x", "ls"], 0),
+        (["env", "A=1"], 0),  # only assignments, no command left
+        (["run", "npm", "cat", ".env"], 1),  # "run" before the wrapper is not a subcommand
+    ],
+)
+def test_transparent_wrappers_allow_safe_or_unmatched_commands(parts: list[str], i: int) -> None:
+    assert _check_transparent_wrapper(parts, i, **_TW_CTX).action is GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize(
+    ("parts", "fragment"),
+    [
+        (["unshare", "--root=/etc=x", "ls"], "'unshare --root' on '/etc=x'"),
+        (["unshare", "--root=x=/etc", "ls"], "'unshare --root' on 'x=/etc'"),
+        (["env", "-u", "cat", ".env"], "'cat' command on '.env'"),
+    ],
+)
+def test_transparent_wrappers_split_flag_values_on_first_equals_only(
+    parts: list[str], fragment: str
+) -> None:
+    result = _check_transparent_wrapper(parts, 0, **_TW_CTX)
+    assert result.action is GuardrailAction.DENY
+    assert fragment in (result.reason or "")
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["bun", "run", "open('.env')"],  # only "eval" carries a script to scan
+        ["bun", "eval"],  # eval without a script
+        ["unshare", "--root"],  # flag at the end, no value
+        ["timeout"],
+        ["chroot"],
+        ["unshare", "-S=/etc", "ls"],  # -S is not a path flag
+        ["unshare", "--root=.", "ls"],  # local paths are allowed
+        ["unshare", "--root", ".", "ls"],
+    ],
+)
+def test_transparent_wrappers_allow_edge_arguments(parts: list[str]) -> None:
+    assert _check_transparent_wrapper(parts, 0, **_TW_CTX).action is GuardrailAction.ALLOW
+
+
+def test_transparent_wrapper_forwards_context_sensitive_placeholders() -> None:
+    parts = ["sudo", "rm", "{}"]
+    assert _check_transparent_wrapper(parts, 0, **_TW_CTX).action is GuardrailAction.DENY
+    off = {**_TW_CTX, "context_sensitive": False}
+    assert _check_transparent_wrapper(parts, 0, **off).action is GuardrailAction.ALLOW
+
+
+def test_transparent_wrapper_forwards_make_directory_to_make_check() -> None:
+    denied = _check_transparent_wrapper(
+        ["sudo", "make"], 0, **{**_TW_CTX, "current_make_dir": "/etc"}
+    )
+    assert denied.action is GuardrailAction.DENY
+    assert "'make' command in sensitive directory '/etc'" in (denied.reason or "")
