@@ -44,38 +44,14 @@ jobs:
           FALLBACK="${INPUT_FALLBACK_TAG:-v2.0.0}"
           python scripts/semantic_tagger.py --fallback "${FALLBACK}"
 
-      - name: Check GitHub App credentials
-        id: app_creds
-        env:
-          APP_ID: ${{ secrets.APP_ID }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-        run: |
-          if [[ -n "$APP_ID" && -n "$PRIVATE_KEY" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Generate GitHub App Token
-        id: app_token
-        if: steps.app_creds.outputs.available == 'true'
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.PRIVATE_KEY }}
-          permission-contents: write
-
       - name: Create and push git tag
         if: steps.semver.outputs.has_bump == 'true'
         env:
           NEXT_TAG: ${{ steps.semver.outputs.next_tag }}
-          # Push with a GitHub App installation token, not GITHUB_TOKEN.
-          # GitHub suppresses workflow triggers for pushes made with
-          # GITHUB_TOKEN, so a GITHUB_TOKEN-pushed tag never fires
-          # release-from-tag.yml or attest-build-provenance.yml.
-          GH_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
-          APP_TOKEN_AVAILABLE: ${{ steps.app_token.outputs.token != '' }}
+          # A GITHUB_TOKEN push emits no push event, so a tag pushed here
+          # never fires release-from-tag.yml. The release is created inline
+          # in the next step instead.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "${NEXT_TAG}" ]; then
             echo "No tag computed; skipping push."
@@ -88,13 +64,28 @@ jobs:
             exit 0
           fi
 
-          if [ "$APP_TOKEN_AVAILABLE" != "true" ]; then
-            echo "::warning title=No App installation token::Falling back to GITHUB_TOKEN. The tag push will NOT trigger release-from-tag.yml or attest-build-provenance.yml. Set the APP_ID and PRIVATE_KEY secrets to fix release creation."
-          fi
-
           echo "Configuring bot identity and creating tag ${NEXT_TAG}..."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "${NEXT_TAG}" -m "Release ${NEXT_TAG}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${NEXT_TAG}"
           echo "Successfully pushed tag ${NEXT_TAG}."
+
+      - name: Create GitHub Release
+        if: steps.semver.outputs.has_bump == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.semver.outputs.next_tag }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            exit 0
+          fi
+
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${TAG}" \
+            --generate-notes
+          echo "Created release ${TAG}."
