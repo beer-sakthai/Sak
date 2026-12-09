@@ -8,15 +8,39 @@ from pathlib import Path
 import pytest
 
 from scripts.semantic_tagger import (
-    calculate_next_tag,
-    determine_bump_type,
     format_semver,
-    get_commits_since_tag,
-    get_latest_tag,
     main,
     parse_semver,
+    read_pyproject_version,
+    tag_exists,
     write_github_output,
 )
+
+
+def _init_repo_with_tag(repo: Path, tag: str = "v1.0.0") -> None:
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "Test Runner"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "commit.gpgsign", "false"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "tag.gpgsign", "false"], cwd=repo, check=True)
+    (repo / "test.txt").write_text("hello", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "chore: initial"], cwd=repo, check=True)
+    subprocess.run(["git", "tag", tag], cwd=repo, check=True)
+
+
+def _write_pyproject(repo: Path, version: str) -> None:
+    (repo / "pyproject.toml").write_text(
+        f'[project]\nname = "demo"\nversion = "{version}"\n', encoding="utf-8"
+    )
+
+
+def _read_outputs(path: Path) -> dict[str, str]:
+    outputs: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, _, val = line.partition("=")
+        outputs[key] = val
+    return outputs
 
 
 def test_parse_semver() -> None:
@@ -31,30 +55,21 @@ def test_format_semver() -> None:
     assert format_semver(2, 0, 0, prefix="") == "2.0.0"
 
 
-def test_determine_bump_type() -> None:
-    assert determine_bump_type([]) == "none"
-
-    # Breaking changes
-    assert determine_bump_type(["feat!: breaking api change"]) == "major"
-    assert determine_bump_type(["fix: small fix\n\nBREAKING CHANGE: broken"]) == "major"
-    assert determine_bump_type(["refactor(core)!: redesign architecture"]) == "major"
-
-    # Minor features
-    assert determine_bump_type(["feat: add new tool"]) == "minor"
-    assert determine_bump_type(["feat(mcp): add transport"]) == "minor"
-
-    # Patch fixes
-    assert determine_bump_type(["fix: resolve crash"]) == "patch"
-    assert determine_bump_type(["chore: update deps", "docs: update readme"]) == "patch"
+def test_read_pyproject_version(tmp_path: Path) -> None:
+    _write_pyproject(tmp_path, "2.3.4")
+    assert read_pyproject_version(tmp_path / "pyproject.toml") == "2.3.4"
 
 
-def test_calculate_next_tag() -> None:
-    assert calculate_next_tag(None, "minor", fallback="v2.0.0") == "v2.0.0"
-    assert calculate_next_tag("v2.0.0", "patch") == "v2.0.1"
-    assert calculate_next_tag("v2.0.1", "minor") == "v2.1.0"
-    assert calculate_next_tag("v2.1.0", "major") == "v3.0.0"
-    assert calculate_next_tag("2.0.0", "patch") == "2.0.1"
-    assert calculate_next_tag("v2.0.0", "none") == "v2.0.0"
+def test_read_pyproject_version_missing_key(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo"\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="No \\[project\\] version"):
+        read_pyproject_version(tmp_path / "pyproject.toml")
+
+
+def test_read_pyproject_version_non_string(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text("[project]\nversion = 2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not a string"):
+        read_pyproject_version(tmp_path / "pyproject.toml")
 
 
 def test_write_github_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,50 +80,69 @@ def test_write_github_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert output_file.read_text(encoding="utf-8") == "key1=val1\nkey2=val2\n"
 
 
-def test_git_tag_and_commit_helpers(tmp_path: Path) -> None:
-    # Initialize a temporary git repository
-    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
-    subprocess.run(
-        ["git", "config", "user.name", "Test Runner"],
-        cwd=tmp_path,
-        check=True,
-    )
-    subprocess.run(
-        ["git", "config", "user.email", "test@example.com"],
-        cwd=tmp_path,
-        check=True,
-    )
-
-    # Empty repo checks
-    assert get_latest_tag(tmp_path) is None
-    assert get_commits_since_tag(None, tmp_path) == []
-
-    # Commit 1
-    dummy_file = tmp_path / "test.txt"
-    dummy_file.write_text("hello", encoding="utf-8")
-    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
-    subprocess.run(["git", "commit", "-m", "chore: initial"], cwd=tmp_path, check=True)
-
-    # Tag commit 1 as v1.0.0
-    subprocess.run(["git", "tag", "v1.0.0"], cwd=tmp_path, check=True)
-    assert get_latest_tag(tmp_path) == "v1.0.0"
-
-    # Commit 2
-    dummy_file.write_text("world", encoding="utf-8")
-    subprocess.run(["git", "commit", "-am", "feat: new feature"], cwd=tmp_path, check=True)
-
-    commits = get_commits_since_tag("v1.0.0", tmp_path)
-    assert len(commits) == 1
-    assert "feat: new feature" in commits[0]
+def test_write_github_output_noop_without_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    write_github_output({"key": "val"})
 
 
-def test_main_cli(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_tag_exists(tmp_path: Path) -> None:
+    _init_repo_with_tag(tmp_path, "v1.0.0")
+    assert tag_exists("v1.0.0", tmp_path) is True
+    assert tag_exists("v1.0", tmp_path) is False
+    assert tag_exists("v2.0.0", tmp_path) is False
+
+
+def test_tag_exists_outside_repo(tmp_path: Path) -> None:
+    assert tag_exists("v1.0.0", tmp_path / "does-not-exist") is False
+
+
+def test_main_no_bump_when_tag_exists(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _init_repo_with_tag(tmp_path, "v1.0.0")
+    _write_pyproject(tmp_path, "1.0.0")
+    out_file = tmp_path / "gh_out.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out_file))
+
+    assert main(["--repo-dir", str(tmp_path)]) == 0
+    outputs = _read_outputs(out_file)
+    assert outputs["has_bump"] == "false"
+    assert outputs["next_tag"] == ""
+
+
+def test_main_bump_when_tag_free(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    output_file = tmp_path / "gh_out.txt"
-    monkeypatch.setenv("GITHUB_OUTPUT", str(output_file))
+    _init_repo_with_tag(tmp_path, "v1.0.0")
+    _write_pyproject(tmp_path, "1.1.0")
+    out_file = tmp_path / "gh_out.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out_file))
 
-    ret = main(["--dry-run", "--fallback", "v2.5.0"])
-    assert ret == 0
-    captured = capsys.readouterr()
-    assert "Bump Type:" in captured.out
+    assert main(["--repo-dir", str(tmp_path)]) == 0
+    outputs = _read_outputs(out_file)
+    assert outputs["has_bump"] == "true"
+    assert outputs["next_tag"] == "v1.1.0"
+    assert "Next Tag: v1.1.0" in capsys.readouterr().out
+
+
+def test_main_dry_run_writes_no_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _init_repo_with_tag(tmp_path, "v1.0.0")
+    _write_pyproject(tmp_path, "1.1.0")
+    out_file = tmp_path / "gh_out.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out_file))
+
+    assert main(["--repo-dir", str(tmp_path), "--dry-run"]) == 0
+    assert not out_file.exists()
+
+
+def test_main_uses_fallback_without_pyproject(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _init_repo_with_tag(tmp_path, "v1.0.0")
+    out_file = tmp_path / "gh_out.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out_file))
+
+    assert main(["--repo-dir", str(tmp_path), "--fallback", "v9.9.9"]) == 0
+    outputs = _read_outputs(out_file)
+    assert outputs["has_bump"] == "true"
+    assert outputs["next_tag"] == "v9.9.9"
