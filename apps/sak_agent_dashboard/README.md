@@ -7,7 +7,7 @@ Next.js 16+ telemetry dashboard and embedded durable workflow engine for **House
 ## 🌟 Overview
 
 The dashboard provides visual telemetry, system health status, memory inspection, and workflow orchestration for the six Sak Family personas. It sits above the core Python package (`personas/sakthai/`) and operates in four primary modes:
-1. **Live API Mode**: Connects over HTTP to `web/server.py` using a bearer token (configured via `sakthai web setup`).
+1. **Live API Mode**: Connects over HTTP to `personas/sakthai/web/server.py` using a bearer token (configured via `sakthai web setup`).
 2. **Runtime Gateway Console**: Live SSE streaming chat playground connected to the OpenAI-compatible Runtime Gateway (`sakthai.gateway`), supporting persona switching across all 6 agents (Gemini 4 Neon flagship default), duplex WebSocket audio streaming (`/v1/chat/ws`), and memory drawer inspection.
 3. **Live Multi-Agent Pipeline Visualizer (`/pipelines`)**: Interactive SVG DAG canvas connected to Gateway SSE streaming (`/v1/team/pipelines/stream` via Next.js `/api/gateway/team/stream`), displaying dynamic step progression, pulsing active nodes, and live token streaming terminal.
 4. **Memory Shard Studio (`/memory`)**: Deep inspection of sharded SQLite databases across all 6 personas (`/v1/memory/shards`), semantic kind filtering (`/v1/memory/facts`), and interactive dry-run prompt injection simulator (`/v1/memory/preview`) with DataLossGuardrail protection.
