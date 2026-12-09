@@ -117,18 +117,41 @@ def check_safety(command: str, approval_token: str | None, out: OutputContext) -
     out.emit(data, text_fn=_render)
 
 
-@platform_cmd.command("skills")
+@platform_cmd.command("skills", hidden=True)
 @click.option(
     "--path",
     "-p",
     "search_path",
     type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
-    default=Path.cwd,
+    default=None,
     help="Directory tree to scan for SKILL.md bundles.",
 )
 @output_options
-def list_skills(search_path: Path, out: OutputContext) -> None:
-    """Discover skills with progressive disclosure metadata."""
+def list_skills(search_path: Path | None, out: OutputContext) -> None:
+    """[Deprecated] Discover skills; use ``sak skills`` instead."""
+    if not out.json and not out.quiet:
+        from . import cli_prog_name
+
+        prog = cli_prog_name()
+        click.echo(
+            f"Note: `{prog} platform skills` is deprecated; use `{prog} skills` instead.",
+            err=True,
+        )
+
+    if search_path is None:
+        from .skills import skills_list
+
+        click.get_current_context().invoke(
+            skills_list,
+            category=None,
+            source="all",
+            json_output=out.json,
+            quiet_output=out.quiet,
+            no_color=out.no_color,
+            legacy_json=out.legacy_json,
+        )
+        return
+
     registry = CustomizationRegistry(workspace_root=search_path)
     skills = registry.list_available_skills()
     data = [{"name": s.name, "description": s.description, "path": s.path} for s in skills]
