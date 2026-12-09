@@ -85,12 +85,12 @@ branch = true
 show_missing = true
 skip_covered = false
 # NOTE: this key alone did not fail the build -- ci.yml passes
-# --cov-fail-under=96 on the command line, and that flag is the real gate. Keep
+# --cov-fail-under=98 on the command line, and that flag is the real gate. Keep
 # the two in step when changing either.
-fail_under = 96
+fail_under = 98
 # The fail-under check rounds the total to this many decimals before comparing.
-# At 0, 95.5% rounds to 96 and passes; at 2, 95.9996% still does. At 4, every
-# total below 96% fails while the suite has under 80,000 statements+branches
+# At 0, 97.5% rounds to 98 and passes; at 2, 97.9996% still does. At 4, every
+# total below 98% fails while the suite has under 80,000 statements+branches
 # (25,062 on 2026-12-03).
 precision = 4
 
