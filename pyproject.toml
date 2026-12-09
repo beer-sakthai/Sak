@@ -195,6 +195,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_sentinel_ssh_tools.py",
     "tests/test_registry.py",
     "tests/test_guardrails.py",
+    "tests/test_guardrails_parser_helpers.py",
     "tests/test_guardrails_containers.py",
     "tests/test_guardrails_env_leak.py",
     "tests/test_guardrails_mail_allowlist.py",
