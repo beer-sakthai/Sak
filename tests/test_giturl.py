@@ -31,8 +31,15 @@ def test_strips_surrounding_whitespace() -> None:
 
 @pytest.mark.parametrize("url", ["", "   "])
 def test_rejects_empty(url: str) -> None:
-    with pytest.raises(ValueError, match="non-empty"):
+    with pytest.raises(ValueError, match="git URL must be a non-empty string") as exc:
         validate_git_url(url)
+    assert str(exc.value) == "git URL must be a non-empty string"
+
+
+def test_scheme_is_taken_from_first_separator_only() -> None:
+    # A second "://" inside the path must not change the scheme check.
+    url = "https://example.com/a://b"
+    assert validate_git_url(url) == url
 
 
 @pytest.mark.parametrize(
