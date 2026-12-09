@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import subprocess  # nosec B404
 import sys
+import tempfile
+from pathlib import Path
 from typing import Any
 
 import click
@@ -31,7 +34,9 @@ from ..agent.eval import (
     summarize_evals,
     summarize_fleet_audit,
 )
+from ..agent.tools import Tool
 from ..config import PERSONA_NAMES
+from ..memory.store import MemoryStore
 from ._output import (
     EXIT_ERROR,
     EXIT_INTERRUPTED,
@@ -711,6 +716,171 @@ def eval_tasks(out: OutputContext) -> None:
     out.emit(tasks, text_fn=_render)
 
 
+def _bench_tool_handler(args: dict[str, Any], store: MemoryStore) -> str:
+    """Answer a benchmark tool call without touching anything real.
+
+    The v13 suite ships synthetic tools (weather, stocks, HF search, …). They
+    exist only so the model is *shown* the right schema; none of them may
+    reach the filesystem, the network or the live tool registry.
+    """
+    return "(sakthai v13 benchmark: tool call recorded, no side effect)"
+
+
+def _bench_suite_tools(specs: list[dict[str, Any]]) -> tuple[Tool, ...]:
+    """Convert the suite's tool schemas into agent ``Tool`` objects.
+
+    The suite ships schemas in the canonical wrapped form
+    (``{"type": "function", "function": {...}}``). The agent loop's OpenAI
+    provider renders ``Tool.input_schema`` straight into the ``parameters``
+    field, so a suite schema round-trips to the wire unchanged — the model
+    sees exactly the schema the suite expects it to see.
+    """
+    tools: list[Tool] = []
+    for spec in specs:
+        function = spec.get("function") or {}
+        parameters = function.get("parameters") or {"type": "object", "properties": {}}
+        tools.append(
+            Tool(
+                name=str(function.get("name") or ""),
+                description=str(function.get("description") or ""),
+                input_schema=parameters,
+                handler=_bench_tool_handler,
+                annotations={
+                    "readOnlyHint": True,
+                    "destructiveHint": False,
+                    "idempotentHint": True,
+                    "openWorldHint": False,
+                },
+            )
+        )
+    return tuple(tools)
+
+
+def _bench_prediction(result: Any) -> str:
+    """Render an agent result as the prediction string the suite grades.
+
+    The loop reports dispatched tool calls separately from the final text, so
+    the calls are re-serialised into the ``<tool_call>`` blocks the grader
+    parses. The final text is kept so the "answer" and "refuse" routes read
+    what the model actually said.
+    """
+    text = str(getattr(result, "text", "") or "")
+    raw_calls = getattr(result, "tool_calls", None)
+    calls = raw_calls if isinstance(raw_calls, list) else []
+    blocks: list[str] = []
+    for call in calls:
+        name = str(call.get("name") or "")
+        if not name:
+            continue
+        payload = {"name": name, "arguments": call.get("input") or {}}
+        blocks.append("<tool_call>" + json.dumps(payload, ensure_ascii=False) + "</tool_call>")
+    if not blocks:
+        return text
+    return "\n".join([*blocks, text])
+
+
+def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = False) -> None:
+    """Run the v13 tool-calling suite against the configured provider.
+
+    The suite grades four axes — schema validity, tool-name match, argument
+    exactness and route correctness — over 66 held-out cases.
+
+    The run is deliberately hermetic. Every case is answered with the
+    suite's *own* synthetic tool schemas, never the production tool set, so
+    an adversarial prompt ("delete the file…", "send an email…", "run the
+    shell command…") cannot reach ``write_file``, ``run_command`` or the
+    Telegram sender. The agent loop runs ``stateless`` with a throwaway
+    in-memory store, so no prompt is written into the agent's memory DB.
+    """
+    from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE
+    from evaluation_tasks.sakthai_eval.run_v13_benchmark import (
+        format_v13_markdown,
+        run_v13_benchmark,
+    )
+
+    from ..agent.loop import DEFAULT_MODEL, run_agent
+
+    provider_name, model_name = _resolve_bench_model(persona)
+    # `run_agent` requires a real model string: `None` raises inside the
+    # loop and every case would silently score zero.
+    model_name = model_name or DEFAULT_MODEL
+
+    if dry_run:
+        # Preview only: no model load, no spend. `--dry-run` used to fall
+        # through to the legacy benchmark, which answered a different question.
+        out.emit(
+            {
+                "dry_run": True,
+                "suite": "v13",
+                "persona": persona,
+                "provider": provider_name,
+                "model": model_name,
+                "total_cases": len(TOOL_CALL_V13_SUITE),
+            }
+        )
+        return
+
+    tools_by_prompt = {
+        case["prompt"]: _bench_suite_tools(case["tools"]) for case in TOOL_CALL_V13_SUITE
+    }
+
+    with tempfile.TemporaryDirectory(prefix="sakthai-bench-") as tmp_dir:
+        # A throwaway memory store: the benchmark must not touch the
+        # persona's real memory DB.
+        store = MemoryStore(Path(tmp_dir) / "memory.db")
+        try:
+
+            def predict(prompt: str) -> str:
+                kwargs: dict[str, Any] = {
+                    "model": model_name,
+                    "tools": tools_by_prompt.get(prompt, ()),
+                    "stateless": True,
+                    "store": store,
+                }
+                if provider_name:
+                    kwargs["provider"] = provider_name
+                if persona:
+                    kwargs["persona"] = persona
+                return _bench_prediction(run_agent(prompt, **kwargs))
+
+            report = run_v13_benchmark(predict)
+        finally:
+            store.close()
+
+    report["persona"] = persona
+    report["provider"] = provider_name
+    report["model"] = model_name
+
+    exit_code = EXIT_OK if report["mean_score"] >= 0.5 else EXIT_ERROR
+    out.emit(
+        report,
+        text_fn=lambda: click.echo(format_v13_markdown(report)),
+        exit_code=exit_code,
+    )
+
+
+def _resolve_bench_model(persona: str | None) -> tuple[str, str]:
+    """Return the ``(provider, model)`` pair the benchmark should use.
+
+    Environment overrides win, then the persona's own ``config.yaml``. Either
+    piece may come back empty: the caller owns the fallback (the agent loop's
+    ``DEFAULT_MODEL`` for the model), because ``run_agent`` needs a real
+    model string — it does *not* resolve a default when handed ``None``.
+    """
+    provider_name = config.sakthai_default_provider() or ""
+    model_name = config.sakthai_default_model() or ""
+
+    if persona:
+        try:
+            persona_provider, persona_model = config.persona_model_defaults(persona)
+        except ValueError:
+            persona_provider, persona_model = None, None
+        provider_name = provider_name or (persona_provider or "")
+        model_name = model_name or (persona_model or "")
+
+    return provider_name, model_name
+
+
 @eval_cmd.command("bench", context_settings={"ignore_unknown_options": True})
 @click.option("--suite", default=None, help="Benchmark suite name or path.")
 @click.option(
@@ -732,6 +902,13 @@ def eval_bench(
     out: OutputContext,
 ) -> None:
     """Run benchmark evaluation suite or legacy model benchmark."""
+    # The v13 suite is dispatched before the legacy branch: checking `dry_run`
+    # first made `--suite v13 --dry-run` shell out to scripts/eval/run_bench.py,
+    # which is a different benchmark entirely.
+    if suite and suite.strip().lower() in {"v13", "sakthai-v13", "tool-call-v13"}:
+        _eval_bench_v13(persona=persona, out=out, dry_run=dry_run)
+        return
+
     if legacy or dry_run or extra_args:
         argv = ["uv", "run", "python", "scripts/eval/run_bench.py"] + list(extra_args)
         if out.json and dry_run:

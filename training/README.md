@@ -12,6 +12,8 @@ flowchart TD
         A["training/hf-jobs/build_toolcalling_dataset.py"] -->|8 BUILTIN_TOOLS + Negatives| D["Synthetic Tool-Calling Dataset (messages+tools)"]
         B["training/hf-jobs/fetch_public_toolcalling.py"] -->|Glaive Function-Calling Slice| D
         C["scripts/dataset_prep/build_v12.py"] -->|Instruction Corpus| E["v12 SFT Dataset"]
+        E --> N["scripts/dataset_prep/build_v13.py"]
+        N -->|Canonicalize + Quality Gate| P["v13 SFT Dataset (canonical wire format)"]
     end
 
     subgraph Training ["2. LoRA Fine-Tuning (HF Jobs / Colab)"]
@@ -19,6 +21,7 @@ flowchart TD
         D --> G["train_eval_coder_lora.py (Qwen2.5-Coder-1.5B)"]
         D --> H["training/sakthai-7b-lora/train.py (Qwen2.5-7B)"]
         E --> I["train_persona_lora.py (Qwen2.5-0.5B Voice)"]
+        P --> F
         F --> J["LoRA Adapter Weights on HF Hub"]
         G --> J
         H --> J
@@ -26,6 +29,7 @@ flowchart TD
 
     subgraph Serving ["3. Serving & Evaluation"]
         J --> K["training/serving/eval_toolcalling.py (Probe Evaluation)"]
+        J --> K2["training/serving/eval_v13_suite.py (66-case tool-call suite)"]
         J --> L["training/serving/export_ollama.py (Merge Weights & Modelfile)"]
         J --> M["training/serving/deploy_hf_endpoint.py (HF TGI /v1 Endpoint)"]
     end
@@ -50,7 +54,75 @@ flowchart TD
 | [`run2-dataset-v10/`](./run2-dataset-v10/) | Dataset specification and model card metadata for `sakthai-combined-v10`. | `README.md` |
 | [`run2-model-7b-128k/`](./run2-model-7b-128k/) | 7B 128k context model card, benchmark telemetry, and evaluation metrics. | `README.md` |
 | [`run2-model-coder-browser/`](./run2-model-coder-browser/) | Coder browser agent diagnostics and merge verification logs. | `README.md` |
+| [`run3-model-0.5b-v13/`](./run3-model-0.5b-v13/) | 0.5B v4 model card — the tool-calling model retrained on the canonical v13 dataset. | `README.md` |
 | [`../evaluation_tasks/`](../evaluation_tasks/) | Unified Grader Suite (`CodeGrader`, `ModelGrader`) and benchmark batch runners. | `graders.py`, `tasks.json` |
+
+---
+
+## 🧬 v13: Canonical Tool-Calling Dataset
+
+`sakthai-combined-v12` shipped four defects that taught the model a tool-call
+wire format the runtime never sends. Measured against the pinned upstream
+revision `a3c6d937`:
+
+| Defect | v12 | v13 |
+|---|---:|---:|
+| Two tool-schema shapes in one dataset | 1,210 flat vs 5,973 wrapped | **0** flat |
+| `tool_call.arguments` stored as a JSON string | 6,361 of 6,743 calls | **0** |
+| Generated placeholder rows (`get_topic0`) | 1,200 | **0** |
+| Prose tool-call targets (narration, not a call) | 400 | **0** |
+| Calls to tools the row never declared | 10 | **0** |
+
+Because Qwen's chat template applies `| tojson` to `tool_call.arguments`, a
+JSON *string* argument renders as an escaped string inside the `arguments`
+field. A model trained on v12 learned to emit argument blobs rather than
+argument objects.
+
+### Build it
+
+```bash
+uv run python scripts/dataset_prep/build_v13.py \
+  --sources data/training/sakthai-v12/v12.jsonl \
+  --out data/training/sakthai-v13/train.jsonl \
+  --report data/training/sakthai-v13/build_report.json \
+  --benchmark-suite
+```
+
+The builder refuses to emit a dataset that still violates the format, and
+exits non-zero listing every violation. `--strict-source` additionally fails
+when the *input* carries defects, even if the builder repaired them.
+`--benchmark-suite` fails the build if any benchmark prompt also appears in the
+training set — a leaked case measures memorization, not capability.
+
+### Train against it
+
+```bash
+DATASET_ID=Nanthasit/sakthai-combined-v13 \
+BASE_MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+OUTPUT_REPO=Nanthasit/sakthai-context-0.5b-lora-v4 \
+REQUIRE_CANONICAL_DATASET=1 \
+hf jobs uv run --flavor t4-small --secrets HF_TOKEN \
+  training/hf-jobs/train_toolcalling_lora.py
+```
+
+`REQUIRE_CANONICAL_DATASET=1` makes the job refuse to train on a dataset whose
+tool calls are not in the canonical format.
+
+### Evaluate it
+
+The 66-case suite in `evaluation_tasks/sakthai_eval/benchmarks_v13.py` scores
+four axes — schema validity, tool-name match, argument exactness and route
+correctness — across six categories.
+
+```bash
+# Against a local model or Hub repo id
+uv run training/serving/eval_v13_suite.py \
+  --model Nanthasit/sakthai-context-0.5b-merged-v4 \
+  --out .eval_results/v13-suite.json
+
+# Through the CLI, against the configured provider
+uv run sakthai eval bench --suite v13
+```
 
 ---
 
