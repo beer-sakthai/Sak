@@ -2,6 +2,8 @@
   "meta": {
     "source_commit": "c3855ce",
     "source_date": "2026-12-09T13:55:00+00:00",
+    "source_commit": "5c02027",
+    "source_date": "2026-12-09T14:47:03+00:00",
     "generator": "scripts/gen_system_snapshot.py"
   },
   "personas": [
@@ -2893,11 +2895,14 @@
   "tests": {
     "coverage_floor": 96.0,
     "test_functions": 4323,
+    "coverage_floor": 98.0,
+    "test_functions": 4337,
     "trees": [
       {
         "name": "sakthai (tests/)",
         "path": "tests",
         "files": 316,
+        "files": 320,
         "runner": "ci.yml"
       },
       {

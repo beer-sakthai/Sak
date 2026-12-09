@@ -168,7 +168,7 @@ def test_quality_gates_aggregates_lint_and_test_without_rerunning_pytest() -> No
         assert tool in lint_runs, f"ci.yml:lint missing {tool!r}"
 
     test_runs = "\n".join(str(s.get("run", "")) for s in jobs["test"].get("steps") or [])
-    assert "--cov-fail-under=96" in test_runs, "ci.yml:test must enforce --cov-fail-under=96"
+    assert "--cov-fail-under=98" in test_runs, "ci.yml:test must enforce --cov-fail-under=98"
     assert "services/patchflow/tests/" in test_runs, "ci.yml:test must run PatchFlow tests"
 
     # The aggregator itself must not re-run pytest/linters or inject ${{ }} directly into shell.

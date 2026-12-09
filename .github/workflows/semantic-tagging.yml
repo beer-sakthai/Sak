@@ -24,6 +24,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      has_bump: ${{ steps.semver.outputs.has_bump }}
+      next_tag: ${{ steps.semver.outputs.next_tag }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,6 +51,9 @@ jobs:
         if: steps.semver.outputs.has_bump == 'true'
         env:
           NEXT_TAG: ${{ steps.semver.outputs.next_tag }}
+          # A GITHUB_TOKEN push emits no push event, so a tag pushed here
+          # never fires release-from-tag.yml. The release is created inline
+          # in the next step instead.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "${NEXT_TAG}" ]; then
@@ -67,3 +73,38 @@ jobs:
           git tag -a "${NEXT_TAG}" -m "Release ${NEXT_TAG}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${NEXT_TAG}"
           echo "Successfully pushed tag ${NEXT_TAG}."
+
+      - name: Create GitHub Release
+        if: steps.semver.outputs.has_bump == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.semver.outputs.next_tag }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            exit 0
+          fi
+
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${TAG}" \
+            --generate-notes
+          echo "Created release ${TAG}."
+
+  attest:
+    name: Attest build provenance for the pushed tag
+    needs: tag
+    if: needs.tag.outputs.has_bump == 'true'
+    # A GITHUB_TOKEN-created tag and release fire neither a push nor a release
+    # event, so attest-build-provenance.yml can never be triggered by the tag
+    # this workflow pushes. Call it directly instead. A reusable (workflow_call)
+    # run sees the caller's github.ref/github.sha (main's HEAD) — the same commit
+    # the new tag points at — so the build artifacts are attested against the
+    # correct commit SHA even though the ref is the branch, not the tag.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/attest-build-provenance.yml # zizmor: ignore[self-repository]
