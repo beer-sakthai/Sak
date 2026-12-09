@@ -107,4 +107,4 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    uses: ./.github/workflows/attest-build-provenance.yml
+    uses: ./.github/workflows/attest-build-provenance.yml # zizmor: ignore[self-repository]

@@ -4,6 +4,11 @@ GitHub suppresses workflow triggers for refs created with GITHUB_TOKEN, so a
 PR opened by wiki-reverse-sync.yml with the bare token never runs CI. The
 workflow therefore pushes and opens the PR with a GitHub App installation
 token, falling back to GITHUB_TOKEN when the App credentials are not set.
+
+The token is exposed to the push via the step's ``env.GITHUB_TOKEN`` and
+referenced as the shell variable ``${GITHUB_TOKEN}`` in the run block, rather
+than interpolated as a ``${{ ... }}`` expression (which zizmor flags as
+template injection for step outputs).
 """
 
 from __future__ import annotations
@@ -47,8 +52,10 @@ def test_git_push_uses_app_token() -> None:
     push_lines = [line for line in _pr_step()["run"].splitlines() if "git push" in line]
     assert push_lines, "no git push line found"
     for line in push_lines:
-        assert "steps.app_token.outputs.token" in line
-        assert "x-access-token:${{ secrets.GITHUB_TOKEN }}" not in line
+        # The push consumes the step env GITHUB_TOKEN (set to the App-token
+        # fallback above), not a bare secret interpolated into the run block.
+        assert "x-access-token:${GITHUB_TOKEN}" in line
+        assert "secrets.GITHUB_TOKEN" not in line
 
 
 def test_app_token_step_is_pinned() -> None:

@@ -114,7 +114,7 @@ jobs:
           git checkout -b "$branch_name"
           git add docs/
           git commit -m "docs(wiki): reverse-sync web updates from GitHub Wiki"
-          git push "https://x-access-token:${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$branch_name"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" "$branch_name"
 
           cat << 'EOF' > /tmp/pr_body.md
           **SakJules · Master of Automation & CI/CD.**
