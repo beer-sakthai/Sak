@@ -494,6 +494,36 @@ def test_memory_pull_failure_exits_nonzero(
     assert "fetch failed" in result.output
 
 
+def test_memory_sync_json_redacts_remote_credentials(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.memory.sync as sync_mod
+
+    monkeypatch.setattr(sync_mod, "sync_memory_to_git", lambda remote=None: "Synced.")
+    result = runner.invoke(
+        main,
+        ["memory", "sync", "--json", "--remote", "https://alice:s3cr3tpw@example.invalid/r.git"],
+    )
+    assert result.exit_code == 0
+    assert "s3cr3tpw" not in result.output
+    assert json.loads(result.output)["data"]["remote"] == "https://[REDACTED]@example.invalid/r.git"
+
+
+def test_memory_pull_json_redacts_remote_credentials(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.memory.sync as sync_mod
+
+    monkeypatch.setattr(sync_mod, "pull_memory_from_git", lambda remote=None: "Pulled.")
+    result = runner.invoke(
+        main,
+        ["memory", "pull", "--json", "--remote", "https://alice:s3cr3tpw@example.invalid/r.git"],
+    )
+    assert result.exit_code == 0
+    assert "s3cr3tpw" not in result.output
+    assert json.loads(result.output)["data"]["remote"] == "https://[REDACTED]@example.invalid/r.git"
+
+
 def test_memory_sync_supermemory_flag(
     runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

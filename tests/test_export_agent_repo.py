@@ -97,6 +97,9 @@ def source_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (root / "personas" / "sakthai" / "config.py").write_text(
         "SAKTHAI_HOME = None\n", encoding="utf-8"
     )
+    (root / "personas" / "sakthai" / "netsafe.py").write_text(
+        "DEFAULT_MAX_BYTES = 1\n", encoding="utf-8"
+    )
 
     monkeypatch.setattr(export_agent_repo, "REPO_ROOT", root)
     return root
@@ -150,6 +153,8 @@ def test_export_creates_persona_specific_repo(
     assert (out / "packages" / "agent-self-evolution" / "README.md").is_file()
     assert (out / "packages" / "agent-self-evolution" / "evolution" / "__init__.py").is_file()
     assert (out / "sakthai" / "config.py").is_file()
+    # agent/tools.py and agent/scraping.py import netsafe, so an export without it cannot import.
+    assert (out / "sakthai" / "netsafe.py").is_file()
     assert (out / "uv.lock").is_file()
     assert not any(out.rglob("__pycache__"))
     assert not any(out.rglob("*.pyc"))

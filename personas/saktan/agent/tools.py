@@ -13,6 +13,7 @@ import difflib
 import fnmatch
 import json
 import logging
+import math
 import os
 import re
 import shlex
@@ -32,6 +33,7 @@ from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
 from ..memory.store import MemoryStore
+from ..netsafe import fetch_public
 
 logger = logging.getLogger(__name__)
 
@@ -1634,6 +1636,17 @@ model = AutoModelForCausalLM.from_pretrained(model_id, device_map="auto")
     )
 
 
+def _fetch_timeout(raw: Any, default: float = 15.0) -> float:
+    """Clamp a model-supplied fetch timeout to 1-60 seconds; junk becomes ``default``."""
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value):
+        return default
+    return max(1.0, min(value, 60.0))
+
+
 def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
     """Fetch web content with rate-limit circuit breaking and dual-engine fallback."""
     from .scraping import _DEFAULT_FETCHER
@@ -1644,9 +1657,14 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
     url = url.strip()
 
     force_fallback = bool(args.get("force_fallback", False))
-    timeout = float(args.get("timeout", 15.0))
+    timeout = _fetch_timeout(args.get("timeout", 15.0))
 
-    result = _DEFAULT_FETCHER.fetch(url=url, force_fallback=force_fallback, timeout=timeout)
+    result = _DEFAULT_FETCHER.fetch(
+        url=url,
+        force_fallback=force_fallback,
+        timeout=timeout,
+        allow_private=_allow_private_urls(store),
+    )
     return json.dumps(result, indent=2)
 
 
@@ -2091,84 +2109,46 @@ def _resolve_family_conflict(args: dict[str, Any], store: MemoryStore) -> str:
     )
 
 
-def _read_url_content(args: dict[str, Any], store: MemoryStore) -> str:
-    """Fetch live web content from URL, distill HTML to Markdown, and wrap in untrusted boundary."""
-    url = str(args.get("url") or "").strip()
-    if not url:
-        raise ValueError("url is required")
+def _allow_private_urls(store: MemoryStore) -> bool:
+    """Whether the persona's config opts in to fetching private/loopback URLs.
 
-    from urllib.parse import urlparse
-
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise ValueError(
-            f"Unsupported URL scheme {parsed.scheme!r}; only http and https are allowed"
-        )
-
-    # SSRF check: block loopback and private addresses unless allow_private_urls is True
+    Fails closed: an unreadable or malformed config leaves private URLs blocked, and so does
+    any value but the YAML boolean ``true`` (the string ``"false"`` is truthy, so it must not count).
+    """
     import yaml
 
     from ..config import PERSONAS_DIR
 
     persona = getattr(store, "persona", "saksee") or "saksee"
     cfg_file = PERSONAS_DIR / persona / "config" / "config.yaml"
-    allow_private = False
-    if cfg_file.is_file():
-        try:
-            cfg_data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-            sec = cfg_data.get("security", {})
-            if isinstance(sec, dict):
-                allow_private = bool(sec.get("allow_private_urls", False))
-        except Exception:
-            allow_private = False
+    if not cfg_file.is_file():
+        return False
+    try:
+        cfg_data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        logger.warning("Ignoring unreadable security config %s: %s", cfg_file, exc)
+        return False
+    security = cfg_data.get("security", {}) if isinstance(cfg_data, dict) else {}
+    return isinstance(security, dict) and security.get("allow_private_urls") is True
 
-    hostname = (parsed.hostname or "").lower()
 
-    if not allow_private:
-        import ipaddress
-        import socket
-
-        is_private = False
-        if (
-            hostname in ("localhost", "127.0.0.1", "::1")
-            or hostname.endswith(".local")
-            or hostname.endswith(".internal")
-        ):
-            is_private = True
-        else:
-            try:
-                ip = ipaddress.ip_address(hostname)
-                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-                    is_private = True
-            except ValueError:
-                pass
-        if is_private:
-            raise PermissionError(f"Private/loopback URL blocked by security policy: {url}")
-
-        # Resolve the hostname before opening the connection so DNS cannot bypass
-        # the literal-IP SSRF checks above.
-        try:
-            port = parsed.port or (443 if parsed.scheme == "https" else 80)
-            addresses = {
-                ipaddress.ip_address(result[4][0])
-                for result in socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
-            }
-        except (OSError, ValueError) as err:
-            raise PermissionError(f"Unable to safely resolve URL host: {hostname}") from err
-        if not addresses or any(not address.is_global for address in addresses):
-            raise PermissionError(f"Private/loopback URL blocked by security policy: {url}")
-
-    import urllib.request
+def _read_url_content(args: dict[str, Any], store: MemoryStore) -> str:
+    """Fetch live web content from URL, distill HTML to Markdown, and wrap in untrusted boundary."""
+    url = str(args.get("url") or "").strip()
+    if not url:
+        raise ValueError("url is required")
 
     from .web_distill import sanitize_and_distill_web_response
 
-    req = urllib.request.Request(
+    # fetch_public enforces http(s) only, public addresses only (on every redirect
+    # hop too) and a body size cap; allow_private_urls relaxes only the address rule.
+    page = fetch_public(
         url,
         headers={"User-Agent": "SakSee-Agent/2.0 (House of Sak; Web Specialist)"},
+        timeout=15,
+        allow_private=_allow_private_urls(store),
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310 - validated scheme and SSRF checks
-        raw_bytes = resp.read()
-        raw_text = raw_bytes.decode("utf-8", errors="replace")
+    raw_text = page.body.decode("utf-8", errors="replace")
 
     return sanitize_and_distill_web_response(raw_text, source_url=url)
 

@@ -117,6 +117,7 @@ PACKAGE_FILES = (
     "config.py",
     "giturl.py",
     "hf.py",
+    "netsafe.py",
     "sakking_skills.py",
     "sandbox.py",
     "skills.py",

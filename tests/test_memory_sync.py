@@ -598,3 +598,114 @@ def test_http_sync_sets_a_timeout(sakthai_home: Path) -> None:
     with _mock_transport(_http_response(200)) as opener:
         sync_memory_via_http("https://example.com/sync")
     assert opener.open.call_args.kwargs.get("timeout") == pytest.approx(30.0)
+
+
+# ---------------------------------------------------------------------------
+# Credential redaction: https://user:token@host/repo must not leak
+# ---------------------------------------------------------------------------
+
+_SECRET_REMOTE = "https://alice:s3cr3tpw@example.invalid/o/r.git"
+_REDACTED_REMOTE = "https://[REDACTED]@example.invalid/o/r.git"
+
+
+class TestCredentialRedaction:
+    def test_run_git_failure_redacts_cmd_and_output(
+        self, sakthai_home: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        import subprocess
+
+        from sakthai.memory.sync import _run_git
+
+        # Real git, no network: adding the same remote twice fails with the URL in argv.
+        _run_git(["init", "-q"], cwd=sakthai_home)
+        _run_git(["remote", "add", "origin", _SECRET_REMOTE], cwd=sakthai_home)
+        capsys.readouterr()
+        with pytest.raises(subprocess.CalledProcessError) as caught:
+            _run_git(["remote", "add", "origin", _SECRET_REMOTE], cwd=sakthai_home)
+
+        exc = caught.value
+        printed = capsys.readouterr().err
+        for surface in (printed, str(exc), " ".join(exc.cmd), exc.stderr or "", exc.output or ""):
+            assert "s3cr3tpw" not in surface
+        assert _REDACTED_REMOTE in printed
+        assert exc.returncode != 0
+
+    def test_run_git_failure_redacts_echoed_stderr(
+        self, sakthai_home: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        import subprocess
+
+        from sakthai.memory.sync import _run_git
+
+        failure = subprocess.CalledProcessError(
+            128,
+            ["git", "fetch", "origin", "main"],
+            output=f"origin\t{_SECRET_REMOTE} (fetch)",
+            stderr=f"fatal: unable to access '{_SECRET_REMOTE}': denied",
+        )
+        with (
+            patch("subprocess.run", side_effect=failure),
+            pytest.raises(subprocess.CalledProcessError) as caught,
+        ):
+            _run_git(["fetch", "origin", "main"], cwd=sakthai_home)
+
+        exc = caught.value
+        printed = capsys.readouterr().err
+        assert "s3cr3tpw" not in printed
+        assert "s3cr3tpw" not in (exc.stderr or "") + (exc.output or "")
+        assert _REDACTED_REMOTE in exc.stderr
+        assert exc.returncode == 128
+
+    @pytest.mark.parametrize("push_returncode", [0, 1], ids=["pushed", "conflict-auto-merged"])
+    def test_sync_messages_redact_remote_but_git_gets_the_real_url(
+        self, sakthai_home: Path, push_returncode: int
+    ) -> None:
+        calls: list[list[str]] = []
+        inner = _git_mock(push_returncode=push_returncode)
+
+        def _run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
+            calls.append(args)
+            return inner(args, **kwargs)
+
+        with patch("subprocess.run", side_effect=_run):
+            result = sync_memory_to_git(remote=_SECRET_REMOTE)
+
+        assert "s3cr3tpw" not in result
+        assert _REDACTED_REMOTE in result
+        # Redaction is for display only: git must still receive the working URL.
+        assert ["git", "remote", "add", "origin", _SECRET_REMOTE] in calls
+
+    def test_conflict_no_changes_message_redacts_remote(self, sakthai_home: Path) -> None:
+        with patch("subprocess.run", side_effect=_git_mock(status_output="")):
+            result = _handle_git_conflict_and_push(sakthai_home, _SECRET_REMOTE)
+        assert "s3cr3tpw" not in result
+        assert _REDACTED_REMOTE in result
+
+    @pytest.mark.parametrize("merged", [(0, 0), (2, 3)], ids=["up-to-date", "merged"])
+    def test_pull_messages_redact_remote(self, sakthai_home: Path, merged: tuple[int, int]) -> None:
+        (sakthai_home / ".git").mkdir()
+        with (
+            patch("sakthai.memory.sync._run_git", return_value=_cp([])),
+            patch("sakthai.memory.sync._merge_remote_into_store", return_value=merged),
+        ):
+            result = pull_memory_from_git(remote=_SECRET_REMOTE)
+        assert "s3cr3tpw" not in result
+        assert _REDACTED_REMOTE in result
+
+    @pytest.mark.parametrize("failure", ["oserror", "urlerror"])
+    def test_http_messages_omit_query_token(self, sakthai_home: Path, failure: str) -> None:
+        import urllib.error
+
+        url = "https://example.com/sync?token=abc123SECRET&x=1"
+        error: BaseException = (
+            OSError("boom") if failure == "oserror" else urllib.error.URLError("boom")
+        )
+        with _mock_transport(error), pytest.raises(RuntimeError) as caught:
+            sync_memory_via_http(url)
+        assert "abc123SECRET" not in str(caught.value)
+        assert "token=[REDACTED]&x=1" in str(caught.value)
+
+        with _mock_transport(_http_response(200)):
+            ok = sync_memory_via_http(url)
+        assert "abc123SECRET" not in ok
+        assert "token=[REDACTED]&x=1" in ok

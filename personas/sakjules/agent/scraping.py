@@ -10,9 +10,10 @@ import logging
 import re
 import time
 import urllib.parse
-import urllib.request
 from typing import Any
 from urllib.error import HTTPError, URLError
+
+from ..netsafe import UnsafeURLError, fetch_public
 
 logger = logging.getLogger(__name__)
 
@@ -100,8 +101,12 @@ class ResilientWebFetcher:
     def __init__(self, circuit_breaker: DomainCircuitBreaker | None = None) -> None:
         self.cb = circuit_breaker or DomainCircuitBreaker()
 
-    def _fetch_primary(self, url: str, timeout: float = 15.0) -> dict[str, Any]:
-        req = urllib.request.Request(
+    def _fetch_primary(
+        self, url: str, timeout: float = 15.0, allow_private: bool = False
+    ) -> dict[str, Any]:
+        # fetch_public enforces http(s) only and public addresses only (on every
+        # redirect hop too), and bounds the body read.
+        page = fetch_public(
             url,
             headers={
                 "User-Agent": (
@@ -109,19 +114,19 @@ class ResilientWebFetcher:
                 ),
                 "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
             },
+            timeout=timeout,
+            max_bytes=500_000,
+            allow_private=allow_private,
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
-            status = resp.status
-            content_bytes = resp.read(500_000)
-            text = content_bytes.decode("utf-8", errors="replace")
-            # Basic HTML tag strip for plain reading
-            clean_text = re.sub(r"<[^>]+>", " ", text)
-            clean_text = re.sub(r"\s+", " ", clean_text).strip()
-            return {
-                "status": status,
-                "engine": "primary_http",
-                "content": clean_text[:20_000],
-            }
+        text = page.body.decode("utf-8", errors="replace")
+        # Basic HTML tag strip for plain reading
+        clean_text = re.sub(r"<[^>]+>", " ", text)
+        clean_text = re.sub(r"\s+", " ", clean_text).strip()
+        return {
+            "status": page.status,
+            "engine": "primary_http",
+            "content": clean_text[:20_000],
+        }
 
     def _fetch_fallback(self, url: str, timeout: float = 15.0) -> dict[str, Any]:
         # Fallback engine: alternate sanitized reader / markdown converter mode
@@ -143,6 +148,7 @@ class ResilientWebFetcher:
         url: str,
         force_fallback: bool = False,
         timeout: float = 15.0,
+        allow_private: bool = False,
     ) -> dict[str, Any]:
         domain = self.cb.extract_domain(url)
         state = self.cb.get_state(domain)
@@ -155,11 +161,16 @@ class ResilientWebFetcher:
             return res
 
         try:
-            res = self._fetch_primary(url, timeout=timeout)
+            res = self._fetch_primary(url, timeout=timeout, allow_private=allow_private)
             self.cb.record_success(domain)
             res["url"] = url
             res["domain_state"] = "CLOSED"
             return res
+        except UnsafeURLError:
+            # A policy block is not a flaky host. UnsafeURLError is an OSError, so
+            # without this it would be masked by the fallback engine as a 200 and
+            # counted against the domain's circuit breaker.
+            raise
         except (HTTPError, URLError, TimeoutError, OSError) as exc:
             status_code = getattr(exc, "code", 500)
             self.cb.record_failure(domain, status_code=status_code)

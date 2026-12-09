@@ -8,9 +8,13 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 
+import pytest
+
 from sakthai.agent.scraping import DomainCircuitBreaker, ResilientWebFetcher
 from sakthai.agent.tools import Tool, tool_by_name
 from sakthai.memory.store import MemoryStore
+
+_PUBLIC_ADDRINFO = [(2, 1, 6, "", ("93.184.216.34", 443))]
 
 
 def test_generate_model_card_assets_metadata() -> None:
@@ -158,12 +162,20 @@ def test_resilient_web_fetcher_primary_and_open_fallback() -> None:
     mock_resp.status = 200
     mock_resp.read.return_value = b"<html><body><h1>Hello World</h1><p>Test</p></body></html>"
 
-    with patch("urllib.request.urlopen") as mock_urlopen:
-        mock_urlopen.return_value.__enter__.return_value = mock_resp
+    with (
+        patch("socket.getaddrinfo", return_value=_PUBLIC_ADDRINFO),
+        patch("urllib.request.OpenerDirector.open") as mock_open,
+    ):
+        mock_open.return_value.__enter__.return_value = mock_resp
         res = fetcher.fetch("https://testsite.org/home")
         assert res["status"] == 200
         assert res["engine"] == "primary_http"
         assert "Hello World Test" in res["content"]
+        # The body read stays bounded and the crawler headers are preserved.
+        mock_resp.read.assert_called_once_with(500_000)
+        request = mock_open.call_args.args[0]
+        assert request.get_header("User-agent").startswith("Mozilla/5.0 (compatible; SakSee-Agent")
+        assert "text/html" in request.get_header("Accept")
 
     # Now trip the circuit
     fetcher.cb.record_failure("testsite.org", status_code=429)
@@ -203,3 +215,126 @@ def test_web_fetch_resilient_tool_validation(tmp_path: Any) -> None:
 
     with pytest.raises(ValueError, match="`url` is required"):
         tool.handler({"url": "  "}, store)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:9/",
+        "http://localhost/admin",
+        "http://[::1]/",
+        "http://10.0.0.5/status",
+        "http://169.254.169.254/latest/meta-data/",
+    ],
+)
+def test_resilient_fetch_blocks_private_destinations(url: str) -> None:
+    fetcher = ResilientWebFetcher()
+    with (
+        patch("urllib.request.OpenerDirector.open") as opener_open,
+        pytest.raises(PermissionError, match="Private/loopback URL blocked"),
+    ):
+        fetcher.fetch(url)
+    opener_open.assert_not_called()
+    # A policy block is not a flaky host: it must not count against the breaker
+    # and must not come back as a reader-fallback "success".
+    assert fetcher.cb.status_dict()["total_tracked"] == 0
+
+
+@pytest.mark.parametrize("url", ["file:///etc/hostname", "ftp://example.com/x", "gopher://h/"])
+def test_resilient_fetch_rejects_non_http_schemes(url: str) -> None:
+    fetcher = ResilientWebFetcher()
+    with (
+        patch("urllib.request.OpenerDirector.open") as opener_open,
+        pytest.raises(ValueError, match="Unsupported URL scheme"),
+    ):
+        fetcher.fetch(url)
+    opener_open.assert_not_called()
+    assert fetcher.cb.status_dict()["total_tracked"] == 0
+
+
+def test_resilient_fetch_allow_private_reaches_loopback_but_not_files() -> None:
+    fetcher = ResilientWebFetcher()
+    mock_resp = MagicMock()
+    mock_resp.status = 200
+    mock_resp.read.return_value = b"<p>internal dashboard</p>"
+    with patch("urllib.request.OpenerDirector.open") as opener_open:
+        opener_open.return_value.__enter__.return_value = mock_resp
+        res = fetcher.fetch("http://127.0.0.1:9/", allow_private=True)
+        assert res["engine"] == "primary_http"
+        assert "internal dashboard" in res["content"]
+        opener_open.assert_called_once()
+
+        with pytest.raises(ValueError, match="Unsupported URL scheme"):
+            fetcher.fetch("file:///etc/hostname", allow_private=True)
+        opener_open.assert_called_once()
+
+
+def test_resilient_fetch_still_falls_back_on_transport_errors() -> None:
+    from urllib.error import URLError
+
+    fetcher = ResilientWebFetcher()
+    with (
+        patch("socket.getaddrinfo", return_value=_PUBLIC_ADDRINFO),
+        patch("urllib.request.OpenerDirector.open", side_effect=URLError("connection refused")),
+    ):
+        res = fetcher.fetch("https://flaky.example.org/page")
+    assert res["engine"] == "reader_fallback"
+    assert "connection refused" in res["primary_error"]
+    assert fetcher.cb.status_dict()["domains"]["flaky.example.org"]["consecutive_failures"] == 1
+
+
+def test_web_fetch_resilient_tool_blocks_metadata_endpoint_and_files() -> None:
+    store = MemoryStore(":memory:")
+    tool = tool_by_name("web_fetch_resilient")
+    assert tool is not None
+
+    with patch("urllib.request.OpenerDirector.open") as opener_open:
+        out, is_error = tool.safe_call({"url": "http://169.254.169.254/latest/meta-data/"}, store)
+        assert is_error
+        assert "blocked" in out.lower()
+
+        out, is_error = tool.safe_call({"url": "file:///etc/hostname"}, store)
+        assert is_error
+        assert "unsupported url scheme" in out.lower()
+    opener_open.assert_not_called()
+
+
+def test_web_fetch_resilient_passes_private_url_policy_from_config() -> None:
+    store = MemoryStore(":memory:")
+    tool = tool_by_name("web_fetch_resilient")
+    assert tool is not None
+
+    with patch(
+        "sakthai.agent.scraping.ResilientWebFetcher.fetch", return_value={"status": 200}
+    ) as fetch:
+        tool.handler({"url": "https://example.com/"}, store)
+        assert fetch.call_args.kwargs["allow_private"] is False
+
+        with patch("sakthai.agent.tools._allow_private_urls", return_value=True):
+            tool.handler({"url": "http://localhost:8080/"}, store)
+        assert fetch.call_args.kwargs["allow_private"] is True
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (1e9, 60.0),
+        (-5, 1.0),
+        (0, 1.0),
+        (7, 7.0),
+        ("nan", 15.0),
+        (float("inf"), 15.0),
+        ("abc", 15.0),
+        (None, 15.0),
+    ],
+)
+def test_web_fetch_resilient_clamps_timeout(raw: Any, expected: float) -> None:
+    store = MemoryStore(":memory:")
+    tool = tool_by_name("web_fetch_resilient")
+    assert tool is not None
+
+    with patch(
+        "sakthai.agent.scraping.ResilientWebFetcher.fetch", return_value={"status": 200}
+    ) as fetch:
+        tool.handler({"url": "https://example.com/", "timeout": raw}, store)
+    assert fetch.call_args.kwargs["timeout"] == expected
