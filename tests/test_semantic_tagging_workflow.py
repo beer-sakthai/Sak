@@ -1,10 +1,11 @@
-"""Regression tests for the semantic tagging workflow's tag-push credential.
+"""Regression tests for the semantic tagging workflow's release handling.
 
 GitHub suppresses workflow triggers for pushes made with GITHUB_TOKEN, so a
-tag pushed with GITHUB_TOKEN never fires the tag-triggered workflows
-(release-from-tag.yml, attest-build-provenance.yml). These tests lock the
-push credential to a GitHub App installation token, which is an ordinary
-actor credential and therefore does emit the push event.
+tag pushed by semantic-tagging.yml never fires release-from-tag.yml or
+attest-build-provenance.yml. The release therefore has to be created inline,
+in the same job that pushes the tag.
+
+These tests lock that invariant: every tag the bot pushes gets a release.
 """
 
 from __future__ import annotations
@@ -18,10 +19,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 TAGGING_WORKFLOW = WORKFLOWS_DIR / "semantic-tagging.yml"
 
-APP_TOKEN_ACTION = "actions/create-github-app-token"
-APP_TOKEN_SHA = "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+PUSH_STEP = "Create and push git tag"
+RELEASE_STEP = "Create GitHub Release"
 
-# Workflows that must fire when a v* tag lands.
+# Workflows that must fire when a v* tag lands, and the release event.
 TAG_TRIGGERED_WORKFLOWS = ("release-from-tag.yml", "attest-build-provenance.yml")
 
 
@@ -40,57 +41,58 @@ def _triggers(data: dict[str, Any]) -> dict[str, Any]:
     return on_clause
 
 
-def _step(data: dict[str, Any], name: str) -> dict[str, Any]:
-    for step in data["jobs"]["tag"]["steps"]:
+def _steps() -> list[dict[str, Any]]:
+    data = _load_workflow("semantic-tagging.yml")
+    return list(data["jobs"]["tag"]["steps"])
+
+
+def _step(name: str) -> dict[str, Any]:
+    for step in _steps():
         if step.get("name") == name:
             return step
     raise AssertionError(f"step {name!r} not found in semantic-tagging.yml")
 
 
-def test_tag_push_does_not_use_bare_github_token() -> None:
-    """A GITHUB_TOKEN tag push emits no push event, so no release is created."""
-    data = _load_workflow("semantic-tagging.yml")
-    push = _step(data, "Create and push git tag")
-    gh_token = push["env"]["GH_TOKEN"]
-
-    assert gh_token != "${{ secrets.GITHUB_TOKEN }}", (
-        "tag push must not use secrets.GITHUB_TOKEN: GitHub suppresses workflow "
-        "triggers for GITHUB_TOKEN pushes, so release-from-tag.yml never runs"
-    )
-    assert "app_token" in gh_token, (
-        "tag push must use a GitHub App installation token (steps.app_token.outputs.token)"
+def test_bot_pushed_tags_get_a_release_in_the_same_job() -> None:
+    """The tag push fires no push event, so the release must be inline."""
+    release_steps = [s for s in _steps() if "gh release create" in (s.get("run") or "")]
+    assert release_steps, (
+        "semantic-tagging.yml must create the release inline: a GITHUB_TOKEN "
+        "tag push emits no push event, so release-from-tag.yml never runs"
     )
 
-
-def test_app_token_action_is_pinned() -> None:
-    data = _load_workflow("semantic-tagging.yml")
-    step = _step(data, "Generate GitHub App Token")
-    uses = step["uses"]
-
-    assert uses.startswith(f"{APP_TOKEN_ACTION}@"), uses
-    sha = uses.split("@", 1)[1]
-    assert len(sha) == 40, f"action must be pinned to a full SHA, got {sha!r}"
-    assert all(c in "0123456789abcdef" for c in sha), sha
-    assert sha == APP_TOKEN_SHA, f"unexpected SHA {sha} for {APP_TOKEN_ACTION}"
-    assert step["with"]["permission-contents"] == "write"
+    step = release_steps[0]
+    assert step["env"]["TAG"] == "${{ steps.semver.outputs.next_tag }}"
+    assert step["env"]["GH_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
+    assert "--generate-notes" in step["run"], "release notes must be generated"
 
 
-def test_app_credentials_are_optional_but_warn() -> None:
-    """Missing App secrets must not break tagging, but must stay visible."""
-    data = _load_workflow("semantic-tagging.yml")
-
-    creds = _step(data, "Check GitHub App credentials")
-    assert "GITHUB_OUTPUT" in creds["run"], "credential probe must write an output"
-
-    push = _step(data, "Create and push git tag")
-    assert "::warning" in push["run"], (
-        "fallback to GITHUB_TOKEN must emit a workflow warning so the "
-        "silent-no-release failure mode is visible in the run log"
+def test_release_is_created_after_the_tag_is_pushed() -> None:
+    """A release cannot be created for a tag that is not on the remote yet."""
+    names = [s.get("name") for s in _steps()]
+    assert PUSH_STEP in names, f"missing step {PUSH_STEP!r}"
+    assert RELEASE_STEP in names, f"missing step {RELEASE_STEP!r}"
+    assert names.index(RELEASE_STEP) > names.index(PUSH_STEP), (
+        "the release step must run after the tag push step"
     )
+
+
+def test_tag_push_uses_github_token() -> None:
+    """The push is a plain GITHUB_TOKEN push, which is why release is inline."""
+    push = _step(PUSH_STEP)
+    assert push["env"]["GH_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
+
+
+def test_release_creation_is_idempotent() -> None:
+    """Re-running the workflow must not fail on an existing release."""
+    release = _step(RELEASE_STEP)
+    run = release["run"]
+    assert "gh release view" in run, "must check for an existing release first"
+    assert "already exists" in run
 
 
 def test_tag_triggered_workflows_keep_their_tag_filters() -> None:
-    """The coupling this fix depends on: the tag push must reach these."""
+    """The coupling this relies on: human-pushed tags still reach these."""
     for name in TAG_TRIGGERED_WORKFLOWS:
         data = _load_workflow(name)
         on_clause = _triggers(data)
@@ -98,3 +100,15 @@ def test_tag_triggered_workflows_keep_their_tag_filters() -> None:
         tags = on_clause["push"].get("tags")
         assert tags, f"{name} must keep a tags filter"
         assert "v*" in tags, f"{name} must keep the v* tag filter"
+
+
+def test_attestation_workflow_also_triggers_on_release_publication() -> None:
+    """Provenance attestation rides the release event, not the tag push."""
+    data = _load_workflow("attest-build-provenance.yml")
+    on_clause = _triggers(data)
+    assert "release" in on_clause, (
+        "attest-build-provenance.yml must keep a release trigger: the tag "
+        "push itself cannot fire it"
+    )
+    types = on_clause["release"].get("types")
+    assert types, "the release trigger must name the event types"

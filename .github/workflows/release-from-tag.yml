@@ -1,5 +1,10 @@
 # Release from Tag Workflow
 # Creates automated GitHub Releases from SemVer git tags
+#
+# Scope: tags pushed by a human or by any credential other than GITHUB_TOKEN.
+# A GITHUB_TOKEN push emits no push event, so it cannot trigger this
+# workflow. semantic-tagging.yml pushes its tag with GITHUB_TOKEN and
+# therefore creates the release inline, in the same job.
 
 name: Release from Tag
 
