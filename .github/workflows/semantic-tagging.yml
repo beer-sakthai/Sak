@@ -48,6 +48,9 @@ jobs:
         if: steps.semver.outputs.has_bump == 'true'
         env:
           NEXT_TAG: ${{ steps.semver.outputs.next_tag }}
+          # A GITHUB_TOKEN push emits no push event, so a tag pushed here
+          # never fires release-from-tag.yml. The release is created inline
+          # in the next step instead.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "${NEXT_TAG}" ]; then
@@ -67,3 +70,22 @@ jobs:
           git tag -a "${NEXT_TAG}" -m "Release ${NEXT_TAG}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${NEXT_TAG}"
           echo "Successfully pushed tag ${NEXT_TAG}."
+
+      - name: Create GitHub Release
+        if: steps.semver.outputs.has_bump == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.semver.outputs.next_tag }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            exit 0
+          fi
+
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${TAG}" \
+            --generate-notes
+          echo "Created release ${TAG}."

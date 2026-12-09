@@ -59,7 +59,7 @@ class TestRepoHygiene(unittest.TestCase):
         self.assertNotIn("sakthai-agent-v2", text)
         self.assertNotIn("fail_under = 85", text)
         self.assertIn("personas/sakthai", text)
-        self.assertIn("--cov-fail-under=96", text)
+        self.assertIn("--cov-fail-under=98", text)
 
 
 def test_no_root_scratch_artifacts() -> None:

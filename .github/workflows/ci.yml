@@ -134,7 +134,7 @@ jobs:
         # [tool.coverage.report] fail_under, which pytest-cov printed but which
         # did not fail this step -- finding 1 of
         # docs/test-coverage-audit-2026-08-27.md.
-        run: uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=96 tests/
+        run: uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=98 tests/
         env:
           OPENAI_API_KEY: ""
           OPENAI_API_BASE: ""
@@ -178,7 +178,7 @@ jobs:
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          # The coverage floor (fail_under = 96) is enforced by pytest itself;
+          # The coverage floor (fail_under = 98) is enforced by pytest itself;
           # a failed upload must not fail CI.
           fail_ci_if_error: false
 
