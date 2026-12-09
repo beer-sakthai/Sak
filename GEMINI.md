@@ -63,7 +63,7 @@ This document serves as the foundational context and instructional guide for ope
 - **Python Standards**:
   - Code formatting: Follow standard `black`/`ruff` patterns.
   - Type Hinting: Enforce strict typing where applicable.
-  - Test Coverage: Minimum 96% coverage is strictly enforced by CI. All new features require matching `pytest` unit tests.
+  - Test Coverage: Minimum 98% coverage is strictly enforced by CI. All new features require matching `pytest` unit tests.
 - **Personas & Configuration**:
   - Personas reside in `personas/<persona_name>/`.
   - Individual settings are in `personas/<persona_name>/config/config.yaml`.

@@ -23,7 +23,7 @@
 
 <!-- Delete what does not apply; say what you actually ran, not what you could have. -->
 
-- `uv run pytest tests/ -q --cov=sakthai --cov-branch --cov-fail-under=96`
+- `uv run pytest tests/ -q --cov=sakthai --cov-branch --cov-fail-under=98`
 - `uv run ruff check` / `ruff format --check` / `mypy` / `bandit`
 - Ran the affected command or workflow by hand — say which.
 - Relying on CI alone.

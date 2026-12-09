@@ -1,7 +1,7 @@
 {
   "meta": {
-    "source_commit": "76477b4",
-    "source_date": "2026-12-03T15:01:17Z",
+    "source_commit": "5c02027",
+    "source_date": "2026-12-09T14:47:03+00:00",
     "generator": "scripts/gen_system_snapshot.py"
   },
   "personas": [
@@ -99,8 +99,8 @@
     {
       "name": "agent",
       "kind": "package",
-      "files": 37,
-      "lines": 15596
+      "files": 35,
+      "lines": 15830
     },
     {
       "name": "agent_platform",
@@ -112,19 +112,19 @@
       "name": "auth",
       "kind": "module",
       "files": 1,
-      "lines": 322
+      "lines": 741
     },
     {
       "name": "ci",
       "kind": "package",
       "files": 2,
-      "lines": 336
+      "lines": 319
     },
     {
       "name": "cli",
       "kind": "package",
-      "files": 27,
-      "lines": 7976
+      "files": 29,
+      "lines": 9607
     },
     {
       "name": "client",
@@ -136,7 +136,7 @@
       "name": "config",
       "kind": "module",
       "files": 1,
-      "lines": 732
+      "lines": 803
     },
     {
       "name": "cycle",
@@ -160,7 +160,7 @@
       "name": "gateway",
       "kind": "package",
       "files": 8,
-      "lines": 2751
+      "lines": 2752
     },
     {
       "name": "giturl",
@@ -178,7 +178,7 @@
       "name": "lead",
       "kind": "package",
       "files": 3,
-      "lines": 253
+      "lines": 273
     },
     {
       "name": "learn",
@@ -190,13 +190,25 @@
       "name": "mcp",
       "kind": "package",
       "files": 11,
-      "lines": 3206
+      "lines": 3222
     },
     {
       "name": "memory",
       "kind": "package",
       "files": 8,
-      "lines": 2199
+      "lines": 2214
+    },
+    {
+      "name": "netsafe",
+      "kind": "module",
+      "files": 1,
+      "lines": 178
+    },
+    {
+      "name": "oauth",
+      "kind": "module",
+      "files": 1,
+      "lines": 1219
     },
     {
       "name": "sakking_skills",
@@ -208,7 +220,7 @@
       "name": "sandbox",
       "kind": "module",
       "files": 1,
-      "lines": 168
+      "lines": 171
     },
     {
       "name": "scripts",
@@ -232,13 +244,19 @@
       "name": "telegram",
       "kind": "package",
       "files": 7,
-      "lines": 623
+      "lines": 578
+    },
+    {
+      "name": "user_config",
+      "kind": "module",
+      "files": 1,
+      "lines": 177
     },
     {
       "name": "web",
       "kind": "package",
       "files": 3,
-      "lines": 1873
+      "lines": 1874
     }
   ],
   "tools": [
@@ -422,6 +440,32 @@
     "name": "sakthai",
     "help": "Sak (House of Sak) — a personal learning agent and autonomous agent platform with persistent memory.",
     "commands": [
+      {
+        "name": "auth",
+        "help": "Manage OAuth and CLI logins (Claude, Gemini, Codex, OpenCode, HF, Gateway).",
+        "commands": [
+          {
+            "name": "list",
+            "help": "List OAuth and CLI credential status for every supported provider."
+          },
+          {
+            "name": "login",
+            "help": "Sign in to a model provider with OAuth or CLI credentials."
+          },
+          {
+            "name": "logout",
+            "help": "Remove saved OAuth credentials for a provider."
+          },
+          {
+            "name": "refresh",
+            "help": "Refresh a saved OAuth token using its refresh_token."
+          },
+          {
+            "name": "status",
+            "help": "Show OAuth and CLI login status for every supported provider."
+          }
+        ]
+      },
       {
         "name": "chat",
         "help": "Open an interactive multi-turn chat session with a Sak Family persona."
@@ -669,6 +713,14 @@
         "help": "Add a fact (or a file of facts) to persistent memory."
       },
       {
+        "name": "login",
+        "help": "Sign in to a model provider with OAuth or CLI credentials."
+      },
+      {
+        "name": "logout",
+        "help": "Remove saved OAuth credentials for a provider."
+      },
+      {
         "name": "mcp",
         "help": "Serve or inspect Model Context Protocol (MCP) integrations.",
         "commands": [
@@ -864,7 +916,7 @@
       },
       {
         "name": "setup",
-        "help": "Check the .env file, env vars, memory DB, and virtualenv."
+        "help": "Choose a provider, key and model, check them, and save them."
       },
       {
         "name": "skills",
@@ -1090,17 +1142,6 @@
       ]
     },
     {
-      "file": "actions-ai.yml",
-      "name": "Actions AI",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Execute Actions AI"
-      ]
-    },
-    {
       "file": "actions-usage-audit.yml",
       "name": "GitHub Actions Usage Audit",
       "triggers": [
@@ -1131,18 +1172,6 @@
       "gates_prs": false,
       "jobs": [
         "Add README Badges"
-      ]
-    },
-    {
-      "file": "add-reviewers.yml",
-      "name": "Add Reviewers to GitHub PR",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Add Reviewers to PR"
       ]
     },
     {
@@ -1210,17 +1239,6 @@
       ]
     },
     {
-      "file": "ai-code-guard.yml",
-      "name": "AI Code Guard",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run AI Code Guard"
-      ]
-    },
-    {
       "file": "ai-moderator.yml",
       "name": "AI Issue and Comment Moderator",
       "triggers": [
@@ -1234,29 +1252,6 @@
       ]
     },
     {
-      "file": "ai-pr-opener-bot.yml",
-      "name": "AI PR Opener Bot",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Open AI Pull Request"
-      ]
-    },
-    {
-      "file": "ai-pr-reviewer.yml",
-      "name": "PR-Agent Pro — Automated AI PR Reviewer",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "AI PR Reviewer & Security Auditor"
-      ]
-    },
-    {
       "file": "anchore-sbom.yml",
       "name": "Anchore SBOM",
       "triggers": [
@@ -1267,21 +1262,6 @@
       "gates_prs": true,
       "jobs": [
         "Generate SBOM"
-      ]
-    },
-    {
-      "file": "apps.yml",
-      "name": "Apps",
-      "triggers": [
-        "pull_request",
-        "push"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Detect app changes",
-        "agent_workflow_framework",
-        "contract types in sync",
-        "sak_agent_dashboard"
       ]
     },
     {
@@ -1355,18 +1335,6 @@
       ]
     },
     {
-      "file": "auto-issue-bot.yml",
-      "name": "Auto Issue Bot Triage",
-      "triggers": [
-        "schedule",
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run Auto Issue Bot Triage"
-      ]
-    },
-    {
       "file": "auto-label-merge-conflicts.yml",
       "name": "Auto Label Merge Conflicts",
       "triggers": [
@@ -1417,12 +1385,9 @@
       "name": "Auto Update Out-of-Date Branches",
       "triggers": [
         "issue_comment",
-        "pull_request",
-        "push",
-        "schedule",
         "workflow_dispatch"
       ],
-      "gates_prs": true,
+      "gates_prs": false,
       "jobs": [
         "Auto Update PR Branches"
       ]
@@ -1447,17 +1412,6 @@
       "gates_prs": false,
       "jobs": [
         "Run Autofix CI"
-      ]
-    },
-    {
-      "file": "autoheal-ci.yml",
-      "name": "AutoHeal-CI",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "AutoHeal CI Self-Healing"
       ]
     },
     {
@@ -1515,19 +1469,6 @@
       "gates_prs": true,
       "jobs": [
         "Bandit"
-      ]
-    },
-    {
-      "file": "bot-check-action.yml",
-      "name": "Bot Check Action",
-      "triggers": [
-        "issues",
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Check Creator Authenticity"
       ]
     },
     {
@@ -1589,17 +1530,6 @@
       ]
     },
     {
-      "file": "ci-doctor.yml",
-      "name": "CI Doctor",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Audit Workflows"
-      ]
-    },
-    {
       "file": "ci-dokumentor.yml",
       "name": "CI Dokumentor",
       "triggers": [
@@ -1615,24 +1545,25 @@
       "name": "CI",
       "triggers": [
         "pull_request",
-        "push"
+        "push",
+        "workflow_dispatch"
       ],
       "gates_prs": true,
       "jobs": [
         "AutoHeal-CI recovery",
+        "Detect changes",
         "Docker Build Cloud",
+        "Quality gates",
+        "Review dependency changes",
+        "Security gates",
+        "Validate agent and persona contracts",
+        "Validate repository skills",
+        "agent_workflow_framework",
+        "contract types in sync",
+        "gitleaks",
+        "lint",
+        "sak_agent_dashboard",
         "test"
-      ]
-    },
-    {
-      "file": "clean-engine.yml",
-      "name": "Clean — Automated Draft PR & Fix Engine",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run Clean Engine"
       ]
     },
     {
@@ -1857,40 +1788,6 @@
       ]
     },
     {
-      "file": "dependabot-risk-report.yml",
-      "name": "Dependabot Risk Report",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Dependabot Risk Report"
-      ]
-    },
-    {
-      "file": "dependabot-workflow.yml",
-      "name": "Dependabot Workflow Action",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run Dependabot In Workflow"
-      ]
-    },
-    {
-      "file": "dependafix-ai-remediation.yml",
-      "name": "DependaFix AI Remediation",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "DependaFix AI Remediation Agent"
-      ]
-    },
-    {
       "file": "dependencies-autoupdate.yml",
       "name": "Dependencies Autoupdate",
       "triggers": [
@@ -1913,29 +1810,6 @@
       "gates_prs": true,
       "jobs": [
         "pip-audit"
-      ]
-    },
-    {
-      "file": "dependency-review.yml",
-      "name": "Dependency Review",
-      "triggers": [
-        "pull_request"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Review dependency changes"
-      ]
-    },
-    {
-      "file": "dependfix-security-auto-fix.yml",
-      "name": "Dependfix Security Auto Fix",
-      "triggers": [
-        "schedule",
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Dependfix Security Remediation"
       ]
     },
     {
@@ -1963,18 +1837,6 @@
       ]
     },
     {
-      "file": "fixed-issues-labeler.yml",
-      "name": "Fixed Issues Labeler",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Label Fixed Issues"
-      ]
-    },
-    {
       "file": "gemini-actions.yml",
       "name": "Gemini Actions",
       "triggers": [
@@ -1983,28 +1845,6 @@
       "gates_prs": false,
       "jobs": [
         "Run Gemini Actions Meta-Package"
-      ]
-    },
-    {
-      "file": "gemini-code-review-action.yml",
-      "name": "Gemini AI Code Review",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Review PR with Gemini AI"
-      ]
-    },
-    {
-      "file": "gemini-review-bot.yml",
-      "name": "Gemini Review Bot",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run Gemini Review Bot"
       ]
     },
     {
@@ -2132,18 +1972,6 @@
       ]
     },
     {
-      "file": "github-bot-auto-answer.yml",
-      "name": "GitHub Bot Auto-Answer",
-      "triggers": [
-        "issues",
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Auto-Acknowledge Issue"
-      ]
-    },
-    {
       "file": "github-ci-bot.yml",
       "name": "GitHub CI Bot Commands & Automation",
       "triggers": [
@@ -2154,18 +1982,6 @@
       "gates_prs": true,
       "jobs": [
         "Run GitHub CI Bot"
-      ]
-    },
-    {
-      "file": "github-code-review-assistant.yml",
-      "name": "GitHub Code Review Assistant",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Code Review Assistant"
       ]
     },
     {
@@ -2189,6 +2005,19 @@
       "gates_prs": false,
       "jobs": [
         "Dispatch Google Chat Card"
+      ]
+    },
+    {
+      "file": "hadolint.yml",
+      "name": "Hadolint",
+      "triggers": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "Hadolint"
       ]
     },
     {
@@ -2393,17 +2222,6 @@
       ]
     },
     {
-      "file": "pipeline-healer.yml",
-      "name": "Pipeline Healer",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run DevOps Pipeline Healer"
-      ]
-    },
-    {
       "file": "playwright-ci-debugger.yml",
       "name": "Playwright CI Debugger",
       "triggers": [
@@ -2413,17 +2231,6 @@
       "gates_prs": true,
       "jobs": [
         "Playwright CI Debugger"
-      ]
-    },
-    {
-      "file": "playwright-test-failure-triage-bot.yml",
-      "name": "Playwright Test Failure Triage Bot",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Triage Playwright Failure"
       ]
     },
     {
@@ -2483,40 +2290,6 @@
       ]
     },
     {
-      "file": "pr-rules-checker.yml",
-      "name": "PR Rules Checker",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Check PR Rules"
-      ]
-    },
-    {
-      "file": "pr-triage-bot.yml",
-      "name": "PR Triage Bot",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Triage Pull Request"
-      ]
-    },
-    {
-      "file": "pull-request-code-review-bot.yml",
-      "name": "Pull Request Code Review Bot",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Review Pull Request"
-      ]
-    },
-    {
       "file": "pylint.yml",
       "name": "Pylint",
       "triggers": [
@@ -2538,17 +2311,6 @@
       "gates_prs": false,
       "jobs": [
         "Python Lint SARIF"
-      ]
-    },
-    {
-      "file": "rational-test-server.yml",
-      "name": "Rational Test Automation Server",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run RTAS Test Suite"
       ]
     },
     {
@@ -2577,18 +2339,6 @@
       ]
     },
     {
-      "file": "renovate.yml",
-      "name": "Renovate",
-      "triggers": [
-        "schedule",
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "renovate"
-      ]
-    },
-    {
       "file": "repo-file-sync.yml",
       "name": "Repository File Sync",
       "triggers": [
@@ -2597,19 +2347,6 @@
       "gates_prs": false,
       "jobs": [
         "Sync Repository Files"
-      ]
-    },
-    {
-      "file": "repository-security-quality.yml",
-      "name": "Repository Security and Quality",
-      "triggers": [
-        "pull_request"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Quality gates",
-        "Security gates",
-        "Validate repository skills"
       ]
     },
     {
@@ -2791,19 +2528,6 @@
       ]
     },
     {
-      "file": "sak-family-agent-contract.yml",
-      "name": "Sak Family agent contract",
-      "triggers": [
-        "pull_request",
-        "push",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Validate agent and persona contracts"
-      ]
-    },
-    {
       "file": "scorecard.yml",
       "name": "Scorecard supply-chain security",
       "triggers": [
@@ -2821,15 +2545,12 @@
       "file": "secret-scan.yml",
       "name": "Secret Scan",
       "triggers": [
-        "pull_request",
-        "push",
         "schedule",
         "workflow_dispatch"
       ],
-      "gates_prs": true,
+      "gates_prs": false,
       "jobs": [
-        "Branch sweep",
-        "gitleaks"
+        "Branch sweep"
       ]
     },
     {
@@ -2959,22 +2680,9 @@
       ]
     },
     {
-      "file": "the-auditor.yml",
-      "name": "The Auditor PR Reviewer",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run The Auditor PR Reviewer"
-      ]
-    },
-    {
       "file": "update-pr-branches-from-main.yml",
       "name": "Update pull request branches from protected bases",
       "triggers": [
-        "push",
-        "schedule",
         "workflow_dispatch"
       ],
       "gates_prs": false,
@@ -3039,6 +2747,18 @@
       "gates_prs": false,
       "jobs": [
         "Fleet Maintenance & Security Audit"
+      ]
+    },
+    {
+      "file": "weekly-mutation.yml",
+      "name": "Weekly Mutation Testing",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Mutation testing (mutmut)"
       ]
     },
     {
@@ -3171,26 +2891,26 @@
     }
   ],
   "tests": {
-    "coverage_floor": 96.0,
-    "test_functions": 3764,
+    "coverage_floor": 98.0,
+    "test_functions": 4337,
     "trees": [
       {
         "name": "sakthai (tests/)",
         "path": "tests",
-        "files": 262,
+        "files": 320,
         "runner": "ci.yml"
       },
       {
         "name": "workflow_engine",
         "path": "apps/sak_agent_dashboard/workflow_engine/tests",
-        "files": 7,
-        "runner": "apps.yml"
+        "files": 8,
+        "runner": "ci.yml"
       },
       {
         "name": "sak_agent_dashboard",
         "path": "apps/sak_agent_dashboard/src/tests",
-        "files": 27,
-        "runner": "apps.yml"
+        "files": 29,
+        "runner": "ci.yml"
       },
       {
         "name": "teams-copilot-mcp",

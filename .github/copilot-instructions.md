@@ -12,7 +12,7 @@ Purpose
 
 - Full test suite (hermetic):
   - uv run pytest tests/ -q
-  - uv run pytest --cov=sakthai --cov-fail-under=96 tests/
+  - uv run pytest --cov=sakthai --cov-fail-under=98 tests/
 
 - Run a single test file (example):
   - uv run pytest tests/test_memory_store.py -q
@@ -28,7 +28,7 @@ Purpose
 
 - Notes:
   - CI runs on Python 3.11–3.13 and requires green lint + tests before merging.
-  - Coverage floor: --cov-fail-under=96 (fail_under = 96 in pyproject.toml). Drops below 96.0% fail the build.
+  - Coverage floor: --cov-fail-under=98 (fail_under = 98 in pyproject.toml). Drops below 98.0% fail the build.
 
 2) High-level architecture (big picture)
 - Monorepo package: The installable core package lives at personas/sakthai/ (editable install) — not at the repo root.
