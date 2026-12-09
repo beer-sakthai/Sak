@@ -6,7 +6,7 @@ repository.
 
 Today, they collectively host **460 specialized skills** in their overlays
 (counted as skill directories and files on disk — see the per-persona counts in the
-layout below), plus 19 shared skills in `personas/shared/skills/` (and mirrored in `.agents/skills/`). Most of that content
+layout below), plus 19 shared skills in `personas/shared/skills/`. Most of that content
 lives directly within each persona's own `skills/` folder (its overlay); a
 small number of files that are byte-identical across **all six** personas
 live once under `personas/shared/skills/` instead. This allows each agent to
@@ -39,7 +39,7 @@ flowchart TD
     Router --> SakJules
 
     subgraph SharedSubsystem ["Shared Foundation & Persistence"]
-        SharedSkills["Shared Skills · .agents/skills/"]
+        SharedSkills["Shared Skills · personas/shared/skills/"]
         MemoryStore[("SQLite Memory Shards<br/>~/.sakthai/")]
         CoreEngine["Core Engine · personas/sakthai/"]
     end
