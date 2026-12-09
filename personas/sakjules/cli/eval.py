@@ -779,7 +779,7 @@ def _bench_prediction(result: Any) -> str:
     return "\n".join([*blocks, text])
 
 
-def _eval_bench_v13(persona: str | None, out: OutputContext) -> None:
+def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = False) -> None:
     """Run the v13 tool-calling suite against the configured provider.
 
     The suite grades four axes — schema validity, tool-name match, argument
@@ -804,6 +804,21 @@ def _eval_bench_v13(persona: str | None, out: OutputContext) -> None:
     # `run_agent` requires a real model string: `None` raises inside the
     # loop and every case would silently score zero.
     model_name = model_name or DEFAULT_MODEL
+
+    if dry_run:
+        # Preview only: no model load, no spend. `--dry-run` used to fall
+        # through to the legacy benchmark, which answered a different question.
+        out.emit(
+            {
+                "dry_run": True,
+                "suite": "v13",
+                "persona": persona,
+                "provider": provider_name,
+                "model": model_name,
+                "total_cases": len(TOOL_CALL_V13_SUITE),
+            }
+        )
+        return
 
     tools_by_prompt = {
         case["prompt"]: _bench_suite_tools(case["tools"]) for case in TOOL_CALL_V13_SUITE
@@ -887,6 +902,13 @@ def eval_bench(
     out: OutputContext,
 ) -> None:
     """Run benchmark evaluation suite or legacy model benchmark."""
+    # The v13 suite is dispatched before the legacy branch: checking `dry_run`
+    # first made `--suite v13 --dry-run` shell out to scripts/eval/run_bench.py,
+    # which is a different benchmark entirely.
+    if suite and suite.strip().lower() in {"v13", "sakthai-v13", "tool-call-v13"}:
+        _eval_bench_v13(persona=persona, out=out, dry_run=dry_run)
+        return
+
     if legacy or dry_run or extra_args:
         argv = ["uv", "run", "python", "scripts/eval/run_bench.py"] + list(extra_args)
         if out.json and dry_run:
@@ -956,10 +978,6 @@ def eval_bench(
 
     if str(config.REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(config.REPO_ROOT))
-
-    if suite and suite.strip().lower() in {"v13", "sakthai-v13", "tool-call-v13"}:
-        _eval_bench_v13(persona=persona, out=out)
-        return
 
     from evaluation_tasks.graders import BenchmarkSuite, load_benchmark_tasks
 

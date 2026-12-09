@@ -10,6 +10,7 @@ from evaluation_tasks.sakthai_eval.benchmarks_v13 import (  # noqa: E402
     extract_tool_calls,
     score_tool_call,
 )
+from evaluation_tasks.sakthai_eval.run_v13_benchmark import score_case  # noqa: E402
 
 
 def test_suite_has_exactly_sixty_six_cases():
@@ -105,6 +106,37 @@ def test_extract_tool_calls_parses_a_truncated_tool_call_block():
     text = '<tool_call>\n{"name": "get_weather", "arguments": {"location": "BKK"}}'
     calls = extract_tool_calls(text)
     assert calls == [{"name": "get_weather", "arguments": {"location": "BKK"}}]
+
+
+def test_extract_tool_calls_handles_two_objects_in_one_block():
+    """Qwen batches parallel calls in one block; both must be parsed.
+
+    A greedy `{.*}` match spans both objects, json.loads then rejects the
+    joined text and every call in the block is silently dropped -- which is
+    how a correct parallel answer scored 0.0.
+    """
+    text = (
+        '<tool_call>\n{"name": "get_weather", "arguments": {"location": "Tokyo"}}\n'
+        '{"name": "get_weather", "arguments": {"location": "Osaka"}}\n</tool_call>'
+    )
+    calls = extract_tool_calls(text)
+    assert [call["arguments"]["location"] for call in calls] == ["Tokyo", "Osaka"]
+
+
+def test_extract_tool_calls_keeps_nested_argument_objects_whole():
+    """Braces inside arguments must not truncate the call."""
+    text = '<tool_call>{"name": "f", "arguments": {"a": {"b": [1, {"c": 2}]}}}</tool_call>'
+    assert extract_tool_calls(text) == [{"name": "f", "arguments": {"a": {"b": [1, {"c": 2}]}}}]
+
+
+def test_parallel_case_scores_full_marks_for_calls_in_one_block():
+    """The benchmark must not punish the shape the model was trained to emit."""
+    case = next(c for c in TOOL_CALL_V13_SUITE if c["prompt"] == "Get the price of AAPL and MSFT.")
+    prediction = (
+        '<tool_call>{"name": "get_stock_price", "arguments": {"symbol": "AAPL"}}</tool_call>'
+        '<tool_call>{"name": "get_stock_price", "arguments": {"symbol": "MSFT"}}</tool_call>'
+    )
+    assert score_case(lambda prompt: prediction, case)["score"] == 1.0
 
 
 def test_extract_tool_calls_ignores_truncated_json():

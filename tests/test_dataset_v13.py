@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root (AGENT
 
 from scripts.dataset_prep.build_v13 import (  # noqa: E402
     DEFAULT_MIN_COUNTS,
+    _drop_undeclared_calls,
     build_v13,
     check_benchmark_leakage,
     infer_category,
@@ -198,6 +199,145 @@ def test_quality_report_flags_unknown_tool_calls():
         "tools": [_wrapped("real_tool")],
     }
     assert quality_report([row])["unknown_tool_calls"] == 1
+
+
+def test_target_leakage_detects_a_training_row_that_teaches_a_benchmark_answer():
+    """A benchmark call that also sits in training measures memorisation."""
+    from scripts.dataset_prep.build_v13 import check_benchmark_target_leakage
+
+    suite = [
+        {
+            "prompt": "Stock price for AAPL?",
+            "expected": {"calls": [{"name": "get_stock_price", "arguments": {"symbol": "AAPL"}}]},
+        }
+    ]
+    row = {
+        "tools": [_wrapped("get_stock_price")],
+        "messages": [
+            {"role": "user", "content": "Stock for AAPL?"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "c",
+                        "type": "function",
+                        "function": {"name": "get_stock_price", "arguments": {"symbol": "AAPL"}},
+                    }
+                ],
+            },
+        ],
+    }
+    hits = check_benchmark_target_leakage([row], suite)
+    assert len(hits) == 1
+    assert hits[0]["row"] == 0
+    assert hits[0]["signature"] == 'get_stock_price:{"symbol": "AAPL"}'
+
+
+def test_target_leakage_ignores_a_different_argument_object():
+    from scripts.dataset_prep.build_v13 import check_benchmark_target_leakage
+
+    suite = [
+        {
+            "prompt": "Stock price for AAPL?",
+            "expected": {"calls": [{"name": "get_stock_price", "arguments": {"symbol": "AAPL"}}]},
+        }
+    ]
+    row = {
+        "tools": [_wrapped("get_stock_price")],
+        "messages": [
+            {"role": "user", "content": "Stock for MSFT?"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "c",
+                        "type": "function",
+                        "function": {"name": "get_stock_price", "arguments": {"symbol": "MSFT"}},
+                    }
+                ],
+            },
+        ],
+    }
+    assert check_benchmark_target_leakage([row], suite) == []
+
+
+def test_cli_checks_benchmark_leakage_by_default(tmp_path, monkeypatch):
+    """Forgetting the flag must not produce an unchecked dataset.
+
+    The gate was opt-in, so the documented invocation (no flag) wrote a dataset
+    with no leak check at all.
+    """
+    import scripts.dataset_prep.build_v13 as builder
+
+    captured: dict = {}
+
+    def fake_build(sources, out, report, **kwargs):
+        captured.update(kwargs)
+        return {"passed": True, "failures": [], "min_counts": {}}
+
+    monkeypatch.setattr(builder, "build_v13", fake_build)
+    src = tmp_path / "src.jsonl"
+    src.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "build_v13.py",
+            "--sources",
+            str(src),
+            "--out",
+            str(tmp_path / "out.jsonl"),
+            "--report",
+            str(tmp_path / "report.json"),
+        ],
+    )
+    builder.main()
+
+    suite = captured.get("benchmark_suite")
+    assert suite is not None, "the shipped benchmark suite must be checked by default"
+    assert len(suite) == 66
+
+
+def test_quality_report_flags_a_call_in_a_row_that_declares_no_tools():
+    """A call to a tool the row never declares is unscoreable, not acceptable.
+
+    Guarding the check on `declared` being non-empty let a hallucinated call
+    pass both the repair and the gate.
+    """
+    row = {
+        "messages": [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "c", "type": "function", "function": {"name": "ghost", "arguments": {}}}
+                ],
+            },
+        ],
+        "tools": [],
+    }
+    report = quality_report([row])
+    assert report["unknown_tool_calls"] == 1
+    assert report["passed"] is False
+
+
+def test_repair_strips_a_call_when_the_row_declares_no_tools():
+    """The repair must remove calls that can never be satisfied."""
+    row = {
+        "messages": [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "c", "type": "function", "function": {"name": "ghost", "arguments": {}}}
+                ],
+            },
+        ],
+        "tools": [],
+    }
+    repaired, removed = _drop_undeclared_calls(row)
+    assert removed == 1
+    assert repaired is None or all("tool_calls" not in message for message in repaired["messages"])
 
 
 def test_quality_report_fails_a_row_that_advertises_a_tool_without_a_name():

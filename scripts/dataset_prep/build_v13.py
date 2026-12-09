@@ -613,7 +613,10 @@ def quality_report(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
                     string_arg_calls += 1
                 elif isinstance(arguments, dict):
                     object_arg_calls += 1
-                if name and declared and name not in declared:
+                # A row that declares no tools can never satisfy a call, so
+                # every call in it is undeclared. Guarding on `declared` here
+                # let a hallucinated call pass the gate.
+                if name and name not in declared:
                     unknown_tool_calls += 1
 
     failures: list[str] = []
@@ -794,6 +797,61 @@ def check_benchmark_leakage(
     return sorted(leaks)
 
 
+def _call_signature(call: Any) -> str | None:
+    """Return ``name:{canonical arguments}`` for a call, or None if unusable."""
+    name, arguments = _call_name_and_arguments(call)
+    if not isinstance(name, str) or not name:
+        return None
+    try:
+        encoded = json.dumps(arguments, sort_keys=True, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return None
+    return f"{name}:{encoded}"
+
+
+def check_benchmark_target_leakage(
+    rows: Iterable[dict[str, Any]],
+    suite: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return training rows that teach a benchmark answer verbatim.
+
+    Prompt equality is not enough. A row whose prompt is worded differently
+    but whose assistant call is exactly the call a benchmark case expects has
+    still taught the model that answer, so the case measures memorisation.
+    """
+    wanted: dict[str, list[str]] = {}
+    for case in suite:
+        expected = case.get("expected") if isinstance(case, dict) else None
+        calls = expected.get("calls") if isinstance(expected, dict) else None
+        for call in calls or []:
+            signature = _call_signature(call)
+            if signature is None:
+                continue
+            wanted.setdefault(signature, []).append(str(case.get("prompt", "")))
+    if not wanted:
+        return []
+
+    hits: list[dict[str, Any]] = []
+    for index, row in enumerate(rows):
+        matched: set[str] = set()
+        for message in row.get("messages") or []:
+            if not isinstance(message, dict):
+                continue
+            for call in _calls_of(message):
+                signature = _call_signature(call)
+                if signature is not None and signature in wanted:
+                    matched.add(signature)
+        for signature in sorted(matched):
+            hits.append(
+                {
+                    "row": index,
+                    "signature": signature,
+                    "benchmark_prompts": wanted[signature],
+                }
+            )
+    return hits
+
+
 # --- Repair ----------------------------------------------------------------
 
 
@@ -851,14 +909,16 @@ def _drop_undeclared_calls(row: dict[str, Any]) -> tuple[dict[str, Any] | None, 
         if not isinstance(message, dict):
             continue
         calls = _calls_of(message)
-        if not calls or not declared:
+        if not calls:
             new_messages.append(message)
             continue
 
         kept = []
         for call in calls:
             name, _ = _call_name_and_arguments(call)
-            if name and name not in declared:
+            # With no declared tools every call is unsatisfiable, so the
+            # `not declared` case must strip them too instead of skipping.
+            if not declared or (name and name not in declared):
                 removed += 1
                 continue
             kept.append(call)
@@ -1332,6 +1392,7 @@ def build_v13(
     min_counts: dict[str, int] | None = None,
     strict_source: bool = False,
     benchmark_suite: Iterable[dict[str, Any]] | None = None,
+    fail_on_target_overlap: bool = False,
 ) -> dict[str, Any]:
     """Build the v13 dataset, write it and its quality report.
 
@@ -1416,17 +1477,33 @@ def build_v13(
     result["category_counts"] = category_counts
     result["min_counts"] = min_counts
     result["strict_source"] = strict_source
+    result["fail_on_target_overlap"] = fail_on_target_overlap
 
     # A benchmark case that also sits in the training set measures
     # memorization, not capability.
     if benchmark_suite is not None:
         leaks = check_benchmark_leakage(final_rows, benchmark_suite)
+        target_leaks = check_benchmark_target_leakage(final_rows, benchmark_suite)
         result["benchmark_leaks"] = len(leaks)
         result["leaked_prompts"] = leaks
+        result["benchmark_target_leaks"] = len(target_leaks)
+        result["leaked_targets"] = target_leaks
         if leaks:
             result["passed"] = False
             result["failures"] = result["failures"] + [
                 f"benchmark leak: {len(leaks)} benchmark prompts also appear in the training set"
+            ]
+        # Target collisions are measured, not fatal. A canonical call such as
+        # get_weather{"location": "London"} is in any honest weather dataset, so
+        # failing on it would force the benchmark to use no realistic argument.
+        # What this number does say is that the suite is *prompt* held out, not
+        # target held out -- a claim that must be stated, not implied.
+        result["benchmark_holdout"] = "prompt"
+        if target_leaks and fail_on_target_overlap:
+            result["passed"] = False
+            result["failures"] = result["failures"] + [
+                "benchmark target overlap: "
+                f"{len(target_leaks)} training row(s) teach the exact call a benchmark case expects"
             ]
 
     # Fail closed on demand: a dataset whose source carried defects fails the
@@ -1471,11 +1548,22 @@ def main() -> None:
         type=Path,
         nargs="?",
         const=Path("-"),
-        default=None,
+        default=Path("-"),
         help=(
             "benchmark suite to check for leakage into the training set. "
-            "With no argument the shipped 66-case suite is used; with a path, "
-            "that JSON file (a list of cases with a 'prompt' key) is used."
+            "Defaults to the shipped 66-case suite, so a plain build is always "
+            "checked; with a path, that JSON file (a list of cases with a "
+            "'prompt' key) is used instead."
+        ),
+    )
+    parser.add_argument(
+        "--fail-on-target-overlap",
+        action="store_true",
+        help=(
+            "also fail when training rows teach the exact call a benchmark case "
+            "expects. Off by default: canonical calls such as a weather lookup "
+            "for London collide in any honest dataset, so this measures prompt "
+            "holdout (the default) rather than target holdout."
         ),
     )
     args = parser.parse_args()
@@ -1501,6 +1589,7 @@ def main() -> None:
         min_counts=args.min_counts,
         strict_source=args.strict_source,
         benchmark_suite=suite,
+        fail_on_target_overlap=args.fail_on_target_overlap,
     )
     if not result["passed"]:
         raise SystemExit("quality gate failed:\n  - " + "\n  - ".join(result["failures"]))

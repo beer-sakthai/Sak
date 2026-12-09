@@ -52,6 +52,10 @@ from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
 
 DEFAULT_MODEL = os.environ.get("MODEL", "Nanthasit/sakthai-context-0.5b-merged-v3")
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "192"))
+#: Scoring formula version. Bump it whenever `score_case` can return a
+#: different number for the same prediction; a checkpoint written under another
+#: version must not be resumed, or one report mixes two rubrics.
+RUBRIC_VERSION = "v13.1"
 #: CPU weight dtype. ``float32`` is the default because it is the most
 #: portable; a 0.5B model in fp32 needs ~2 GB, which a small host may not have,
 #: so ``DTYPE=float16`` halves the footprint at some CPU speed cost.
@@ -102,13 +106,66 @@ def build_predictor(model, tokenizer):
     return predict
 
 
-def rescore_report(path: Path) -> dict:
+def _load_resumable(out: Path, model: str, adopt_unversioned: bool) -> dict[str, dict]:
+    """Return the already-scored cases from ``out``, or refuse to resume.
+
+    A checkpoint is only reusable when it was produced by *this* model under
+    *this* rubric. Without the check, `--resume` silently relabels another
+    model's predictions and reuses scores from a formula that may no longer
+    exist, so the final report proves nothing about the model it names.
+    """
+    if not out.is_file():
+        return {}
+
+    try:
+        previous = json.loads(out.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        print("== Could not read the previous report; starting fresh")
+        return {}
+
+    previous_model = previous.get("model")
+    if previous_model and previous_model != model:
+        raise SystemExit(
+            f"Refusing to resume: {out} holds a run of a different model "
+            f"({previous_model!r}), not {model!r}. Use a new --out, or drop --resume."
+        )
+
+    previous_rubric = previous.get("rubric_version")
+    if previous_rubric is None:
+        if not adopt_unversioned:
+            raise SystemExit(
+                f"Refusing to resume: {out} records no rubric version, so its scores "
+                "cannot be compared with the current formula. Re-run without --resume, "
+                "or pass --adopt-unversioned to accept the current rubric for it."
+            )
+        print(f"== Adopting an unversioned checkpoint as rubric {RUBRIC_VERSION}")
+    elif previous_rubric != RUBRIC_VERSION:
+        raise SystemExit(
+            f"Refusing to resume: {out} was scored under rubric {previous_rubric!r} "
+            f"but this runner scores under {RUBRIC_VERSION!r}. Use a new --out, "
+            "or --rescore the old report instead."
+        )
+
+    done: dict[str, dict] = {}
+    for row in previous.get("results", []):
+        try:
+            done[row["prompt"]] = row
+        except (KeyError, TypeError):
+            continue
+    print(f"== Resuming with {len(done)} case(s) already scored")
+    return done
+
+
+def rescore_report(path: Path, out: Path | None = None) -> dict:
     """Re-score the predictions stored in ``path`` with the current formula.
 
     Generation is the expensive part; scoring is not. Keeping the raw
     prediction in the report lets a rubric change be applied to an existing
     run without touching a GPU — and, more importantly, lets two models be
     compared under one rubric instead of two.
+
+    The result is written beside the source, never over it: overwriting would
+    destroy the graded run and drop early, and there is no way to recover it.
     """
     report = json.loads(path.read_text(encoding="utf-8"))
     stored = report.get("results", [])
@@ -127,14 +184,21 @@ def rescore_report(path: Path) -> dict:
             row["error"] = errors[prompt]
         results.append(row)
 
-    summary = summarize_v13_results(results)
+    # Start from the source report so fields written by another tool (provider,
+    # partial, provenance) survive the re-summary.
+    summary = dict(report)
+    summary.update(summarize_v13_results(results))
     summary["model"] = report.get("model")
+    summary["rubric_version"] = RUBRIC_VERSION
     summary["rescored_from"] = str(path)
+    summary["partial"] = False
     if unscored:
         summary["unscored_cases"] = unscored
-    write_v13_report(summary, path)
+
+    target = out or path.with_name(f"{path.stem}.rescored{path.suffix}")
+    write_v13_report(summary, target)
     print(format_v13_markdown(summary))
-    print(f"\nRe-scored {len(results)} case(s) -> {path}")
+    print(f"\nRe-scored {len(results)} case(s) -> {target}")
     if unscored:
         print(f"WARNING: {unscored} case(s) were never scored in the source run and were skipped.")
     return summary
@@ -162,12 +226,27 @@ def main() -> None:
             "formula changes so every model is judged by the same rubric."
         ),
     )
+    parser.add_argument(
+        "--rescore-out",
+        type=Path,
+        default=None,
+        help="Where to write the re-scored report (default: alongside --out).",
+    )
+    parser.add_argument(
+        "--adopt-unversioned",
+        action="store_true",
+        help=(
+            "Allow --resume on a checkpoint that records no rubric version, "
+            "stamping it with the current one. Only for runs started before "
+            "rubrics were versioned."
+        ),
+    )
     args = parser.parse_args()
 
     MAX_NEW_TOKENS = args.max_new_tokens
 
     if args.rescore:
-        rescore_report(args.out)
+        rescore_report(args.out, args.rescore_out)
         return
 
     print(f"== Loading {args.model}")
@@ -193,16 +272,11 @@ def main() -> None:
 
     # Resume support: a CPU run of the full suite takes tens of minutes, so
     # each scored case is written to disk immediately and a later run picks up
-    # where the previous one stopped.
-    done: dict[str, dict] = {}
-    if args.resume and args.out.is_file():
-        try:
-            previous = json.loads(args.out.read_text(encoding="utf-8"))
-            for row in previous.get("results", []):
-                done[row["prompt"]] = row
-            print(f"== Resuming with {len(done)} case(s) already scored")
-        except (json.JSONDecodeError, OSError, KeyError, TypeError):
-            print("== Could not read the previous report; starting fresh")
+    # where the previous one stopped. The checkpoint is only trusted when it
+    # names the same model and rubric (see _load_resumable).
+    done: dict[str, dict] = (
+        _load_resumable(args.out, args.model, args.adopt_unversioned) if args.resume else {}
+    )
 
     def predict(prompt: str) -> str:
         for case in suite:
@@ -224,6 +298,7 @@ def main() -> None:
         write_v13_report(
             {
                 "model": args.model,
+                "rubric_version": RUBRIC_VERSION,
                 "total_cases": len(suite),
                 "partial": True,
                 "results": results,
@@ -235,6 +310,7 @@ def main() -> None:
 
     report = summarize_v13_results(results)
     report["model"] = args.model
+    report["rubric_version"] = RUBRIC_VERSION
     report["partial"] = False
 
     write_v13_report(report, args.out)

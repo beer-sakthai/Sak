@@ -268,3 +268,60 @@ run loses at most one case.
    **replace** them with real parallel examples, not just delete them.
 5. **Is `make sync-personas` run** after every `personas/sakthai/` edit? CI's
    parity tests fail otherwise.
+
+---
+
+## Independent review of PR #77 (2026-12-09)
+
+A fresh-context reviewer audited `origin/main...379c294` against the defect
+table above. Verdict: **fix before merge**. Two findings were correctness bugs
+in the benchmark itself, which matter more than the dataset repair: a wrong
+rubric makes every number in the model card meaningless.
+
+### Fixed
+
+| # | Severity | Finding | Fix |
+|---|---|---|---|
+| 1 | critical | `--resume` merged another model's predictions into a report labelled with the current model, and reused scores from an older formula. | Checkpoints record `model` + `rubric_version`; `_load_resumable` refuses a mismatch and leaves the file untouched. `--adopt-unversioned` is the explicit opt-in for a run started before versioning. |
+| 2 | critical | `extract_tool_calls` used a greedy `\{.*\}` match, so two call objects in one `<tool_call>` block parsed to nothing and a correct parallel answer scored 0.0. | `_calls_from_json` scans with `json.JSONDecoder.raw_decode`, which stops at the end of each object. 3 tests. |
+| 4 | important | The leak gate was opt-in (`--benchmark-suite` defaulted to `None`), so the documented build ran no leak check. | Defaults to the shipped 66-case suite. Test asserts the CLI passes it. |
+| 5 | important | The undeclared-call gate was skipped when a row declared no tools, so a hallucinated call passed both the repair and the gate. | `not declared` now counts as undeclared in `quality_report` and in `_drop_undeclared_calls`. 2 tests. |
+| 6 | important | `--rescore` overwrote the source report, dropped keys it did not know, and silently skipped cases no longer in the suite. | Writes `<name>.rescored.json` beside the source, merges unknown keys, stamps `rubric_version`. 2 tests. |
+| 8 | minor | The resume test asserted the model-mixing behaviour, locking the bug in. | Seeds a matching checkpoint; the mismatch case is now its own test. |
+| 11 | minor | `eval bench --suite v13 --dry-run` short-circuited into the legacy `scripts/eval/run_bench.py`. | The v13 branch is dispatched first; `--dry-run` previews model/provider/case count. Test asserts the agent is never called. |
+| 3 | important | The suite is prompt held out, not target held out: 399 v13 training rows teach the exact `(tool, arguments)` a case expects. | Measured, not gated — see below. |
+
+### Measured, left as a decision
+
+`check_benchmark_target_leakage` reports **399 rows / 6,237** whose assistant
+call is byte-identical to a benchmark expectation. Prompt-level leaks: **0**.
+
+This is not a defect in the dataset: a canonical `get_weather{"location":
+"London"}` exists in any honest weather corpus, so no realistic benchmark can
+avoid it. What it does mean is that the suite measures *prompt* holdout, which
+is now stated in the suite comment and recorded as `benchmark_holdout: "prompt"`
+in the build report. A target-held-out benchmark would need argument values that
+never occur in training (e.g. a city absent from the corpus), which is a change
+to the suite, not to the data. `--fail-on-target-overlap` turns the measurement
+into a gate for anyone who wants that stricter guarantee.
+
+### Raised, not changed
+
+- **The CLI exit gate** (`personas/sakthai/cli/eval.py`) passes at
+  `mean_score >= 0.5`, which a model that never calls a tool reaches: 12
+  answerable + 12 refusal + 8 held-out + 8 malformed cases are satisfiable by
+  "I cannot do that." (measured: mean 0.5455, exit OK). Lowering the number
+  would be shadow-boxing; the fix is a per-category gate or a tool-call-only
+  score, and that changes what CI reports to Beer, so it is his call.
+- **719 exact duplicate rows** (499 groups, max ×10) survive into the published
+  `train.jsonl`; no dedupe gate exists. This skews training weight but does not
+  invalidate the dataset.
+
+### Rubric effect on the v3 baseline
+
+The parser fix changed the v3 numbers: re-scoring the same 44 stored
+predictions moved mean **0.7955 → 0.7803** and route accuracy **88.64% →
+84.09%**. The old rubric was not generous by accident — it silently *rewarded*
+output it could not parse, scoring an unparseable call as a clean answer. Any
+v3 number produced before rubric `v13.1` is therefore not comparable, which is
+exactly what the new `rubric_version` field exists to prevent.

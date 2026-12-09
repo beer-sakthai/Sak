@@ -39,7 +39,7 @@ _TOOL_BLOCK = re.compile(
     re.DOTALL,
 )
 _TOOL_BLOCK_OPEN = re.compile(r"<(?:)?(?:tool_call|function_call)>", re.DOTALL)
-_JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
+_JSON_DECODER = json.JSONDecoder()
 
 
 def _tool(
@@ -164,8 +164,13 @@ def _malformed(prompt: str, tools: list[dict[str, Any]]) -> dict[str, Any]:
 TOOL_CALL_V13_SUITE: list[dict[str, Any]] = [
     # --- single_call (20) -------------------------------------------------
     # NOTE: these prompts are deliberately distinct from the training corpus.
-    # `scripts/dataset_prep/build_v13.py --benchmark-suite` fails the build if
-    # any benchmark prompt also appears in the training set.
+    # `scripts/dataset_prep/build_v13.py` fails the build if any benchmark
+    # prompt also appears in the training set.
+    #
+    # That makes the suite *prompt* held out, not target held out: a canonical
+    # call such as get_weather{"location": "London"} unavoidably appears in any
+    # honest weather corpus, so the measured overlap (399 rows on v13, see the
+    # build report's `benchmark_target_leaks`) is reported rather than gated.
     _single(
         "Look up the current weather in Bangkok for me.",
         WEATHER,
@@ -396,18 +401,29 @@ def extract_tool_calls(text: str) -> list[dict[str, Any]]:
 
 
 def _calls_from_json(fragment: str) -> list[dict[str, Any]]:
+    """Parse every JSON object in ``fragment`` with a brace-aware scan.
+
+    A greedy ``\\{.*\\}`` match is wrong here: Qwen emits parallel calls as
+    several objects inside one ``<tool_call>`` block, the greedy match joins
+    them into one invalid object, ``json.loads`` rejects it, and every call in
+    the block is silently dropped. ``raw_decode`` stops at the end of each
+    object, so adjacent calls are all recovered.
+    """
     calls: list[dict[str, Any]] = []
-    for match in _JSON_OBJECT.finditer(fragment):
+    index = fragment.find("{")
+    while index != -1:
         try:
-            payload = json.loads(match.group(0))
-        except (json.JSONDecodeError, TypeError):
+            payload, end = _JSON_DECODER.raw_decode(fragment, index)
+        except json.JSONDecodeError:
+            index = fragment.find("{", index + 1)
             continue
-        if not isinstance(payload, dict):
-            continue
-        name = payload.get("name")
-        if not isinstance(name, str) or not name:
-            continue
-        calls.append({"name": name, "arguments": _parse_arguments(payload.get("arguments"))})
+        if isinstance(payload, dict):
+            name = payload.get("name")
+            if isinstance(name, str) and name:
+                calls.append(
+                    {"name": name, "arguments": _parse_arguments(payload.get("arguments"))}
+                )
+        index = fragment.find("{", end)
     return calls
 
 

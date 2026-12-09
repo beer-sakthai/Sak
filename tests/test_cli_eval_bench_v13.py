@@ -61,6 +61,24 @@ def _run(runner: CliRunner, agent: Any, args: list[str] | None = None) -> Any:
     return result, mock_agent
 
 
+def test_eval_bench_v13_dry_run_previews_instead_of_running_legacy(
+    runner: CliRunner,
+) -> None:
+    """`--dry-run --suite v13` must preview the v13 run, not shell out to legacy.
+
+    The legacy branch was checked first and short-circuited on `dry_run`, so the
+    documented preview command silently ran a different benchmark.
+    """
+    result, mock_agent = _run(runner, _perfect_agent, ["--dry-run"])
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)["data"]
+    assert payload["dry_run"] is True
+    assert payload["suite"] == "v13"
+    assert payload["total_cases"] == SUITE_SIZE
+    mock_agent.assert_not_called()
+
+
 def test_eval_bench_v13_reports_the_tool_call_metrics(runner: CliRunner) -> None:
     result, _ = _run(runner, _perfect_agent)
 

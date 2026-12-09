@@ -222,34 +222,201 @@ def fake_ml_stack(monkeypatch):
     return model
 
 
-def test_resume_skips_cases_already_scored(runner, tmp_path, fake_ml_stack, monkeypatch):
-    """A resumed run must not regenerate the cases the previous run finished."""
+def _seed_partial_report(path, model, rubric, prediction="already scored"):
+    """Write a one-case checkpoint, the shape a killed run leaves behind."""
+    first = TOOL_CALL_V13_SUITE[0]
+    report = {
+        "model": model,
+        "total_cases": len(TOOL_CALL_V13_SUITE),
+        "partial": True,
+        "results": [
+            {
+                "category": first.get("category", "unknown"),
+                "prompt": str(first["prompt"]),
+                "expected": first.get("expected"),
+                "prediction": prediction,
+                "error": None,
+                "score": 0.5,
+                "schema_valid": True,
+                "tool_name_match": False,
+                "arguments_exact": False,
+                "route_correct": True,
+            }
+        ],
+    }
+    if rubric is not None:
+        report["rubric_version"] = rubric
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return report
+
+
+def test_resume_refuses_a_checkpoint_from_another_model(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """Resuming across models would label one model's predictions as another's."""
     out = tmp_path / "report.json"
-    first_prompt = str(TOOL_CALL_V13_SUITE[0]["prompt"])
+    _seed_partial_report(out, "Nanthasit/sakthai-context-0.5b-merged-v3", runner.RUBRIC_VERSION)
+    before = out.read_text(encoding="utf-8")
+
+    monkeypatch.setattr(
+        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+
+    assert "different model" in str(excinfo.value).lower()
+    # The checkpoint is left exactly as it was: no partial write, no relabel.
+    assert out.read_text(encoding="utf-8") == before
+
+
+def test_resume_refuses_a_checkpoint_from_another_rubric(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """Scores produced under an older formula must not be reused verbatim."""
+    out = tmp_path / "report.json"
+    _seed_partial_report(out, "fake", "v13.0")
+    before = out.read_text(encoding="utf-8")
+
+    monkeypatch.setattr(
+        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+
+    assert "rubric" in str(excinfo.value).lower()
+    assert out.read_text(encoding="utf-8") == before
+
+
+def test_resume_refuses_an_unversioned_checkpoint(runner, tmp_path, fake_ml_stack, monkeypatch):
+    """A checkpoint with no rubric stamp cannot be proven to match the current one."""
+    out = tmp_path / "report.json"
+    _seed_partial_report(out, "fake", None)
+
+    monkeypatch.setattr(
+        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+    )
+    with pytest.raises(SystemExit):
+        runner.main()
+
+
+def test_resume_adopts_an_unversioned_checkpoint_when_asked(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """--adopt-unversioned is the explicit opt-in for a pre-versioning run."""
+    out = tmp_path / "report.json"
+    _seed_partial_report(out, "fake", None)
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--out",
+            str(out),
+            "--resume",
+            "--adopt-unversioned",
+        ],
+    )
+    runner.main()
+
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["rubric_version"] == runner.RUBRIC_VERSION
+    assert report["partial"] is False
+
+
+def test_every_checkpoint_records_the_model_and_rubric(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """A checkpoint that names neither model nor rubric can be resumed by mistake."""
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--limit", "2"],
+    )
+    writes: list[dict] = []
+    monkeypatch.setattr(runner, "write_v13_report", lambda report, path: writes.append(report))
+    runner.main()
+
+    for checkpoint in writes:
+        assert checkpoint["model"] == "fake"
+        assert checkpoint["rubric_version"] == runner.RUBRIC_VERSION
+
+
+def test_rescore_writes_a_new_file_and_keeps_the_source(runner, tmp_path):
+    """Re-scoring must never destroy the run it graded."""
+    case = TOOL_CALL_V13_SUITE[0]
+    out = tmp_path / "report.json"
     out.write_text(
         json.dumps(
             {
                 "model": "test-model",
-                "total_cases": len(TOOL_CALL_V13_SUITE),
-                "partial": True,
+                "provider": "hf-jobs",
+                "partial": False,
                 "results": [
                     {
-                        "category": TOOL_CALL_V13_SUITE[0].get("category", "unknown"),
-                        "prompt": first_prompt,
-                        "expected": TOOL_CALL_V13_SUITE[0].get("expected"),
-                        "prediction": "already scored",
+                        "category": case.get("category", "unknown"),
+                        "prompt": str(case["prompt"]),
+                        "expected": case.get("expected"),
+                        "prediction": _call_text("get_weather", {"location": "Bangkok"}),
                         "error": None,
-                        "score": 0.5,
-                        "schema_valid": True,
-                        "tool_name_match": False,
-                        "arguments_exact": False,
-                        "route_correct": True,
+                        "score": 0.0,
                     }
                 ],
             }
         ),
         encoding="utf-8",
     )
+    before = out.read_text(encoding="utf-8")
+
+    summary = runner.rescore_report(out)
+
+    assert out.read_text(encoding="utf-8") == before, "the source report must be untouched"
+    target = tmp_path / "report.rescored.json"
+    assert target.is_file()
+    rescored = json.loads(target.read_text(encoding="utf-8"))
+    # Provenance that is not part of the summary survives.
+    assert rescored["provider"] == "hf-jobs"
+    assert rescored["model"] == "test-model"
+    assert summary["rubric_version"] == runner.RUBRIC_VERSION
+
+
+def test_rescore_preserves_unknown_report_keys(runner, tmp_path):
+    """Fields another tool wrote must not vanish because this one re-summarised."""
+    case = TOOL_CALL_V13_SUITE[0]
+    out = tmp_path / "report.json"
+    out.write_text(
+        json.dumps(
+            {
+                "model": "m",
+                "partial": True,
+                "custom": {"kept": True},
+                "results": [
+                    {
+                        "category": case.get("category", "unknown"),
+                        "prompt": str(case["prompt"]),
+                        "expected": case.get("expected"),
+                        "prediction": "",
+                        "error": None,
+                        "score": 0.0,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    runner.rescore_report(out)
+    rescored = json.loads((tmp_path / "report.rescored.json").read_text(encoding="utf-8"))
+    assert rescored["custom"] == {"kept": True}
+
+
+def test_resume_skips_cases_already_scored(runner, tmp_path, fake_ml_stack, monkeypatch):
+    """A resumed run must not regenerate the cases the previous run finished."""
+    out = tmp_path / "report.json"
+    _seed_partial_report(out, "fake", runner.RUBRIC_VERSION)
 
     monkeypatch.setattr(
         sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
@@ -258,6 +425,7 @@ def test_resume_skips_cases_already_scored(runner, tmp_path, fake_ml_stack, monk
 
     report = json.loads(out.read_text(encoding="utf-8"))
     assert len(report["results"]) == len(TOOL_CALL_V13_SUITE)
+    first_prompt = str(TOOL_CALL_V13_SUITE[0]["prompt"])
     resumed = next(r for r in report["results"] if r["prompt"] == first_prompt)
     assert resumed["prediction"] == "already scored"
     assert resumed["score"] == 0.5
