@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from ..config import sakthai_home
+from ..config import redact_secrets, sakthai_home
 from ..giturl import validate_git_url
 from .store import LEGACY_SNAPSHOT_VERSION, MemoryStore
 
@@ -61,18 +61,29 @@ def _assert_safe_sync_endpoint(endpoint_url: str, *, has_secret: bool) -> None:
 
 
 def _run_git(args: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
-    """Run a Git command and raise a detailed error on failure."""
+    """Run a Git command and raise a detailed error on failure.
+
+    A remote may carry credentials (``https://user:token@host/repo``) and git
+    echoes it in both its argv and its error text, so everything printed or
+    re-raised is redacted.
+    """
     try:
         return subprocess.run(
             ["git", *args], cwd=cwd, check=check, capture_output=True, text=True, shell=False
         )
     except subprocess.CalledProcessError as e:
+        cmd = [redact_secrets(str(part)) for part in e.cmd]
+        stdout = redact_secrets((e.stdout or "").strip())
+        stderr = redact_secrets((e.stderr or "").strip())
         # Provide more context on failure
-        print(f"Git command failed: {' '.join(e.cmd)}", file=sys.stderr)
+        print(f"Git command failed: {' '.join(cmd)}", file=sys.stderr)
         print(f"  Exit code: {e.returncode}", file=sys.stderr)
-        print(f"  Stdout: {e.stdout.strip()}", file=sys.stderr)
-        print(f"  Stderr: {e.stderr.strip()}", file=sys.stderr)
-        raise
+        print(f"  Stdout: {stdout}", file=sys.stderr)
+        print(f"  Stderr: {stderr}", file=sys.stderr)
+        # Same type and exit code as before, minus the credentials in its text.
+        raise subprocess.CalledProcessError(
+            e.returncode, cmd, output=stdout, stderr=stderr
+        ) from None
 
 
 def sync_memory_via_http(endpoint_url: str, api_key: str | None = None) -> str:
@@ -88,6 +99,7 @@ def sync_memory_via_http(endpoint_url: str, api_key: str | None = None) -> str:
     if api_key:
         req.add_header("Authorization", f"Bearer {api_key}")
 
+    shown = redact_secrets(endpoint_url)
     opener = urllib.request.build_opener(_NoRedirect)
     try:
         with opener.open(req, timeout=_HTTP_SYNC_TIMEOUT) as response:  # nosec B310
@@ -95,11 +107,11 @@ def sync_memory_via_http(endpoint_url: str, api_key: str | None = None) -> str:
                 raise RuntimeError(
                     f"HTTP Error {response.status}: {response.read().decode('utf-8', errors='ignore')}"
                 )
-            return f"Synced to HTTP endpoint: {endpoint_url}"
+            return f"Synced to HTTP endpoint: {shown}"
     except urllib.error.URLError as e:
-        raise RuntimeError(f"Failed to sync to {endpoint_url}: {e.reason}") from e
+        raise RuntimeError(f"Failed to sync to {shown}: {e.reason}") from e
     except Exception as e:
-        raise RuntimeError(f"Failed to sync to {endpoint_url}: {e}") from e
+        raise RuntimeError(f"Failed to sync to {shown}: {e}") from e
 
 
 def sync_memory_to_git(remote: str | None = None) -> str:
@@ -187,7 +199,7 @@ def sync_memory_to_git(remote: str | None = None) -> str:
         push_status = _run_git(["push", "-u", "origin", "main"], cwd=home, check=False)
         if push_status.returncode != 0:
             return _handle_git_conflict_and_push(home, remote)
-        return f"Synced to remote: {remote}"
+        return f"Synced to remote: {redact_secrets(remote)}"
 
     return "Synced locally to Git repository."
 
@@ -266,8 +278,11 @@ def pull_memory_from_git(remote: str | None = None) -> str:
 
     merged_facts, merged_obs = _merge_remote_into_store(home)
     if merged_facts == 0 and merged_obs == 0:
-        return f"Pulled from {remote or 'origin'}: already up to date."
-    return f"Pulled from {remote or 'origin'}: merged {merged_facts} fact(s), {merged_obs} observation(s)."
+        return f"Pulled from {redact_secrets(remote or 'origin')}: already up to date."
+    return (
+        f"Pulled from {redact_secrets(remote or 'origin')}: "
+        f"merged {merged_facts} fact(s), {merged_obs} observation(s)."
+    )
 
 
 def _handle_git_conflict_and_push(home: Path, remote: str) -> str:
@@ -283,7 +298,7 @@ def _handle_git_conflict_and_push(home: Path, remote: str) -> str:
         ["status", "--porcelain", "--", "facts.jsonl", "observations.jsonl"], cwd=home
     )
     if not status.stdout.strip():
-        return f"Merged remote {remote} but no changes to push."
+        return f"Merged remote {redact_secrets(remote)} but no changes to push."
 
     _run_git(
         [
@@ -299,4 +314,4 @@ def _handle_git_conflict_and_push(home: Path, remote: str) -> str:
     )
     _run_git(["push", "-u", "origin", "main"], cwd=home)
 
-    return f"Auto-merged remote changes and synced to remote: {remote}"
+    return f"Auto-merged remote changes and synced to remote: {redact_secrets(remote)}"
