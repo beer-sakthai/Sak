@@ -27,7 +27,13 @@ def lead_cmd() -> None:
     type=click.Choice([s.lower() for s in VALID_LEAD_STATUSES], case_sensitive=False),
     help="Filter leads by status (new, quoted, won, lost).",
 )
-@click.option("--limit", default=50, show_default=True, type=int, help="Maximum leads to return.")
+@click.option(
+    "--limit",
+    default=50,
+    show_default=True,
+    type=click.IntRange(min=1),
+    help="Maximum leads to return.",
+)
 @output_options
 def lead_list(status: str | None, limit: int, out: OutputContext) -> None:
     """List customer leads stored in memory."""
@@ -148,20 +154,27 @@ def lead_update_cli(
     notes: str | None,
 ) -> None:
     """Update lead status, deal value, or MRR."""
+    if status is None and deal_value is None and mrr is None and notes is None:
+        raise click.UsageError(
+            "Nothing to update: pass at least one of --status, --deal-value, --mrr, --notes."
+        )
     with MemoryStore() as store:
         lead = get_lead_by_id(lead_id, store=store)
         if lead is None:
             raise click.ClickException(f"Lead #{lead_id} not found.")
 
         target_status = status.upper() if status else lead.get("status", "NEW")
-        updated = update_lead_status(
-            lead_id,
-            target_status,
-            deal_value=deal_value,
-            monthly_recurring_revenue=mrr,
-            notes=notes,
-            store=store,
-        )
+        try:
+            updated = update_lead_status(
+                lead_id,
+                target_status,
+                deal_value=deal_value,
+                monthly_recurring_revenue=mrr,
+                notes=notes,
+                store=store,
+            )
+        except ValueError as err:
+            raise click.ClickException(str(err)) from err
 
     if updated:
         click.echo(f"Updated lead #{lead_id} to status [{target_status}].")
