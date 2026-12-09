@@ -30,6 +30,11 @@ Use before every production cut to `main` or a published HF artifact.
 - To ship a release, bump `version` in `pyproject.toml` in a PR. Tags `v2.0.0`-`v2.5.9` already exist on the remote, so the next release needs a version greater than `2.5.9` (e.g. `2.6.0`) so its tag is free.
 - `scripts/release.sh` fails loudly if the tag or release already exists.
 
+### Retro-releases for historical tags (issue #70)
+- **Recommendation: start clean from the next real release.** Do not retroactively create Releases for the 65 historical `v*` tags that have none. They predate the provenance workflow and cannot be attested retroactively, so a back-filled Release would carry no attestation and add little value.
+- If the Releases page should be populated for history anyway, `scripts/backfill_releases.sh` creates one Release per tag that lacks one. It is dry-run by default, needs `--yes` to execute, and refuses to run in CI. Each back-filled Release is annotated that it predates attestation.
+- From the next release on, `semantic-tagging.yml` creates the tag, the Release and (via `workflow_call`) the provenance attestation automatically.
+
 ## Post-release verification
 - [ ] `sakthai doctor` runs clean on a fresh env
 - [ ] `sakthai mcp ping [name]` confirms MCP connection and responsiveness end-to-end
