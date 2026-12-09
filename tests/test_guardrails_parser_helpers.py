@@ -13,6 +13,8 @@ from __future__ import annotations
 import pytest
 
 from sakthai.agent.guardrails import (
+    GuardrailAction,
+    _check_nested_wrapper_commands,
     _split_top_level_statements,
     _split_unquoted_pipes,
     _tokens_invoke_interpreter,
@@ -159,3 +161,106 @@ def test_split_top_level_statements_group_opened_inside_parens_persists() -> Non
     # A brace group opened inside parentheses stays open after the ")", so the
     # ";" after it is not a top-level delimiter.
     assert _split_top_level_statements("( { a; ) ; b }") == [(0, 14)]
+
+
+_CTX = {"context_sensitive": True, "checked_makefiles": None, "current_make_dir": "."}
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["bash", "-c", "cat .env"],
+        ["sh", "-xc", "cat .env"],
+        ["bash", "-v", "-c", "cat .env"],
+        ["bash", "-c", "cat .env", "extra"],
+        ["eval", "cat .env"],
+        ["eval", "cat", ".env"],
+        ["exec", "cat .env"],
+    ],
+)
+def test_nested_shell_and_eval_wrappers_deny_sensitive_reads(parts: list[str]) -> None:
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["-c", "cat .env"],  # no shell binary before the flag
+        ["cat", "-c", "cat .env"],  # a non-shell binary is not a wrapper
+        ["bash", "-c"],  # no script argument
+        ["bash", "--c", "cat .env"],  # long options are not -c
+        ["bash", "-c", "echo hi"],
+        ["eval", "echo hi"],
+    ],
+)
+def test_nested_shell_and_eval_wrappers_allow_non_matches(parts: list[str]) -> None:
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize(
+    ("parts", "binary"),
+    [
+        (["python", "-c", "print(open('.env').read())"], "python"),
+        (["python", "-v", "-c", "print(open('.env').read())"], "python"),
+        (["python3", "-c", "print(open('.env').read())"], "python3"),
+        (["node", "-e", "require('fs').readFileSync('.env')"], "node"),
+        (["perl", "-e", "open(F,'.env')"], "perl"),
+        (["python", "-pe", "open('.env')"], "python"),
+        (["python", "-E", "open('.env')"], "python"),
+        (["python", "-ce", "open('.env')"], "python"),
+    ],
+)
+def test_interpreter_eval_flags_deny_sensitive_scripts_and_name_binary(
+    parts: list[str], binary: str
+) -> None:
+    result = _check_nested_wrapper_commands(parts, **_CTX)
+    assert result.action is GuardrailAction.DENY
+    assert f"{binary!r} script targeting '.env'" in (result.reason or "")
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["python", "-c", "print(1)"],
+        ["python", "-c"],  # no script argument
+        ["python", "-m", "x"],  # -m is not an eval flag
+        ["ls", "-c", "print(open('.env').read())"],  # not an interpreter
+        ["ruby", "-r", "x"],
+        ["python", "-c", "print(1)", ".env"],  # the .env is a trailing argument, not the script
+    ],
+)
+def test_interpreter_eval_flags_allow_non_matches(parts: list[str]) -> None:
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize("parts", [["bash", "-c", "rm {}"], ["eval", "rm {}"]])
+def test_nested_wrappers_pass_context_sensitive_to_placeholders(parts: list[str]) -> None:
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
+    off = {**_CTX, "context_sensitive": False}
+    assert _check_nested_wrapper_commands(parts, **off).action is GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [["-v", "-c", "cat .env", "bash"], ["python", "--c", "open('.env')"]],
+)
+def test_nested_wrappers_ignore_non_shell_prefixes_and_long_options(parts: list[str]) -> None:
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.ALLOW
+
+
+@pytest.mark.parametrize("flag", ["-r", "-p"])
+def test_interpreter_eval_flags_include_r_and_p(flag: str) -> None:
+    parts = ["python", flag, "open('.env')"]
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="Known gap: eval joins its arguments and re-parses them, but a multi-argument "
+    "eval with a quoted command string skips the command-string scan.",
+)
+def test_eval_multi_argument_command_string_is_scanned() -> None:
+    assert (
+        _check_nested_wrapper_commands(["eval", "cat .env", "x"], **_CTX).action
+        is GuardrailAction.DENY
+    )
