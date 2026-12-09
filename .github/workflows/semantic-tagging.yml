@@ -44,11 +44,38 @@ jobs:
           FALLBACK="${INPUT_FALLBACK_TAG:-v2.0.0}"
           python scripts/semantic_tagger.py --fallback "${FALLBACK}"
 
+      - name: Check GitHub App credentials
+        id: app_creds
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+        run: |
+          if [[ -n "$APP_ID" && -n "$PRIVATE_KEY" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate GitHub App Token
+        id: app_token
+        if: steps.app_creds.outputs.available == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Create and push git tag
         if: steps.semver.outputs.has_bump == 'true'
         env:
           NEXT_TAG: ${{ steps.semver.outputs.next_tag }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Push with a GitHub App installation token, not GITHUB_TOKEN.
+          # GitHub suppresses workflow triggers for pushes made with
+          # GITHUB_TOKEN, so a GITHUB_TOKEN-pushed tag never fires
+          # release-from-tag.yml or attest-build-provenance.yml.
+          GH_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          APP_TOKEN_AVAILABLE: ${{ steps.app_token.outputs.token != '' }}
         run: |
           if [ -z "${NEXT_TAG}" ]; then
             echo "No tag computed; skipping push."
@@ -59,6 +86,10 @@ jobs:
           if git rev-parse "${NEXT_TAG}" >/dev/null 2>&1; then
             echo "Tag ${NEXT_TAG} already exists locally; skipping."
             exit 0
+          fi
+
+          if [ "$APP_TOKEN_AVAILABLE" != "true" ]; then
+            echo "::warning title=No App installation token::Falling back to GITHUB_TOKEN. The tag push will NOT trigger release-from-tag.yml or attest-build-provenance.yml. Set the APP_ID and PRIVATE_KEY secrets to fix release creation."
           fi
 
           echo "Configuring bot identity and creating tag ${NEXT_TAG}..."
