@@ -79,11 +79,29 @@ def _exit_if_not_ready(report: dict[str, object]) -> None:
 
 
 @click.command()
+@click.option(
+    "--fix",
+    is_flag=True,
+    default=False,
+    help="Launch the interactive setup wizard to configure provider, key, and model.",
+)
 @output_options
-def doctor(out: OutputContext | None = None, **_kwargs: Any) -> None:
+def doctor(fix: bool = False, out: OutputContext | None = None, **_kwargs: Any) -> None:
     """Report environment, paths, memory, and credential status."""
     if out is None:
         out = OutputContext()
+    if fix:
+        if out.json:
+            out.error(
+                "`doctor --fix` is interactive and cannot be combined with `--json`.",
+                code="USAGE_ERROR",
+                exit_code=2,
+            )
+        from .onboard import setup as _setup_cmd
+
+        click.get_current_context().invoke(_setup_cmd)
+        return
+
     env = check_env()
     exit_code = EXIT_OK if env.get("ready") else EXIT_NOT_READY
 

@@ -81,7 +81,7 @@ def test_main_no_args_non_interactive_shows_help(
     result = runner.invoke(main, [], prog_name="sak")
     assert result.exit_code == 0
     assert "Usage: sak" in result.output
-    assert "Commands:" in result.output
+    assert "Core & Agent:" in result.output
     assert "House of Sak" in result.output
 
 
