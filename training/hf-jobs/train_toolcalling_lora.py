@@ -34,10 +34,16 @@ Knobs via env (all optional):
     OUTPUT_REPO  default Nanthasit/sakthai-toolcalling-1.5b-lora
     DATASET_ID   default Nanthasit/sakthai-toolcalling-v1
     EPOCHS       default 4
+    REQUIRE_CANONICAL_DATASET  default 1: refuse a dataset that teaches the
+        wrong tool-calling wire format (see below). Set it to 0 only to
+        reproduce a historical run - the v12 dataset ships a wire format the
+        runtime never sends, so training on it bakes the defect into the
+        adapter.
 """
 
 import json
 import os
+import re
 
 import torch
 from datasets import load_dataset
@@ -63,6 +69,125 @@ BASE_MODEL_REVISION = os.environ.get(
 DATASET_ID = os.environ.get("DATASET_ID", "Nanthasit/sakthai-toolcalling-v1")
 OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "Nanthasit/sakthai-toolcalling-1.5b-lora")
 EPOCHS = float(os.environ.get("EPOCHS", "4"))
+#: When "0", the job trains even when the dataset is not in the canonical
+#: wire format. The default is to refuse: a training run against the
+#: defective v12 dataset silently teaches the model a format the runtime
+#: never sends, and the GPU-hour is wasted baking that defect in.
+REQUIRE_CANONICAL_DATASET = os.environ.get("REQUIRE_CANONICAL_DATASET", "1") != "0"
+
+#: Generated placeholder tools of ``scripts/dataset_prep/build_v12.py``: an
+#: indexed ``get_<stem>_<N>`` name plus a generated description. Vendored from
+#: ``scripts/dataset_prep/normalize.py`` - keep the two in step.
+_PLACEHOLDER_NAME = re.compile(r"^get_[a-z][a-z0-9]*_?\d+$")
+_PLACEHOLDER_DESC = re.compile(r"^returns the [a-z][a-z0-9]*_?\d+$")
+_PLACEHOLDER_DESC_MAX = 2
+
+#: Marker of the v12 prose target ("<tool_call> parallel calls to ... ").
+_PROSE_CALL_MARKER = "parallel calls to"
+
+
+def _tool_names(tools) -> set:
+    """The tool names a row declares."""
+    names = set()
+    for tool in tools:
+        function = tool.get("function")
+        source = function if isinstance(function, dict) else tool
+        name = source.get("name")
+        if isinstance(name, str) and name:
+            names.add(name)
+    return names
+
+
+def _is_placeholder_tool(tool) -> bool:
+    """True when a tool is a generated filler rather than a real schema."""
+    function = tool.get("function")
+    source = function if isinstance(function, dict) else tool
+    name = str(source.get("name", ""))
+    description = str(source.get("description", "")).strip()
+    if not _PLACEHOLDER_NAME.match(name):
+        return False
+    if _PLACEHOLDER_DESC.match(description):
+        return True
+    return len(description) <= _PLACEHOLDER_DESC_MAX
+
+
+def canonical_dataset_problems(ds) -> dict:
+    """Count the defects the builder's quality gate rejects.
+
+    Vendored on purpose: this file runs as a standalone PEP-723 script on HF
+    Jobs, where the repository's ``scripts/`` directory is not on the path,
+    so it cannot import ``scripts/dataset_prep/build_v13.py``. The canonical
+    implementation is ``quality_report`` in that module; every rule below
+    mirrors one of its checks:
+
+    * a flat tool schema (``{"name": ...}`` instead of the wrapped envelope);
+    * ``tool_call.arguments`` stored as a JSON string;
+    * a generated placeholder tool (``get_topic0`` and friends);
+    * an assistant turn that narrates a call instead of emitting one;
+    * a call to a tool the row never declared;
+    * a row whose tool list has no usable name.
+    """
+    problems = {
+        "flat_tools": 0,
+        "string_arguments": 0,
+        "placeholder_tools": 0,
+        "prose_calls": 0,
+        "undeclared_calls": 0,
+        "nameless_tools": 0,
+        "non_string_content": 0,
+    }
+    rows = ds["train"] if "train" in ds else ds  # noqa: SIM401 - DatasetDict has no .get
+    for row in rows:
+        tools = row.get("tools") or []
+        if any(not (isinstance(t, dict) and t.get("type") == "function") for t in tools):
+            problems["flat_tools"] += 1
+        if any(_is_placeholder_tool(t) for t in tools if isinstance(t, dict)):
+            problems["placeholder_tools"] += 1
+        declared = _tool_names(tools)
+        if tools and not declared:
+            problems["nameless_tools"] += 1
+        for message in row.get("messages") or []:
+            content = message.get("content")
+            if content is None:
+                if message.get("role") != "assistant":
+                    problems["non_string_content"] += 1
+            elif not isinstance(content, str):
+                # Qwen's template renders a dict/list content as a Python repr
+                # (``{'year': 2010}``), not JSON. Mirrors
+                # ``_has_non_string_content`` in build_v13.py.
+                problems["non_string_content"] += 1
+            if (
+                message.get("role") == "assistant"
+                and isinstance(content, str)
+                and _PROSE_CALL_MARKER in content
+            ):
+                problems["prose_calls"] += 1
+            for call in message.get("tool_calls") or []:
+                function = call.get("function") if isinstance(call.get("function"), dict) else call
+                if isinstance(function.get("arguments"), str):
+                    problems["string_arguments"] += 1
+                name = function.get("name")
+                if isinstance(name, str) and name and declared and name not in declared:
+                    problems["undeclared_calls"] += 1
+    return problems
+
+
+def assert_canonical_dataset(ds) -> None:
+    """Fail the job when the dataset teaches a non-canonical tool-call format.
+
+    A dataset that stores ``tool_call.arguments`` as a JSON *string* renders as
+    an escaped string inside the ``arguments`` field, and a flat tool schema
+    renders without the ``{"type": "function", "function": {...}}`` envelope
+    the runtime actually sends. Training on either teaches the model a wire
+    format it will never be asked to produce.
+    """
+    problems = canonical_dataset_problems(ds)
+    if any(problems.values()):
+        raise SystemExit(
+            "dataset is not in the canonical tool-call format: "
+            + ", ".join(f"{k}={v}" for k, v in problems.items() if v)
+            + ". Rebuild it with scripts/dataset_prep/build_v13.py."
+        )
 
 
 def _normalize_messages(messages):
@@ -119,6 +244,9 @@ def main() -> None:
     # pinning it would train against a stale snapshot of our own data.
     ds = load_dataset(DATASET_ID)  # nosec B615
     print(f"   splits={list(ds.keys())}")
+    if REQUIRE_CANONICAL_DATASET:
+        assert_canonical_dataset(ds)
+        print("   canonical tool-call format verified")
 
     def to_text(example):
         text = tokenizer.apply_chat_template(
