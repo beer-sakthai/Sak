@@ -58,8 +58,7 @@ def test_tag_push_does_not_use_bare_github_token() -> None:
         "triggers for GITHUB_TOKEN pushes, so release-from-tag.yml never runs"
     )
     assert "app_token" in gh_token, (
-        "tag push must use a GitHub App installation token "
-        "(steps.app_token.outputs.token)"
+        "tag push must use a GitHub App installation token (steps.app_token.outputs.token)"
     )
 
 
