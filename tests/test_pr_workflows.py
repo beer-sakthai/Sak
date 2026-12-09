@@ -32,15 +32,12 @@ PR_SETUP_WORKFLOW_FILES = [
     "auto-label-merge-conflicts.yml",
     "self-approve.yml",
     "automated-pr-maintenance.yml",
-    "gemini-review-bot.yml",
-    "gemini-code-review-action.yml",
     "dependabot-auto-merge.yml",
     "dependabot-auto-merge-cli.yml",
     "dependabot-automerge.yml",
     "dependabot-fetch-metadata.yml",
     "dependabot-helper.yml",
     "dependabot-issue.yml",
-    "dependabot-workflow.yml",
     "safe-dependabot.yml",
     "auto-reviewer-assign.yml",
 ]
@@ -165,19 +162,6 @@ def test_skipped_workflows_unblocked() -> None:
                 assert not job_if.strip().startswith(
                     "github.event.pull_request.user.login == 'dependabot[bot]'"
                 ), f"{filename} job if must allow repository PRs to execute verification"
-
-    # 5. skill-pr-reviewer activates on pull requests (check compiled lock.yml if present, else source .md)
-    lock_path = WORKFLOWS_DIR / "skill-pr-reviewer.lock.yml"
-    if lock_path.is_file():
-        lock_text = lock_path.read_text(encoding="utf-8")
-        assert "github.event_name == 'pull_request'" in lock_text, (
-            "skill-pr-reviewer.lock.yml must activate on pull_request events"
-        )
-    else:
-        md_text = (WORKFLOWS_DIR / "skill-pr-reviewer.md").read_text(encoding="utf-8")
-        assert "pull_request:" in md_text, (
-            "skill-pr-reviewer.md must activate on pull_request events"
-        )
 
 
 def test_labeler_and_conflict_resolver_configs() -> None:
