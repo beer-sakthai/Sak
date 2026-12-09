@@ -51,10 +51,25 @@ _COMMANDS: dict[str, tuple[str, str, str]] = {
         "logout_cmd",
         "Remove saved OAuth credentials for a provider.",
     ),
+    "config": (
+        ".config_cli",
+        "config_cmd",
+        "Inspect and edit non-secret Sak configuration (~/.sakthai/config.toml).",
+    ),
+    "completion": (
+        ".completion_cli",
+        "completion_cmd",
+        "Generate shell completion scripts for bash, zsh, or fish.",
+    ),
     "doctor": (".system", "doctor", "Report environment, paths, memory, and credential status."),
     "setup": (".onboard", "setup", "Choose a provider, key and model, check them, and save them."),
     "status": (".system", "status", "A high-level health summary of everything needed to start."),
     "tools": (".system", "tools", "List the built-in agent/MCP tools."),
+    "serve": (
+        ".serve_cli",
+        "serve_cmd",
+        "Start SakThai server and daemon entrypoints (web, gateway, telegram, mcp, dashboard).",
+    ),
     "web": (".system", "web", "Web server commands."),
     # Agent
     "run": (".agent", "run", "Run TASK through the standalone SakThai agent."),
@@ -123,6 +138,23 @@ _COMMANDS: dict[str, tuple[str, str, str]] = {
 }
 
 
+# Deprecated root commands kept callable for backward compatibility but omitted
+# from sectioned `--help` output.
+_HIDDEN_COMMANDS: frozenset[str] = frozenset({"setup"})
+
+# Logical help sections displayed by `sak --help` (order preserved).
+# Every visible command in `_COMMANDS` belongs to one of these sections; any
+# dynamically added command not listed here falls back to "Other Commands".
+_COMMAND_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Core & Agent", ("run", "chat", "tools", "write", "cycle")),
+    ("Auth & Config", ("auth", "login", "logout", "config", "doctor", "status", "completion")),
+    ("Memory & Knowledge", ("learn", "recall", "memory", "sessions", "skills", "wiki")),
+    ("Services & MCP", ("serve", "mcp", "web", "gateway", "telegram", "dashboard")),
+    ("Evaluation & Training", ("eval", "train", "hf", "quota")),
+    ("Operations & Platform", ("ci", "team", "platform", "extensions", "repo", "client", "lead")),
+)
+
+
 class _LazyCommands(MutableMapping[str, click.Command]):
     """The root command table. Looking a command up imports its module."""
 
@@ -148,6 +180,13 @@ class _LazyCommands(MutableMapping[str, click.Command]):
 
     def __len__(self) -> int:
         return len(self._entries)
+
+    def is_hidden(self, name: str) -> bool:
+        """True when NAME is hidden from `--help` without importing its module."""
+        entry = self._entries.get(name)
+        if isinstance(entry, click.Command):
+            return bool(entry.hidden)
+        return name in _HIDDEN_COMMANDS
 
     def short_help(self, name: str, limit: int) -> str:
         """The help ``--help`` shows for NAME, without importing its module."""
@@ -369,10 +408,28 @@ class SakThaiGroup(click.Group):
         return super().parse_args(ctx, args)
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
-        names = self.list_commands(ctx)
-        limit = formatter.width - 6 - max(len(name) for name in names)
-        with formatter.section("Commands"):
-            formatter.write_dl([(name, self.commands.short_help(name, limit)) for name in names])
+        visible = [name for name in self.list_commands(ctx) if not self.commands.is_hidden(name)]
+        if not visible:
+            return
+        limit = formatter.width - 6 - max(len(name) for name in visible)
+        visible_set = set(visible)
+        assigned: set[str] = set()
+        for title, members in _COMMAND_SECTIONS:
+            rows = [
+                (name, self.commands.short_help(name, limit))
+                for name in members
+                if name in visible_set
+            ]
+            if rows:
+                assigned.update(name for name, _ in rows)
+                with formatter.section(title):
+                    formatter.write_dl(rows)
+        leftover = [name for name in visible if name not in assigned]
+        if leftover:
+            with formatter.section("Other Commands"):
+                formatter.write_dl(
+                    [(name, self.commands.short_help(name, limit)) for name in leftover]
+                )
 
 
 @click.group(cls=SakThaiGroup, invoke_without_command=True, commands=_LazyCommands(_COMMANDS))
@@ -392,7 +449,13 @@ def main(ctx: click.Context) -> None:
 
     # Keys saved by `sak setup`; anything already exported in the shell wins.
     user_config.load_env_file()
-    if ctx.invoked_subcommand is None:
+    if ctx.invoked_subcommand == "setup":
+        prog = cli_prog_name(ctx)
+        click.echo(
+            f"Note: `{prog} setup` is deprecated; use `{prog} doctor --fix` instead.",
+            err=True,
+        )
+    elif ctx.invoked_subcommand is None:
         if _is_interactive():
             if not user_config.is_configured():
                 ctx.invoke(main.commands["setup"])
