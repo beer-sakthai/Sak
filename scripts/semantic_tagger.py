@@ -1,4 +1,10 @@
-"""Semantic version tag calculation and release helper for House of Sak."""
+"""Semantic version tag calculation and release helper for House of Sak.
+
+The package version in pyproject.toml is the single source of truth. The git
+tag for a release is always ``v<version>``. A new tag/release is created only
+when ``v<version>`` does not already exist, so advancing the release stream
+means bumping ``version`` in pyproject.toml.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 
@@ -24,93 +31,33 @@ def format_semver(major: int, minor: int, patch: int, prefix: str = "v") -> str:
     return f"{prefix}{major}.{minor}.{patch}"
 
 
-def get_latest_tag(repo_dir: Path | None = None) -> str | None:
-    """Retrieve the latest git tag sorted by version refname."""
+def read_pyproject_version(pyproject_path: Path | None = None) -> str:
+    """Read ``[project] version`` from pyproject.toml. Returns the bare version string."""
+    path = pyproject_path or (Path.cwd() / "pyproject.toml")
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    try:
+        version = data["project"]["version"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"No [project] version in {path}") from exc
+    if not isinstance(version, str):
+        raise ValueError(f"[project] version in {path} is not a string: {version!r}")
+    return version
+
+
+def tag_exists(tag: str, repo_dir: Path | None = None) -> bool:
+    """Return True if an exact git tag already exists in the repository."""
     try:
         proc = subprocess.run(
-            ["git", "tag", "-l", "--sort=-v:refname"],
+            ["git", "tag", "-l", tag],
             cwd=repo_dir or Path.cwd(),
             capture_output=True,
             text=True,
             check=True,
         )
-        lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-        for line in lines:
-            try:
-                parse_semver(line)
-                return line
-            except ValueError:
-                continue
-        return None
     except (subprocess.CalledProcessError, FileNotFoundError):
-        return None
-
-
-def get_commits_since_tag(tag: str | None = None, repo_dir: Path | None = None) -> list[str]:
-    """Retrieve all commit messages since the given tag (or all commits if tag is None)."""
-    cmd = ["git", "log", "--format=%B%x00"]
-    if tag:
-        cmd.append(f"{tag}..HEAD")
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=repo_dir or Path.cwd(),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        raw_msgs = proc.stdout.split("\x00")
-        return [m.strip() for m in raw_msgs if m.strip()]
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return []
-
-
-def determine_bump_type(commit_messages: list[str]) -> str:
-    """Determine SemVer bump type ('major', 'minor', 'patch', or 'none') from commit messages."""
-    if not commit_messages:
-        return "none"
-
-    has_major = False
-    has_minor = False
-
-    for msg in commit_messages:
-        lines = msg.splitlines()
-        first_line = lines[0].strip() if lines else ""
-
-        # Breaking change check
-        if "BREAKING CHANGE:" in msg or "BREAKING-CHANGE:" in msg:
-            has_major = True
-            break
-        if re.search(r"^[a-zA-Z0-9_\-]+(\([^\)]+\))?!:", first_line):
-            has_major = True
-            break
-
-        # Minor (feature) check
-        if re.search(r"^feat(\([^\)]+\))?:", first_line, re.IGNORECASE):
-            has_minor = True
-
-    if has_major:
-        return "major"
-    if has_minor:
-        return "minor"
-    return "patch"
-
-
-def calculate_next_tag(current_tag: str | None, bump_type: str, fallback: str = "v2.0.0") -> str:
-    """Calculate the next tag string given current tag and bump type."""
-    if not current_tag:
-        return fallback
-
-    major, minor, patch = parse_semver(current_tag)
-    prefix = "v" if current_tag.startswith("v") else ""
-
-    if bump_type == "major":
-        return format_semver(major + 1, 0, 0, prefix=prefix)
-    if bump_type == "minor":
-        return format_semver(major, minor + 1, 0, prefix=prefix)
-    if bump_type == "patch":
-        return format_semver(major, minor, patch + 1, prefix=prefix)
-    return current_tag
+        return False
+    return any(line.strip() == tag for line in proc.stdout.splitlines())
 
 
 def write_github_output(outputs: dict[str, str]) -> None:
@@ -125,11 +72,11 @@ def write_github_output(outputs: dict[str, str]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for semantic tagger."""
-    parser = argparse.ArgumentParser(description="Calculate next SemVer git tag.")
+    parser = argparse.ArgumentParser(description="Derive the release tag from pyproject.toml.")
     parser.add_argument(
         "--fallback",
         default="v2.0.0",
-        help="Fallback tag when no previous tag is present in git (default: v2.0.0).",
+        help="Tag used only when pyproject.toml has no readable version (default: v2.0.0).",
     )
     parser.add_argument(
         "--repo-dir",
@@ -145,21 +92,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     repo_dir = args.repo_dir or Path.cwd()
-    current_tag = get_latest_tag(repo_dir)
-    commits = get_commits_since_tag(current_tag, repo_dir)
-    bump_type = determine_bump_type(commits)
-    next_tag = calculate_next_tag(current_tag, bump_type, fallback=args.fallback)
 
-    print(f"Previous Tag: {current_tag or '(none)'}")
-    print(f"Commits since tag: {len(commits)}")
-    print(f"Bump Type: {bump_type}")
-    print(f"Next Tag: {next_tag}")
+    try:
+        version = read_pyproject_version(repo_dir / "pyproject.toml")
+        candidate = format_semver(*parse_semver(version), prefix="v")
+    except (FileNotFoundError, ValueError):
+        candidate = args.fallback
+
+    exists = tag_exists(candidate, repo_dir)
+    has_bump = not exists
+    next_tag = candidate if has_bump else ""
+
+    print(f"Pyproject version tag: {candidate}")
+    print(f"Tag already exists: {exists}")
+    print(f"Next Tag: {next_tag or '(none - tag already exists)'}")
 
     outputs = {
-        "previous_tag": current_tag or "",
-        "bump_type": bump_type,
         "next_tag": next_tag,
-        "has_bump": "true" if (not current_tag or bump_type != "none") else "false",
+        "has_bump": "true" if has_bump else "false",
     }
 
     if not args.dry_run:
