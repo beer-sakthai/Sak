@@ -1,6 +1,11 @@
 .github/workflows/*.lock.yml linguist-generated=true export-ignore
 *.pdf binary
 
+# Vendored third-party agent skills installed by the `skills` CLI from upstream
+# repos (see skills-lock.json). Keep them byte-for-byte on re-install; exempt
+# from whitespace lint so `git diff --check` does not fail on upstream content.
+.claude/skills/agent-onboarding/** -whitespace
+
 # ADR-0001 Phase 4: collapse mirrored persona package copies in GitHub PR diffs.
 # Canonical package code lives at personas/sakthai/; per-persona overlays remain expanded.
 personas/sakking/*.py linguist-generated=true
