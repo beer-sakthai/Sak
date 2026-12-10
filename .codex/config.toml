@@ -1,0 +1,10 @@
+# Codex MCP config (project scope; applies in trusted projects).
+# Codex does not expand ${HOME} in config values, so instead of hardcoding a
+# per-developer absolute path we forward the Syncfusion_API_Key_Path variable
+# from the host shell. Export it before running Codex, e.g.:
+#   export Syncfusion_API_Key_Path="$HOME/.syncfusion/api-key.txt"
+# No key value is committed.
+[mcp_servers.sf-react-mcp]
+command = "npx"
+args = ["-y", "@syncfusion/react-mcp@2.0.1"]
+env_vars = ["Syncfusion_API_Key_Path"]
