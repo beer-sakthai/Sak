@@ -112,3 +112,40 @@ def test_attestation_workflow_also_triggers_on_release_publication() -> None:
     )
     types = on_clause["release"].get("types")
     assert types, "the release trigger must name the event types"
+
+
+def test_attestation_workflow_is_callable() -> None:
+    """semantic-tagging.yml calls it, since a GITHUB_TOKEN tag fires no event."""
+    data = _load_workflow("attest-build-provenance.yml")
+    assert "workflow_call" in _triggers(data), (
+        "attest-build-provenance.yml must expose a workflow_call trigger"
+    )
+
+
+def test_semantic_tagging_calls_the_attestation_workflow() -> None:
+    """The tagging workflow must invoke attestation directly, gated on a bump."""
+    data = _load_workflow("semantic-tagging.yml")
+    callers = [
+        job
+        for job in data["jobs"].values()
+        if job.get("uses") == "./.github/workflows/attest-build-provenance.yml"
+    ]
+    assert callers, "semantic-tagging.yml must call attest-build-provenance.yml"
+
+    job = callers[0]
+    needs = job.get("needs")
+    needs_list = [needs] if isinstance(needs, str) else list(needs or [])
+    assert "tag" in needs_list, "the attest job must depend on the tag job"
+    assert "needs.tag.outputs.has_bump" in str(job.get("if")), (
+        "the attest job must be gated on the tag job's has_bump output"
+    )
+    permissions = job.get("permissions") or {}
+    assert permissions.get("id-token") == "write"
+    assert permissions.get("attestations") == "write"
+
+
+def test_tag_job_exposes_has_bump_output() -> None:
+    """Downstream jobs read the semver step result through a job output."""
+    data = _load_workflow("semantic-tagging.yml")
+    outputs = data["jobs"]["tag"].get("outputs") or {}
+    assert outputs.get("has_bump") == "${{ steps.semver.outputs.has_bump }}"
