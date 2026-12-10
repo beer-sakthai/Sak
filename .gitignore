@@ -83,3 +83,9 @@ apps/*/.agents/
 
 # Generated evaluation artifacts
 evaluation_tasks/sakthai_eval/evaluation_report.json
+
+# Syncfusion MCP API key — never commit. Lives in ~/.syncfusion/api-key.txt
+# (referenced by path in .mcp.json). These guard against an in-repo copy.
+.syncfusion/
+**/syncfusion-api-key.txt
+**/syncfusion.key

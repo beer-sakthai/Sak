@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      // Syncfusion React docs MCP. Key is read from a local file outside the
+      // repo; OpenCode expands {env:VAR}, so this resolves to
+      // $HOME/.syncfusion/api-key.txt per developer. No key value is committed.
+      "sf-react-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "@syncfusion/react-mcp@2.0.1"],
+        "environment": {
+          "Syncfusion_API_Key_Path": "{env:HOME}/.syncfusion/api-key.txt"
+        }
+      }
+    }
+  }
+}
