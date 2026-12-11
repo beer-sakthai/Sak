@@ -103,6 +103,7 @@ when no explicit token is passed. This works in cron mode as long as:
 - The cron job's `HOME` env or HF cache path resolves to the right location
 
 Verify before relying on it:
+
 ```bash
 uv run python3 -c "
 from huggingface_hub import get_token
@@ -116,6 +117,7 @@ print('Token available:', tok is not None and len(tok) > 10)
 Unlike `add_collection_item()` which returns the updated collection,
 `update_collection_item()` returns `None`. Always verify by re-fetching
 with `get_collection()`:
+
 ```bash
 uv run python3 -c "
 from huggingface_hub import HfApi
@@ -138,6 +140,7 @@ When iterating, represent items as `(item_id, item_type)` tuples, not just
 
 If your note includes a download count (e.g., "1,599 downloads"), it will
 be stale after a few days. Either:
+
 - Use qualitative descriptors ("most popular," "lightest model")
 - Add a date suffix ("as of 2026-07-31")
 - Run a periodic refresh script

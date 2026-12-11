@@ -49,6 +49,7 @@ Found 5,000 files to upload
 ```
 
 The `upload_folder` method:
+
 1. **Prepares**: scans files, checks against Hub, computes hashes
 2. **Uploads**: streams to Xet CAS (content-addressable storage) with chunk dedup
 3. **Commits**: creates Git commits in adaptive batches (avoids server limits)
@@ -89,6 +90,7 @@ card.push_to_hub("username/my-dataset", repo_type="dataset")
 ## Data Studio Preview
 
 After uploading, the Data Studio automatically parses and displays the data if:
+
 - The dataset contains recognized file formats (CSV, Parquet, JSONL, Arrow)
 - It's public, or the user has PRO/Team access for private datasets
 
@@ -121,6 +123,7 @@ See the [Data files Configuration](https://huggingface.co/docs/hub/en/datasets-d
 Compressed: `.zip`, `.gz`, `.zst`, `.bz2`, `.lz4`, `.xz`
 
 ### Recommendation
+
 - **Tabular/structured data**: Parquet (efficient, typed, fast to query)
 - **Nested data**: JSON Lines
 - **Images/Audio/Video**: Raw files for individual access; WebDataset/Parquet for scale
@@ -145,6 +148,7 @@ api.upload_file(
 ```
 
 Use branches for:
+
 - **Iterating** on dataset versions without breaking existing users
 - **Pull requests** for collaborative review before merging
 - **Staging** data before public release

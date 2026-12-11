@@ -48,11 +48,13 @@ Available hints: `wnam`, `enam`, `sam`, `weur`, `eeur`, `apac`, `oc`, `afr`, `me
 ### SQLite (Recommended)
 
 Configure in wrangler:
+
 ```jsonc
 { "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MyDO"] }] }
 ```
 
 SQL API is synchronous:
+
 ```typescript
 // Write
 this.ctx.storage.sql.exec(

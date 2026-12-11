@@ -37,6 +37,7 @@ from huggingface_hub import HfApi, hf_hub_download
 ```
 
 For shell scripts:
+
 ```bash
 export HF_HOME=/mnt/storage/huggingface
 export HF_HUB_CACHE=/mnt/storage/hub
@@ -139,6 +140,7 @@ strategy.execute()
 ```
 
 The `hf cache` CLI wraps this:
+
 ```bash
 hf cache list                # human-readable
 hf cache list --format json  # machine-readable

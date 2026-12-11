@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-trl-v1-comprehensive — TRL v1.9.0 Complete Taxonomy & RLHF Toolkit (Topic #250)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face TRL v1.9.0 — the post-training library for transformer language model alignment. Covers the complete trainer taxonomy (4 categories, 14 trainers), what's new in TRL v1 (March 2026), multi-environment agentic RL with GRPOTrainer (Harbor/OpenEnv), all 5 GRPO loss formulations (DAPO, GRPO, VESPO, SAPO, Dr.GRPO), KTO stability graduation, vLLM co-location for online methods, Liger Kernel integration, reward function design patterns, data format standards, PEFT/DeepSpeed interop, and practical zero-cost pathways for Beer's resources.
 
 ### Source
+
 - TRL Documentation: https://huggingface.co/docs/trl/en/index (v1.9.0)
 - TRL GitHub: https://github.com/huggingface/trl
 - TRL v1 Blog Post: https://huggingface.co/blog/trl-v1 (March 27, 2026)
@@ -28,6 +30,7 @@ TRL v1.0.0 was a **major architectural rewrite** — not just a version bump. Th
 | **Config** | Configuration and hyperparameters | All `*Config` classes + `TrainingArguments` |
 
 Key improvements in TRL v1:
+
 - **KTO graduated from experimental to stable** (no longer 🧪)
 - **New trainers added**: RLOO (Reinforce Leave-One-Out), NashMD (Nash Learning Mirror Descent), XPO (Exploit-Explore), BCO (Binary Cross-Entropy Optimization), PRM (Process Reward Model), GKD (Generalized Knowledge Distillation), MiniLLM
 - **Multi-environment agentic RL** for GRPOTrainer
@@ -155,6 +158,7 @@ GRPOTrainer (and all ⚡️-marked online trainers) use vLLM for fast rollout ge
 #### 3.5 Liger Kernel Integration
 
 Liger Kernel fuses GRPO operations for faster training:
+
 - Fused KL estimation + loss computation
 - Reduces memory by ~40% for GRPO
 - Enable via `pip install liger-kernel` before launching training
@@ -187,6 +191,7 @@ reward_funcs = {"reasoning": [accuracy_reward, format_reward],
 ```
 
 Best practices:
+
 - Return raw float rewards (no scaling) — GRPO normalizes within the group
 - Use multiple reward functions for complex behaviors
 - Reward functions must be stateless (no random seed dependence)
@@ -199,6 +204,7 @@ Best practices:
 KTO graduates to the **stable API** in TRL v1. No longer experimental.
 
 **What makes KTO special:** Unlike DPO which requires paired chosen/rejected data, KTO only needs a completion + binary label (good/bad). This means:
+
 - Train on data where you only have positive examples (e.g., good outputs from production)
 - Train on implicit feedback (clicks, likes, thumbs-up)
 - Much cheaper data collection than DPO
@@ -217,6 +223,7 @@ kto_trainer.train()
 ```
 
 **Loss function comparison:**
+
 | Method | Data Required | Reference Model | Alignment Signal |
 |--------|--------------|-----------------|------------------|
 | DPO | Chosen + rejected | Yes | Relative preference |
@@ -288,6 +295,7 @@ Sequence-level distillation that trains the student to match the teacher's gener
 ### 7. TRLPipeline Update
 
 `TRLPipeline` still exists and now supports chaining:
+
 - **SFT → DPO** (standard path)
 - **SFT → GRPO** (reasoning path)
 - **SFT → KTO** (unpaired data path)
@@ -299,16 +307,19 @@ However, TRLPipeline is **not well tested with vLLM or distributed training**. F
 ### 8. Data Format Standards (2026)
 
 #### Standard (Explicit Prompt — Recommended)
+
 ```json
 {"prompt": "What is 2+2?", "chosen": "4", "rejected": "5"}
 ```
 
 #### Implicit Prompt
+
 ```json
 {"chosen": "The sky is blue.", "rejected": "The sky is green."}
 ```
 
 #### Conversational (Chat Template)
+
 ```json
 {
   "chosen": [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": "Hi there!"}],
@@ -317,16 +328,19 @@ However, TRLPipeline is **not well tested with vLLM or distributed training**. F
 ```
 
 #### GRPO Format
+
 ```json
 {"prompt": "Solve this math problem: ..."}
 ```
 
 #### KTO Format
+
 ```json
 {"prompt": "Hello", "completion": "Hi there!", "label": true}
 ```
 
 #### SFT Format
+
 ```json
 {"text": "<|user|>Hello<|assistant|>Hi there!"}
 // OR
@@ -382,6 +396,7 @@ Beer has no GPU access currently. TRL training requires GPU, but these pathways 
 | **HF Jobs** | CLI/TUI | Remote GPU | Free tier limited | Dedicated training runs |
 
 **Zero-cost strategy:**
+
 1. SFT with QLoRA on a free Colab T4 (24GB) — ~2-4 hours
 2. DPO with QLoRA on same T4 — ~1-2 hours  
 3. Evaluate using reward model scoring (evaluate library, no GPU needed)

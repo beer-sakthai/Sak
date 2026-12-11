@@ -6,6 +6,7 @@ format stored in Google Cloud Storage (GCS).
 ## Supported JSONL Formats for Open Models
 
 ### 1. Conversational (Messages) Format
+
 Recommended for chat-based models (Llama 3.1/3.2/3.3 Chat, Gemma 3 IT, etc.).
 
 ```json
@@ -19,6 +20,7 @@ Recommended for chat-based models (Llama 3.1/3.2/3.3 Chat, Gemma 3 IT, etc.).
 ```
 
 ### 2. Instruction (Prompt/Completion) Format
+
 Suitable for base models or simple completion tasks.
 
 ```json

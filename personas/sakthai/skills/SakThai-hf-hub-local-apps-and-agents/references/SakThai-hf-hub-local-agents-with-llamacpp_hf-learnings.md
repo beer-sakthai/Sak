@@ -6,6 +6,7 @@
 ## 2026-07-25-v2: hf-hub-local-apps-deep-dive — Hugging Face Hub Local Apps & Local Agents Ecosystem (Topic #324, Deepened)
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's **Local Apps** ecosystem — the system that lets you run HF models on your own hardware with one-click commands. Covers all four supported local apps (llama.cpp, Ollama, Jan, LM Studio), the Hardware Profiling system at `huggingface.co/settings/hardware`, the `-hf` flag architecture in llama.cpp, Ollama's `hf.co/` namespace integration, and how local agents (Pi, OpenClaw, Hermes Agent, OpenCode, llama-agent) connect to local model servers. The key insight: **Local Apps transform HF from a cloud-only platform into a local-first inference ecosystem** where every model page becomes a launch point for local deployment.
 
 ---
@@ -56,6 +57,7 @@ Deep dive into the Hugging Face Hub's **Local Apps** ecosystem — the system th
 The Hub's hardware profiling system at `huggingface.co/settings/hardware` is the **entry point** for the entire Local Apps workflow.
 
 **How it works:**
+
 1. User fills in a form with their GPU model (or selects CPU-only) and RAM size
 2. HF stores this as a **Hardware Profile** in user settings
 3. When browsing models, HF cross-references each model's memory requirements against the hardware profile
@@ -63,6 +65,7 @@ The Hub's hardware profiling system at `huggingface.co/settings/hardware` is the
 5. The "Use this model" dropdown generates the **exact command** needed for the user's hardware
 
 **Hardware Profile fields:**
+
 | Field | Description | Example |
 |-------|-------------|---------|
 | GPU Model | Your graphics card | NVIDIA RTX 3060 (12GB), Apple M3 Max |
@@ -71,6 +74,7 @@ The Hub's hardware profiling system at `huggingface.co/settings/hardware` is the
 | RAM Allocation | How much RAM to allocate to llama.cpp | 8 GB |
 
 **Model compatibility check** uses these fields to determine if a GGUF quant fits:
+
 - `Q4_K_M` ~ 4.5 bits per parameter + overhead
 - `Q8_0` ~ 8.5 bits per parameter + overhead
 - KV cache memory = context_length × layers × hidden_size × bytes_per_value
@@ -82,6 +86,7 @@ The Hub's hardware profiling system at `huggingface.co/settings/hardware` is the
 ### 2. Local Apps Settings (`huggingface.co/settings/local-apps`)
 
 The Local Apps settings page lets users:
+
 1. **Enable/disable** specific local apps (toggle llama.cpp, Ollama, Jan, LM Studio)
 2. **Select a default** local app
 3. **Configure paths** to local app binaries (auto-detected on most systems)
@@ -96,6 +101,7 @@ Disabled apps won't show in the "Use this model" dropdown on model pages.
 The `-hf` flag is llama.cpp's direct HF Hub integration, added in 2025. It replaces the previous two-step workflow (download manually → run server) with a single command.
 
 **Architecture:**
+
 ```cpp
 // Pseudocode showing what -hf does internally
 function handle_hf_flag(repo_id: string):
@@ -115,12 +121,14 @@ function handle_hf_flag(repo_id: string):
 ```
 
 **Key improvements in the latest version:**
+
 - **Shared HF cache**: Models downloaded via `-hf` now stored in the standard HF cache directory (`~/.cache/huggingface/hub/`), sharing with `huggingface_hub` Python library, `transformers`, and other HF tools
 - **Quant specification**: Use `:` suffix to select quantization: `-hf user/repo:Q4_K_M`
 - **Default quantization**: If not specified, downloads the model's default/tagged GGUF file
 - **Automatic resumption**: Downloads resume on interruption via the HF Hub API
 
 **Full command reference:**
+
 ```bash
 # Basic usage (downloads default quant)
 llama-server -hf ggml-org/gemma-3-1b-it-GGUF
@@ -140,6 +148,7 @@ llama-server -hf user/repo:quant
 ```
 
 **Cache management:**
+
 ```bash
 # Cache location (shared with HF Python tools)
 echo $LLAMA_CACHE  # default: ~/.cache/huggingface/hub/
@@ -169,12 +178,14 @@ ollama list | grep hf.co
 ```
 
 **Behind the scenes:**
+
 1. Ollama detects the `hf.co/` prefix
 2. Uses the Hugging Face Hub API to resolve the model repo and GGUF filename
 3. Downloads the GGUF file using Ollama's own download mechanism
 4. Converts and loads it into Ollama's model format
 
 **Comparison with llama.cpp `-hf`:**
+
 | Aspect | llama.cpp `-hf` | Ollama `hf.co/` |
 |--------|-----------------|-----------------|
 | Cache | Shared HF cache | Ollama's own cache (`~/.ollama/`) |
@@ -191,6 +202,7 @@ ollama list | grep hf.co
 LM Studio provides a GUI for running local models with automatic HF Hub integration.
 
 **HF Hub workflow:**
+
 1. Navigate to any model page on HF
 2. Click "Use this model" → LM Studio
 3. LM Studio opens with the model queued for download
@@ -198,12 +210,14 @@ LM Studio provides a GUI for running local models with automatic HF Hub integrat
 5. One-click start for chat or API server
 
 **Advantages:**
+
 - Built-in model browser with HF search
 - Developer tools: OpenAI-compatible API server on `localhost:1234`
 - Multi-model support with fast switching
 - Remote inference access via ngrok integration
 
 **API server mode:**
+
 ```python
 # Connect to LM Studio's local API server
 from openai import OpenAI
@@ -220,12 +234,14 @@ client = OpenAI(
 Jan provides a ChatGPT-like desktop experience with HF Hub integration.
 
 **HF Hub workflow:**
+
 1. Navigate to any model page on HF
 2. Click "Use this model" → Jan
 3. Jan opens with the model added to the model hub list
 4. User clicks "Start" to download and run
 
 **Key features:**
+
 - Chat with documents (RAG built-in)
 - OpenAI-compatible API server
 - Offline-first (no internet needed after download)
@@ -238,11 +254,13 @@ Jan provides a ChatGPT-like desktop experience with HF Hub integration.
 #### 7.1 Pi Coding Agent
 
 **Setup:**
+
 ```bash
 npm install -g @mariozechner/pi-coding-agent
 ```
 
 **Model config (`~/.pi/agent/models.json`):**
+
 ```json
 {
   "providers": {
@@ -259,6 +277,7 @@ npm install -g @mariozechner/pi-coding-agent
 ```
 
 **Vision support** (for multimodal GGUF models like LLaVA, Qwen-VL):
+
 ```json
 {
   "id": "qwen-vl-model",
@@ -267,6 +286,7 @@ npm install -g @mariozechner/pi-coding-agent
 ```
 
 **Launch sequence:**
+
 ```bash
 # Terminal 1: Start model server
 llama-server -hf ggml-org/gemma-4-26b-a4b-it-GGUF:Q4_K_M
@@ -278,6 +298,7 @@ pi
 #### 7.2 Hermes Agent
 
 **Config (`~/.hermes/config.yaml`):**
+
 ```yaml
 model:
   provider: custom
@@ -301,6 +322,7 @@ auxiliary:
 ```
 
 **Launch:**
+
 ```bash
 hermes run
 ```
@@ -308,6 +330,7 @@ hermes run
 #### 7.3 OpenCode
 
 **Config (`~/.config/opencode/opencode.json`):**
+
 ```json
 {
   "provider": {
@@ -331,6 +354,7 @@ hermes run
 #### 7.4 llama-agent (C++ native)
 
 **Build:**
+
 ```bash
 git clone https://github.com/gary149/llama-agent.git
 cd llama-agent
@@ -339,11 +363,13 @@ cmake --build build --target llama-agent
 ```
 
 **Run:**
+
 ```bash
 ./build/bin/llama-agent -hf ggml-org/gemma-4-26b-a4b-it-GGUF:Q4_K_M
 ```
 
 **Features unique to llama-agent:**
+
 - Zero external dependencies (no Node.js, no Python)
 - Tool calls execute in-process (no HTTP overhead between model and agent loop)
 - Subagent spawning via `--subagent` flag
@@ -353,16 +379,19 @@ cmake --build build --target llama-agent
 #### 7.5 OpenClaw
 
 **Setup:**
+
 ```bash
 openclaw onboard
 ```
 
 **During onboarding:**
+
 - Select "custom-api-key" for provider type
 - Set base URL to `http://localhost:8080`
 - Set API key to any placeholder
 
 **Local memory (using node-llama-cpp):**
+
 ```bash
 npm i node-llama-cpp
 openclaw config set agents.defaults.memorySearch.provider local
@@ -395,6 +424,7 @@ llama-server -m /shared/models/model.gguf
 ```
 
 **Option B: Separate models** — Choose based on use case:
+
 - Ollama for **multi-model experimentation** (fast switching, model management)
 - llama.cpp for **production/agent** use (lower overhead, direct control, `-hf` flag)
 
@@ -405,6 +435,7 @@ llama-server -m /shared/models/model.gguf
 Since Beer has no GPU and limited RAM, these are the optimal local agent configurations:
 
 **1. Small models for CPU inference:**
+
 ```bash
 # Gemma 3 1B — very fast on CPU, fits in 2GB RAM
 llama-server -hf ggml-org/gemma-3-1b-it-GGUF
@@ -417,12 +448,14 @@ llama-server -hf HuggingFaceTB/SmolLM-1.7B-Instruct-GGUF:Q4_K_M
 ```
 
 **2. Staring the server automatically:**
+
 ```bash
 # In .bashrc or systemd service
 llama-server -hf ggml-org/gemma-3-1b-it-GGUF --port 8080 --host 127.0.0.1 &
 ```
 
 **3. Memory budget for agents (2GB RAM limit):**
+
 - Gemma 3 1B (Q4_K_M): ~700MB → leaves 1.3GB for agent process
 - Qwen2.5 0.5B (Q4_K_M): ~400MB → best for memory-constrained systems
 - Embedding model for memory search: EmbeddingGemma 300M (Q8_0): ~350MB
@@ -434,6 +467,7 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF --port 8080 --host 127.0.0.1 &
 If you want to make your app a "Local App" on HF:
 
 **Integration Steps:**
+
 1. **Add the HF tag** to your model search filters:
    - Tag your app in the HF Hub via the `app:` search filter (coordinated with HF team)
 2. **Implement the "Use this model" button**:
@@ -444,6 +478,7 @@ If you want to make your app a "Local App" on HF:
    - Recommend appropriate quantization based on user's hardware
 
 **API for local apps** (via `huggingface_hub`):
+
 ```python
 from huggingface_hub import HfApi
 
@@ -529,6 +564,7 @@ gguf_files = [s for s in siblings if s.rfilename.endswith(".gguf")]
 #### HF Cache Migration (Already Documented, Now Standard Behavior)
 
 The `-hf` flag in llama.cpp now downloads models into the **standard Hugging Face cache** (`~/.cache/huggingface/hub/`), sharing it with `huggingface_hub`, `transformers`, and all other HF tools. This means:
+
 - A model downloaded via `llama-cli -hf user/repo` is immediately available to Python scripts using `huggingface_hub` or `transformers` without re-downloading
 - Environment variable `LLAMA_CACHE` can override the cache location (defaults to HF's standard cache)
 - Symlinks and LFS handling are done internally — no manual `.git/` management needed
@@ -635,6 +671,7 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF --webui
 ---
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/local-apps — Official HF Local Apps documentation
 - https://huggingface.co/docs/hub/en/gguf-llamacpp — llama.cpp + HF GGUF usage guide
 - https://huggingface.co/settings/local-apps — Local Apps settings page
@@ -650,4 +687,5 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF --webui
 - https://github.com/gary149/llama-agent — llama-agent C++ native agent
 
 ### Skill Updated
+
 `hf-hub-local-agents-with-llamacpp/` — v3: Added coverage of llama.cpp WebUI, multimodal server, WebGPU inference, GPT-OSS MXFP4 support, HF Inference Endpoints GGUF, GGUF Editor Space, VS Code/Vim FIM plugins, and updated architecture diagram. Updated sources with new references.

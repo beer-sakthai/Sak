@@ -264,6 +264,7 @@ require('fs').writeFileSync('/tmp/heap.heapsnapshot', chunks.join(''));
 2. **`--inspect` vs `--inspect-brk`.** `--inspect` starts the inspector but doesn't pause; your script races past your first breakpoint if you attach too late. Use `--inspect-brk` when you need to set breakpoints before any code runs.
 
 3. **Port collisions.** Default is `9229`. If multiple Node processes are inspecting, pass `--inspect=0` (random port) and read the actual URL from `/json/list`:
+
    ```bash
    curl -s http://127.0.0.1:9229/json/list   # lists all inspectable targets on the host
    ```
@@ -288,6 +289,7 @@ After setting up a debug session, verify:
 ## One-Shot Recipes
 
 **"Why is this variable undefined at line X?"**
+
 ```bash
 node --inspect-brk script.js &
 node inspect -p $!
@@ -301,6 +303,7 @@ repl
 ```
 
 **"What's the call path into this function?"**
+
 ```
 debug> sb('suspectFn')
 debug> cont
@@ -309,6 +312,7 @@ debug> bt
 ```
 
 **"This async chain hangs — where?"**
+
 ```
 # Start with --inspect (no -brk), let it run to the hang, then:
 debug> pause

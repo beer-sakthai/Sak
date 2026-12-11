@@ -33,6 +33,7 @@ Slugs for Spaces pages follow `spaces-<topic>` pattern. The SDK sub-pages use `s
 ## Key research findings (scraped 2026-07-30)
 
 ### Static HTML Spaces
+
 - Set `sdk: static` in README.md YAML
 - Serve from `index.html` at repo root
 - Free — no paid plan needed
@@ -43,6 +44,7 @@ Slugs for Spaces pages follow `spaces-<topic>` pattern. The SDK sub-pages use `s
 - OAuth available for static Spaces
 
 ### Embedding
+
 - Public or Protected Spaces can be embedded
 - Private Spaces cannot be embedded
 - **Iframe**: works for all SDKs — `<iframe src="https://<subdomain>.hf.space">`
@@ -51,23 +53,27 @@ Slugs for Spaces pages follow `spaces-<topic>` pattern. The SDK sub-pages use `s
 - `disable_embedding: true` blocks external iframe embed
 
 ### Built-in env vars available to ALL Spaces
+
 ```
 ACCELERATOR, CPU_CORES, MEMORY, SPACE_AUTHOR_NAME, SPACE_REPO_NAME,
 SPACE_TITLE, SPACE_ID, SPACE_HOST, SPACE_CREATOR_USER_ID
 ```
 
 ### OAuth env vars (when enabled)
+
 ```
 OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, OAUTH_SCOPES, OPENID_PROVIDER_URL
 ```
 
 ## Gradio WebComponent embed Snippet
+
 ```html
 <script type="module" src="https://gradio.s3-us-west-2.amazonaws.com/<version>/gradio.js"></script>
 <gradio-app src="https://<space-subdomain>.hf.space"></gradio-app>
 ```
 
 ## Getting subdomain programmatically
+
 ```python
 from huggingface_hub import HfApi
 info = HfApi().space_info("namespace/repo")
@@ -75,4 +81,5 @@ print(info.subdomain)  # e.g., "namespace-repo"
 ```
 
 ## Sidebar structure insight
+
 The HF docs sidebar is a nested tree, NOT reflected in URL structure. Each section header ("Spaces", "Models", "Repositories") expands sub-items that exist at flat URLs like `spaces-embed`. There is no URL nesting like `spaces/embed`. The sidebar state is controlled by JS — the active page is highlighted but the collapsed/expanded state is client-side only.

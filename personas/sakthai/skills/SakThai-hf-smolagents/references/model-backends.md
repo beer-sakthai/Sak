@@ -24,6 +24,7 @@ model = InferenceClientModel(
 ```
 
 **Pitfalls:**
+
 - Omitting `model_id` uses the HF default which may change without notice. Always specify for production.
 - Requires internet access to `https://api-inference.huggingface.co`
 - Free tier has rate limits; use with `max_iterations` to control costs
@@ -51,6 +52,7 @@ model = LiteLLMModel(model_id="together_ai/mistralai/Mixtral-8x7B-Instruct-v0.1"
 ```
 
 **Pitfalls:**
+
 - Requires `smolagents[litellm]` extras — base install alone won't work
 - Set `api_key` via env vars: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, etc.
 - Rate limits and costs depend on the provider, not smolagents
@@ -76,6 +78,7 @@ model = TransformersModel(
 ```
 
 **Pitfalls:**
+
 - Large models require significant GPU memory — use quantization for consumer GPUs
 - First load downloads the model weights (can be several GB)
 - `device_map="auto"` is recommended for multi-GPU setups

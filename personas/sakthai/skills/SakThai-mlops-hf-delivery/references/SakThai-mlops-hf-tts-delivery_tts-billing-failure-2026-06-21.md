@@ -7,6 +7,7 @@
 **Error Code**: 402
 
 **Details**:
+
 - Requested: $0.0000126
 - Subscription balance: $0.10 (available)
 - Purchased balance: $0.00

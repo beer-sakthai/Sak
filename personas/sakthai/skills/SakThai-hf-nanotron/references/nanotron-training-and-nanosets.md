@@ -57,6 +57,7 @@ Increase `--tp` for faster generation on multiple GPUs.
 ### The Kill Switch
 
 A file-based graceful shutdown mechanism:
+
 1. Trainer periodically checks for a kill switch file
 2. If detected, saves a checkpoint then exits cleanly
 3. Prevents corrupted checkpoints from Ctrl-C or job cancellation
@@ -66,6 +67,7 @@ A file-based graceful shutdown mechanism:
 Saves all of: model weights, optimizer state, LR scheduler state, RNG state, and shard-mapping metadata.
 
 **Handling different parameter types:**
+
 - **Regular params**: Save full tensor normally
 - **Sharded params**: Only save the shard owned by the first model replica (no DP redundancy)
 - **Tied params**: Only one rank in the tied group saves the weight
@@ -79,6 +81,7 @@ The `MegatronPretrainingSampler` divides the dataset into equal chunks across DP
 ## Features (Current + Roadmap)
 
 ### ✅ Implemented
+
 - 3D parallelism (DP + TP + PP) with explicit APIs for easy debugging
 - Expert parallelism for MoEs
 - AFAB and 1F1B schedules for PP
@@ -98,6 +101,7 @@ The `MegatronPretrainingSampler` divides the dataset into equal chunks across DP
 - UltraScale Playbook (benchmarking best practices)
 
 ### 🗺️ Roadmap
+
 - FP8 training (partial support present in `src/nanotron/fp8/`)
 - ZeRO-3 / FSDP
 - `torch.compile` support

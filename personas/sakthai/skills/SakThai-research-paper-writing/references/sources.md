@@ -147,27 +147,35 @@ The writing philosophy, citation verification workflow, and conference reference
 ## Quick Reference by Topic
 
 ### For Narrative & Structure
+
 → Start with: Neel Nanda, Sebastian Farquhar, Andrej Karpathy
 
 ### For Sentence-Level Clarity
+
 → Start with: Gopen & Swan, Ethan Perez, Zachary Lipton
 
 ### For Word Choice & Style
+
 → Start with: Zachary Lipton, Jacob Steinhardt
 
 ### For Conference-Specific Requirements
+
 → Start with: Official venue guidelines (NeurIPS, ICML, ICLR, ACL)
 
 ### For Citation Management
+
 → Start with: Semantic Scholar API, CrossRef, citation-workflow.md
 
 ### For Reviewer Expectations
+
 → Start with: Venue reviewer guidelines, reviewer-guidelines.md
 
 ### For Human Evaluation
+
 → Start with: human-evaluation.md, Prolific/MTurk documentation
 
 ### For Non-Empirical Papers (Theory, Survey, Benchmark, Position)
+
 → Start with: paper-types.md
 
 ---

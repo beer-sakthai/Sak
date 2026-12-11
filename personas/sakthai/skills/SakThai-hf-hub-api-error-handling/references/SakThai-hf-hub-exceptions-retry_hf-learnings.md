@@ -3,11 +3,13 @@
 ## 2026-07-24: huggingface_hub Exception Hierarchy and Retry Deep Dive
 
 ### Summary
+
 Deep dive into the `huggingface_hub v1.24.0` library's exception hierarchy (40+ custom exception types) and its built-in HTTP retry/backoff mechanism. Covers the complete exception tree, `http_backoff` params and behavior, session management, rate limit parsing, and practical error handling patterns.
 
 ### Exception Hierarchy (Key Types)
 
 **Core HTTP exceptions:**
+
 - `HfHubHTTPError(HTTPError, OSError)` — base with `.request_id`, `.server_message`, `.response`
 - `BadRequestError` (400) — malformed request
 - `RepositoryNotFoundError` (401/404) — missing or inaccessible repo
@@ -17,6 +19,7 @@ Deep dive into the `huggingface_hub v1.24.0` library's exception hierarchy (40+ 
 - `DisabledRepoError` (403) — resource disabled
 
 **Other notable exceptions:**
+
 - `LocalTokenNotFoundError(OSError)` — token not found locally
 - `OfflineModeIsEnabled(ConnectionError)` — HF_HUB_OFFLINE=1
 - `HFValidationError(ValueValue)` — input validation
@@ -28,6 +31,7 @@ Deep dive into the `huggingface_hub v1.24.0` library's exception hierarchy (40+ 
 ### HTTP Backoff Mechanism
 
 **`http_backoff()` defaults:**
+
 - `max_retries=5`, `base_wait_time=1.0`, `max_wait_time=8.0`
 - Retry on exceptions: `TimeoutException`, `NetworkError`, `RemoteProtocolError`
 - Retry on status codes: `408, 429, 500, 502, 503, 504`
@@ -38,17 +42,20 @@ Deep dive into the `huggingface_hub v1.24.0` library's exception hierarchy (40+ 
 **Stream variant:** `http_stream_backoff()` — context manager for streaming responses
 
 **Session management:**
+
 - `get_session()` → global httpx.Client singleton
 - `close_session()` → close and recreate
 - `set_client_factory(fn)` → custom client configuration
 - `default_client_factory()` → default with event hooks
 
 **Rate limit parsing:**
+
 - `parse_ratelimit_headers(headers)` → `RateLimitInfo(resource_type, remaining, reset_in_seconds, limit, window_seconds)`
 - IETF draft format: `Ratelimit: "api";r=0;t=55`
 - Policy format: `Ratelimit-Policy: "fixed window";"api";q=500;w=300`
 
 ### Key Insights
+
 - `hf_raise_for_status()` converts generic httpx errors into specific HF types using X-Error-Code, X-Error-Message, and response body
 - `GatedRepoError` inherits from `RepositoryNotFoundError` for backward compat
 - Error refinement uses URL regex matching for repo/bucket/job IDs
@@ -57,11 +64,13 @@ Deep dive into the `huggingface_hub v1.24.0` library's exception hierarchy (40+ 
 - Disable retries by passing empty tuples: `retry_on_exceptions=()`
 
 ### Author: SakThai
+
 ### License: MIT
 
 ## 2026-07-25: hf-hub-exceptions-retry-deep-dive — Source-Level Architecture of Error Handling (Topic #214 Deepened)
 
 ### Summary
+
 Deepened analysis of the `huggingface_hub` error handling internals — mapping every source-code detail of how `hf_raise_for_status()` works, how the `_format()` helper extracts server errors, the URL regex system for error refinement, and the complete backoff/retry lifecycle. Sources: `utils/_http.py` (~800 lines), `errors.py` (~350 lines).
 
 ### Complete Exception Inheritance Map
@@ -194,6 +203,7 @@ The module defines 5 regex patterns for URL parsing:
 | `_BUCKET_ID_FROM_URL_REGEX` | Extract bucket_id (namespace/name) from `/api/buckets/{ns}/{name}` | bucket_id |
 
 The `_parse_repo_info_from_url()` function handles edge cases like:
+
 - Sub-paths (`resolve`, `tree`, `blob`, `raw`, `refs`, `commit`, `discussions`, `settings`, `revision`) are excluded from repo_id extraction
 - Multi-segment repo IDs (e.g., `user/repo`) are correctly parsed
 - Returns `(None, None)` for non-repo URLs
@@ -203,6 +213,7 @@ The `_parse_repo_info_from_url()` function handles edge cases like:
 The retry mechanism is implemented in `_http_backoff_base()` (generator function consumed by `http_backoff()` and `http_stream_backoff()`).
 
 **Retry loop:**
+
 1. **Pre-request IO safety:** If `data` is a `io.IOBase` or `SliceFileObj`, save `.tell()` position
 2. **Request:** Execute via `get_session()` (shared httpx.Client singleton)
 3. **Response check** (`_should_retry`):
@@ -218,6 +229,7 @@ The retry mechanism is implemented in `_http_backoff_base()` (generator function
 6. **Update sleep:** `sleep_time = min(max_wait_time, sleep_time * 2)`
 
 **Default parameters:**
+
 ```python
 max_retries = 5
 base_wait_time = 1.0
@@ -252,6 +264,7 @@ def close_session():
 **Fork-safe:** `os.register_at_fork(after_in_child=close_session)` — ensures child processes get a fresh session after `os.fork()` (critical for multiprocessing with `num_proc`).
 
 **Custom client factory:**
+
 ```python
 _client_factory = default_client_factory  # default
 
@@ -342,6 +355,7 @@ def safe_model_info(repo_id: str):
 ```
 
 ### Source Code References
+
 - `src/huggingface_hub/errors.py` — all exception class definitions
 - `src/huggingface_hub/utils/_http.py` — `hf_raise_for_status()`, `http_backoff()`, `_format()`, session management, rate limit parsing
 - `src/huggingface_hub/utils/__init__.py` — re-exports `hf_raise_for_status` and related utils

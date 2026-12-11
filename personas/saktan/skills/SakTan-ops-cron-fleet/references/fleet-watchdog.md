@@ -56,6 +56,7 @@ hermes cron resume <id>
 ```
 
 Only when **both** hold:
+
 - `enabled: false` (job is currently off)
 - `last_status: "ok"` (last run was healthy)
 

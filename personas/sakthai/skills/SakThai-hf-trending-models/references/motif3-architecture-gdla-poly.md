@@ -151,6 +151,7 @@ Source: [Artificial Analysis](https://artificialanalysis.ai/). No further per-ta
 ## When to Use This Pattern
 
 Use this reference when researching models where:
+
 - `attention_cls` is NOT one of the standard values (`eager`, `flash_attention_2`, `sdpa`) — indicates a custom attention mechanism
 - `q_lora_rank` + `kv_lora_rank` are present at root level (not nested) — MLA-style compression in a text-only LLM
 - `hidden_act` is a non-standard value like `poly_norm` — custom activation function

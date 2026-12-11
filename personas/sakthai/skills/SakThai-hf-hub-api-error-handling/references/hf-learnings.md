@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-api-error-handling — Hugging Face Hub API Error Handling Complete Reference (Topic #325)
 
 ### Summary
+
 Source-code-level deep dive into the Hugging Face Hub's error handling system across three layers: Python SDK (`huggingface_hub` v1.24.0), Hub REST API (X-Error-Code header system), and the retry/backoff mechanism. The previous learning file at this path was corrupted with wrong content (notification-system text) — this replaces it with the correct, comprehensive error handling reference. Covers the 40+ exception hierarchy, `hf_raise_for_status()` HTTP-to-exception mapping, `http_backoff()` retry engine, rate limit header parsing (IETF draft), offline mode enforcement, InferenceClient text generation errors, and production best practices.
 
 ### Source Files Analyzed
@@ -60,6 +61,7 @@ Exception
 ```
 
 **Key design choices:**
+
 - `GatedRepoError` extends `RepositoryNotFoundError` for backward compatibility — catching the parent catches both
 - `RemoteEntryNotFoundError` has dual inheritance: `HfHubHTTPError` (for HTTP context) + `EntryNotFoundError` (for semantic "not found")
 - `LocalEntryNotFoundError` extends `FileNotFoundError` + `EntryNotFoundError` — matches Python's built-in IO exception semantics
@@ -218,6 +220,7 @@ sleep_time = min(max_wait_time, sleep_time * 2)  # Double wait, capped
 ```
 
 **Important behaviors:**
+
 - On `httpx.ConnectError`, the global shared client is closed via `close_session()` — this forces recreation on the next call, clearing potential SSL session issues
 - File/IO objects in `data` parameter are saved by position and seeked back before each retry — prevents "consumed stream" errors
 - Setting `retry_on_exceptions=()` or `retry_on_status_codes=()` disables retries entirely (used by `_httpx_follow_relative_redirects_with_backoff()` for fast fallback to local cache)
@@ -271,6 +274,7 @@ client = get_async_session()  # httpx.AsyncClient — NOT shared, use as context
 ```
 
 **Key characteristics:**
+
 - Default client: `httpx.Client(event_hooks={"request": [hf_request_event_hook]}, follow_redirects=True, timeout=None)`
 - `timeout=None` means NO default timeout — timeouts are controlled per-call or by the transport layer
 - `follow_redirects=True` handles most redirects automatically
@@ -278,11 +282,13 @@ client = get_async_session()  # httpx.AsyncClient — NOT shared, use as context
 - Automatic cleanup: `atexit.register(close_session)` + `os.register_at_fork(after_in_child=close_session)`
 
 **Request event hook (`hf_request_event_hook`)** performs:
+
 1. Offline mode check — raises `OfflineModeIsEnabled` if `HF_HUB_OFFLINE=1`
 2. Request ID injection — adds `X-Amzn-Trace-Id` (UUID) if not already present
 3. Debug logging — if `HF_DEBUG=1`, logs curl-equivalent command
 
 **Async response event hook (`async_hf_response_event_hook`):**
+
 - For streaming responses that will return HTTP 4xx/5xx, pre-reads the body (if Content-Length < 1MB) so error details are available when the exception is raised
 
 ---
@@ -461,9 +467,11 @@ User code → hf_api.model_info("repo")
 ```
 
 ### Bug Fix Note
+
 This file previously contained notification-and-watching-system content (a copy-paste error from a previous learning run). This has been replaced with the correct HF Hub API Error Handling deep-dive.
 
 ### Sources
+
 - Source: `huggingface_hub/errors.py` (609 lines, v1.24.0) — all 40+ exception types
 - Source: `huggingface_hub/utils/_http.py` (1161 lines) — `hf_raise_for_status()`, `http_backoff()`, rate limit parsing, session management
 - Hub OpenAPI spec: `https://huggingface.co/.well-known/openapi.json`

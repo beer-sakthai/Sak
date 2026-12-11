@@ -176,4 +176,3 @@ and `apply` ticked (leave `apply` unticked for a dry run). The workflow's
 > Accepted risk: GHSA-fc5q-39xc-vjpf (picomatch <= 4.0.7) has no upstream patch
 > yet (first_patched_version: null) and is dev-only in apps/sak_agent_dashboard.
 > Bump once picomatch > 4.0.7 releases; see docs/scorecard-accepted-risks.md.
-

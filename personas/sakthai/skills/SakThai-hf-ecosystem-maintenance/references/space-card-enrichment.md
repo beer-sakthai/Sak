@@ -5,6 +5,7 @@ Documented 2026-07-29 — patterns for updating a Hugging Face Space's README.md
 ## Why Enrich a Space Card?
 
 Space cards (README.md shown on the Space's landing page) reach a different audience than model cards — visitors browsing demos rather than downloading weights. They are **underutilised promotion channels** for:
+
 - Cross-linking low-download models or datasets
 - Featuring sibling Spaces (reciprocal links create a mesh)
 - Showcasing the full ecosystem family table
@@ -77,9 +78,11 @@ When the Space README is mostly correct and only specific sections need updating
    - Stale download counts in Rising Stars sections
    - Missing cross-links to newly created Spaces or datasets
 3. **Prepare targeted `old_string → new_string` replacements** in Python:
+
    ```python
    content = content.replace(old_table, new_table_with_new_row)
    ```
+
 4. **Save replaced content to a temp file** then upload
 5. **Verify** — re-fetch the raw README and grep for the added content
 
@@ -156,6 +159,7 @@ rm -rf /tmp/repo
 ```
 
 **Why this works when other methods fail:**
+
 | Problem | Git fallback |
 |---------|-------------|
 | `hf upload` returns 402 on existing Space | Git uses the existing repo's push endpoint directly |
@@ -164,6 +168,7 @@ rm -rf /tmp/repo
 | Token auth issues | Embedded in HTTPS clone URL |
 
 **Pitfalls:**
+
 - Token in clone URL: The token is briefly visible in process listings. Acceptable for single-thread cron jobs on a trusted machine.
 - First-time clone is slow (~3-5s for small Space). Reuse the clone or use `--depth 1`.
 - Auth failure: The HF token must have write permission on the Space. Verify with a HEAD check first.
@@ -196,6 +201,7 @@ When the ecosystem has many siblings (11+ models, 5 datasets, 3 Spaces), a 3-col
 | 📊 | **Datasets** | [combined-v6](https://huggingface.co/datasets/Nanthasit/sakthai-combined-v6) · [food-penguin](https://huggingface.co/datasets/Nanthasit/food-penguin-v1) · [kaggle](https://huggingface.co/datasets/Nanthasit/sakthai-kaggle-notebooks) · [SimpleToolCalling](https://huggingface.co/datasets/Nanthasit/SimpleToolCalling) · [irrelevance-supplement 🚨](https://huggingface.co/datasets/Nanthasit/sakthai-irrelevance-supplement) |
 
 **When to use 3-column vs 2-column:**
+
 - **3-column** (Type, Resource, Link): Use when the ecosystem has 10+ siblings organized into clear categories (models, LoRAs, Spaces, datasets). The type emoji + spacer rows make it scannable.
 - **2-column** (Resource, Link): Use for smaller ecosystems (<10 siblings) or when most items are the same type.
 

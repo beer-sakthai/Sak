@@ -51,6 +51,7 @@ function mouseWheel(event) {
 ### Mouse Interaction Patterns
 
 **Spawn on click:**
+
 ```javascript
 function mousePressed() {
   particles.push(new Particle(mouseX, mouseY));
@@ -58,6 +59,7 @@ function mousePressed() {
 ```
 
 **Mouse follow with spring:**
+
 ```javascript
 let springX, springY;
 function setup() {
@@ -74,6 +76,7 @@ function draw() {
 ```
 
 **Drag interaction:**
+
 ```javascript
 let dragging = false;
 let dragObj = null;
@@ -105,6 +108,7 @@ function mouseReleased() {
 ```
 
 **Mouse repulsion (particles flee cursor):**
+
 ```javascript
 function draw() {
   let mousePos = createVector(mouseX, mouseY);

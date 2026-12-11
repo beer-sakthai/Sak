@@ -264,6 +264,7 @@ uvicorn>=0.29.0
 ```
 
 **Key considerations:**
+
 - Space must be **running** (not paused) to receive webhooks — use a persistent Space (stays awake) or set up a health-check
 - Use **Space secrets** (`$SECRET_WEBHOOK_SECRET`) for the webhook secret — never hardcode
 - Only expose the webhook endpoint — use FastAPI prefix or separate routes
@@ -363,6 +364,7 @@ export default {
 #### 3.2 Logging and Monitoring
 
 **Hub UI:** `Settings > Webhooks > {webhook} > Logs`
+
 - Shows last 100 delivery attempts
 - Status: success (green) / failed (red) / pending (yellow)
 - Response body and status code recorded
@@ -417,6 +419,7 @@ api.create_webhook(
 ```
 
 **Alternative — `smee.io` (no install):**
+
 1. Go to https://smee.io/new → get a channel URL
 2. Run `npx smee --url https://smee.io/your-channel --target http://localhost:8000/webhook`
 3. Set webhook URL to `https://smee.io/your-channel`

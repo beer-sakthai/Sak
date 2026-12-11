@@ -65,6 +65,7 @@ def __setstate__(self, state):
 ```
 
 Supported replay operations:
+
 - `slice(offset, length)` — row range selection
 - `filter(mask, ...)` — boolean mask filtering
 - `flatten(...)` — struct column flattening
@@ -105,6 +106,7 @@ def slice(self, offset=0, length=None):
 ```
 
 **Block consolidation** (line 1427): When blocks are merged, adjacent blocks of the same type are consolidated:
+
 - `InMemoryTable` + `InMemoryTable` → merged into one `InMemoryTable` via `pa.concat_tables()`
 - `MemoryMappedTable` + `MemoryMappedTable` stay separate (each has its own path)
 
@@ -130,6 +132,7 @@ table_cls = InMemoryTable if keep_in_memory else MemoryMappedTable
 ```
 
 **`is_small_dataset()`** (info_utils.py):
+
 ```python
 def is_small_dataset(dataset_size):
     if dataset_size and config.IN_MEMORY_MAX_SIZE:
@@ -139,6 +142,7 @@ def is_small_dataset(dataset_size):
 ```
 
 **`estimate_dataset_size()`** (file_utils.py):
+
 ```python
 def estimate_dataset_size(paths):
     return sum(path.stat().st_size for path in paths)
@@ -166,6 +170,7 @@ PyArrow 25.0.0 (bundled with Datasets 5) uses **mimalloc** as the default memory
 ```
 
 The `max_memory=128` indicates PyArrow tracks up to 128 bytes of internal accounting (not a hard limit). Actual memory allocation is delegated to mimalloc, which provides:
+
 - Fast allocation/deallocation
 - Minimal fragmentation
 - Thread-local caching
@@ -207,6 +212,7 @@ The `get_arrow_writer_batch_size_from_features()` function (arrow_writer.py:66) 
 #### 6.3 Writer Overflow Protection
 
 Arrow has a 2 GiB batch size limit. The writer catches overflow errors and suggests reducing `writer_batch_size`:
+
 ```python
 # arrow_writer.py line 388
 except pa.ArrowException as e:
@@ -233,6 +239,7 @@ When data is accessed with `set_format()`, the formatting layer converts Arrow d
 | **Polars** | `PolarsArrowExtractor` — wraps existing Arrow data | ✅ Yes (zero-copy) |
 
 **NumPy zero-copy conditions** (formatting.py:166-202):
+
 - Only possible when `_is_zero_copy_only()` returns True for the dtype
 - Fails when nulls are present (null bitmask requires expansion)
 - For `ArrayXD` extension types, checks the storage dtype
@@ -260,6 +267,7 @@ ds = ds.shuffle(seed=42, buffer_size=1000, max_buffer_input_shards=10)
 ```
 
 **Converting map-style to iterable** (arrow_dataset.py:5738):
+
 ```python
 ds = load_dataset("big-data", split="train")  # map-style (MemoryMappedTable)
 it_ds = ds.to_iterable_dataset(num_shards=4)  # streaming from local files
@@ -305,6 +313,7 @@ ds = load_dataset("my-dataset", keep_in_memory=True)
 ```
 
 Use when:
+
 - Dataset fits comfortably in RAM
 - Random access latency must be minimal (memory-mapped has page-fault overhead)
 - Dataset is accessed repeatedly in a single session
@@ -312,6 +321,7 @@ Use when:
 #### 10.2 When to Use Memory-Mapped (Default)
 
 Use when:
+
 - Dataset exceeds available RAM
 - Only subset of data needed per training step
 - Multiple processes share the same dataset (OS page cache shared)
@@ -324,6 +334,7 @@ ds = load_dataset("massive-dataset", streaming=True)
 ```
 
 Use when:
+
 - Dataset far exceeds available RAM
 - Only one sequential pass needed (e.g., training epoch)
 - Disk space is limited (streaming doesn't cache full dataset)

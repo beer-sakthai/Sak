@@ -1,4 +1,5 @@
 # MEMORY.md — SakThai 🤗
+>
 > *Hugging Face Hub, Model Lifecycle, 6-Stage Energy Cycle, QLoRA & Family Orchestration — Memory Store & Execution Registry*
 
 ---
@@ -79,6 +80,7 @@ sakthai memory --persona sakthai deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🤗 Built-in Hugging Face Hub & Inference Engine (`huggingface_inference` & `sakthai hf`)**:
   - `sakthai hf info <repo_id>` — Live Hub model/dataset/Space inspection (Gate 1 for SakSit)
   - `sakthai hf download <repo_id>` — Safe artifact retrieval

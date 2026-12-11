@@ -6,9 +6,11 @@
 ## 2026-07-25: SakThai-hf-mcp-server — HF MCP Server v2.0.0 Consolidation Deep Dive
 
 ### Summary
+
 Deep-dive into the **HF MCP Server v2.0.0** consolidation update (published 2026-07-26). This is a major architectural overhaul: the 28 individual tools are consolidated into 4 `hf_fs` tool categories, a new AUTHENTICATE_TOOL enables OAuth-based on-the-fly authentication, one-click gallery installs reduce setup to a single command (`claude mcp add` / `gemini mcp add`), SEP-2640 introduces a skills directory for agent skill registries, and a web dashboard provides real-time tool statistics and on/off switching. This replaces the earlier v1.1.0 28-tool model entirely.
 
 ### Sources
+
 - HF MCP Server GitHub: https://github.com/huggingface/hf-mcp-server
 - HF MCP Settings: https://huggingface.co/settings/mcp
 - HF Changelog: https://huggingface.co/changelog/hf-mcp-server
@@ -177,9 +179,11 @@ The 28-tool API is deprecated but may still be available via `DISABLE_TOOLS` env
 ## 2026-07-25: hf-hub-agents-ecosystem-complete-deep-dive — Full HF Hub Agents Ecosystem Overhaul
 
 ### Summary
+
 Complete deep-dive into the newly restructured **HF Hub Agents section** (discovered at https://huggingface.co/docs/hub/en/index — sidebar reorganization as of July 2026). The Hub docs now dedicate an entire top-level **Agents** section with 8 pages: Agents Overview, HF CLI for AI Agents, HF MCP Server, HF Agent Skills, Building with the SDK, Local Agents with llama.cpp, Agent Libraries, and Session Traces Format. This represents a strategic pivot by Hugging Face to position the Hub as the central registry and runtime for AI agents — not just models/datasets/Spaces.
 
 ### Key Structural Changes
+
 - The old "Hub" docs sidebar had no dedicated Agents section — now it's a top-level category listed alongside Repositories, Models, Datasets, Spaces, Storage Buckets, Jobs.
 - The MCP Server doc moved from experimental/obscure to a first-class page under Agents.
 - **Three entirely new pages**: Agent Skills, Building with the SDK, Session Traces Format.
@@ -187,6 +191,7 @@ Complete deep-dive into the newly restructured **HF Hub Agents section** (discov
 - **Cross-linking**: The entire ecosystem now references each other (e.g., the MCP page links to Skills page, SDK page links to MCP page, Spaces page links to MCP servers page).
 
 ### Source
+
 - HF Hub Docs (main): https://huggingface.co/docs/hub/en/index
 - Agents Overview: https://huggingface.co/docs/hub/en/agents
 - HF MCP Server: https://huggingface.co/docs/hub/en/agents-mcp
@@ -202,6 +207,7 @@ Complete deep-dive into the newly restructured **HF Hub Agents section** (discov
 ### 1. Agents Overview (New Page)
 
 The new **Agents Overview** page serves as an entry point to the entire ecosystem. It introduces:
+
 - The concept of "AI agents" as assistants that can use tools and follow instructions
 - How HF fits in: as a registry, compute provider, and MCP server host
 - Links to all sub-pages in the Agents section
@@ -213,12 +219,14 @@ The new **Agents Overview** page serves as an entry point to the entire ecosyste
 ### 2. Hugging Face CLI for AI Agents (Redesigned)
 
 Previously just "CLI" docs, now specifically targeted at AI agents. New features:
+
 - The `hf` CLI is positioned as the primary interface for agents to interact with the Hub
 - Key commands agents use: `hf download`, `hf upload`, `hf repo create`, `hf space create`, `hf job create`
 - Includes agent-specific usage patterns (non-interactive, token-based auth)
 - Links to MCP Server setup for one-click installation
 
 **Installation**:
+
 ```bash
 pip install huggingface_hub[cli]
 # or via brew
@@ -232,12 +240,14 @@ brew install huggingface-cli
 The MCP Server page at `/docs/hub/en/agents-mcp` is a **complete rewrite** from the previous version. Key changes:
 
 #### 3.1 Setup Flow Simplified
+
 - Settings page at `huggingface.co/settings/mcp` generates **client-specific** config snippets
 - Supported clients: **Codex, Cursor, VS Code extensions, Zed, Claude Desktop, ChatGPT**
 - Client-specific instructions — no more generic "paste this JSON" for all clients
 - The settings page is now the **canonical entry point** — users are told NOT to write config by hand
 
 #### 3.2 Built-in Tools (hf_fs Consolidation Complete)
+
 The previous 28-tool surface has been fully consolidated into the `hf_fs` tool:
 
 | Tool | Description |
@@ -250,6 +260,7 @@ The previous 28-tool surface has been fully consolidated into the `hf_fs` tool:
 **The `hf_fs` tool handles most tasks**. It enables semantic search of documents and Spaces.
 
 #### 3.3 Community Tools (Spaces) — New Interactive Model
+
 - Browse MCP-compatible Spaces at `https://huggingface.co/spaces?mcp=true`
 - Add a Space to your MCP tools directly from its **card badge** — grey MCP badge on any Space card
 - Click the badge → "Add to MCP tools" → confirm → Space is listed in your MCP settings
@@ -258,11 +269,13 @@ The previous 28-tool surface has been fully consolidated into the `hf_fs` tool:
 - **Remove Embedded Images**: option for clients with limited image support
 
 #### 3.4 ZeroGPU Support
+
 - ZeroGPU Spaces work with MCP, using your quota when tools are called
 - PRO users get 40 min/day (8× free quota)
 - Example: up to 600 FLUX.1-schnell images/day on PRO
 
 #### 3.5 Key URLs
+
 | Resource | URL |
 |----------|-----|
 | MCP Settings | https://huggingface.co/settings/mcp |
@@ -279,9 +292,11 @@ The previous 28-tool surface has been fully consolidated into the `hf_fs` tool:
 This is a **brand new page** and ecosystem. HF now provides a curated set of **Skills** for AI builders.
 
 #### 4.1 What Are Skills?
+
 Each Skill is a self-contained `SKILL.md` that an agent follows while working on a task. Skills work with all major coding agents: **Claude Code, OpenAI Codex, Google Gemini CLI, and Cursor**.
 
 #### 4.2 Installation
+
 ```bash
 # register the skills marketplace
 /plugin marketplace add huggingface/skills
@@ -306,7 +321,9 @@ Each Skill is a self-contained `SKILL.md` that an agent follows while working on
 | `transformers-js` | Run ML models in JavaScript/TypeScript with WebGPU/WASM |
 
 #### 4.4 Usage Pattern
+
 Once installed, mention the Skill directly in your prompt:
+
 - "Use the HF model trainer Skill to fine-tune Qwen3-0.6B with SFT on the Capybara dataset"
 - "Use the HF evaluation Skill to add benchmark results to my model card"
 - "Use the HF datasets Skill to create a new dataset from these examples"
@@ -314,13 +331,16 @@ Once installed, mention the Skill directly in your prompt:
 Your agent loads the corresponding `SKILL.md` instructions and helper scripts automatically.
 
 #### 4.5 Skills Ecosystem Resources
+
 - Skills Repository: Browse and contribute at agentskills.io
 - Skills Format: Specification at agentskills.io
 - CLI Guide: Hugging Face CLI for AI Agents
 - MCP Guide: Use alongside Skills
 
 #### 4.6 Relationship to MCP
+
 Skills and MCP are complementary:
+
 - **MCP Server** provides tools to the agent (search, file ops, jobs)
 - **Skills** provide instructions to the agent (workflows, best practices, domain knowledge)
 - An agent can use both: MCP for Hub access + Skills for domain-specific workflows
@@ -332,18 +352,23 @@ Skills and MCP are complementary:
 A completely new page documenting the `huggingface_hub[mcp]` SDK for building MCP-powered agents.
 
 #### 5.1 Installation
+
 ```bash
 pip install "huggingface_hub[mcp]"
 ```
 
 #### 5.2 Quick Start: Run an Agent
+
 The fastest way is via the **`tiny-agents` CLI**:
+
 ```bash
 tiny-agents run julien-c/flux-schnell-generator
 ```
+
 This loads an agent from the tiny-agents collection, connects to its MCP servers, and starts an interactive chat.
 
 #### 5.3 Using the Agent Class
+
 The `Agent` class manages the chat loop and MCP tool execution. It uses **Inference Providers** to run the LLM.
 
 ```python
@@ -372,6 +397,7 @@ asyncio.run(main())
 ```
 
 #### 5.4 Using MCPClient Directly
+
 For more control, use `MCPClient` to manage MCP servers and tool calls directly:
 
 ```python
@@ -402,12 +428,15 @@ asyncio.run(main())
 ```
 
 #### 5.5 Sharing Your Agent
+
 Contribute agents to the **tiny-agents collection** on the Hub. Each agent needs:
+
 - `agent.json` — Agent configuration (required)
 - `PROMPT.md` or `AGENTS.md` — System prompt (optional)
 - `EXAMPLES.md` — Sample prompts and use cases (optional)
 
 #### 5.6 SDK Architecture
+
 ```
 ┌──────────────────────────────────────┐
 │            Your Application           │
@@ -428,6 +457,7 @@ Contribute agents to the **tiny-agents collection** on the Hub. Each agent needs
 ```
 
 #### 5.7 Key Resources
+
 - huggingface_hub MCP Reference — Python API docs
 - tiny-agents Documentation — JS API docs
 - Inference Providers — Available LLM providers
@@ -441,11 +471,13 @@ Contribute agents to the **tiny-agents collection** on the Hub. Each agent needs
 Previously a sub-section, now a **dedicated page** at `/docs/hub/en/spaces-mcp-servers`.
 
 #### 6.1 One-Click Space Addition
+
 - Any public Space with a visible **MCP badge** (grey badge) can be added as a callable tool
 - No code required — just click the badge → "Add to MCP tools"
 - Add as many Spaces as you want
 
 #### 6.2 Setup Flow
+
 1. From your Hub MCP settings, select your MCP client
 2. Follow the client-specific setup instructions
 3. Need a valid HF token with READ permissions
@@ -453,6 +485,7 @@ Previously a sub-section, now a **dedicated page** at `/docs/hub/en/spaces-mcp-s
 5. Restart client → tools appear automatically
 
 #### 6.3 Building Your Own MCP-Compatible Gradio Space
+
 ```python
 # Install Gradio with MCP support
 pip install "gradio[mcp]"
@@ -483,16 +516,20 @@ demo.launch(mcp_server=True)  # ← exposes MCP schema automatically
 Push to Spaces → automatic MCP badge → anyone can add as a tool with one click.
 
 #### 6.4 Converting an Existing Space
+
 1. Duplicate the Space
 2. Add docstrings to functions you want exposed as tools
 3. Add `mcp_server=True` in `.launch()`
 4. Redeploy
 
 #### 6.5 Mixing Spaces
+
 Since HF Spaces is the largest directory of AI apps, users are encouraged to mix Spaces for creative workflows. Example: combine `Lightricks/ltx-video-distilled` (video generation) with `ResembleAI/Chatterbox` (audio/TTS) in Claude Code to generate a video with audio.
 
 #### 6.6 ZeroGPU Integration
+
 For ZeroGPU Spaces, quota is consumed when the MCP tool is called:
+
 - Free users: ~5 min quota
 - PRO users: 40 min daily quota (8× more)
 
@@ -501,16 +538,19 @@ For ZeroGPU Spaces, quota is consumed when the MCP tool is called:
 ### 7. Other New Agents Pages
 
 #### 7.1 Local Agents with llama.cpp
+
 - New page documenting how to run local agents using llama.cpp
 - Enables fully offline agent workflows
 - Complements the cloud-based MCP server approach
 
 #### 7.2 Agent Libraries
+
 - Documents supported libraries for building agents: smolagents, transformers agents, OpenAIAgent, etc.
 - Links to each library's documentation
 - Positions HF as library-agnostic (supports any MCP-compatible framework)
 
 #### 7.3 Session Traces Format
+
 - New page documenting the format for agent session traces
 - Includes JSON schema for capture/playback of agent sessions
 - Enables debugging, replay, and optimization of agent workflows
@@ -520,7 +560,9 @@ For ZeroGPU Spaces, quota is consumed when the MCP tool is called:
 ### 8. Practical Implications for Beer's Usage
 
 #### Zero-Cost Agent Setup
+
 Since Beer has no income:
+
 1. **MCP Server via CLI**: `npx @llmindset/hf-mcp-server` (free, runs locally)
 2. **Agent SDK**: `huggingface_hub[mcp]` with free Inference Providers
 3. **Skills**: Install free skills from huggingface/skills marketplace
@@ -528,6 +570,7 @@ Since Beer has no income:
 5. **ZeroGPU**: Free tier gives ~5 min/day GPU for Space tools
 
 #### Agent SDK Free-Tier Strategy
+
 ```python
 from huggingface_hub import Agent, MCPClient
 # Use free inference providers (novita, together, etc.)
@@ -539,6 +582,7 @@ agent = Agent(
 ```
 
 #### Skills Integration with Sak Thai Family
+
 The Sak Thai agent system (Hermes profiles) already uses Skills in a similar way to the HF Agent Skills format. The `~/profiles/sakthai/skills/` directory mirrors the concept. Key insight: HF's Agent Skills format at agentskills.io could serve as a reference for improving our own skill format.
 
 ---
@@ -657,6 +701,7 @@ These are resolved in `check_task()` before looking up the canonical task.
 ### 3. SUPPORTED_TASKS — The 27 Canonical Tasks (v5.14.1)
 
 Each task definition is a dict with:
+
 - `impl` — the Pipeline subclass (e.g., `TextGenerationPipeline`)
 - `pt` — tuple of compatible AutoModel classes (e.g., `(AutoModelForCausalLM,)`)
 - `default` — `{'model': ('model_id', 'revision')}` for default model
@@ -752,6 +797,7 @@ PIPELINE_REGISTRY.register_pipeline(
 ```
 
 Key behaviors:
+
 - If `task` already exists, it overwrites with a warning
 - If `pt_model` is None, it becomes `()`
 - If `pt_model` is a single class, it's wrapped in a tuple
@@ -778,6 +824,7 @@ Models on the Hub can define custom pipelines in their `config.json`:
 ```
 
 When a model with this config is loaded:
+
 1. `pipeline()` detects `config.custom_pipelines` is non-empty
 2. If no task is specified and exactly one custom task exists, auto-selects it
 3. Calls `clean_custom_task(task_info)` which resolves `pt` class name strings to actual classes
@@ -861,6 +908,7 @@ The default value format is `('model_id', 'revision')` as a tuple, or a string i
 ### 10. Practical Patterns for Beer's Usage
 
 #### 10.1 Register a custom pipeline for a fine-tuned model
+
 ```python
 from transformers.pipelines import PIPELINE_REGISTRY
 
@@ -878,7 +926,9 @@ pipe = pipeline(task='my-custom-classification')
 ```
 
 #### 10.2 Publishing a model with custom pipeline on Hub
+
 Include `custom_pipelines` in `config.json`:
+
 ```json
 {
   "custom_pipelines": {
@@ -890,9 +940,11 @@ Include `custom_pipelines` in `config.json`:
   "pipeline_tag": "my-custom-task"
 }
 ```
+
 Users load with: `pipeline(model="beer-sakthai/my-model", trust_remote_code=True)`
 
 #### 10.3 Debugging unknown task errors
+
 ```python
 from transformers.pipelines import PIPELINE_REGISTRY
 # All valid tasks
@@ -905,6 +957,7 @@ except KeyError as e:
 ```
 
 #### 10.4 Overriding a default model for a task
+
 ```python
 PIPELINE_REGISTRY.register_pipeline(
     'text-generation',

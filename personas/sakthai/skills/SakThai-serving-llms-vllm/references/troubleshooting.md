@@ -1,6 +1,7 @@
 # Troubleshooting Guide
 
 ## Contents
+
 - Out of memory (OOM) errors
 - Performance issues
 - Model loading errors
@@ -18,26 +19,31 @@
 **Solutions (try in order)**:
 
 1. **Reduce GPU memory utilization**:
+
 ```bash
 vllm serve MODEL --gpu-memory-utilization 0.7  # Try 0.7, 0.75, 0.8
 ```
 
 2. **Reduce max sequence length**:
+
 ```bash
 vllm serve MODEL --max-model-len 4096  # Instead of 8192
 ```
 
 3. **Enable quantization**:
+
 ```bash
 vllm serve MODEL --quantization awq  # 4x memory reduction
 ```
 
 4. **Use tensor parallelism** (multiple GPUs):
+
 ```bash
 vllm serve MODEL --tensor-parallel-size 2  # Split across 2 GPUs
 ```
 
 5. **Reduce max concurrent sequences**:
+
 ```bash
 vllm serve MODEL --max-num-seqs 128  # Default is 256
 ```
@@ -64,6 +70,7 @@ vllm serve MODEL --max-num-seqs 64
 **Cause**: Quantization overhead or incorrect configuration
 
 **Solution**:
+
 ```bash
 # Ensure quantization flag matches model
 vllm serve TheBloke/Llama-2-70B-AWQ --quantization awq  # Must specify
@@ -79,23 +86,27 @@ vllm serve MODEL --quantization awq --dtype float16
 **Diagnostic steps**:
 
 1. **Check GPU utilization**:
+
 ```bash
 watch -n 1 nvidia-smi
 # GPU utilization should be >80%
 ```
 
 If <80%, increase concurrent requests:
+
 ```bash
 vllm serve MODEL --max-num-seqs 512  # Increase from 256
 ```
 
 2. **Check if memory-bound**:
+
 ```bash
 # If memory at 100% but GPU <80%, reduce sequence length
 vllm serve MODEL --max-model-len 4096
 ```
 
 3. **Enable optimizations**:
+
 ```bash
 vllm serve MODEL \
   --enable-prefix-caching \
@@ -104,6 +115,7 @@ vllm serve MODEL \
 ```
 
 4. **Check tensor parallelism settings**:
+
 ```bash
 # Must use power-of-2 GPUs
 vllm serve MODEL --tensor-parallel-size 4  # Not 3 or 5
@@ -114,21 +126,25 @@ vllm serve MODEL --tensor-parallel-size 4  # Not 3 or 5
 **Causes and solutions**:
 
 **Long prompts**:
+
 ```bash
 vllm serve MODEL --enable-chunked-prefill
 ```
 
 **No prefix caching**:
+
 ```bash
 vllm serve MODEL --enable-prefix-caching  # For repeated prompts
 ```
 
 **Too many concurrent requests**:
+
 ```bash
 vllm serve MODEL --max-num-seqs 64  # Reduce to prioritize latency
 ```
 
 **Model too large for single GPU**:
+
 ```bash
 vllm serve MODEL --tensor-parallel-size 2  # Parallelize prefill
 ```
@@ -136,6 +152,7 @@ vllm serve MODEL --tensor-parallel-size 2  # Parallelize prefill
 ### Symptom: Slow token generation (low tokens/sec)
 
 **Diagnostic**:
+
 ```bash
 # Check if model is correct size
 vllm serve MODEL  # Should see model size in logs
@@ -145,6 +162,7 @@ vllm serve MODEL --speculative-model DRAFT_MODEL
 ```
 
 **For H100 GPUs**, enable FP8:
+
 ```bash
 vllm serve MODEL --quantization fp8
 ```
@@ -156,12 +174,14 @@ vllm serve MODEL --quantization fp8
 **Causes**:
 
 1. **Model name typo**:
+
 ```bash
 # Check exact model name on HuggingFace
 vllm serve meta-llama/Llama-3-8B-Instruct  # Correct capitalization
 ```
 
 2. **Private/gated model**:
+
 ```bash
 # Login to HuggingFace first
 huggingface-cli login
@@ -170,6 +190,7 @@ vllm serve meta-llama/Llama-3-70B-Instruct
 ```
 
 3. **Custom model needs trust flag**:
+
 ```bash
 vllm serve MODEL --trust-remote-code
 ```
@@ -177,6 +198,7 @@ vllm serve MODEL --trust-remote-code
 ### Symptom: `ValueError: Tokenizer not found`
 
 **Solution**:
+
 ```bash
 # Download model manually first
 python -c "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('MODEL')"
@@ -188,6 +210,7 @@ vllm serve MODEL
 ### Symptom: `ImportError: No module named 'flash_attn'`
 
 **Solution**:
+
 ```bash
 # Install flash attention
 pip install flash-attn --no-build-isolation
@@ -203,11 +226,13 @@ vllm serve MODEL --disable-flash-attn
 **Diagnostic**:
 
 1. **Check server is running**:
+
 ```bash
 curl http://localhost:8000/health
 ```
 
 2. **Check port binding**:
+
 ```bash
 # Bind to all interfaces for remote access
 vllm serve MODEL --host 0.0.0.0 --port 8000
@@ -217,6 +242,7 @@ lsof -i :8000
 ```
 
 3. **Check firewall**:
+
 ```bash
 # Allow port through firewall
 sudo ufw allow 8000
@@ -227,6 +253,7 @@ sudo ufw allow 8000
 **Solutions**:
 
 1. **Increase timeout**:
+
 ```python
 from openai import OpenAI
 
@@ -238,11 +265,13 @@ client = OpenAI(
 ```
 
 2. **Check network latency**:
+
 ```bash
 ping SERVER_IP  # Should be <10ms for local network
 ```
 
 3. **Use connection pooling**:
+
 ```python
 import requests
 from requests.adapters import HTTPAdapter
@@ -258,6 +287,7 @@ session.mount('http://', HTTPAdapter(max_retries=retries))
 ### Symptom: `RuntimeError: Quantization format not supported`
 
 **Solution**:
+
 ```bash
 # Ensure correct quantization method
 vllm serve MODEL --quantization awq  # For AWQ models
@@ -271,12 +301,14 @@ vllm serve MODEL --quantization gptq  # For GPTQ models
 **Diagnostic**:
 
 1. **Verify model is correctly quantized**:
+
 ```bash
 # Check model config.json for quantization_config
 cat ~/.cache/huggingface/hub/models--MODEL/config.json
 ```
 
 2. **Try different quantization method**:
+
 ```bash
 # If AWQ quality issues, try FP8 (H100 only)
 vllm serve MODEL --quantization fp8
@@ -286,6 +318,7 @@ vllm serve MODEL  # No quantization
 ```
 
 3. **Increase temperature for better diversity**:
+
 ```python
 sampling_params = SamplingParams(temperature=0.8, top_p=0.95)
 ```
@@ -297,6 +330,7 @@ sampling_params = SamplingParams(temperature=0.8, top_p=0.95)
 **Diagnostic**:
 
 1. **Check environment variables**:
+
 ```bash
 # On all nodes
 echo $MASTER_ADDR  # Should be same
@@ -306,6 +340,7 @@ echo $WORLD_SIZE  # Should be same (total nodes)
 ```
 
 2. **Check network connectivity**:
+
 ```bash
 # From node 1 to node 2
 ping NODE2_IP
@@ -313,6 +348,7 @@ nc -zv NODE2_IP 29500  # Check port accessibility
 ```
 
 3. **Check NCCL settings**:
+
 ```bash
 export NCCL_DEBUG=INFO
 export NCCL_SOCKET_IFNAME=eth0  # Or your network interface

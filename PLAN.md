@@ -33,20 +33,24 @@ never duplicate content across files.
 All completed historical tasks (`✅ Done` / `[x]`) have been removed from the active plan files and consolidated here so only uncompleted work remains in one place.
 
 ### 0. Test Coverage Gap Closure (2026-12-07)
+
 - [x] 2026-12-07 **Close four security-relevant coverage gaps from the 2026-12-07 analysis** — Added `tests/test_guardrails_operator_split.py`, `tests/test_tools_huggingface_errors.py`, `tests/test_tools_write_roots_diff.py`, `tests/test_auth_jwt_expiry.py` (66 tests, 1 strict xfail). Full suite 5,256 passed, coverage 97.06% → 97.16%. Found: the `_compute_unified_diff` fallback (tools.py 515–517) is unreachable; the difflib path glues a last line with no trailing newline (`-b+c`), xfail-pinned. Original scope: (a) guardrail shell splitter: regression tests for top-level `&`, `&&`, `||`, `|&`, `!` pipelines in `agent/guardrails.py`; (b) Hugging Face inference error paths in `agent/tools.py` (HTTP error, network error, no choices, empty completion); (c) `_allowed_write_roots` OSError and `_compute_unified_diff` fallback in `agent/tools.py`; (d) `_jwt_expiry_ms` malformed-token and non-numeric `exp` branches in `auth.py`. Tests only, no production change; coverage must stay ≥ 96% with the gap lines exercised.
 
 - [/] 2026-12-09 **Mutation survivors in security modules** — Coverage on `main` is 99.27% (line + branch), so the next gap is test strength. Run `scripts/run_mutation.py --source personas/sakthai/agent/guardrails.py --source personas/sakthai/giturl.py` and kill each surviving mutant with a behavioral assertion. Report survivors and the decision for each; no production change without a separate plan. Progress: shell-parser helpers in `guardrails.py` went from 380 survivors to 288 (`_split_unquoted_pipes` 74, `_unwrap_shell_group` 103, `_tokens_invoke_interpreter` 111) with `tests/test_guardrails_parser_helpers.py`; `_split_top_level_statements`, `_check_nested_wrapper_commands`, `_check_transparent_wrapper` and `giturl.validate_git_url` survivors still open. Next: `giturl.validate_git_url` (5 survivors), then the three remaining guardrail helpers.
 - [/] 2026-12-08 **Drive `sakthai` package coverage to 100% (line + branch)** — Baseline on `main` @ `451d52c`: 98.26%, 197 uncovered statements and 283 partial branches across 81 modules (measured via `--cov-report=json`). Work module by module, behavioral tests only (no `# pragma: no cover` to hide gaps). Any line that is genuinely unreachable or platform-only gets listed in the final report for a decision, not silently excluded. Gate stays `--cov-fail-under=96`, raised to 100 once reached.
 
 ### 0b. Network-Safety Hardening & Lead CLI Validation (2026-12-08)
+
 - [x] 2026-12-08 **PR 1 — URL-fetch SSRF fix, redirect validation and URL-credential redaction** — New shared seam `personas/sakthai/netsafe.py` (`assert_public_http_url`, `fetch_public`, validating redirect handler, bounded read; no DNS pinning so `HTTP(S)_PROXY` keeps working). `web_fetch_resilient` (`agent/scraping.py`) had no scheme or private-address check; `read_url_content` (`agent/tools.py`) followed redirects to internal hosts and read unbounded bodies. Both now go through `netsafe`; a blocked URL raises instead of falling back to the reader engine. `redact_secrets` (`config.py`) gains URL-userinfo and query-token redaction, applied to `memory/sync.py` git and HTTP errors. Residual risk (DNS-rebinding window) documented in `docs/security-hardening.md`.
 - [x] 2026-12-08 **PR 1 review follow-up** — Self-review found that `netsafe` judged the host `urlparse` returns while urllib percent-decodes it before dialing (`http://%31%32%37.0.0.1.nip.io/` passed the address check, then dialed `127.0.0.1.nip.io`); hosts with userinfo or percent-escapes are now refused, and a test pins that the validated host is the dialed host. US-locale spelling nits from `Misspell Review` fixed in `tests/test_netsafe.py` and `docs/security-hardening.md`. PR-Agent suggestions (`requests` wrapper around `_DEFAULT_FETCHER.fetch`, `print()` to logger in `memory/sync.py`) checked and declined: `requests` is not a dependency, and the prints are existing CLI stderr diagnostics. Review comments on 56dbec6 fixed in one push: `_allow_private_urls` accepts only the YAML boolean `true` (the string `"false"` was truthy); query-secret redaction matches any parameter name ending in a secret word (`client_secret`, `refresh_token`, `id_token`, `X-Amz-Signature`); a colon-less userinfo of 20+ token characters is redacted (the owner's note on `config.py`; no line of the tracked URL corpus changes); the NAT64 well-known prefix `64:ff9b::/96` is judged by its embedded IPv4 address and the deprecated `::/96` range is refused (network-specific NAT64 prefixes stay a documented residual).
 - [x] 2026-12-09 **PR 2 — `lead capture`/`lead update` input validation** — `validate_amount()` (`lead/capture.py`) rejects negative, `nan` and `inf` amounts in `capture_lead` and `update_lead_status`; the latter checks before it looks the lead up, and the check lives in the library because `click.FloatRange(min=0)` lets `nan` through. A bad amount exits 1. `lead update` with none of `--status/--deal-value/--mrr/--notes` is now a usage error (exit 2) instead of a rewrite that reported success. `lead list --limit` is `IntRange(min=1)`: `-1` reached SQLite as no limit and `0` printed "No leads found." A `nan`/`inf` amount used to make `lead stats --json` print `NaN`/`Infinity`. Validation is write-time only: rows stored earlier keep a bad amount until updated (`lead update <id> --deal-value 0 --mrr 0` repairs one). New `tests/test_cli_lead.py`; `docs/metrics-snapshot.json` `pytest_files` 317 → 318.
 
 ### 0c. SakThai Model Improvement — v13 Canonical Dataset (2026-12-09)
+
 - [/] 2026-12-09 **Fix the tool-calling wire format the 0.5B model is trained on** ([`docs/superpowers/plans/2026-12-09-sakthai-model-improvement-v13.md`](./docs/superpowers/plans/2026-12-09-sakthai-model-improvement-v13.md)) — Measured `Nanthasit/sakthai-combined-v12` @ `a3c6d937`: 1,210 rows used a flat tool schema the runtime never sends, 6,361 of 6,743 calls stored `arguments` as a JSON string (rendered double-encoded by `| tojson`), 1,200 rows were generated placeholders, 400 rows taught prose instead of a tool call, 20 tool responses carried list/dict content that rendered as a Python repr, and 10 calls named undeclared tools. Added `scripts/dataset_prep/normalize.py` + `scripts/dataset_prep/build_v13.py` (canonicalizer + fail-closed quality gate + benchmark-leak guard), `evaluation_tasks/sakthai_eval/benchmarks_v13.py` (66-case held-out suite scoring schema/tool-name/argument/route), `evaluation_tasks/sakthai_eval/run_v13_benchmark.py`, `training/serving/eval_v13_suite.py`, the `sakthai eval bench --suite v13` CLI branch, and `REQUIRE_CANONICAL_DATASET=1` training guard. 143 new tests. `Nanthasit/sakthai-combined-v13` is published (6,237 rows, 0 defects). Remaining: retrain v4, then record the v3→v4 delta on the v13 suite.
 
 ### 1. Security & Repository Settings (Needs Beer / Maintainer Action)
+
 - [x] 2026-12-09 **GitHub Actions workflow security audit** — Audited all 175 workflows. Fundamentals strong: every file declares top-level `permissions:`, no `write-all`, no `workflow_run`, all third-party actions SHA-pinned, `pull_request_target` surface hardened (no PR-code checkout+exec, fork guards), no `run:`-block script injection, all merge/approve bots neutered to label-only. Fix applied: `code-review.yml` `/gemini-review` `issue_comment` trigger now gated on `author_association` in `(OWNER, MEMBER, COLLABORATOR)` so arbitrary commenters can no longer hand `GEMINI_API_KEY` to the third-party reviewer action. Open for Beer's decision (prune list): ~70 unvetted personal-account third-party actions wired to real secrets (OpenAI/Gemini/Groq/HF keys, a PAT, SSH creds); heavy redundancy (8+ overlapping AI reviewers, 3+ dependabot-automerge variants); `reusable-pr-deploy.yml` is an uncalled `workflow_call` holding SSH-cred refs but kept by `test_github_multi_deployments_integration` + a reference doc; dependabot and renovate both active; 8 stray `.md` files in `.github/workflows/`.
 - [x] 2026-12-09 **GitHub Actions prune (Beer-approved, all groups except reusable-pr-deploy)** — Removed 36 files: 27 workflows driven by unvetted/personal-account third-party actions or redundant reviewers (actions-ai, ai-code-guard, ai-pr-opener-bot, ai-pr-reviewer, add-reviewers, auto-issue-bot, bot-check-action, ci-doctor, clean-engine, dependabot-risk-report, dependabot-workflow, dependafix-ai-remediation, dependfix-security-auto-fix, fixed-issues-labeler, github-bot-auto-answer, github-code-review-assistant, pipeline-healer, playwright-test-failure-triage-bot, pr-rules-checker, pr-triage-bot, pull-request-code-review-bot, rational-test-server, the-auditor, autoheal-ci, gemini-code-review-action, gemini-review-bot, renovate), the 8 inert gh-aw `.md` sources (no compiled `.lock.yml`), and `.github/renovate.json5` (dropped Renovate; Dependabot kept as it feeds required checks). Workflows 175 → 148. Kept the hardened `code-review.yml` as the single AI reviewer, all code-scanning/required producers, and the neutered, test-guarded dependabot-automerge label family. Guard edits: pruned `MARKETPLACE_WORKFLOW_FILES` (27) + dead `PINNED_ACTIONS` (26) in `test_marketplace_actions.py`, `PR_SETUP_WORKFLOW_FILES` (3) + skill-pr-reviewer block in `test_pr_workflows.py`, lowered `PR_FANOUT_BUDGET` 29 → 22, removed `bot-check-action.yml` from `zizmor.yml`, stale comment in `auto-reviewer-assign.yml`, regenerated `system-snapshot.json`. `nolekek/AutoHeal-CI` PIN kept (ci.yml still embeds it — out of scope). Note: ci.yml itself still passes GEMINI/other keys to embedded third-party steps; historical docs (marketplace-actions-catalog.md, ci-cd-analytics.md) left as records. Not pruned per scope: `reusable-pr-deploy.yml`.
 - [x] 2026-11-27 **Code scanning #21819 — OpenTelemetry API DoS** — Removed the unused LaunchDarkly observability package that pinned vulnerable OpenTelemetry 1.34.1, resolved the supported dependencies to patched versions, and updated the focused dependency test.
@@ -194,19 +198,17 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-22 **Install LaunchDarkly Python Server SDK & AI Configs (`pyproject.toml`, `launchdarkly-server-sdk`, `launchdarkly-server-sdk-ai`)** — Install and pin `launchdarkly-server-sdk` and `launchdarkly-server-sdk-ai` in `pyproject.toml` and `uv.lock`, expand unit test suite in `tests/test_launchdarkly_otel.py`, and run quality gates (ruff, mypy, bandit, pytest).
 - [x] 2026-11-22 **Install LaunchDarkly Observability Integration (`pyproject.toml`, `launchdarkly-observability`)** — Add `launchdarkly-observability>=1.4.1` to `pyproject.toml` dependencies and lock in `uv.lock`, expand test suite in `tests/test_launchdarkly_otel.py` to cover `launchdarkly_observability`, and verify all quality gates (pytest, ruff, mypy, bandit).
 
-
-
-
-
 - [x] 2026-11-22 **Comprehensive Repository README Audit, Modernization (v2.52.0) & Branch Cleanup** — Audit and synchronize all 63 README.md files across repository to reflect v2.52.0 (4,155+ tests, 481 skills, live SSE team pipeline visualizer, Memory Shard Studio, interactive TUI with permission gate, Free-Tier Quota Sentinel, unified monorepo packaging), prune merged local and remote branches leaving only main (and gh-pages), verify all quality gates, and open pull request for manual review.
 - [x] 2026-11-22 **LaunchDarkly AgentControl Integration (`gensandees-writing-assistant`)** — Integrate LaunchDarkly AgentControl using current Python AI SDK (`launchdarkly-ai-server`) to dynamically serve system instructions, model parameters, and telemetry tracking for writing assistant workflows, with 6-persona parity and test coverage.
 - [x] 2026-11-22 **First-Class Coding & Diff Tools in TUI/CLI (`edit_file`, `write_file`, `grep_search`, `glob_files`, `agent.tools`, `agent.tui`, `agent.chat`, `cli.chat`)** — Implement 4-tool coding suite with unique match / `replace_all` semantics, defense-in-depth write root (`SAKTHAI_WRITE_ALLOW`) and sensitive path guardrails, live unified color diff preview inside Textual `ConfirmModalScreen` and inline REPL, post-execution `(+N / -M lines)` diff summary badges, 6-persona parity sync, and unit/TUI test coverage maintaining >= 96% coverage.
 
 ### 2. Hugging Face Ecosystem ([`docs/hf-cards-improvement-plan.md`](./docs/hf-cards-improvement-plan.md))
+
 - [x] 2026-11-18 **Private `Nanthasit/sakthai-embedding` repo decision** — Retained as permanently private; superseded by `sakthai-embedding-multilingual` with 100% healthy portfolio telemetry.
 - [x] 2026-11-18 **Automated card-promotion cron check** — Verified health check script and guarded lean 11-model / 8-dataset / 3-Space template from legacy funnel overwrites.
 
 ### 3. Product & Monetization ([`product/PLAN.md`](./product/PLAN.md))
+
 - [x] 2026-11-18 **ServiceQuoteBot Customer Outreach** — Deployed ServiceQuoteBot production configuration (`config.yaml`), local service quoting skill (`SKILL.md`), and standard price book (`references/price-book.md`).
 - [x] 2026-11-18 **Revenue & Lead Tracking** — Implemented `LeadRevenueMetrics`, `update_lead_status`, MRR tracking, and `sakthai lead` CLI (`stats`, `list`, `capture`, `update`).
 - [x] 2026-11-22 **Purpose page** — Wrote `docs/purpose.md`: what Sak Family Agent is for, reconciling `docs/USER.md` / shared SOUL (Beer first) with `product/decision.md` (business-first platform). Still open: Beer confirms the priority order before `product/decision.md` is amended, and an agreed human-reach path is decided.
@@ -216,18 +218,23 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-24 **Coverage gate is off by a rounding margin** — Restored genuine ≥ 96% coverage (PR #2075) with hermetic test suites in `tests/test_eval_extensions_health.py` and `tests/test_team_gateway_coverage.py`, bringing unrounded coverage to 96.12%.
 
 ### 4. Agent Self-Evolution Pipeline ([`personas/shared/agent-self-evolution/PLAN.md`](./personas/shared/agent-self-evolution/PLAN.md))
+
 *(Phases 1 & 2 — Skill Evolution and Tool Description Optimization — are `[x]` complete)*
+
 - [x] 2026-11-18 **Phase 3: System Prompt Evolution** (`evolution/prompts/`) — Build section-as-DSPy-parameter wrapper for the 5 evolvable `prompt_builder.py` sections (`DEFAULT_AGENT_IDENTITY`, `MEMORY_GUIDANCE`, `SESSION_SEARCH_GUIDANCE`, `SKILLS_GUIDANCE`, `PLATFORM_HINTS`) and behavioral evaluator.
 - [x] 2026-11-18 **Phase 4: Code Evolution via Darwinian Evolver** (`evolution/code/`) — Build `GitBasedOrganism` wrapper and composite pytest + benchmark fitness function for tool implementation code.
 - [x] 2026-11-18 **Phase 5: Continuous Self-Improvement Loop** (`evolution/monitor/`) — Build performance monitor, auto-triage ranker, and scheduled optimization trigger.
 
 ### 5. Agent Workflow Framework Backlog ([`apps/sak_agent_dashboard/workflow_engine/docs/superpowers/plans/2026-09-22-framework-improvement-plan.md`](./apps/sak_agent_dashboard/workflow_engine/docs/superpowers/plans/2026-09-22-framework-improvement-plan.md))
+
 *(P1 — Packaging & Import Ergonomics (`pyproject.toml`) and P1 — Evaluation Isolation (`--storage-dir` + `verify.py` isolation) are `[x]` complete)*
+
 - [x] 2026-11-16 **P2 — Observability & Failure Contracts** — Add tests for malformed persisted history, duplicate run IDs, invalid retry values, and callback exceptions. (PR #1868)
 - [x] 2026-11-18 **P2 — Execution Resilience** — Add cancellation and timeout semantics for long-running workflow steps.
 - [x] 2026-11-18 **P3 — Benchmark Quality** — Add parallel fan-out/retry baselines and machine-readable JSON summary output to `verify.py`.
 
 ### 6. Per-Persona Open Operational Tasks (`personas/*/PLAN.md`)
+
 - [x] 2026-11-21 **SakThai** ([`personas/sakthai/PLAN.md`](./personas/sakthai/PLAN.md)) — Live `HF_TOKEN` preflight; family pre-task memory read; Gate 1 `sakthai hf info <repo_id>` for SakSit; triple-gated Hub writes (`hub-approved`); family status & conflict resolution; Growth stage `CYCLE EVAL: sakthai`.
 - [x] 2026-11-21 **SakKing** ([`personas/sakking/PLAN.md`](./personas/sakking/PLAN.md)) — Live `HF_TOKEN` preflight; family pre-task memory read; Deputy 1 readiness check (`DEPUTY CHAIN`).
 - [x] 2026-11-21 **SakSee** ([`personas/saksee/PLAN.md`](./personas/saksee/PLAN.md)) — Live `HF_TOKEN` preflight; Chrome DevTools MCP (`chrome-devtools-mcp@1.10.1`) & Playwright (`@playwright/mcp@0.0.83`) checks; live web extraction with mandatory `retrieved_at` ISO timestamp and `monitoring-result` memory cache write; Growth stage `CYCLE EVAL: saksee`.
@@ -236,6 +243,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-21 **SakTan** ([`personas/saktan/PLAN.md`](./personas/saktan/PLAN.md)) — Local Ollama (`sakthai` model) preflight; family pre-task memory read; `memory healthcheck` & `backup`; Beer's daily briefing, close-the-day, and weekly review; SakSee `rate-limit-ban` tally; SakSit >7d stalled Joy check; SakJules `schedule-confirmed` verification.
 
 ### 7. MCP v2 Upgrade & Multi-Provider Ecosystem Integration
+
 - [x] 2026-11-22 **Phase 1: Dependency & Environment Setup** — Add `"mcp>=2.0.0,<3.0.0"` to core `dependencies` in `pyproject.toml` and sync with `uv sync --all-extras`.
 - [x] 2026-11-22 **Phase 2: Core MCP Server Definitions & Registry Enhancement** — Built-in server definitions for Genkit (`npx -y genkit mcp`), Google Developer Knowledge with domain scoping (`developer.chrome.com`, `web.dev`, `developers.google.com`, `antigravity.google`, `adk.dev`), Figma, and Hugging Face.
 - [x] 2026-11-22 **Phase 3: Client Transport Layer** — Streamable HTTP client transport and dynamic token auth (`HF_TOKEN`, `FIGMA_ACCESS_TOKEN`, `GOOGLE_API_KEY`) with graceful degradation. Corrected 2026-11-23: the transport is this package's own hand-rolled Streamable HTTP, not `mcp>=2`'s — the SDK is declared but never imported beyond an availability probe. `"sse"` is a deprecated alias here (see `docs/mcp-deprecations.md`), so the built-in servers use `streamable-http`.
@@ -244,6 +252,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-22 **Phase 6: PR Creation & Delivery** — Open PR #2061 on branch `feat/mcp-v2-genkit-figma-hf-google-knowledge` for Beer's manual review.
 
 ### 8. CI Health & Real Coverage Floor
+
 - [x] 2026-11-24 **Restore genuine ≥ 96% coverage** — The suite measured 95.59% (19785/20698 statements+branches) while CI stayed green: pytest-cov's exit check rounds the total to `[tool.coverage.report] precision` (default 0), so 95.59 rounds to 96 and `--cov-fail-under=96` passes even as it prints FAIL. Add hermetic tests for `agent/eval.py::evaluate_persona_extensions_health()` and `team/gateway.py` to bring the unrounded total back above 96.00% (measured 96.12%, 19895/20698, `--cov-precision=2`).
 - [x] 2026-11-24 **Whole-Repository Branch Consolidation & Remote Harmonization** — Audited all 7 remote branches, resolved `build.yml` missing concurrency defect on `main` via PR #2073, expanded SPDX permissive licenses in `.github/dependency-review-config.yml` via PR #2074, merged routine dependency lockfile bump via PR #2069, refreshed root documentation via PR #2071, updated dashboard dependencies via PR #2072, restored $\ge 96\%$ real coverage via PR #2075, pruned all 6 obsolete feature/release remote branches so only `main` and `gh-pages` remain, and verified 100% test and lint pass across the repo.
 - [x] 2026-11-24 **Audit All Remote Branches, Fix GitHub Action Commits to Main & Consolidate PR Reviews** — Audited all remote branches and open PRs (#2076-#2082), fixed git credential persistence in commit-to-main workflows (`activity-readme.yml`, `git-auto-commit.yml`), grouped CodeQL action upgrades in `dependabot.yml` to eliminate version mismatch failures, and compiled comprehensive PR review findings for Beer.
@@ -268,20 +277,27 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-12-05 **Dashboard token compare is not constant-time** — `middleware.ts` uses `===`; the Python web server uses `secrets.compare_digest` (replaced with `timingSafeEqual` in PR #30).
 
 ### 10. Artifact-Guided Refactoring, Blast-Radius Analysis & GitHub CLI Subagents Integration
+
 - [x] 2026-11-24 **Phase 1: Interactive Blast-Radius Analysis & Phased Decommissioning Artifact** — Build an interactive UI artifact (`refactoring_blast_radius.html`) embedding the 3 verification gates, interactive dependency graph of Genkit MCP components across personas, and per-file inspection.
 - [x] 2026-11-24 **Phase 2: Decouple Genkit MCP from Active Personas & Retain Legacy Fallback** — Keep `builtin_genkit_server` behind `SAKTHAI_ENABLE_GENKIT=1`, decouple active bindings from `sakjules`, `sakking`, `saktan`, enforce 6-persona parity.
 - [x] 2026-11-24 **Phase 3: GitHub CLI Subagents & Dynamic Workflow Engine** — Implement `github-cli-auditor` and `github-cli-pr-runner` subagents, dynamic workflow scripts under `scripts/workflows/` and `personas/sakjules/workflows/`, and CLI command integration.
 - [x] 2026-11-24 **Phase 4: Verification, Linting, Parity & Quality Gates** — Run tests, ruff, mypy, bandit, verify >=96% test coverage.
+
 ### 9. Hugging Face Webhooks Ecosystem & GitHub Actions Supply Chain
+
 - [x] 2026-11-24 **Phase 1: Architecture & Payload Schemas** — Define Pydantic models for HF Hub Webhook payloads (event, repo, discussion, comment) and test fixtures.
 - [x] 2026-11-24 **Phase 2: Webhook Endpoint & Handler Implementation** — Implement `personas/sakthai/gateway/webhooks.py` with HMAC secret verification, handlers for Auto-Retrain, Discussion Bot, Metadata Review, and Bucket Jobs, and route `/v1/webhooks/huggingface` in Gateway.
 - [x] 2026-11-24 **Phase 3: Hugging Face Hub-Sync Workflow (Wave 27)** — Pin `huggingface/hub-sync@v0.3.0` with immutable commit SHA, create `.github/workflows/hf-hub-sync.yml`, and update catalog and tests.
 - [x] 2026-11-24 **Phase 4: Artifact Attestations & Dependency Graph Hardening** — Integrate `actions/attest@v4` in build workflows, configure dependency submission, and verify cache hygiene.
 - [x] 2026-11-24 **Phase 5: Verification, Quality Gates & PR Delivery** — Run tests, ruff, mypy, bandit, ensure $\ge 96\%$ coverage, and open pull request for manual review.
+
 ### 9. PatchFlow Engine MVP, Anti-Gaming Safeguards & Marketplace Actions Wave 27
+
 - [x] 2026-11-24 **Anti-Gaming & Holdout Isolation Safeguards** — Implement Three-Way Dataset Split (BaseEvalDataPoint), Paired Blind Judging with assets/eval-judge.prompt, Description Token Ceiling, Human Approval Gate, and Snapshot Rollback (FileSessionStore).
 - [x] 2026-11-24 **PatchFlow Automated Patching Engine Full-Stack MVP** — Scaffold services/patchflow with vulnerability scanning, AST/LLM patch generator, Anti-Gaming evaluation gate, and PR emitter.
+
 ### 11. Frontier AI R&D Capability Lifecycle Detection & Primary CLI Transition (`sak`)
+
 - [x] 2026-11-26 **Phase 1: CLI Canonical Transition (`sakthai` → `sak`)** — Update Click `prog_name` resolution dynamically, set `sak` as primary in `pyproject.toml`, update help text and docstrings while preserving complete backward compatibility for `sakthai`.
 - [x] 2026-11-26 **Phase 2: Frontier AI R&D Capability Lifecycle Protocol Implementation** — Implement `CapabilityDomain` (data center scheduling, hardware design, AI training/inference, gradient algorithms & GEMM), 4-tier attainment rubric (L0-L3), probe tasks, and `evaluate_capability_attainment` in `personas/sakthai/agent/capability.py`.
 - [x] 2026-11-26 **Phase 3: Lifecycle Integration & Safety Gates** — Integrate capability evaluation into `sak eval capability` CLI, add evolutionary threshold constraint in `evolution/core/constraints.py`, and wire `DataLossGuardrail` into `tools.py::run_command`.
@@ -289,6 +305,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-26 **Phase 5: Automated Verification & Quality Gates** — Add tests in `tests/test_capability_lifecycle.py`, update `tests/test_cli_modern.py`, maintain $\ge 96.0\%$ test coverage, and verify ruff and bandit clean.
 
 ### 11. Master Plan of 4: Weekly Maintenance, CI/CD Automation, Core Feature Integration & Security Governance
+
 - [x] 2026-11-26 **Phase 1: Weekly Maintenance, Backlog Sync & Issue #2070 Resolution** — Vacuumed and verified SQLite memory stores, executed 6-persona fleet audit (100% Grade A+), reconciled credential backlog, posted weekly status report, and cleanly closed Issue #2070.
 - [x] 2026-11-26 **Phase 2: GitHub Actions & CI/CD Automation** — Created scheduled weekly maintenance workflow (`.github/workflows/weekly-maintenance.yml`), remediated Agentic Workflows false-positive red runs by adding `noop` safe-output tool calling instructions, recompiled lockfiles with `gh aw compile --validate`, and scrubbed dead `activity-readme` catalog references.
 - [x] 2026-11-26 **Phase 3: Core Feature Integration & 6-Persona Parity** — Extended `GitHubCLISubagentFramework` with `MAINTENANCE_SYNC` and `SECURITY_AUDITOR` roles, implemented `run_github_maintenance_pipeline` and `run_github_security_pipeline`, added `sakthai team gh maintenance|audit|security` CLI commands, exposed `/v1/team/github-subagents/*` Gateway endpoints, and synchronized byte-for-byte across all 6 personas.
@@ -301,6 +318,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-26 **SakThai Enhancement Phase 4: Zero-Cost Self-Evolution & Super-Skills Consolidation** — Reconfigure DSPy+GEPA defaults to local Ollama and free Hugging Face router, consolidate fine-grained skills into dense super-skills, activate Darwinian AST code evolution, and synchronize 6-persona parity.
 
 ### 12. `sak` CLI Hardening, Gemini 4 Neon Upgrade & LaunchDarkly Onboarding Roadmap (2026-11-26)
+
 - [x] 2026-11-26 **Phase 0: Gemini 4 Neon (`gemini-4-neon`) Adoption & Repo-Wide Sync** `[SakThai, SakKing, SakSit, SakJules]` — Upgrade default Google Gemini provider, `AntigravityRunnerConfig`, `AgentEngine` reasoning preset, `LEGACY_GEMINI_MODELS` Pro migrations (`gemini-3.1-pro-preview`/`gemini-2.5-pro`/`gemini-1.5-pro` → `gemini-4-neon`), Telegram recommended models, Gateway aliases, `docs/reference/gemini-rate-limits-and-quotas.md`, `README.md`, `GEMINI.md`, and all 6 persona `README.md` files to **Gemini 4 Neon** (1M unified context, `thinking_level` up to `xhigh`, long decode) while preserving `GEMINI_FREE_ONLY=true` fallback to `gemini-4-hydrogen`.
 - [x] 2026-11-27 **Phase 3/F6.1: Core Output Engine, Envelope Schema & System Pilot** `[SakKing, SakSee, SakJules]` — Implement `cli/_output.py` (`@output_options`, `--json`, `--quiet`, `--no-color`, `NO_COLOR`, stdout/stderr separation), integrate `personas/sakthai/agent/ui.py` Rainbow color palette for interactive TTY, `schemas/cli-envelope.schema.json` (`{schema, ok, data, error, warnings}`), `SakThaiGroup` JSON error handler (converting uncaught exceptions to JSON error envelope on stdout), exit code contract (0=ok, 1=fail, 2=usage, 3=not ready, 130=interrupted), pilot on `sak doctor`, `sak status`, and `sak tools`, with `SAK_JSON_LEGACY=1` backward-compat switch.
 - [x] 2026-12-04 **Phase 3/F6.2: Memory, Sessions, Skills & Cycle Uniform JSON** `[SakKing]` — Add `--json`, `-q`, `--no-color` to `sak learn`, `recall`, `memory {show,search,stats,family,healthcheck,forget,consolidate,deduplicate,export,import,backup,sync,pull}`, `sessions {list,show,search,clean}`, `skills {list,show,create,validate,sync-sakking}`, and `cycle {status,list,next,set}`.
@@ -316,6 +334,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-12-05 **Phase 4: Mirror Noise Reduction** `[SakJules]` — Keep ADR-0001; mark persona package copies `linguist-generated` in `.gitattributes` and add a CI guard rejecting hand edits to mirrored copies; revisit single-sourcing when standalone persona repos retire.
 
 ### 12. SakSit Agent Full-Spectrum Upgrade (Role, Tools, MCP, Skills, Security & Quality)
+
 - [x] 2026-11-26 **Phase 1: Skill Portfolio Pruning & Parity Alignment (45 → 41 Skills)** — Retired 3 duplicate skills (instagram, audiocraft, interactive-content), relocated CSS skill to SakSee (106 → 107), updated working files and verified 100% readiness and schema validity.
 - [x] 2026-11-26 **Phase 2: Security & Content Leak Linter Integration** — Implemented `scan_content_for_leaks` and `sanitize_external_content` in guardrails, preventing filesystem path, secret, IP leaks, and prompt injections with 100% 6-persona parity.
 - [x] 2026-11-26 **Phase 3: Offline Caching & Asynchronous Staging Resilience** — Implemented `ContentTemplateStager` with `{{VARIABLE}}` hydration, `[PENDING VERIFICATION]` placeholders, and local Hub metadata caching with 100% 6-persona parity.
@@ -325,12 +344,14 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-26 **Phase 7: Full Suite Verification & Quality Gates** — Verified 100% test pass (137 tests passing), 0 linter errors (make lint clean), 0 security issues (bandit clean), and 100% Grade A+ across all 6 personas.
 
 ### 13. SakKing Full-Spectrum Upgrade & Deputy 1 Role Improvement (2026-11-26)
+
 - [x] 2026-11-26 **Phase 1: Config & Documentation Portability** — Replace hardcoded `/home/sak/` URLs with portable relative markdown links in `CYCLE.md` and `MEMORY.md`, set `workspace_root: .` in `config/workspace.yaml`, and correct SakKing role header comment in `config/mcp.json`.
 - [x] 2026-11-26 **Phase 2: Hermes Deadweight Purge & Skill Payload Optimization** — Refactor and compress `SakKing-hermes-agent`, `SakKing-hermes-agent-skill-authoring`, and `SakKing-hermes-skill-evolution` into native SakThai runner skills adhering to the $\le 15$ KB size ceiling.
 - [x] 2026-11-26 **Phase 3: Break-Glass Hub Quorum Protocol & Governance Tooling** — Implement Deputy 1 emergency hub delegation check tool in `sakthai.hf` (`assert_hf_write_allowed` support for `--tag emergency-hf-delegate` and `--tag quorum-approved`), write unit tests, and maintain 6-persona parity.
 - [x] 2026-11-26 **Phase 4: Verification, Quality Gates & Sync** — Run full quality gate (`pytest`, `ruff`, `mypy`, `bandit`, `eval personas`, `eval audit`, `eval skills`, `eval tools`), verify 100% test pass with $\ge 96.0\%$ coverage, and deliver branch/commit.
 
 ### 14. SakSee Web & Browser Specialist Fleet Enhancement (Superpowers Unified)
+
 - [x] 2026-11-26 **Phase 1: Skill Portfolio Reallocation & Modularization (<15 KB Invariant)** — Reallocated 12 non-browser skills to SakThai, SakSit, and SakKing, modularized 6 oversized skills under 15 KB, and updated persona manifests (all 38 skill parity tests pass).
 - [x] 2026-11-26 **Phase 2: Security & Distillation Middleware (`web_sentinel`)** — Implemented zero-cost HTML-to-Markdown distillation (`web_distill.py`), automated `<untrusted_web_content>` boundary wrapper, and registered `read_url_content` in `BUILTIN_TOOLS` with SSRF protection (all 6 tests passing).
 - [x] 2026-11-26 **Phase 3: Browser MCP Hardening & Chromium Process Hygiene** — Pruned Microsoft 365 MCP server, implemented Chromium process reaper (`browser_reaper.py`), memory-safety flags (`--disable-dev-shm-usage`, `--no-sandbox`), and 15s timeout supervisor (all 6 tests passing).
@@ -338,18 +359,21 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-26 **Phase 5: 6-Persona Parity, Quality Gates & Verification** — Synchronized core package updates across all 6 personas, verified 51-item structural parity, 100% ruff/mypy/bandit clean, and passed full pytest suite (4,242 passed, 96.03% coverage).
 
 ### 15. Six-Persona Role Enhancements & Multi-Agent Autonomous Capabilities (2026-11-26)
+
 - [x] 2026-11-26 **Phase 1: Multi-Agent Goal Delegation & Webhook Cache Invalidation** `[SakThai, SakKing]` — Implement `decompose_and_dispatch` tool for SakThai auto-delegating subtasks across all 6 personas; connect Gate 1 portfolio cache auto-refresh to Hugging Face webhook events; enforce 6-persona parity.
 - [x] 2026-11-26 **Phase 2: Media Generation, Scraping Resilience & Circuit Breaker** `[SakSit, SakSee]` — Package `generate_model_card_assets` with `hf-media` MCP for SakSit; implement domain rate-limit circuit breaker and dual-engine fallback in SakSee.
 - [x] 2026-11-26 **Phase 3: CI/CD Self-Healing, PR Feedback & WAL Compaction Daemon** `[SakJules, SakTan]` — Automated CI review bot feedback synthesizer for SakJules; idle-time SQLite WAL vacuum daemon and daily fleet drift watchdog for SakTan.
 - [x] 2026-11-26 **Phase 4: Full-Fleet Verification, Quality Gates & Sync to Main** `[SakJules]` — Run test matrix (4,200+ tests, >=96% coverage, lint, mypy, bandit) and commit to main.
 
 ### 14. SakTan Full-Spectrum Upgrade: Hermes Purge, Skills Modernization, Tool & Gateway Synchronization
+
 - [x] 2026-11-27 **Phase 1: Purge Hermes Legacy & Modernize Operational Skills** — Refactor `SakTan-family-health-audit`, `SakTan-ops-agent-health-diagnostics`, `SakTan-ops-cron-fleet`, `SakTan-ops-cron-job-catalog`, `SakTan-ops-cron-pitfalls`, `SakTan-ops-cronjob-auth`, and `SakTan-ops-cron-tool-workarounds` to use native `sakthai` CLI, memory tags (`schedule-request`), and systemd commands with correct persona identity.
 - [x] 2026-11-27 **Phase 2: Configuration, Tool & Gateway Synchronization** — Fixed phantom primary skills and default model in `personas/sakthai/gateway/router.py`, corrected `BACKPACK.md` and `MEMORY.md` MCP server documentation, eradicated non-portable `file:///home/sak/` links across `CYCLE.md` and `MEMORY.md`.
 - [x] 2026-11-27 **Phase 3: Parity & Verification Across 6 Personas** — Executed `scripts/sync_personas.py` maintaining 100% byte-for-byte package parity across all 6 personas, verified clean ruff check/format (188 files), strict mypy (134 files, 0 issues), bandit security scan (0 issues), and full parity test suite.
 - [x] 2026-11-27 **Phase 4: Pull Request Delivery** — Push branch `feat/saktan-full-spectrum-upgrade` and open PR for Beer's manual review (no auto-merge).
 
 ### 12. SakJules Agent Comprehensive Overhaul & Role Elevation
+
 - [x] 2026-11-26 **Phase 1: Skill Portfolio & Identity Hygiene** — Fix broken skills (`SakJules-skills-repo-sync`, `SakJules-teams-meeting-pipeline`, `SakJules-triage-issues`, `SakJules-saas-arr-waterfall-analysis`), and prune/relocate 10+ stray business/finance skills to restore sharp CI/CD domain boundaries.
 - [x] 2026-11-26 **Phase 2: Specialized DevSecOps & Governance Skills** — Author 4 high-leverage skills (`SakJules-workflow-security-zizmor`, `SakJules-coverage-guardian`, `SakJules-pr-rebase-sentinel`, `SakJules-cron-orchestration`).
 - [x] 2026-11-26 **Phase 3: Autonomous CI Auto-Healing Engine (`scripts/ci_auto_heal.py`)** — Upgrade `ci_auto_heal.py` with multi-stage local remediation (Ruff, parity sync, `--run-tests`) and GitHub Actions failure log parsing with automatic family memory tagging (`ci-failure`, `ci-stalled`).
@@ -358,9 +382,11 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-27 **GitHub Actions Workflows & Analytics Hardening** ([`docs/superpowers/plans/2026-11-27-github-workflows-and-analytics-hardening.md`](./docs/superpowers/plans/2026-11-27-github-workflows-and-analytics-hardening.md)) — Resolve critical active workflow defects (`reconstruction.yml`, `bot-check-action.yml`, orphaned `action.yml`), modernize `copilot-instructions.md` with 96% coverage and monorepo layout, expand labeler taxonomy, standardize checkout pins to v7.0.1, and inject StepSecurity Harden-Runner and explicit timeouts into core pipelines.
 
 ### 16. Dependabot Daily Schedule Automation (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Daily Schedule Configuration & Regression Verification** `[SakJules]` — Update all ecosystem update configs in `.github/dependabot.yml` (`uv`, `github-actions`, and `docker` entries) to `interval: "daily"`, ensure no invalid `day:` keys exist, update dependency security documentation in `docs/manage-your-dependency-security.md`, add regression test in `tests/test_workflow_cache_hygiene.py` verifying all ecosystems run daily, and verify quality gates.
 
 ### 17. SakThai Full-Spectrum Upgrade: Skills Modularization, Workspace Portability, Inventory Parity & Capability Calibration (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Config, Workspace & Documentation Portability** `[SakThai, SakJules]` — Set `workspace_root: .` in `personas/sakthai/config/workspace.yaml`, replace all hardcoded non-portable `file:///home/sak/...` links with repo-relative links in `personas/sakthai/MEMORY.md` and `personas/sakthai/CYCLE.md`, eradicate `/home/sakthai/.hermes/` references in `SakThai-mlops-hf-delivery/references/`, and synchronize asset inventory in `personas/sakthai/HANDOFF.md` to canonical counts (23 models, 15 datasets, 6 spaces, 5 GGUF, 1 collection).
 - [x] 2026-11-27 **Phase 2: MCP Configuration Streamlining & BACKPACK Synchronization** `[SakThai, SakJules]` — Prune unused `microsoft365` MCP server from `personas/sakthai/config/mcp.json` (leaving active `huggingface`, `gemini-api-docs`, `microsoft-learn`, and `hf-hub-tools` stdio), and accurately document active dual-mode MCP setup in `personas/sakthai/BACKPACK.md`.
 - [x] 2026-11-27 **Phase 3: Skill Modularization (<15 KB Invariant Enforcement)** `[SakThai, SakJules]` — Compress and modularize the 21 oversized skills in `personas/sakthai/skills/` (notably `SakThai-research-paper-writing` from 101 KB to 5 KB, `SakThai-hf-ecosystem-maintenance` from 99 KB to 3.5 KB, `SakThai-huggingface-gradio` to 3.8 KB, `SakThai-hf-peft-lora` to 7.7 KB, etc.) by extracting large reference tables and walkthroughs into `references/` subdirectories, preserving 100% operational content while strictly enforcing the $\le 15$ KB ceiling across all 174 overlay skills (100% HEALTHY).
@@ -368,26 +394,32 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-27 **Phase 5: Full-Fleet Verification, Quality Gates & Direct Commit to Main** `[SakThai, SakJules]` — Executed `scripts/sync_personas.py` for 100% package parity across all 6 personas, passed `make lint` (ruff format + check), strict `mypy` (0 errors across 142 files), `bandit` (0 issues), and full test suite (`make test` passing 4,299 tests with $\ge 96\%$ coverage enforced), verified `sakthai eval personas` (100% READY), and committed/pushed directly to `main` in GitHub.
 
 ### 18. Guardrails Code-Review Fixes (`agent/guardrails.py`) (2026-11-28)
+
 - [x] 2026-11-28 **Shell tokenizer bypasses, free-text false positives, mail allow-list** — From the 2026-11-28 review of `agent/guardrails.py`: (1) glued separators (`echo hi;cat ~/.ssh/id_rsa`, `a&&cat /etc/shadow`) no longer hide the next command in shell strings — a `sh -c` script, a makefile recipe, or an external `<server>__run_command` tool — which are now split on unquoted operators before tokenizing (the built-in `run_command` execs argv with `shell=False`, so its top-level command stays plain tokens), and a quoted `;` token no longer ends an argument scan; (2) `$(...)` and backtick bodies (including nested and unterminated ones) in those shell strings are scanned; (3) `".."`/`~` are matched as path components, so free text like `"Hmm... ok"` is no longer denied, while `-sT../x`-style attached operands stay blocked; (4) the mail allow-list denies anything but a single bare address. Regression tests in `tests/test_guardrails_shell_structure.py` and `tests/test_guardrails_mail_allowlist.py`; persona copies synced. Not done (not requested): makefile read errors still fail open, and the duplicated binary lists / 860-line `_check_destructive_tokens` remain.
 - [x] 2026-11-28 **Line continuations in shell text** — Devin review of #2110 (landed after it auto-merged): the shell deletes `\<newline>` before parsing, but the scanners kept it, so inside `$(...)` it broke the word-start state (a `#` that bash reads as a comment was read as a literal, ending the body early) and in a command word `ca\<newline>t` was not seen as `cat`. Both scanners now delete an unquoted or double-quoted continuation; inside single quotes it stays literal. Regression tests in `tests/test_guardrails_shell_structure.py`.
 - [x] 2026-11-29 **Document the guardrail shell-scanning contract** — Add a "Shell guardrails" subsection to `docs/SECURITY.md`: where shell syntax is read (the built-in `run_command` execs argv with `shell=False`; `sh -c` scripts, makefile recipes and external `<server>__run_command` tools are shell source), what is checked, the known limits, and how to change `guardrails.py` safely. Examples are verified against the code.
 
 ### 19. Monorepo-Wide README.md Modernization & Synchronization (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Implementation Plan & Repository Audit** `[SakJules]` — Author `docs/superpowers/plans/2026-11-27-update-every-readme.md` using `/writing-plans` skill, auditing all 60+ tracked `README.md` files across Root, 6 Personas, Apps, Infra, Services, and Training domains against Gemini 4 Neon defaults, daily Dependabot cadence, Phase 3/F6.1 output contract with Rainbow UI, exact on-disk skill counts (460 overlay + 3 shared = 463 total), and 4,333 collected tests.
 - [x] 2026-11-27 **Phase 2: Execution & Quality Gate Verification** `[SakJules]` — Execute all plan tasks, verify on-disk parity tests (`test_soul_consistency.py`, `test_repo_hygiene.py`), zero whitespace errors (`git diff --check`), linting, Bandit, open PR, and request Beer's review.
 
 ### 20. Monorepo-Wide Mermaid Visual Documentation Architecture (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Visual Architecture Plan & SDD Workspace** `[SakJules]` — Author `docs/superpowers/plans/2026-11-27-mermaid-doc-all-readmes.md` following `/writing-plans` and initialize SDD workspace with ledger.
 - [x] 2026-11-27 **Phase 2: Personas & Overlays Mermaid Architecture Visuals** `[SakJules]` — Integrate Mermaid architecture diagrams into `personas/README.md` (6-persona communication/routing topology) and each persona's `README.md` (`sakthai`, `sakking`, `saksee`, `saksit`, `saktan`, `sakjules`).
 - [x] 2026-11-27 **Phase 3: Apps, Infra, Services & Docs Mermaid Architecture Visuals** `[SakJules]` — Integrate Mermaid diagrams into `apps/sak_agent_dashboard/README.md`, `services/teams-copilot-mcp/README.md`, `infra/pw-poc/README.md`, `training/README.md`, and `docs/README.md`.
 - [x] 2026-11-27 **Phase 4: Verification, Quality Gates & Pull Request Update** `[SakJules]` — Run `test_soul_consistency.py`, `test_repo_hygiene.py`, `make lint`, `git diff --check`, push to branch `docs/update-every-readme-in-repo`, update PR #2117.
 
 ### 21. Code Scanning Alerts Remediation (#21877, #21878, #21879) (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Remediation & Regression Testing** `[SakJules]` — Remediate Bandit security findings uploaded to GitHub Code Scanning (alert #21877 B311 pseudo-random generation in `evaluation_tasks/graders.py`, alert #21878 B110 try-except-pass in `evaluation_tasks/graders.py`, alert #21879 B110 try-except-pass in `scripts/audit_repo_security.py`), harden companion scripts (`consolidate_skills_to_480.py`, `organize_skills.py`), author comprehensive unit tests in `tests/test_code_scanning_alerts.py`, and verify zero Bandit findings across whole repository.
 - [x] 2026-11-28 **Phase 2: Quality Gates & Pull Request Delivery** `[SakJules]` — Run full verification suite (pytest with $\ge 96\%$ coverage, ruff, mypy, bandit, zizmor, repo security audit, workflow concurrency audit), push to branch `alert-fix-21878`, open pull request for Beer's review and manual merge (never auto-merge).
 
 <<<<<<< HEAD
+
 ### 22. Sak-Family MCP Gateway & Microsoft 365 Copilot Integration (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Implementation Plan & Subsystem Architecture** `[SakJules]` — Author `docs/superpowers/plans/2026-11-27-sak-mcp-gateway-m365.md` detailing Microsoft 365 declarative agent (manifest v1.17, declarativeAgent v1.0, ai-plugin v2.4 with RemoteMCPServer), Entra ID JWT validation gateway, Work IQ client, Docker Compose + Caddy HTTPS proxy, and strict memory boundary.
 - [x] 2026-11-27 **Phase 2: M365 Copilot Package Source & Packaging Utility** `[SakJules]` — Create `services/sak-mcp-gateway/microsoft365/` containing `manifest.json`, `declarativeAgent.json`, `ai-plugin.json` (MCP v2.4 schema), `package_app.py`, and color/outline icons.
 - [x] 2026-11-27 **Phase 3: Core Gateway Implementation & Work IQ Client** `[SakJules]` — Implement `services/sak-mcp-gateway/src/` with `gateway.py` (FastAPI/MCP endpoint with Entra JWT verification and read-only starter tools `sak_health_status` and `sak_family_catalog`), `work_iq_client.py` (Work IQ MCP client with delegated bearer token and read-only allowlist), and configuration.
@@ -395,6 +427,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-27 **Phase 5: Automated Test Suite & Quality Verification** `[SakJules]` — Implement comprehensive unit tests in `services/sak-mcp-gateway/tests/` covering JWT validation, scope checks, tool schemas, packaging, and Work IQ allowlist. Verify with `make lint`, `bandit`, and `pytest`.
 
 ### 23. SakSit Phase 2 Architecture & Capability Enhancements (2026-11-27)
+
 - [x] 2026-11-27 **Phase 1: Live Hugging Face Hub Metadata Hydration** `[SakSit, SakJules]` — Direct `httpx` integration with `https://huggingface.co/api/`, 1-hour TTL cache in `~/.sakthai/cache/stager/hub_metadata/`, automatic `{{DOWNLOADS}}`/`{{LIKES}}` template hydration, and offline fallback resilience.
 - [x] 2026-11-27 **Phase 2: Thai/English Bilingual Tone & GEO Evaluator** `[SakSit, SakJules]` — Extend `evaluate_editorial_quality` with Thai Unicode parsing (`\u0e00-\u0e7f`), rewarding natural Thai technical syntax and zero-cost framing while penalizing machine-translated syntactic clutter.
 - [x] 2026-11-27 **Phase 3: Automated Social Asset Bundler** `[SakSit, SakJules]` — Structured social bundle generation in `personas/saksit/reports/bundles/<slug>/` containing `post.md`, `prompts.json`, `metadata.json`, and an auto-generated `package.zip`.
@@ -402,18 +435,21 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-27 **Phase 5: Full-Fleet Verification, Quality Gates & Pull Request** `[SakJules]` — Synchronize updates across all 6 personas, verify $\ge 96.0\%$ test coverage, `make lint`, `mypy`, `bandit`, and open PR for Beer's manual review.
 
 ### 24. Full-Spectrum Fleet Upgrade (Skills, Models, Ergonomics & Daemons) (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Skill Bloat Remediation (22 Skills < 15 KB Invariant)** `[SakJules]` — Modularize and compress all 22 oversized skills (>15 KB) across SakSee (1), SakKing (5), SakSit (6), and SakJules (10) into lean <=5 KB operational protocols with reference guides, strictly enforcing the 15 KB repository ceiling.
 - [x] 2026-11-28 **Phase 2: Model & Fallback Standardization (SakTan & SakSit)** `[SakJules]` — Add `ollama-cloud:gpt-oss:120b` fallback model to `personas/saktan/config/config.yaml` to eliminate zero-fallback vulnerability, and upgrade SakSit primary model to `huggingface:deepseek-ai/DeepSeek-V4.1-Flash` for fleet model parity.
 - [x] 2026-11-28 **Phase 3: Operational Ergonomics, MCP & Daemons (SakJules, SakTan, SakKing)** `[SakJules]` — Add `@modelcontextprotocol/server-github` to `personas/sakjules/config/mcp.json`, extend `cycle/ops_daemon.py` with SQLite heartbeat logging and Telegram morning/evening digest hooks, and implement SakKing 3-second intent preflight specialist delegation envelope.
 - [x] 2026-11-28 **Phase 4: Full-Fleet Verification, Quality Gates & Pull Request** `[SakJules]` — Run `scripts/sync_personas.py` for zero-drift parity across all 6 personas, pass ruff, mypy, bandit, and test suite with >=96% coverage, verify 100% readiness via `diagnose_personas.py`, and submit a single cohesive PR.
 
 ### 25. GitHub Actions & CI Remediation on Main (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Commit Whitespace & Hygiene Remediation** `[SakJules]` — Strip trailing whitespace in `docs/plans/2026-11-27-saksit-phase2-enhancements.md`, `personas/saksit/skills/SakSit-milestone-content/references/milestone-card-generation.md`, and `.github/zizmor.yml`, unblocking `git diff --check` in `sak-family-agent-contract.yml`.
 - [x] 2026-11-28 **Phase 2: Dependabot PostCSS Override Resolution** `[SakJules]` — Resolve `dependency_file_not_resolvable` in `apps/sak_agent_dashboard/package.json` by placing `postcss` under `dependencies` and updating `package-lock.json`, allowing npm and Dependabot to cleanly resolve `$postcss` in `overrides` while preserving test hygiene assertions.
 - [x] 2026-11-28 **Phase 3: Hugging Face Hub Sync Space Namespace & Resiliency Hardening** `[SakJules]` — Update `.github/workflows/hf-hub-sync.yml` to target canonical Hugging Face author namespace `Nanthasit/sakthai-training-space`, specify `subdirectory: "infra/sakthai-training-space"`, and add `continue-on-error: true` so third-party registry hiccups cannot break branch CI.
 - [x] 2026-11-28 **Phase 4: Verification, Quality Gates & Pull Request Delivery** `[SakJules]` — Verify `git diff --check`, `make lint`, full test suite, and open PR for Beer's review and manual merge.
 
 ### 26. Sak Agent Dashboard Interactive Runner & Memory Curation Hub (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Direct Subprocess SSE Streaming API (`/api/gateway/runner`)** `[SakJules]` — Implement `POST /api/gateway/runner` to stream `sakthai run` stdout/stderr as Server-Sent Events when standalone gateway (:8080) is offline, with robust parameter sanitization.
 - [x] 2026-11-28 **Phase 2: Universal Dockable Runner Drawer Component (`RunnerDrawer.tsx`)** `[SakJules]` — Build bottom/side dockable terminal drawer with persona selector, prompt presets, real-time log viewer, and `--dry-run` preflight switch.
 - [x] 2026-11-28 **Phase 3: Direct SQLite Memory Curation & In-Place Editing** `[SakJules]` — Implement `POST /api/gateway/memory/edit` with direct SQLite shard mutation fallback and upgrade `MemoryExplorer.tsx` with in-place fact editing and private fact shields.
@@ -421,12 +457,14 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-28 **Phase 5: Automated Testing, Quality Gates & Verification** `[SakJules]` — Author Vitest test suite for `RunnerDrawer` and memory curation, verify `npm test`, `npm run lint`, `npm run build`, and `npm run test:workflows`.
 
 ### 27. Dashboard Runner & Memory Curation Remediation & Hardening (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: CodeQL Path Traversal & Shard Isolation Remediation** `[SakJules]` — Sanitize `persona` via static lookup map and async fs in `edit/route.ts` and `db.ts` to eliminate CodeQL path injection alerts, lock shard persona in edit modal, and send explicit `null` when clearing keys.
 - [x] 2026-11-28 **Phase 2: Runner Execution Hardening, Streaming Flags & Idempotent Stream Closure** `[SakJules]` — Add `--stream` and `--verbose` flags to `sakthai run` args in `runner/route.ts`, guard SSE controller from duplicate close on error, report aborted runs properly, and add optional auth token gate.
 - [x] 2026-11-28 **Phase 3: Runtime Gateway `/v1/memory/facts/edit` Endpoint & UI State Parity** `[SakJules]` — Expose `POST /v1/memory/facts/edit` on Runtime Gateway with `DataLossGuardrail` validation, and merge edited facts into `MemoryExplorer.tsx` "All Shards" display.
 - [x] 2026-11-28 **Phase 4: Full Verification, Quality Gates & Pull Request Update** `[SakJules]` — Pass Vitest, Next.js build, ESLint, Python pytest (>=96% coverage floor), push to `feat/dashboard-interactive-runner`, and verify all CI checks pass on PR #2126.
 
 ### 28. SakThai Hugging Face Governance, Dataset & Space Validators & Scaffolding Engine (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Implement Validators & Scaffolder Engine (`personas/sakthai/hf.py`)** `[SakThai, SakJules]` — Add `hf_validate_dataset_card_metadata`, `hf_validate_space_metadata`, `hf_validate_any_card`, and `hf_scaffold_card` with domain presets (instruction-tuning, dpo-preference, gradio-demo, streamlit-app, text-generation).
 - [x] 2026-11-28 **Phase 2: CLI Integration (`personas/sakthai/cli/hf.py`)** `[SakThai, SakJules]` — Expose `sakthai hf validate-card` and `sakthai hf scaffold-card` with type detection, preset options, and JSON outputs.
 - [x] 2026-11-28 **Phase 3: Agent Tool Registration (`personas/sakthai/agent/tools.py`)** `[SakThai, SakJules]` — Register `hf_scaffold_card` in built-in agent tools with full input schema.
@@ -434,16 +472,19 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-28 **Phase 5: Full-Fleet Sync, Quality Gates & Direct Push to Main** `[SakThai, SakJules]` — Run `scripts/sync_personas.py` for 100% package parity, run `make lint`, strict `mypy`, `bandit`, and full pytest suite, verify `sakthai eval personas` (100% READY), and commit/push directly to `origin main`.
 
 ### 29. Scorecard Pinned-Dependencies Alerts #21882 / #21883 in `services/sak-mcp-gateway/Dockerfile` (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: Pin and Make the Image Buildable** — Pin the base image by digest (alert #21882, line 1) and replace the unpinned `pip install .` (alert #21883, line 11) with the hash-locked pattern from `infra/servicequotebot/docker/Dockerfile`: uv pinned by digest exports `uv.lock`, then `pip install --require-hashes`. The old line also failed to build (no `README.md` or `src/` yet at that step), so the image now runs from `PYTHONPATH=/app/src`.
 - [x] 2026-12-01 **Phase 2: Regression Test & Delivery** — Add a test that pins the Dockerfile's base image and installs, run the quality gates, and merge on green CI. Delivered as `tests/test_dockerfile_pinning.py`; full suite green (4700 passed, coverage 96.12%). Live Gemini smoke now self-skips on depleted credits (402/429) instead of failing.
 
 ### 30. Unified Wiki & Knowledge Architecture (2026-11-28)
+
 - [x] 2026-11-28 **Phase 1: CLI 'sak wiki' Command Suite & Link Integrity Validator** `[SakJules]` — Implement `personas/sakthai/cli/wiki.py` with commands (`init`, `lint`, `sync`, `status`, `ingest`, `query`), register under `sak wiki`, synchronize across all 6 personas via `scripts/sync_personas.py`, enhance `scripts/sync_wiki.py` with `--lint` flag and broken link validation, and add comprehensive unit tests in `tests/test_cli_wiki.py` and `tests/test_sync_wiki.py`.
 - [x] 2026-11-28 **Phase 2: Docs & Navigation Taxonomy Overhaul** `[SakJules]` — Restructure `docs/_Sidebar.md` and `docs/Home.md` into the 7-tier navigation taxonomy, audit/standardize canonical `[[Display Text|Target-Page]]` wikilinks, ensure responsive persona SVG avatar cards and Mermaid diagrams, and verify 0 broken links and 0 orphaned pages via `sak wiki lint`.
 - [x] 2026-11-28 **Phase 3: Bidirectional CI/CD Workflows (`gollum` & Forward Sync)** `[SakJules]` — Harden `.github/workflows/wiki-sync.yml` with preflight validation, implement `.github/workflows/wiki-reverse-sync.yml` triggered on `gollum` events to emit automated Pull Requests for Beer's review, and add regression tests in `tests/test_workflow_cache_hygiene.py`.
 - [x] 2026-11-28 **Phase 4: LLM Knowledge Base Integration & Full Quality Gates** `[SakJules]` — Scaffold Karpathy-style `docs/knowledge-base/` (`SCHEMA.md`, `index.md`, `log.md`, `raw/`, `entities/`, `concepts/`, `queries/`), verify 6-persona parity, pass all security audits, strict mypy, bandit, zizmor, and pytest suite ($\ge 96\%$ coverage floor), push branch and deliver PR (never auto-merge).
 
 ### 31. GitHub Actions & CI/CD Analytics Deep-Dive (2026-11-29)
+
 - [x] 2026-11-29 **Phase 1: CLI 'sak ci audit' Command & Audit Engine** `[SakJules]` — Implement `personas/sakthai/ci/audit.py` and `personas/sakthai/cli/ci.py` exposing Click command `sak ci audit` (`--json`, `--report`, `--strict`), register across all 6 personas with 100% parity, and add unit tests in `tests/test_cli_ci.py` and `tests/test_ci_audit.py`.
 - [x] 2026-11-29 **Phase 2: Comprehensive CI/CD Analytics Audit Report (`docs/ci-cd-analytics.md`)** `[SakJules]` — Publish full analytics breakdown of all 190 workflows, PR runner contention analysis, bottleneck diagnostics, Mermaid PR workflow pipeline architecture, and link in `docs/_Sidebar.md` / `docs/Home.md`.
 - [x] 2026-11-29 **Phase 3: Auto-Merge Policy Reconciliation to 'Ready for Beer Review'** `[SakJules]` — Refactor auto-merge workflows (`dependabot-auto-merge.yml`, `auto-merge-bot.yml`, etc.) to replace automated merging with PR validation and adding `ready-for-beer` label; update `scripts/audit_repo_security.py` to assert zero auto-merge actions.
@@ -452,41 +493,50 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-29 **Phase 6: Full Verification, Quality Gates & Pull Request Delivery** `[SakJules]` — Verify 6-persona parity, pass `make lint`, `mypy`, `bandit`, `zizmor`, security audits, and full test suite ($\ge 96.0\%$ coverage); submit PR for Beer's review without auto-merge.
 
 ### 32. CI Failure Fixes & Docker Build Cloud Integration (2026-11-29)
+
 - [x] 2026-11-29 **Phase 1: CI Failure Remediation** `[SakJules]` — Resolve git whitespace checks by stripping trailing whitespace in `docs/ci-cd-analytics.md` and fix npm workspaces resolution in `apps.yml` by using `--no-workspaces` for clean install.
 - [x] 2026-11-29 **Phase 2: Docker Build Cloud Integration** `[SakJules]` — Add Docker Build Cloud job (`docker`) to `ci.yml` and synchronize endpoint `sakthai001/sak-family-agent` in `build.yml` with strict SHA pinning, Harden-Runner egress monitoring, and cache/registry output logic.
 - [x] 2026-11-29 **Phase 3: Verification & PR Delivery** `[SakJules]` — Verify `make lint`, `python3 scripts/audit_repo_security.py`, `pytest`, and push fix to PR #2135 without auto-merge.
 
 ### 33. Weekly Maintenance Backlog & Milestone Reporting (2026-12-01)
+
 - [x] 2026-12-01 **Phase 1: Review Active Backlog & Add Weekly Reporting** — Summarize unchecked PLAN.md tasks and open GitHub milestones in the scheduled maintenance workflow; verify focused tests and workflow syntax.
 - [x] 2026-12-01 **Phase 2: Preserve Milestone Fetch Failures** — Distinguish an unavailable GitHub milestones response from a successful response with no open milestones.
 
 ### 34. Post-Cleanup CI & Org Hardening (2026-12-02)
+
 - [x] 2026-12-02 **Phase 1: Retire `gh-pages` Preview Workflow** `[SakJules]` — Remove `.github/workflows/pr-preview.yml` and reconcile marketplace/workflow tests so `gh-pages` is never recreated.
 - [x] 2026-12-02 **Phase 2: App Token for Auto-Update Workflows** `[SakJules]` — Update `auto-update-branch.yml` and `dependabot-lockfile-fixer.yml` to mint a GitHub App token (`APP_ID`/`PRIVATE_KEY`) with `GITHUB_TOKEN` fallback so automated updates trigger CI checks.
 - [x] 2026-12-02 **Phase 3: Update `beer-sakthai` → `Siam-Thai` Repo References & Verify** `[SakJules]` — Update repo/URL references in `.github/` (keeping `CODEOWNERS` and `sonarcloud.yml`), run `make lint`, `audit_repo_security.py`, and `pytest`.
 
 ### 35. Goal: Fix All Failing CI & GitHub Actions Workflows (2026-12-02)
+
 - [x] 2026-12-02 **Phase 1: Remediate Failing Workflows & Metrics Snapshot** `[SakJules]` — Regenerate `docs/metrics-snapshot.json` (`gen_readme_metrics.py`), fix `continuous-benchmark.yml` editable install (`uv sync --locked --all-extras --dev` / `-e .`), fix `weekly-workflow-sync-validation.yml` bash escaping (`$'\t'`, `\n`, backticks), and fix `dependfix-security-auto-fix.yml` pnpm setup.
 - [x] 2026-12-02 **Phase 2: Full Verification & PR CI Green Check** `[SakJules]` — Run `make lint`, `audit_repo_security.py`, `gen_readme_metrics.py --check`, `pytest`, push to PR #1, and verify CI runs pass cleanly.
 
 ### 36. CLAUDE.md Refresh & Exact Coverage Gate (2026-12-03)
+
 - [x] 2026-12-03 **Phase 1: Exact Coverage Gate** — Add `precision = 4` to `[tool.coverage.report]` so `--cov-fail-under=96` stops rounding (95.5% currently passes; see §8). Review on PR #6 showed `precision = 2` still passes 95.9996% (19870/20698); a brute force over coverage's `should_fail_under` shows 4 decimals fail every below-96% total up to 80,023 statements+branches. Verify the suite clears 96.00% on Python 3.11 and 3.12 first. Measured 96.07% (3.11) and 96.06% (3.12); 4,723 passed, 9 skipped on both.
 - [x] 2026-12-03 **Phase 2: Condense & Correct `CLAUDE.md`** — Fix stale counts (tests, tools, coverage headroom), drop the removed `sakthai-chat-cli/` and `apps/agent_workflow_framework/`, document `gateway/`, `agent_platform/`, `ci/`, the pre-push and `-q` gotchas and the never-merge rule, add the caveman reply style from `.cursor/rules/caveman.mdc`, and cut the file to about a third of its size.
 - [x] 2026-12-03 **Phase 3: Verify & Deliver** — Full pytest with coverage on 3.11 and 3.12, check every path cited in `CLAUDE.md` exists, and open a draft PR.
 
 ### 37. Fix Failing CI on `main` and the Dependabot PRs (2026-12-03)
+
 - [x] 2026-12-03 **Phase 1: Daily actions audit** — `daily-actions-security-audit.yml` fails on 8 HIGH findings: the gh-aw sources `code-simplifier.md`, `daily-activity-report.md`, `daily-doc-sync.md`, `issue-triage.md`, `plan.md`, `repo-maintainer.md`, `skill-pr-reviewer.md` and `weekly-agents-md-sync.md` are write-capable with no `concurrency.group`. Add one to each; `scripts/audit_workflow_concurrency.py --fail-on-high` must exit 0.
 - [x] 2026-12-03 **Phase 2: CODEOWNERS bot** — `codeowners-bot.yml` fails with `no CODEOWNER rules found`: `gmolau/codeowners` compiles per-directory `CODEOWNERS` files, and the repo has only `.github/CODEOWNERS`. Skip the bot when there is nothing to compile, and trigger on the workflow file itself so the fix re-runs.
 - [x] 2026-12-03 **Phase 3: Dependabot PR titles** — `pr-lint.yml` fails on every Dependabot PR (#2–#5) because "Bump x from a to b" is not Conventional Commits. Set `commit-message: prefix: chore, include: scope` on every `.github/dependabot.yml` entry, and retitle the open PRs.
 - [x] 2026-12-03 **Phase 4: Verify & Merge** — Workflow tests and the audit locally; CI green on the fix PR; approve the `action_required` runs on #2/#3; merge per Beer's explicit request on 2026-12-03 (overrides `AGENTS.md` rule 5 for this request only). #7, #4 and #5 merged with `main` green; Dependabot replaced #3 with #8, and Beer approved and merged #2 and #8.
 
 ### 38. Scorecard SAST Alert on `main` (2026-12-03)
+
 - [x] 2026-12-03 **Phase 1: Root cause** — Scorecard's SAST check (alert #5, score 7: "0 commits out of 20 are checked with a SAST tool") reads only the first 30 check suites of each merged PR's head commit (`checksToAnalyze = 30`, Scorecard v5.7.0). PRs here carry 45–69 suites and CodeQL's `github-advanced-security` suite lands at position 41–55, so no PR ever counts. The score was 10 until #9 deleted `sonarcloud.yml`, because any configured non-CodeQL SAST workflow short-circuits the check to 10.
 - [x] 2026-12-03 **Phase 2: Hadolint** — Add `hadolint.yml`, a Dockerfile linter Scorecard recognizes (`hadolint/hadolint-action`), over all seven Dockerfiles, failing on `error` severity and uploading nothing to code scanning. Regenerate `docs/metrics-snapshot.json`.
 - [x] 2026-12-03 **Phase 3: Verify** — Workflow tests, zizmor and the metrics check locally; the new workflow green on the PR. Code-Review, Branch-Protection, Maintained and CII-Best-Practices need repository settings, a second reviewer, time or an external badge, not a commit. Verified: Scorecard on `aa5ffa1` (#10 merged) no longer reports SAST.
 
 ### 39. CI Consolidation (2026-12-04)
+
 Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 workflow runs plus 12 GitHub App suites (#9: 69 check suites), bots push to PR branches as `github-actions[bot]` so GitHub holds every following run for approval, and 4 `pull_request_target` workflows never start. Target: ~4 suites from this repository per PR, no bot pushes to PR branches, no `pull_request_target`, and the 7 required check names in ruleset "Heart" unchanged.
+
 - [ ] **Phase 0: Settings (Beer)** — Uninstall GitHub Apps that deploy nothing (each adds a check suite to every PR; the StepSecurity app still reports "Harden-Runner" after #9), and decide which PR assistant bots stay.
 - [x] 2026-12-04 **Phase 1: Stop bot pushes and add guard tests** — Required checks use `strict=false`, so PR branches need not be up to date. `auto-update-branch.yml` keeps only its `/update` comment command and manual dispatch; `update-pr-branches-from-main.yml` keeps manual dispatch. Add `tests/test_ci_consolidation_guards.py`: every required check in `.github/required-checks.json` has exactly one unconditional `pull_request` producer (T1), a ratchet on PR-triggered workflows (T4), no automatic bot pushes to PR branches (T5), and a register of code-scanning producers (T7). Verified: the workflow test modules pass (257 tests), as do ruff, zizmor and the concurrency audit; each guard fails against a deliberately broken copy of the workflows.
 - [ ] **Phase 1b: Single dashboard lockfile** — `dependabot-lockfile-fixer.yml` commits the root workspace `package-lock.json` to Dependabot npm PRs, which holds their runs. Pending Beer's decision on dropping the root npm workspace; allowlisted in T5 until then.
@@ -496,10 +546,12 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [ ] **Phase 5: Live audit** — `scripts/ci_pr_health.py` (required checks, suites, held and startup-failed runs per head) run weekly, plus ruleset drift against `.github/required-checks.json`.
 
 ### 40. Root README Status Bar & Emoji Headings (2026-12-04)
+
 - [x] 2026-12-04 **Refresh status bar and add heading emoji** — Update the stale test-file, test, dashboard-suite and workflow counts in `README.md` (status bar badges, status table and their repeats) from `docs/metrics-snapshot.json` and a fresh pytest run; add an emoji to the H1 and every H2 that lacks one, except `## Repository Layout` (pinned by `tests/test_repo_layout_drift.py`); repoint the badge anchors to the new heading slugs. Verified: 268 test files, 27 dashboard suites, 178 workflows from the snapshot; `pytest tests/ -m "not integration"` collected 4,790 (4,781 passed, 3 skipped, 6 deselected); the README tests pass. Not changed: the 463-skill figure, and `personas/shared/` listed as "Shared skills (3)" although 19 are on disk.
 - [x] 2026-12-04 **Drop OpenEnv from the README** — `beer-sakthai/openenv-rl-training` is gone. Remove every OpenEnv mention from `README.md`: the OpenEnv H2 section, the "OpenEnv RL Ecosystem" status row, OpenEnv from the "Model Training & Serving" row, the "What is included" bullet, the Architecture diagram node and edges, and the `sakthai train openenv` lines in Essential Commands. README only, per Beer: the `sakthai train openenv` code, repo tasks, config, script, tests, persona copies and `CLAUDE.md` stay.
 
 ### 41. Test Coverage & Quality Hardening (2026-12-04)
+
 - [x] 2026-12-04 **Phase 1 (P1 Security & Guardrails)** — Covered Section 6 local-root container rules, `make`/`find`/`chroot` guardrail branches, Hypothesis property tests (`test_guardrails_properties.py`), `telegram/bot.py` auth & handlers (`test_telegram_bot.py`), `web/server.py` query/cookie auth branches, and fixed assertion-free security tests in `test_security_hardening.py` and `test_guardrails_hardened.py` (234 passed).
 - [x] 2026-12-04 **Phase 2 (P2 Gateway & Quota Sentinel)** — Covered `agent/quota/sentinel.py` (96.85%, 0 missed stmts: TPM backoff, no-fallback RPD exhaustion, all status thresholds, disabled postflight, singleton lifecycle), `gateway/server.py` (webhook 413/400/202, GET/POST SSE team streams, GitHub subagent routes, invalid limit, DELETE/delete error paths, `log_message` assertion), and `gateway/memory.py` (100.00% stmt+branch: validation and SQLite failure handlers) — 58 passed.
 - [x] 2026-12-04 **Phase 3 (P3 High-Leverage Coverage Headroom)** — Lifted `cli/hf.py` (100.00%), `lead/revenue.py` (100.00%), and `ci/audit.py` (100.00%) to full statement+branch coverage; covered `agent/tools.py` family recall/search, delegation, and multi-persona goal decomposition (`test_tools_dispatch_coverage.py`) and `agent/chat.py` shell escapes, persona switching, `/learn`, `goal_prompt_prefix`, and all `slash_result` branches — 56 passed.
@@ -507,6 +559,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-10 **Raise `PR_FANOUT_BUDGET` 22 → 24 (PR #80)** — The GitHub-App setup flow added two PR-triggered Claude workflows, `claude.yml` (`pull_request_review`, `pull_request_review_comment`) and `claude-code-review.yml` (`pull_request`). Both are intentional (@claude command bot + automated PR review), so the fan-out ratchet rises to 24 rather than gating them out. `test_pr_fanout_budget_is_tight` still holds (24 ≥ 24 − 2).
 
 ### 42. Unified OAuth & Multi-CLI Login (`claude`, `gemini`, `codex`, `opencode`, `huggingface`, `openrouter`) (2026-12-06)
+
 - [x] 2026-12-06 **Phase 1: OAuth Store & Login Flows (`personas/sakthai/oauth.py`)** — Implement `~/.sakthai/oauth.json` private `0600` credential storage, provider aliases, OAuth 2.0 PKCE localhost callback flow, RFC 8628 device-code flow, token refresh, CLI credential import, CLI login delegation, and unified `login_provider()` dispatcher.
 - [x] 2026-12-06 **Phase 2: Multi-CLI Auth & Provider Wiring (`auth.py`, `config.py`, `agent/providers/`, `agent/loop.py`)** — Add credential readers and resolvers for Codex (`~/.codex/auth.json`), OpenCode (`~/.local/share/opencode/auth.json`), Hugging Face (`~/.cache/huggingface/token`), and GitHub Copilot (`~/.config/github-copilot/hosts.json`), plus first-class `codex` and `opencode` providers and aliases across model detection, client building, and loop dispatch.
 - [x] 2026-12-06 **Phase 3: CLI Commands, Wizard & REPL (`cli/auth_cli.py`, `cli/`, `agent/chat.py`, `agent/ui.py`)** — Add `sak auth` (`login`, `logout`, `status`, `list`, `refresh`) and top-level `sak login` / `sak logout` commands adhering to `sak.cli/v1`, expand `sak setup` / `sak doctor` / `sak run` / `sak chat`, and add `/auth` + `/login` REPL commands.
@@ -514,6 +567,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-06 **Phase 5: PR #33 Green CI** — Clear the remaining CodeQL `py/clear-text-logging-sensitive-data` alerts (CodeQL's password heuristic matches any `*oauth*` name, so the `clear_oauth_store()` count and `remove_oauth_credential()` flag reaching `sak logout --json` were flagged), point `sak login openai` users without a key at `--token` / `sak login codex`, reply to the open review threads, and get every required check green. All required checks and CodeQL green at `1f6a8b5`; the Codex endpoint-scoping (security) and Copilot `gh` login threads stay open for Beer's decision.
 
 ### 43. Core Coverage Push Toward 100% (2026-12-06)
+
 - [x] 2026-12-06 **Phase 1: Security & Core (`agent/tools.py`, `agent/guardrails.py`, `oauth.py`, `auth.py`, `mcp/client.py`)** — statement+branch tests in `tests/test_cov_tools.py`, `tests/test_cov_guardrails.py`, `tests/test_cov_oauth_auth.py`, `tests/test_cov_mcp_client.py` (tools 99.24%, oauth 99.64%, auth 99.69%, mcp/client 99.55%, plus guardrails shell parser & wildcard branches).
 - [x] 2026-12-06 **Phase 2: CLI (`cli/wiki.py`, `cli/eval.py`, `cli/system.py`, `cli/client.py`, `cli/gateway.py`)** — `CliRunner` tests in `tests/test_cov_cli_*.py` (`cli/wiki.py` 100.00%, `cli/system.py` 98.32%, `cli/gateway.py` 97.08%, `cli/eval.py` 96.94%, `cli/client.py` 96.18%).
 - [x] 2026-12-06 **Phase 3: Agent & Platform (`agent/tui.py`, `agent/eval.py`, `agent/chat.py`, `agent/writing_assistant.py`, `agent_platform/antigravity_agent.py`)** — `agent/tui.py` 100.00%, `agent/chat.py` 100.00%, `agent/writing_assistant.py` 100.00%, `agent_platform/antigravity_agent.py` 100.00%, `agent/eval.py` 99.11%.
@@ -521,6 +575,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-08 **Phase 5: Verify & PR** — `ruff`, `mypy`, `bandit`, `pytest --cov=sakthai --cov-fail-under=96`, metrics snapshot; PR opened for Beer's manual review and merge.
 
 ### 44. Monorepo Test Hardening (2026-12-09)
+
 - [x] 2026-12-09 **Phase 1: Ratchet Core Coverage Floor → 98%** — Updated `--cov-fail-under=98` in `.github/workflows/ci.yml`, `pyproject.toml`, guard tests (`test_ci_consolidation_guards.py`, `test_repo_hygiene.py`), and docs (`AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.github/pull_request_template.md`).
 - [x] 2026-12-09 **Phase 2: Services Coverage Gates (85%) + `inference-endpoint`** — Added `pytest-cov` to dev deps + `uv.lock` for `services/teams-copilot-mcp` (93.91%) and `services/sak-mcp-gateway` (88.79%), enforced `--cov-fail-under=85` in `.github/workflows/subprojects.yml`, and added `tests/test_inference_endpoint_poll.py`.
 - [x] 2026-12-09 **Phase 3: Hermetic Offline E2E Integration Tests** — Added `tests/test_e2e_hermetic.py` (fake CLI binary `sak login --method cli`, real stdio MCP server subprocess round-trip, real loopback HTTP gateway routing) running on every CI build.

@@ -94,6 +94,7 @@ client = rg.Argilla(
 ```
 
 **Key attributes:**
+
 - `client.workspaces` — list/manage workspaces
 - `client.datasets` — list/manage datasets
 - `client.users` — list/manage users
@@ -129,6 +130,7 @@ user = client.users.create(
 ```
 
 **Roles:**
+
 | Role | Can create datasets | Can annotate | Can manage users |
 |------|:---:|:---:|:---:|
 | `owner` | ✅ | ✅ | ✅ |
@@ -175,12 +177,14 @@ dataset = dataset.create()
 ```
 
 **Field types:**
+
 | Field | Purpose | Options |
 |-------|---------|---------|
 | `rg.TextField` | Show text to annotators | `name`, `title`, `use_markdown`, `required` |
 | `rg.ImageField` | Show image to annotators | `name`, `title` |
 
 **Question types:**
+
 | Question | Type | Example |
 |----------|------|---------|
 | `rg.LabelQuestion` | Single-label classification | Sentiment, topic |
@@ -227,6 +231,7 @@ dataset.records.log([record1, record2, record3])
 ```
 
 **Record fields:**
+
 | Field | Description |
 |-------|-------------|
 | `fields` | Data shown to annotators (matches `Settings.fields`) |
@@ -341,6 +346,7 @@ local = external.create()  # creates in current workspace
 ```
 
 The export preserves:
+
 - Field values
 - Question responses + user attribution
 - Suggestions + agent metadata

@@ -42,6 +42,7 @@ ps -p <pid> -o pid,ppid,cmd
 ## Key Learning
 
 Always verify the actual repository location before proceeding with dashboard operations. The dashboard may be located in different repositories depending on the context:
+
 - `sakthai-agent-v2` - Traditional location for SakThai dashboard
 - `Sak` - Newer consolidated repository containing dashboard
 

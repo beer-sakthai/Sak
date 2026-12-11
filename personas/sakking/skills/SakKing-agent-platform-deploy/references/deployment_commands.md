@@ -17,6 +17,7 @@ This reference documents the detailed gcloud CLI commands, parameters, endpoint 
 ## 2. Model Deployment Lifecycle Workflow
 
 ### A. List Available Deployment Configurations
+
 ```bash
 gcloud alpha ai model-garden models list-deployment-config \
   --model=projects/$PROJECT_ID/locations/$LOCATION_ID/publishers/google/models/gemma-2-9b \
@@ -24,6 +25,7 @@ gcloud alpha ai model-garden models list-deployment-config \
 ```
 
 ### B. Create Endpoint
+
 ```bash
 gcloud ai endpoints create \
   --display-name="gemma-2-9b-endpoint" \
@@ -32,6 +34,7 @@ gcloud ai endpoints create \
 ```
 
 ### C. Deploy Model to Endpoint
+
 ```bash
 gcloud ai endpoints deploy-model $ENDPOINT_ID \
   --model=$MODEL_ID \
@@ -43,6 +46,7 @@ gcloud ai endpoints deploy-model $ENDPOINT_ID \
 ```
 
 ### D. Check Operation Status
+
 ```bash
 gcloud ai operations describe $OPERATION_ID \
   --region=$LOCATION_ID \
@@ -50,6 +54,7 @@ gcloud ai operations describe $OPERATION_ID \
 ```
 
 ### E. Undeploy Model & Clean Up
+
 ```bash
 # Undeploy
 gcloud ai endpoints undeploy-model $ENDPOINT_ID \

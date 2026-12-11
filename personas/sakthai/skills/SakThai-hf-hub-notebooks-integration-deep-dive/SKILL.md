@@ -31,6 +31,7 @@ author: SakThai
 Jupyter notebooks are the standard format for sharing ML code, analysis, and research. The Hugging Face Hub provides deep integration with the Jupyter ecosystem, making notebooks a first-class citizen across models, datasets, and Spaces repositories.
 
 **Key integration points:**
+
 - The Hub **renders `.ipynb` files** directly in the browser (human-readable output)
 - Every `.ipynb` file gets an automatic **"Open in Colab"** button
 - Model pages have **"Use this model → Google Colab / Kaggle"** dropdown buttons
@@ -63,6 +64,7 @@ Append to any model page URL:
 | `/kaggle` | `hf.co/google/gemma-3-4b-it/kaggle` | Opens in Kaggle |
 
 This is useful for:
+
 - Linking from documentation, blog posts, or READMEs
 - Sharing via social media or chat
 - Embedding in course materials
@@ -72,6 +74,7 @@ This is useful for:
 If a model repository contains a file named **`notebook.ipynb`** at the repo root, the Hub uses it **instead of the auto-generated notebook** when users click Colab/Kaggle.
 
 **Benefits of a custom notebook:**
+
 - Showcase **exact usage patterns** for your model
 - Include **domain-specific preprocessing** steps
 - Demonstrate **advanced features** (quantization, PEFT, custom pipelines)
@@ -79,6 +82,7 @@ If a model repository contains a file named **`notebook.ipynb`** at the repo roo
 - Include **visualizations** and **interactive widgets**
 
 **Best practices for custom notebooks:**
+
 - Keep dependencies minimal (list them clearly)
 - Use `!pip install` cells at the top for easy setup
 - Include a "Restart runtime" reminder after installation
@@ -87,6 +91,7 @@ If a model repository contains a file named **`notebook.ipynb`** at the repo roo
 - Use markdown cells for explanations between code cells
 
 **Example repos with custom notebooks:**
+
 - [NousResearch/Genstruct-7B](https://huggingface.co/NousResearch/Genstruct-7B)
 - Many fine-tuned model variants on the Hub
 
@@ -106,6 +111,7 @@ This means anyone browsing your repo can read the notebook without downloading i
 Every `.ipynb` file on the Hub automatically displays an **"Open in Colab"** button at the top of the rendered view. Clicking it opens the notebook directly in Google Colab for execution.
 
 **URL pattern:**
+
 ```
 https://colab.research.google.com/github/huggingface/notebooks/blob/main/example.ipynb
 ```
@@ -160,6 +166,7 @@ Every model page supports two URL suffixes for one-click launch:
 **If `notebook.ipynb` exists at the repo root**, the custom notebook is used instead of the auto-generated one. The Hub checks for this file on every `/colab` or `/kaggle` request.
 
 Usage in markdown:
+
 ```markdown
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://huggingface.co/{owner}/{repo}/colab)
 ```

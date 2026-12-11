@@ -19,6 +19,7 @@ hf download Qwen/Qwen2.5-1.5B-Instruct-GGUF qwen2.5-1.5b-instruct-q4_k_m.gguf \
 ### 2. Run same 5 BFCL tests on BOTH models
 
 Same hardware, same prompt format, same tool schemas. Test categories:
+
 - `get_weather` — single tool call
 - `search_web` — single tool call (different tool)
 - `calculate` — math via tool

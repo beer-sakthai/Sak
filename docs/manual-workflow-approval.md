@@ -12,6 +12,7 @@
 In the House of Sak ecosystem, irreversible operations—such as publishing models/datasets to Hugging Face Hub, spending money ($0.00 spend invariant), publishing releases, or applying high-privilege configuration changes—must not run fully autonomously without Beer's explicit approval.
 
 The `trstringer/manual-approval` action implements this human-in-the-loop safety boundary in GitHub Actions:
+
 1. It pauses workflow execution at the approval step.
 2. It opens a dedicated GitHub issue assigned to authorized approvers (`beer-sakthai`).
 3. It polls the issue status until an authorized user comments `approved` (or closes the issue to reject/cancel).
@@ -41,6 +42,7 @@ In accordance with OpenSSF Scorecard supply-chain security standards and reposit
 ## 3. Security, Token Permissions & Network Egress
 
 ### 3.1 Permissions Mapping
+
 The action creates and manages issues, requiring `issues: write` at the job or workflow level:
 
 ```yaml
@@ -52,6 +54,7 @@ permissions:
 Scalar permission declarations (such as `permissions: write-all`) are rejected by repository linting (`scripts/lint_workflow_permissions.py`). Always use explicit mapping form.
 
 ### 3.2 StepSecurity Harden-Runner
+
 Every job executing third-party actions must first harden the runner against network exfiltration and tampering:
 
 ```yaml

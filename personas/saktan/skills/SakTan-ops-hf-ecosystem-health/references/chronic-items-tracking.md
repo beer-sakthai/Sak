@@ -51,6 +51,7 @@ Every item at 11+ cycles without action must be dispositioned into exactly one o
 ## Signal: Pattern of Repeat Flagging
 
 When the SAME item appears in 3+ consecutive reports without changing status, that's a structural signal:
+
 - **Either** the item is genuinely blocked (dependency on another person, resource, or event)
 - **Or** the item is not actually a priority (if it were, someone would have done it in 3+ cycles)
 - **Or** the item needs to be added as a dedicated cron job rather than a manual action item

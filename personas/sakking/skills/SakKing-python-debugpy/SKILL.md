@@ -76,6 +76,7 @@ def compute(x, y):
 Run the code normally. You land at the `breakpoint()` line with full access to locals.
 
 **Don't forget to remove `breakpoint()` before committing.** Use `git diff` or a pre-commit grep:
+
 ```bash
 rg -n 'breakpoint\(\)' --type py
 ```
@@ -188,6 +189,7 @@ python -m debugpy --listen 127.0.0.1:5678 --pid <pid>
 ```
 
 Some kernels/security configs block the ptrace-based injection (`/proc/sys/kernel/yama/ptrace_scope`). Fix with:
+
 ```bash
 echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
 ```
@@ -257,12 +259,14 @@ pip install remote-pdb
 ```
 
 In your code:
+
 ```python
 from remote_pdb import set_trace
 set_trace(host="127.0.0.1", port=4444)   # blocks until connection
 ```
 
 Then from the terminal:
+
 ```bash
 nc 127.0.0.1 4444
 # You get a (Pdb) prompt exactly as if debugging locally.
@@ -273,34 +277,43 @@ nc 127.0.0.1 4444
 ## Debugging Hermes-specific Processes
 
 ### Tests
+
 See Recipe 3. Always add `-p no:xdist` or run single tests without xdist.
 
 ### `run_agent.py` / CLI — one-shot
+
 Easiest: add `breakpoint()` near the suspect line, then run `hermes` normally. Control returns to your terminal at the pause point.
 
 ### `tui_gateway` subprocess (spawned by `hermes --tui`)
+
 The gateway runs as a child of the Node TUI. Options:
 
 **A. Source-edit the gateway:**
+
 ```python
 # tui_gateway/server.py near the top of serve()
 import debugpy
 debugpy.listen(("127.0.0.1", 5678))
 debugpy.wait_for_client()
 ```
+
 Start `hermes --tui`. The TUI will appear frozen (its backend is waiting). Attach a client; execution resumes when you `continue`.
 
 **B. Use `remote-pdb` at a specific handler:**
+
 ```python
 from remote_pdb import set_trace
 set_trace(host="127.0.0.1", port=4444)   # in the RPC handler you want to trap
 ```
+
 Trigger the matching slash command from the TUI, then `nc 127.0.0.1 4444` in another terminal.
 
 ### `_SlashWorker` subprocess
+
 Same pattern — `remote-pdb` with `set_trace()` inside the worker's `exec` path. The worker is persistent across slash commands, so the first trigger blocks until you connect; subsequent slash commands pass through normally unless you re-arm.
 
 ### Gateway (`gateway/run.py`)
+
 Long-lived. Use `remote-pdb` at a handler, or `debugpy` with `--wait-for-client` if you're restarting the gateway anyway.
 
 ## Common Pitfalls
@@ -310,6 +323,7 @@ Long-lived. Use `remote-pdb` at a handler, or `debugpy` with `--wait-for-client`
 2. **`breakpoint()` in CI / non-TTY contexts hangs the process.** Safe locally; never commit it. Add a pre-commit grep as a safety net.
 
 3. **`PYTHONBREAKPOINT=0`** disables all `breakpoint()` calls. Check the env if your breakpoint isn't hitting:
+
    ```bash
    echo $PYTHONBREAKPOINT
    ```
@@ -333,6 +347,7 @@ Long-lived. Use `remote-pdb` at a handler, or `debugpy` with `--wait-for-client`
 - [ ] First breakpoint actually hits (if it doesn't, you likely have `PYTHONBREAKPOINT=0`, you're under xdist, or execution finished before attach)
 - [ ] `where` / `w` shows the expected call stack
 - [ ] Post-debug cleanup: no stray `breakpoint()` / `set_trace()` in committed code
+
   ```bash
   rg -n 'breakpoint\(\)|set_trace\(|debugpy\.listen' --type py
   ```
@@ -340,6 +355,7 @@ Long-lived. Use `remote-pdb` at a handler, or `debugpy` with `--wait-for-client`
 ## One-Shot Recipes
 
 **"Why is this dict missing a key?"**
+
 ```python
 # add above the KeyError site
 breakpoint()
@@ -350,6 +366,7 @@ breakpoint()
 ```
 
 **"This test passes in isolation but fails in the suite."**
+
 ```bash
 scripts/run_tests.sh tests/the_test.py --pdb -p no:xdist
 # But if it only fails WITH other tests:
@@ -359,13 +376,16 @@ python -m pytest tests/ -x --pdb -p no:xdist
 ```
 
 **"My async handler deadlocks."**
+
 ```python
 # Add at handler entry
 import remote_pdb; remote_pdb.set_trace(host="127.0.0.1", port=4444)
 ```
+
 Trigger the handler. `nc 127.0.0.1 4444`, then `w` to see the suspended frame, `!import asyncio; asyncio.all_tasks()` to see what else is pending.
 
 **"Post-mortem on a crash in an Ink child process / subprocess."**
+
 ```bash
 PYTHONFAULTHANDLER=1 python -m pdb -c continue path/to/entrypoint.py
 # On crash, pdb lands at the frame of the exception with full locals

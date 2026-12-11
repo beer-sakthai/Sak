@@ -16,23 +16,27 @@ Source: https://huggingface.co/docs/transformers/en/quantization/bitsandbytes (v
 | `bnb_4bit_use_double_quant` | bool | False | Nested quantization (saves ~0.4 bits/param) |
 
 ## Hardware Support
+
 - NVIDIA GPUs (CUDA): sm_52+ (Compute Capability 5.2+)
 - Intel GPUs (XPU): via Intel Extension for PyTorch
 - Intel Gaudi (HPU): via SynapseAI
 - CPU: limited support for 8-bit optimizers
 
 ## QLoRA Training — Key Details
+
 - For training, do NOT pass `device_map` — model auto-loads on GPU
 - Use `bnb_4bit_quant_type="nf4"` for training (from QLoRA paper)
 - NF4 is adapted for weights initialized from a normal distribution
 - Double quantization adds no performance cost but saves memory
 
 ## Dequantization
+
 ```python
 model.dequantize()  # May lose quality, requires enough GPU memory
 ```
 
 ## Example: Llama-13b on 16GB T4
+
 ```python
 double_quant_config = BitsAndBytesConfig(
     load_in_4bit=True,
@@ -46,6 +50,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 ## Resources
+
 - QLoRA paper: https://hf.co/papers/2305.14314
 - Blog (4-bit): https://huggingface.co/blog/4bit-transformers-bitsandbytes
 - Blog (8-bit): https://huggingface.co/blog/hf-bitsandbytes-integration

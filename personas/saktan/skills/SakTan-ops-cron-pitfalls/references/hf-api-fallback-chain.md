@@ -98,6 +98,7 @@ for s in info.siblings:
 ## Pitfalls
 
 ### Pipe-to-interpreter triggers
+
 ```bash
 # ❌ BLOCKED (pipe to interpreter)
 curl -s "https://huggingface.co/api/models/X" | python3 -c "..."
@@ -111,22 +112,27 @@ python3 -c "import json; d=json.load(open('/tmp/x.json')); print(d.get('download
 ```
 
 ### File doesn't exist or is empty
+
 Some model repos lack a README.md (0-byte stub) or config.json.
 Check existence first:
+
 ```bash
 curl -sI "https://huggingface.co/{author}/{model}/raw/main/config.json" | grep -i "200\|404\|content-length"
 ```
 
 ### Rate limiting
+
 The HF API (`/api/models/{id}`) is rate-limited but generous (~100 req/min for unauthenticated).
 The raw file endpoint (`/raw/main/`) is CDN-backed and effectively unlimited.
 Prefer `/api/models/{id}` for a single structured call over 5+ raw file fetches.
 
 ### LLM-specific config depth
+
 Not all model configs live at `config.json`. Some use `adapter_config.json` (LoRA/Peft),
 `args.json` (training args), or nested under `model` key. Check sibling list first.
 
 ### Security scanner timing
+
 The `curl | python3` guard fires on the **shell line**, not the execution order.
 Even `curl ... > /tmp/f && python3 /tmp/f` is safe because there's no pipe.
 The guard pattern-matches the shell line for `curl` immediately followed by `| python3`.

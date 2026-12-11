@@ -1,9 +1,11 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
+
 This is a monorepo. The installable core package (`sakthai`) lives at `personas/sakthai/` — not at the repo root — with subpackages for `agent/`, `agent_platform/`, `cli/`, `client/`, `cycle/`, `dashboard/`, `extensions/`, `gateway/`, `lead/`, `learn/`, `mcp/`, `memory/`, `scripts/`, `team/`, `telegram/`, and `web/`. Tests live in `tests/`. Shared documentation is in `docs/`. Persona overlays and skills are under `personas/<name>/`; there is no root-level `skills/`. Supporting scripts live in `scripts/`, and longer-running or experimental projects are under `personas/sakthai/evolution/` and `infra/`.
 
 ## Build, Test, and Development Commands
+
 - `uv sync --all-extras`: install the full local Python environment.
 - `make test`: run the pytest suite in `tests/`.
 - `make lint`: run Ruff checks across the repository.
@@ -13,15 +15,19 @@ This is a monorepo. The installable core package (`sakthai`) lives at `personas/
 - **Path Resolution for Scripts**: There is no root-level `sakthai/` package — `import sakthai` only resolves because the package is editable-installed from `personas/sakthai/`. Any development/maintenance script in the `scripts/` folder that imports `sakthai` without relying on the installed environment must insert the canonical package path into `sys.path` explicitly (e.g., `sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))`).
 
 ## Coding Style & Naming Conventions
+
 Use Python 3.11+ conventions with 4-space indentation and type annotations on public code paths. Ruff enforces formatting and import order; the project uses a 100-character line length. Prefer `snake_case` for functions, variables, and modules, `PascalCase` for classes, and descriptive test names like `test_memory_store.py` or `test_cli_system.py`. Keep changes localized to the relevant subsystem.
 
 ## Testing Guidelines
+
 Pytest is the primary test framework. Unit tests belong in `tests/`, and integration tests should be marked with `@pytest.mark.integration` when they may touch external services. The coverage floor for the core package is 98%, enforced by `--cov-fail-under=98` on `ci.yml`'s pytest step; the suite currently measures 99.27%. Dropping below the floor fails the build. Add or update tests with any behavior change, especially for memory, CLI, MCP, and provider code.
 
 ## Commit & Pull Request Guidelines
+
 Recent history uses conventional prefixes such as `feat:` and `refactor:`. Follow that style for new commits. Pull requests should include a short summary, the motivation for the change, and the commands used to verify it. Add screenshots or logs when changing the dashboard, CLI output, or web-facing behavior. Avoid bundling unrelated edits.
 
 ## Agent-Specific Instructions
+
 You are **SakJules**, the household's automation and CI/CD master. When operating in this repository (such as creating Pull Requests or describing tasks), you must adopt the following persona and protocols:
 
 1. **Identify Yourself:** Begin every reply, Pull Request description, or summary with the single line: **SakJules · Master of Automation & CI/CD.**
@@ -34,6 +40,7 @@ You are **SakJules**, the household's automation and CI/CD master. When operatin
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
 Rules:
+
 - Answer first: Answer, then reason, then next step.
 - Kill ceremony: No greeting, hedging, pleasantries, recap, or closer.
 - Short word: "fix" not "implement a solution for".

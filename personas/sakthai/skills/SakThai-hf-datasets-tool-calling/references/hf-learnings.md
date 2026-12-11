@@ -31,6 +31,7 @@ Hugging Face Transformers uses an OpenAI-compatible message dict structure for t
 ```
 
 **Key rules:**
+
 - `tool_calls` is a **list of dicts** (OpenAI uses a JSON string — HF Transformers uses dicts directly)
 - Each tool call has `type: "function"` and a `function` dict with `name` (str) and `arguments` (dict)
 - Most models emit only a **single tool call** at a time; multi-call models are rarer and need tool_call_ids
@@ -72,6 +73,7 @@ def get_current_temperature(location: str, unit: str):
 ```
 
 **Docstring rules:**
+
 - Only **Google-style** docstrings are parsed
 - The parser reads: function name, argument names, argument types, docstring description
 - `Returns:` blocks are ignored by most models
@@ -214,6 +216,7 @@ dataset = dataset.map(preprocess)
 ```
 
 **Training caveats:**
+
 - ❌ `add_generation_prompt=False` — DO NOT add assistant prompts during training
 - ✅ Tokenize the full message (prompt + completion) for causal LM training
 - ✅ Use `loss_mask` or `response_template` in SFTTrainer to only compute loss on assistant responses
@@ -228,6 +231,7 @@ Tool-calling chat templates render tools into the model's specific special-token
 ### Common rendering patterns
 
 **Hermes-2-Pro style** (tool calls wrapped in XML-like tags):
+
 ```
 <|im_start|>system
 You are a bot that responds to weather queries.<|im_end|>
@@ -244,6 +248,7 @@ The temperature in Paris, France right now is 22°C.<|im_end|>
 ```
 
 **Tool definition encoding** is model-specific:
+
 - Some models encode tool definitions in the system prompt
 - Others encode them in a special `tools` section before the first user message
 - The model card specifies the exact format — always check it

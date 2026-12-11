@@ -5,6 +5,7 @@
 **Author:** SakThai · Main Lead of the House & Master of Hugging Face  
 **License:** MIT  
 **Sources:**
+
 - Official docs: https://huggingface.co/docs/hub/en/webhooks
 - Source code: `huggingface_hub/src/huggingface_hub/hf_api.py` (lines 585–650, 10802–11235)
 - OpenAPI spec: `https://huggingface.co/.well-known/openapi.md`
@@ -17,6 +18,7 @@
 Webhooks provide real-time HTTP callbacks when events happen on the Hugging Face Hub. They are the foundation for MLOps automation: CI/CD pipelines, discussion bots, auto-retraining, metadata quality checks, and more.
 
 **Key characteristics:**
+
 - **Outbound only** — HF sends POST requests to your endpoint; your handler never calls back
 - **Event-scoped** — Each payload describes exactly what changed (scope + action)
 - **User-level** — Webhooks are created on your user account, not at the org level
@@ -86,6 +88,7 @@ Every webhook payload has `event.scope` and `event.action`. Here is the complete
 ```
 
 **`updatedRefs` semantics:**
+
 - Created ref: `oldSha: null`, `newSha: <sha>`
 - Deleted ref: `oldSha: <sha>`, `newSha: null`
 - Updated ref: both have values
@@ -182,6 +185,7 @@ print(f"Created webhook {webhook.id}")
 ```
 
 **Parameters:**
+
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `watched` | `list[dict \| WebhookWatchedItem]` | ✅ | Items to watch (users, orgs, specific repos) |
@@ -352,6 +356,7 @@ if __name__ == "__main__":
 ## 6. Webhook Secret & Verification
 
 The secret serves two purposes:
+
 1. **Authentication** — confirms the payload is genuinely from Hugging Face
 2. **Authorization** — you can reject payloads without a valid secret
 
@@ -383,6 +388,7 @@ webhook = create_webhook(
 ```
 
 **Limitations:**
+
 - Only ASCII characters are supported in the secret
 - The secret is sent as a plain header/query param (no HMAC signing)
 - Always use HTTPS to prevent secret interception in transit
@@ -400,6 +406,7 @@ webhook = create_webhook(
 **Monitoring:** View usage in the Webhook settings page → "Activity" tab. Each event shows HTTP status code, payload, and timestamps.
 
 **Throttling strategy for high-traffic repos:** If you expect >1,000 events/day, consider:
+
 - Filtering events server-side (respond 200 quickly, ignore irrelevant events)
 - Using a queue or buffer (SQS, Redis, etc.) to batch-process
 - Requesting a limit increase for PRO accounts
@@ -595,6 +602,7 @@ webhook_discuss = create_webhook(
 ### Replay feature
 
 The Hub UI's Activity tab has a **Replay** button for each event. When clicked, it re-sends the exact same payload to the **current** target URL. This is useful for:
+
 - Testing handler changes against real historical events
 - Debugging after changing the handler URL
 - Re-triggering failed webhook deliveries
@@ -632,6 +640,7 @@ If you change the target URL and replay an event, the payload goes to the new UR
 ### No HMAC signing
 
 Unlike GitHub webhooks (which use HMAC-SHA256), Hugging Face webhooks send the secret as a plain header (`X-Webhook-Secret`). There is no payload body signing. This means:
+
 - You can verify the secret, but cannot verify payload integrity
 - Always use HTTPS to protect the secret and payload in transit
 - Consider adding your own HMAC if payload integrity is critical

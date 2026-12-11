@@ -72,6 +72,7 @@ model_8bit = AutoModelForCausalLM.from_pretrained(
 ```
 
 Key points:
+
 - `load_in_8bit=True` enables 8-bit matrix multiplication for inference while
   keeping outliers in 16-bit; this preserves full 16-bit model quality.
 - `device_map="auto"` shards the 8-bit model across available GPUs/CPU automatically.

@@ -3,6 +3,7 @@
 Complete guide to hyperparameter optimization with W&B Sweeps.
 
 ## Table of Contents
+
 - Sweep Configuration
 - Search Strategies
 - Parameter Distributions
@@ -127,16 +128,19 @@ sweep_config = {
 ```
 
 **Pros:**
+
 - Comprehensive search
 - Reproducible results
 - No randomness
 
 **Cons:**
+
 - Exponential growth with parameters
 - Inefficient for continuous parameters
 - Not scalable beyond 3-4 parameters
 
 **When to use:**
+
 - Few parameters (< 4)
 - All discrete values
 - Need complete coverage
@@ -175,16 +179,19 @@ wandb.agent(sweep_id, function=train, count=100)
 ```
 
 **Pros:**
+
 - Scales to many parameters
 - Can run indefinitely
 - Often finds good solutions quickly
 
 **Cons:**
+
 - No learning from previous runs
 - May miss optimal region
 - Results vary with random seed
 
 **When to use:**
+
 - Many parameters (> 4)
 - Quick exploration
 - Limited budget
@@ -224,16 +231,19 @@ sweep_config = {
 ```
 
 **Pros:**
+
 - Most sample-efficient
 - Learns from past trials
 - Focuses on promising regions
 
 **Cons:**
+
 - Initial random exploration phase
 - May get stuck in local optima
 - Slower per iteration
 
 **When to use:**
+
 - Expensive training runs
 - Need best performance
 - Limited compute budget
@@ -347,6 +357,7 @@ sweep_config = {
 ```
 
 **How it works:**
+
 - Runs trials in brackets
 - Keeps top 1/eta performers each round
 - Eliminates bottom performers early

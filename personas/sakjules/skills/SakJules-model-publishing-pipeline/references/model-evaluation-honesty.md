@@ -27,6 +27,7 @@ Benchmarks claimed 1.5B scored 5/5 and 0.5B scored 4/5 on BFCL-style tool-callin
 ## Quick methodology checks
 
 Before publishing any benchmark score, ask:
+
 - "Did I verify the training data format matches my test format?"
 - "Did I run at least 5 trials per test?"
 - "Does my inference engine support the output format I'm testing for?"

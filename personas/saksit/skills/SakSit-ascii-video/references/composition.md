@@ -67,27 +67,32 @@ BLEND_MODES = {
 ### Blend Mode Selection Guide
 
 **Modes that brighten** (safe for dark inputs):
+
 - `screen` — always brightens. Two 50% gray layers screen to 75%. The go-to safe blend.
 - `add` — simple addition, clips at white. Good for sparkles, glows, particle overlays.
 - `colordodge` — extreme brightening at overlap zones. Can blow out. Use low opacity (0.3-0.5).
 - `linearlight` — aggressive brightening. Similar to add but with offset.
 
 **Modes that darken** (avoid with dark inputs):
+
 - `multiply` — darkens everything. Only use when both layers are already bright.
 - `overlay` — darkens when base < 0.5, brightens when base > 0.5. Crushes dark inputs: `2 * 0.12 * 0.12 = 0.03`. Use `screen` instead for dark material.
 - `colorburn` — extreme darkening at overlap zones.
 
 **Modes that create contrast**:
+
 - `softlight` — gentle contrast. Good for subtle texture overlay.
 - `hardlight` — strong contrast. Like overlay but keyed on the top layer.
 - `vividlight` — very aggressive contrast. Use sparingly.
 
 **Modes that create color effects**:
+
 - `difference` — XOR-like patterns. Two identical layers difference to black; offset layers create wild colors. Great for psychedelic looks.
 - `exclusion` — softer version of difference. Creates complementary color patterns.
 - `hard_mix` — posterizes to pure black/white/saturated color at intersections.
 
 **Modes for texture blending**:
+
 - `grain_extract` / `grain_merge` — extract a texture from one layer, apply it to another.
 
 ### Multi-Layer Chaining
@@ -270,6 +275,7 @@ def fx_psychedelic(r, f, t, S):
 ### The Brightness Problem
 
 ASCII characters are small bright dots on a black background. Most pixels in any frame are background (black). This means:
+
 - Mean frame brightness is inherently low (often 5-30 out of 255)
 - Different effect combinations produce wildly different brightness levels
 - A spiral scene might be 50 mean, while a fire scene is 9 mean
@@ -306,6 +312,7 @@ def tonemap(canvas, target_mean=90, gamma=0.75, black_point=2, white_point=253):
 ### Why Gamma, Not Linear
 
 Linear multiplier `* 2.0`:
+
 ```
 input 10  -> output 20   (still dark)
 input 100 -> output 200  (ok)
@@ -313,6 +320,7 @@ input 200 -> output 255  (clipped, lost detail)
 ```
 
 Gamma 0.75 after normalization:
+
 ```
 input 0.04 -> output 0.08 (lifted from invisible to visible)
 input 0.39 -> output 0.50 (moderate lift)
@@ -338,6 +346,7 @@ scene_fn(r, f, t, S)  ->  canvas
 ```
 
 Tonemap runs BEFORE feedback and shaders. This means:
+
 - Feedback operates on normalized data (consistent behavior regardless of scene brightness)
 - Shaders like solarize, posterize, contrast operate on properly-ranged data
 - The brightness shader in the chain is no longer needed (tonemap handles it)
@@ -381,6 +390,7 @@ print(f"Mean brightness: {canvas.astype(float).mean():.1f}, max: {canvas.max()}"
 ```
 
 Target ranges after tonemap + shaders:
+
 - Quiet/ambient scenes: mean 30-60
 - Active scenes: mean 40-100
 - Climax/peak scenes: mean 60-150

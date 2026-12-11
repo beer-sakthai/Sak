@@ -64,6 +64,7 @@ If `COMPOSIO_MULTI_EXECUTE_TOOL` fails with file errors:
    - `File does not exist in storage, may have expired` → previous tool didn’t write output
 
 2. **Verify sandbox path**
+
    ```bash
    # In Hermes:
    ls /opt/data/profiles/saksit/saksit_post_img_v2.png  # should exist

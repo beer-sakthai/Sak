@@ -32,6 +32,7 @@ curl -s -H "Authorization: Bearer $HF_TOKEN" \
 ```
 
 In Python:
+
 ```python
 import requests
 r = requests.get(
@@ -54,6 +55,7 @@ r = requests.get(
 **Problem:** The card had stale ecosystem counts ("11 models, 4 datasets"), missing irrelevance-supplement from the datasets table, and no cross-promotion section. As a gated + deprecated dataset, it was the last sibling asset not enriched.
 
 **Fix without local auth:** Used `HfApi` with `HF_TOKEN` from environment to:
+
 1. Read current README (auth required — unauthenticated returned 137-char error)
 2. Upload updated README via `api.upload_file()` to `Nanthasit/SimpleToolCalling`, repo_type='dataset'
 3. Verify with authenticated GET request

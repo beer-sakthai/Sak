@@ -11,10 +11,13 @@ tool descriptions.
 ## Where it was found
 
 Listed in the Google Gemini API model catalog:
+
 ```bash
 GET https://generativelanguage.googleapis.com/v1beta/models?key=$GOOGLE_API_KEY
 ```
+
 Response includes:
+
 ```
 models/nano-banana-pro-preview  methods=['generateContent', 'countTokens', 'batchGenerateContent']
 models/gemini-3-pro-image       methods=['generateContent', 'countTokens', 'batchGenerateContent']

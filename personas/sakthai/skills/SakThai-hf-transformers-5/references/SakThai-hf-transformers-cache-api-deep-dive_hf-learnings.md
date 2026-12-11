@@ -3,11 +3,13 @@
 ## 2026-07-25: hf-transformers-cache-api-deep-dive — Transformers Modern Cache API: DynamicCache, StaticCache, QuantizedCache & friends (Topic #392)
 
 ### Summary
+
 Comprehensive deep dive into the revamped Hugging Face Transformers cache system (v4.47+). The old `past_key_values` tuple-of-tuples has been replaced with proper class-based caches — `DynamicCache`, `StaticCache`, `QuantizedCache`, `EncoderDecoderCache`, and `MtpCache` — each with a unified interface. The user-facing API exposes these through `cache_implementation` string values in `model.generate()` / `GenerationConfig`.
 
 ### Key Findings
 
 #### Cache Classes
+
 - **DynamicCache** — default, grows dynamically via `torch.cat`. Supports sliding window, hybrid layers, CPU offloading
 - **StaticCache** — pre-allocated fixed buffer for `torch.compile()` / `torch.export()`. Requires `max_cache_len` upfront
 - **QuantizedCache** — KIVI-style 2/4-bit KV cache quantization. Two backends: `"quanto"` and `"hqq"`
@@ -15,11 +17,14 @@ Comprehensive deep dive into the revamped Hugging Face Transformers cache system
 - **MtpCache** — multi-token prediction cache (DeepSeek V3/V4)
 
 #### User-Facing API
+
 Set `cache_implementation` to one of: `"dynamic"`, `"static"`, `"offloaded"` (DynamicCache CPU offload), `"offloaded_static"` (StaticCache CPU offload), `"quantized"`
 Additional params: `cache_config` (dict for advanced options), `max_cache_len` (for static caches only)
 
 #### Layer-Level Architecture
+
 Each Cache contains a list of `CacheLayer` objects, one per model layer. Layer types map automatically from `config.layer_type`:
+
 - `"full_attention"` → `DynamicLayer`
 - `"sliding_attention"` → `DynamicSlidingWindowLayer`
 - `"linear_attention"` → `LinearAttentionLayer` (recurrent/SSM, no KV dim)
@@ -27,6 +32,7 @@ Each Cache contains a list of `CacheLayer` objects, one per model layer. Layer t
 - Static equivalents exist for torch.compile compatibility
 
 #### Layer Type Mapping (from source)
+
 ```
 DYNAMIC_LAYER_TYPE_MAPPING = {
     "full_attention": DynamicLayer,
@@ -41,6 +47,7 @@ DYNAMIC_LAYER_TYPE_MAPPING = {
 ```
 
 #### GenerationConfig Constants
+
 ```python
 STATIC_CACHE_IMPLEMENTATIONS = ("static", "offloaded_static")
 DYNAMIC_CACHE_IMPLEMENTATIONS = ("dynamic", "offloaded", "quantized")
@@ -48,11 +55,14 @@ DEPRECATED_STATIC_CACHE_IMPLEMENTATIONS = ("sliding_window", "hybrid", "hybrid_c
 ```
 
 ### Source Code Analyzed
+
 - `src/transformers/cache_utils.py` — full cache class hierarchy (2056 lines)
 - `src/transformers/generation/configuration_utils.py` — `cache_implementation` parameter, constants, validation
 
 ### Practical Impact
+
 Understanding the cache API is essential for optimizing LLM inference:
+
 - **Long contexts** → `QuantizedCache` (4-bit KV reduces memory 4-8x)
 - **Compiled inference** → `StaticCache` (enables torch.compile for 2-3x speedup)
 - **Memory limited** → `DynamicCache(offloading=True)` (moves K/V to CPU)
@@ -60,6 +70,7 @@ Understanding the cache API is essential for optimizing LLM inference:
 - **Sliding window models** (Mistral, Gemma 2) → cache auto-detects from config
 
 ### Skill Created
+
 `hf-transformers-cache-api-deep-dive/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md covering the complete cache class hierarchy, user-facing API, layer-level architecture, performance considerations, and practical recipes.
 
 ---
@@ -67,6 +78,7 @@ Understanding the cache API is essential for optimizing LLM inference:
 ## 2026-07-25 (v2): hf-transformers-cache-api-deep-dive — Transformers v5.14.0 Cache Updates (Topic #392, Deeper)
 
 ### Summary
+
 Deeper research into the Transformers cache system using the official v5.14.0 documentation, which now has dedicated pages for cache strategies (`kv_cache.md`) and caching explanation (`cache_explanation.md`). This update adds iterative generation patterns, prefix caching, CPU tensor bookkeeping for compiled inference, OOM-resilient generation, manual generation loops with proper attention mask handling, and updated quantized cache backend recommendations.
 
 ### Key New Findings
@@ -84,6 +96,7 @@ Deeper research into the Transformers cache system using the official v5.14.0 do
 | **Comparison table** | Official doc now has clear table: DynamicCache (sliding✅, offload✅, compile❌, medium memory), StaticCache (✅✅✅, high), QuantizedCache (❌❌❌, low). |
 
 ### New Recipes Added to SKILL.md
+
 1. Iterative generation with cache — chatbot loop
 2. Prefix caching — prefill + reuse StaticCache
 3. CPU tensor bookkeeping — Neuron/TPU optimization
@@ -92,6 +105,7 @@ Deeper research into the Transformers cache system using the official v5.14.0 do
 6. Quantized cache backend recommendations — HQQ vs Quanto axis settings
 
 ### Updated SKILL.md
+
 - Added YAML frontmatter with `author: SakThai` and `license: MIT`
 - Version bumped to 2.0.0
 - Added tags for discoverability
@@ -100,9 +114,11 @@ Deeper research into the Transformers cache system using the official v5.14.0 do
 - Added v5.14.0 source references
 
 ### Sources
+
 - https://huggingface.co/docs/transformers/en/kv_cache — Cache strategies (v5.14.0)
 - https://huggingface.co/docs/transformers/en/cache_explanation — Caching explanation (v5.14.0)
 - https://huggingface.co/docs/transformers/en/generation_strategies — Custom generation methods
 
 ### Tags
+
 `kv-cache` `inference` `optimization` `transformers` `torch-compile` `quantization` `memory` `prefix-caching` `iterative-generation`

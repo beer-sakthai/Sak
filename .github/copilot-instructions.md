@@ -1,10 +1,12 @@
 # Copilot instructions for Sak (House of Sak)
 
 Purpose
+
 - Quick, focused guidance for Copilot/CLI assistants working in this repository.
 - Consult these files for deeper context: README.md, CLAUDE.md, CONTRIBUTING.md, AGENTS.md, and docs/*.
 
 1) Build, test, and lint (commands)
+
 - Install (preferred, reproducible):
   - uv sync --all-extras
   - or: pip install -e ".[dev]" (dev toolchain)
@@ -31,6 +33,7 @@ Purpose
   - Coverage floor: --cov-fail-under=98 (fail_under = 98 in pyproject.toml). Drops below 98.0% fail the build.
 
 2) High-level architecture (big picture)
+
 - Monorepo package: The installable core package lives at personas/sakthai/ (editable install) — not at the repo root.
 - Six distinct personas sharing core architecture: SakThai (lead/HF), SakSee (web/browser), SakJules (GitHub/CI/CD), SakKing (runner), SakSit (social/content), SakTan (ops/local Ollama).
 - One package, three ways in: CLI (sakthai), Agent loop (sakthai run "task"), MCP stdio server (sakthai mcp).
@@ -44,6 +47,7 @@ Purpose
 - Entry points share the same tool registry: add a tool once (personas/sakthai/agent/tools.BUILTIN_TOOLS) and it appears in both agent loop and MCP.
 
 3) Key repository conventions (do not deviate)
+
 - Memory store is the seam: all SQLite access must go through personas/sakthai/memory/store.py (MemoryStore).
 - Config centralization: use personas/sakthai/config.py for paths and env-var names; do not hard-code paths.
 - Dependency injection: run_agent() and mcp.handle_request()/manager accept injectable client/store arguments — prefer DI for testability; avoid module-level globals for clients/stores.
@@ -57,24 +61,28 @@ Purpose
 - Pull Requests: NEVER auto-merge PRs or use `gh pr merge --auto`. All PRs must remain open for manual review and merge by Beer.
 
 4) Important files to consult
+
 - README.md, CLAUDE.md, AGENTS.md (project-specific assistant guidance).
 - CONTRIBUTING.md (quality bar, CI gates, test examples).
 - docs/architecture.md, docs/plugins.md, docs/runtimes.md (detailed diagrams and flows).
 - personas/sakthai/agent/tools.py (BUILTIN_TOOLS) and personas/sakthai/memory/store.py (MemoryStore) — the two critical seams.
 
 5) Test & dev patterns
+
 - New tests: inject MemoryStore(":memory:") and mock provider clients at the provider boundary; keep tests hermetic.
 - Use git worktrees for isolated development if multiple agents/devs share the checkout (see CONTRIBUTING.md).
 
 6) AI assistant configs
+
 - This repository contains CLAUDE.md and AGENTS.md. Copilot sessions should read them before making repository-wide recommendations.
 
 7) When editing code
+
 - Make surgical edits only. Validate with ruff, mypy, bandit, pytest locally before suggesting a PR. Update docs (README, docs/, CLAUDE.md) if behavior or conventions change.
 
 Maintainer note
-- Created from README.md, CLAUDE.md, CONTRIBUTING.md and pyproject.toml.
 
+- Created from README.md, CLAUDE.md, CONTRIBUTING.md and pyproject.toml.
 
 ---
 
@@ -98,6 +106,7 @@ Example (Ollama):
 ```
 
 Notes & tips:
+
 - Ollama: when used as a provider prefer `OLLAMA_HOST=http://127.0.0.1:11434` (IPv4 literal avoids localhost/IPv6 issues).
 - GitHub-style npx MCP server example:
 
@@ -115,6 +124,7 @@ Notes & tips:
 ```
 
 How SakThai uses these specs:
+
 - On `sakthai run`, SakThai auto-loads ~/.sakthai/mcp.json and attempts to start each server, merging their tools into the registry as `<server>__<tool>`.
 - Use `sakthai status` or `sakthai status | sakthai tools` to list discovered tools.
 - Pass `--no-mcp` to `sakthai run` to disable MCP discovery.
@@ -123,6 +133,7 @@ How SakThai uses these specs:
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
 Rules:
+
 - Answer first: Answer, then reason, then next step.
 - Kill ceremony: No greeting, hedging, pleasantries, recap, or closer.
 - Short word: "fix" not "implement a solution for".

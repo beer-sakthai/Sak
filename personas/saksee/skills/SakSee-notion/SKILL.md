@@ -22,9 +22,11 @@ Talk to Notion two ways. Same integration token works for both — pick by what'
 1. Create an integration at https://notion.so/my-integrations
 2. Copy the API key (starts with `ntn_` or `secret_`)
 3. Store in `${HERMES_HOME:-~/.hermes}/.env`:
+
    ```
    NOTION_API_KEY=ntn_your_key_here
    ```
+
 4. **Share target pages/databases with the integration** in Notion: page menu `...` → `Connect to` → your integration name. Without this, the API returns 404 for that page even though it exists.
 
 ### 2. Install `ntn` (preferred path on macOS / Linux)
@@ -40,6 +42,7 @@ ntn --version    # verify
 ```
 
 **Skip `ntn login` — use the integration token instead.** This works headlessly, no browser needed:
+
 ```bash
 export NOTION_API_TOKEN=$NOTION_API_KEY      # ntn reads NOTION_API_TOKEN
 export NOTION_KEYRING=0                       # don't try to use the OS keychain
@@ -66,6 +69,7 @@ Windows users: skip step 2 entirely until native `ntn` ships — Path B works fi
 ## Path A — `ntn` CLI (preferred, macOS / Linux)
 
 ### Raw API calls (shorthand for curl)
+
 ```bash
 ntn api v1/users                                  # GET
 ntn api v1/pages parent[page_id]=abc123 \         # POST with inline body
@@ -74,31 +78,37 @@ ntn api v1/pages/abc123 -X PATCH archived:=true   # PATCH; := is non-string (boo
 ```
 
 Syntax notes:
+
 - `key=value` — string fields
 - `key[nested]=value` — nested object fields
 - `key:=value` — typed assignment (booleans, numbers, null, arrays)
 
 ### Search
+
 ```bash
 ntn api v1/search query="page title"
 ```
 
 ### Read page metadata
+
 ```bash
 ntn api v1/pages/{page_id}
 ```
 
 ### Read page as Markdown (agent-friendly)
+
 ```bash
 ntn api v1/pages/{page_id}/markdown
 ```
 
 ### Read page content as blocks
+
 ```bash
 ntn api v1/blocks/{page_id}/children
 ```
 
 ### Create page from Markdown
+
 ```bash
 ntn api v1/pages \
   parent[page_id]=xxx \
@@ -110,6 +120,7 @@ ntn api v1/pages \
 ```
 
 ### Patch a page with Markdown
+
 ```bash
 ntn api v1/pages/{page_id}/markdown -X PATCH \
   markdown="## Update
@@ -118,18 +129,21 @@ Shipped the prototype."
 ```
 
 ### Query a database (data source)
+
 ```bash
 ntn api v1/data_sources/{data_source_id}/query -X POST \
   filter[property]=Status filter[select][equals]=Active
 ```
 
 For complex queries with `sorts`, multiple filter clauses, or compound logic, pipe JSON in:
+
 ```bash
 echo '{"filter": {"property": "Status", "select": {"equals": "Active"}}, "sorts": [{"property": "Date", "direction": "descending"}]}' | \
   ntn api v1/data_sources/{data_source_id}/query -X POST --json -
 ```
 
 ### File uploads (one-liner — biggest CLI win)
+
 ```bash
 ntn files create < photo.png
 ntn files create --external-url https://example.com/photo.png
@@ -139,6 +153,7 @@ ntn files list
 Compare to the 3-step HTTP flow (create upload → PUT bytes → reference).
 
 ### Useful env vars
+
 | Var | Effect |
 |---|---|
 | `NOTION_API_TOKEN` | Auth token (overrides keychain) — set this to your integration token |
@@ -159,6 +174,7 @@ curl -s -X GET "https://api.notion.com/v1/..." \
 On Windows the `curl` shipped with Windows 10+ works as-is. PowerShell users can also use `Invoke-RestMethod`.
 
 ### Search
+
 ```bash
 curl -s -X POST "https://api.notion.com/v1/search" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -168,6 +184,7 @@ curl -s -X POST "https://api.notion.com/v1/search" \
 ```
 
 ### Read page metadata
+
 ```bash
 curl -s "https://api.notion.com/v1/pages/{page_id}" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -185,6 +202,7 @@ curl -s "https://api.notion.com/v1/pages/{page_id}/markdown" \
 ```
 
 ### Read page content as blocks (when you need structure)
+
 ```bash
 curl -s "https://api.notion.com/v1/blocks/{page_id}/children" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -208,6 +226,7 @@ curl -s -X POST "https://api.notion.com/v1/pages" \
 ```
 
 ### Patch a page with Markdown
+
 ```bash
 curl -s -X PATCH "https://api.notion.com/v1/pages/{page_id}/markdown" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -217,6 +236,7 @@ curl -s -X PATCH "https://api.notion.com/v1/pages/{page_id}/markdown" \
 ```
 
 ### Create page in a database (typed properties)
+
 ```bash
 curl -s -X POST "https://api.notion.com/v1/pages" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -232,6 +252,7 @@ curl -s -X POST "https://api.notion.com/v1/pages" \
 ```
 
 ### Query a database (data source)
+
 ```bash
 curl -s -X POST "https://api.notion.com/v1/data_sources/{data_source_id}/query" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -244,6 +265,7 @@ curl -s -X POST "https://api.notion.com/v1/data_sources/{data_source_id}/query" 
 ```
 
 ### Create a database
+
 ```bash
 curl -s -X POST "https://api.notion.com/v1/data_sources" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -261,6 +283,7 @@ curl -s -X POST "https://api.notion.com/v1/data_sources" \
 ```
 
 ### Update page properties
+
 ```bash
 curl -s -X PATCH "https://api.notion.com/v1/pages/{page_id}" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -270,6 +293,7 @@ curl -s -X PATCH "https://api.notion.com/v1/pages/{page_id}" \
 ```
 
 ### Append blocks to a page
+
 ```bash
 curl -s -X PATCH "https://api.notion.com/v1/blocks/{page_id}/children" \
   -H "Authorization: Bearer $NOTION_API_KEY" \
@@ -283,6 +307,7 @@ curl -s -X PATCH "https://api.notion.com/v1/blocks/{page_id}/children" \
 ```
 
 ### File uploads (3-step flow)
+
 ```bash
 # 1. Create upload
 curl -s -X POST "https://api.notion.com/v1/file_uploads" \
@@ -323,11 +348,13 @@ Common property formats for database items:
 ## Notion Workers (advanced, requires `ntn`)
 
 Workers are TypeScript programs Notion hosts for you. One worker can expose any combination of:
+
 - **Syncs** — pull data from external APIs into a Notion database on a schedule (default 30 min).
 - **Tools** — appear as callable tools inside Notion's Custom Agents.
 - **Webhooks** — receive HTTP events from external services (GitHub, Stripe, etc.) and act in Notion.
 
 **Plan / platform gating:**
+
 - CLI works on all plans. **Deploying Workers requires Business or Enterprise.**
 - `ntn` is macOS/Linux only as of May 2026. Windows users need WSL2 or to wait for native support.
 - Free through August 11, 2026; metered on Notion credits after.
@@ -342,6 +369,7 @@ ntn workers deploy --name my-worker
 ```
 
 `src/index.ts`:
+
 ```typescript
 import { Worker } from "@notionhq/workers";
 
@@ -393,6 +421,7 @@ When asked to build a Worker, scaffold with `ntn workers new`, write the code in
 Standard CommonMark plus XML-like tags for Notion-specific blocks. Use **tabs** for indentation.
 
 **Blocks beyond CommonMark:**
+
 ```
 <callout icon="🎯" color="blue_bg">
 	Ship the MVP by **Friday**.
@@ -412,6 +441,7 @@ Standard CommonMark plus XML-like tags for Notion-specific blocks. Use **tabs** 
 ```
 
 **Inline:**
+
 - Mentions: `<mention-user url="..."/>`, `<mention-page url="...">Title</mention-page>`, `<mention-date start="2026-05-15"/>`
 - Underline: `<span underline="true">text</span>`
 - Color: `<span color="blue">text</span>` or block-level `{color="blue"}` on the first line

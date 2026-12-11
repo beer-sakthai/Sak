@@ -47,6 +47,7 @@ REQUIREMENTS:
 ## 3. Reviewer Subagent Prompt Templates
 
 ### A. Spec Compliance Reviewer
+
 ```markdown
 You are a spec compliance reviewer. Compare the implementation in commit <hash> against the plan requirements.
 - Did the implementer satisfy every requirement?
@@ -55,6 +56,7 @@ Return: `STATUS: APPROVED` or `STATUS: REVISION_REQUIRED` with bulleted feedback
 ```
 
 ### B. Code Quality & Security Reviewer
+
 ```markdown
 You are a code quality and security reviewer.
 - Run `uv run ruff check <files>`
@@ -68,6 +70,7 @@ Return: `STATUS: APPROVED` or `STATUS: REVISION_REQUIRED` with specific line num
 ## 4. Ledger & Progress Tracking Pattern
 
 Maintain an in-session markdown ledger:
+
 ```markdown
 | Task ID | Description | Implementer | Spec Review | Quality Review | Status |
 |:---|:---|:---:|:---:|:---:|:---:|

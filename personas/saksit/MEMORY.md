@@ -1,4 +1,5 @@
 # MEMORY.md — SakSit 📣
+>
 > *Brand Copywriting, Social Media Posts, HF Model/Dataset Card Prose, FLUX/LTX Media & Authentic Storytelling — Memory Store & Execution Registry*
 
 ---
@@ -79,6 +80,7 @@ sakthai memory --persona saksit deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🎨 Hugging Face Media Spaces MCP (`hf-media`)**:
   - `npx -y @llmindset/mcp-hfspace@0.5.4 black-forest-labs/FLUX.1-schnell Lightricks/LTX-Video` (pinned in `config/mcp.json`, never `@latest` — Security Rule 5)
 - **Unified Agent Platform (`sakthai.agent_platform`)**: `check_data_loss_guardrail`, `wrap_with_isolated_runner`, `render_skills_progressive_summary`, `AntigravityAgentRunner`, `harness_exporter`

@@ -33,6 +33,7 @@ All use the two-step approach to avoid Tirith pipe-to-interpreter blocks. Two va
 ### 1. Models — full portfolio sweep
 
 **curl+file pattern:**
+
 ```bash
 curl -s --connect-timeout 10 -o /tmp/hf_models.txt \
   'https://huggingface.co/api/models?author=Nanthasit&sort=downloads&direction=-1&limit=50'
@@ -47,6 +48,7 @@ print(f'Total: {len(data)} models, {sum(m.get(\"downloads\",0) or 0 for m in dat
 ```
 
 **urllib inline pattern (alternative):**
+
 ```bash
 python3 -c "
 import urllib.request, json

@@ -34,6 +34,7 @@ Automated browser sessions often fail for reasons outside the app under test: an
 Prefer `page.route()` over broad navigation waits. Blocking non-essential domains makes load-state predictions far more stable than guessing timeouts.
 
 Good defaults to block in QA runs:
+
 - `*.doubleclick.net`, `*.googletagmanager.com`, `*.google-analytics.com`
 - `*.facebook.net`, `*.amazon-adsystem.com`, `*.hotjar.com`
 - `*.segment.io`, `*.intercom.io`, `*.fullstory.com`
@@ -109,6 +110,7 @@ Use `page.route("**/api/search", lambda route: route.fulfill(...))` to turn a fl
 ## Verification
 
 After applying these patterns:
+
 1. Re-run the dogfood workflow phases
 2. Confirm console has fewer tracker errors
 3. Confirm page actions still reach expected application endpoints

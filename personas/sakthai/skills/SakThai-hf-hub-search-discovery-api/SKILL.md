@@ -39,6 +39,7 @@ api = HfApi()
 ```
 
 ### Search Models
+
 ```python
 api.list_models(
     filter=["text-generation", "transformers"],
@@ -55,6 +56,7 @@ api.list_models(
 ```
 
 ### Search Datasets
+
 ```python
 api.list_datasets(
     search="tool calling",
@@ -67,6 +69,7 @@ api.list_datasets(
 ```
 
 ### Search Spaces
+
 ```python
 api.list_spaces(
     search="flux",
@@ -77,6 +80,7 @@ api.list_spaces(
 ```
 
 ### Semantic Search for Spaces
+
 ```python
 results = api.search_spaces(
     query="generate image",
@@ -89,6 +93,7 @@ for r in results:
 ```
 
 ### Search Collections
+
 ```python
 api.list_collections(
     owner="huggingface",
@@ -99,6 +104,7 @@ api.list_collections(
 ```
 
 ### Search Papers
+
 ```python
 api.list_papers(
     query="transformer",

@@ -21,11 +21,13 @@ tags: [machine-learning, experiment-report]
 {{ABSTRACT}}
 
 ### Key Findings
+
 - Finding 1
 - Finding 2
 - Finding 3
 
 ### Recommendations
+
 - Recommendation 1
 - Recommendation 2
 
@@ -157,6 +159,7 @@ for epoch in range(num_epochs):
 ### 4.4 Training Curves
 
 Include plots of:
+
 - Training loss over time
 - Validation loss over time
 - Learning rate schedule
@@ -345,6 +348,7 @@ Supplementary experiments not included in main text.
 ### C. Code
 
 Links to code repositories:
+
 - Training code: [link]
 - Evaluation code: [link]
 - Model checkpoint: [link]

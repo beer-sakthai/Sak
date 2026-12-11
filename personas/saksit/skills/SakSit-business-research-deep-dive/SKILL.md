@@ -78,6 +78,7 @@ site:linkedin.com "[industry]" "[city]"
 #### 1c — Check multiple map/directory platforms
 
 When available, cross-reference Google Maps with:
+
 - Yelp (yelp.com/search?find_loc=[city]&find_nl=[category])
 - Trustpilot (trustpilot.com/review/[domain])
 - Industry-specific directories
@@ -113,6 +114,7 @@ For high-priority leads (none / facebook_only / booking_app), dig deeper:
 #### 3a — Social presence check
 
 Search each lead's name + city on:
+
 - Facebook → check if they have a page, last post date, follower count
 - Instagram → check handle, content quality, engagement rate
 - Google Business Profile → response rate to reviews
@@ -120,6 +122,7 @@ Search each lead's name + city on:
 #### 3b — Pricing intelligence
 
 Search for their pricing, packages, or menu:
+
 ```
 "[business name]" "[city]" price OR menu OR packages OR rates
 ```
@@ -129,6 +132,7 @@ Scrape menu/pricing pages when found — they reveal the budget tier.
 #### 3c — Review sentiment scan
 
 Check their top reviews (Google, Yelp, Trustpilot):
+
 - What do customers love?
 - What do they complain about?
 - Are complaints addressable by House of Sak services?
@@ -145,12 +149,14 @@ Produce a structured markdown table with ALL findings:
 | 1 | Name | Type | 4.5 | 87 | 021-X | Street | none / FB-only / booking_app | €€ or N/A | IG: N, FB: Y | 🔴 High |
 
 **Ranking columns:**
+
 - **Opportunity:** 🔴 High / 🟡 Medium / 🟢 Low
 - **Pricing tier:** € (budget), €€ (mid), €€€ (premium) — helps target service offer
 - **Social:** Quick snapshot of social presence quality
 
 At the bottom, add a **Ranked Picks** section:
 > **Top 3 by opportunity:**
+>
 > 1. [Business A] — why (high rating + zero web presence + good location)
 > 2. [Business B] — why (booking-app-only + strong reviews + no custom site)
 > 3. [Business C] — why (Facebook-only + high foot traffic area)
@@ -170,6 +176,7 @@ For each high-priority lead, map which House of Sak service fits:
 | **Student Starter Kit** | If student-facing business | €500 flat |
 
 Also flag **quick wins** — things they could fix in <1 hour:
+
 - Claim/update Google Business Profile
 - Add social links to existing site
 - Update hours/contact info
@@ -204,6 +211,7 @@ substitutes. Tables give Beer scannable data at a glance.
 ### Ranked Picks
 
 Always end with a ranked picks section (top 3). Each pick needs:
+
 - Business name
 - One-line why it's the best opportunity
 - Specific service recommendation
@@ -211,6 +219,7 @@ Always end with a ranked picks section (top 3). Each pick needs:
 ### Source URLs
 
 Every claim should trace to a source. Include:
+
 - Google Maps URL or place ID
 - Website URL (or "no website found")
 - Social profile URLs

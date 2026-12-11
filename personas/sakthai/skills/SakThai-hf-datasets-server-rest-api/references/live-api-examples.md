@@ -17,9 +17,11 @@
 ## Key Observations
 
 ### 1. Large text cells blow up response size
+
 The `/first-rows` endpoint for Wikipedia returned **296KB for just 100 rows** because each article's full text is included. When working with text-heavy datasets, always use `/rows` with small `length` values and paginate.
 
 ### 2. `/size` is the cheapest way to assess a dataset
+
 ```json
 {
   "dataset": "wikimedia/wikipedia",
@@ -37,9 +39,11 @@ The `/first-rows` endpoint for Wikipedia returned **296KB for just 100 rows** be
   ]
 }
 ```
+
 Use this before deciding to download a dataset. The ratio `num_bytes_memory / num_rows` tells you how heavy each row is (~10KB/row for Wikipedia English).
 
 ### 3. `/parquet` gives analytics-ready URLs
+
 ```json
 {
   "parquet_files": [
@@ -54,10 +58,13 @@ Use this before deciding to download a dataset. The ratio `num_bytes_memory / nu
   ]
 }
 ```
+
 41 shards for English Wikipedia. You can load these directly into DuckDB/Polars/Pandas without downloading the dataset through `datasets` library.
 
 ### 4. Many classic datasets return "The dataset has been renamed"
+
 Tested and confirmed failing:
+
 - `imdb` → renamed
 - `tiny_shakespeare` → renamed
 - `openbookqa` → renamed
@@ -67,6 +74,7 @@ Tested and confirmed failing:
 The Datasets Server references current Hub names. Use `hf datasets list` or browse `hf.co/datasets` to find the current name.
 
 ### 5. `/rows` response structure
+
 ```json
 {
   "features": [
@@ -89,4 +97,5 @@ The Datasets Server references current Hub names. Use `hf datasets list` or brow
 ```
 
 ### 6. No auth for public datasets
+
 All public datasets returned data without any `Authorization` header. For gated/private datasets, add: `-H "Authorization: Bearer hf_..."`

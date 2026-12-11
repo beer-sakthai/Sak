@@ -154,7 +154,6 @@ error — 503 is reserved for no source resolving at all. Nothing in the respons
 names a path, a hostname or a token, because anyone who can reach the
 deployment can read it.
 
-
 ```bash
 curl -s https://<deployment>/api/health                 # is it up, and is it live?
 curl -s https://<deployment>/api/agents | head -c 400   # envelope + `source`

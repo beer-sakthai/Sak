@@ -113,6 +113,7 @@ The emoji tier markers (🥇🥈🥉) make it scannable. The "growing" and "nich
 ### 6. The Honest Lessons (Chapter 6)
 
 Numbered lessons with one-sentence explainers. Each lesson must be:
+
 - True (verified)
 - Actionable (someone reading can apply it)
 - Specific (names exact models and counts)

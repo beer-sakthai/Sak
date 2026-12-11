@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-safetensors-library-architecture — Safetensors v0.8.0 Internal Architecture Deep Dive (Topic #1 Deepened)
 
 ### Summary
+
 Deep-dive into the `safetensors` Python library (v0.8.0) — the safe serialization format for tensors. Covers the Rust-backed core architecture, the safetensors binary format specification, the `safe_open` context manager with mmap/pread backends, the framework-specific Python adapter layers (torch, numpy, flax, tensorflow, mlx, paddle), zero-copy loading via `torch.frombuffer`/`np.frombuffer`, shared-tensor deduplication logic in `save_model`, and the `TensorSpec` descriptor that bridges Python memory to the Rust serializer.
 
 ### Source
+
 - Installed safetensors v0.8.0 (`_safetensors_rust.abi3.so` Rust extension)
 - `__init__.py` — re-exports `SafetensorError`, `TensorSpec`, `safe_open`, `deserialize`, `serialize`, `serialize_file`
 - `torch.py` — PyTorch adapter (590 lines)
@@ -27,6 +29,7 @@ Python ──deserialize──> Rust deserialization ──> List[(name, {shape,
 ```
 
 Six framework adapters each expose the same four-function API:
+
 - `save(tensors_dict) -> bytes` — serialize to bytes
 - `save_file(tensors_dict, filename)` — serialize to file
 - `load(bytes_data) -> tensors_dict` — deserialize from bytes
@@ -39,6 +42,7 @@ Plus `save_model()` / `load_model()` for torch which handle shared-tensor dedupl
 Every `.safetensors` file has exactly two parts:
 
 **Header** (JSON, variable length, 8-byte aligned):
+
 ```
 8 bytes: header_size as u64 (little-endian)
 <header_size> bytes: UTF-8 JSON with structure:
@@ -52,14 +56,17 @@ Every `.safetensors` file has exactly two parts:
   ...
 }
 ```
+
 The header ends at offset `8 + header_size`. **Critical**: `header_size` must be a multiple of 8 (the align requirement).
 
 **Tensor data** (raw binary, sequential):
+
 ```
 <tensor_0 data: data_offsets[1] - data_offsets[0] bytes>
 <tensor_1 data: data_offsets[1] - data_offsets[0] bytes>
 ...
 ```
+
 Data offsets are absolute positions from the **start of the data segment** (immediately after the header), NOT from the file start.
 
 ### 3. Core Rust API (Exposed to Python)
@@ -102,6 +109,7 @@ with safe_open("model.safetensors", framework="pt", device="cpu", backend="mmap"
 On Apple Silicon MPS with `backend="pread"` + `get_tensors()`, there's a bulk-alloc fast path: allocates shared MTLBuffer, fills with parallel `pread(2)`, hands to torch via DLPack with zero extra copies.
 
 API methods:
+
 - `keys()` / `offset_keys()` — list tensor names (offset_keys is sorted by file offset for reproducibility)
 - `get_tensor(name)` — read and convert one tensor
 - `get_slice(name)` → returns `PySafeSlice` object for lazy sub-tensor reads (e.g., `sl[10:20, :]` materializes only the sliced bytes)
@@ -117,6 +125,7 @@ Each adapter follows the same pattern: convert framework tensors to pointer-base
 The numpy adapter is the thinnest wrapper and serves as the base for flax, tensorflow, and mlx adapters:
 
 **Save path:**
+
 ```python
 _flatten(tensor_dict, keep_alive) → Dict[str, TensorSpec]  # ptr + dtype + shape
     → serialize(flattened, metadata)                         # Rust: writes binary
@@ -125,6 +134,7 @@ _flatten(tensor_dict, keep_alive) → Dict[str, TensorSpec]  # ptr + dtype + sha
 **_flatten** creates `TensorSpec` from each ndarray using `tensor.ctypes.data` as `data_ptr` and `tensor.nbytes` as `data_len`. Handles big-endian byte swapping via `byteswap(inplace=False)` before serialization (keeps swapped copy alive via `keep_alive_buffer`).
 
 **Load path:**
+
 ```python
 deserialize(data) → List[(name, {dtype, shape, data: memoryview})]
     → _view2np(safeview) → Dict[str, ndarray]
@@ -139,17 +149,21 @@ deserialize(data) → List[(name, {dtype, shape, data: memoryview})]
 Extra complexity comes from **shared tensor detection** and **device handling**.
 
 **Save path (`save_file`):**
+
 1. `_evaluate_tensors_for_save(tensors)` — validates all are torch.Tensor, strided (not sparse), and **no tensors share memory** (calls `_find_shared_tensors`)
 2. `_find_shared_tensors(state_dict)` — groups tensors by `(device, storage_ptr, storage_size)`. Then `_filter_shared_not_shared` resolves overlapping storage ranges to determine actual sharing.
 3. `_to_ndarray(tensor)` — uses `ctypes.cast(tensor.data_ptr(), ...)` + `np.ctypeslib.as_array()` to create a **zero-copy numpy view** of the torch tensor's CPU memory. Handles big-endian byteswap, and float8/float4 types mapped to np.uint8 for storage.
 4. `_flatten_as_ptr` builds `TensorSpec` from each ndarray view, keeping a reference alive to prevent GC during serialization.
 
 **Load path (`load_file`):**
+
 ```python
 safe_open(filename, framework="pt", device=device, backend=backend) as f
     → f.get_tensors()
 ```
+
 _or via `load(data)`_:
+
 ```python
 deserialize(data) → List[(name, {dtype, shape, data: memoryview})]
     → _view2torch(safeview) → Dict[str, torch.Tensor]
@@ -159,6 +173,7 @@ deserialize(data) → List[(name, {dtype, shape, data: memoryview})]
 
 **`save_model` — Shared Tensor Handling:**
 `save_model()` handles the common PyTorch pattern where parameter views share the same underlying storage (e.g., tied weights, `weight` and `weight_orig` in weight-decoupled optimizers):
+
 1. `_find_shared_tensors(state_dict)` discovers groups of names that share storage
 2. `_filter_shared_not_shared` refines groups by checking actual memory overlap (not just same storage pointer but overlapping address ranges)
 3. `_remove_duplicate_names` picks one `keep_name` per group (preferring `preferred_names` when given, avoiding `discard_names`)
@@ -171,6 +186,7 @@ On load, uses `preferred_names=state_dict.keys()` to keep the same names as the 
 #### 5c. Higher-Level Adapters (flax, tensorflow, mlx, paddle)
 
 These all delegate to numpy.py:
+
 - **flax.py**: `_jnp2np` converts JAX arrays to numpy → `numpy.save_file` → reverse on load
 - **tensorflow.py**: `_tf2np` converts tf.Tensor to numpy → `numpy.save_file` → reverse on load
 - **mlx.py**: `_mx2np` converts mx.array to numpy → `numpy.save_file` → reverse on load
@@ -179,6 +195,7 @@ These all delegate to numpy.py:
 ### 6. Memory Management
 
 **Zero-copy design**: safetensors never copies tensor data unnecessarily. The flow is:
+
 - **Save**: Extract raw data pointer → Rust reads from that pointer → writes to file. No copy in Python.
 - **Load (mmap)**: File → OS page cache → tensor reads from cached pages. No extra copy.
 - **Load (bytes)**: deserialize → `torch.frombuffer` / `np.frombuffer` reads from the deserialized buffer in-place.
@@ -244,6 +261,7 @@ Note that float8 and float4 dtypes are stored as raw bytes (mapped to `np.uint8`
 | `get_slice` handles ellipsis and strided slices | Fixes silent bug where `[:, ::8]` ignored step | No migration needed — just know it now works correctly |
 
 ### Key Takeaways
+
 1. safetensors v0.8.0 is a Rust core (`_safetensors_rust.abi3.so`) with six framework adapters — torch is the most complex due to shared tensor detection
 2. Binary format: 8-byte header length prefix → JSON header (8-byte aligned) → raw tensor data sequentially
 3. `safe_open` supports two I/O backends: `mmap` (default, OS-managed page cache) and `pread` (explicit syscall, preferred for Apple MPS, and essential fallback when mmap fails on NFS/FUSE/container filesystems)

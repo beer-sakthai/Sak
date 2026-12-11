@@ -33,6 +33,7 @@
 **Learning:** Interactive signal summary cards in operational pulse panels (such as `OperationsPulse`) act as navigation buttons opening detailed sub-panels, but desktop mouse users lack instant visual target feedback upon hovering unless explicit `title` attributes are provided alongside `aria-label` screen reader text.
 
 **Action:** Always complement `aria-label` attributes on interactive signal cards in `OperationsPulse` with explicit `title` tooltips (`title={`Open ${signal.label} details`}`) for desktop hover guidance.
+
 ## 2026-09-14 - Hover Tooltips for Activity Heatmap Legend Level Swatches
 
 **Learning:** Decorative color swatches in dataset/heatmap legends can leave desktop users guessing what specific intensity or run count range each color level represents unless descriptive `title` tooltips are applied to each swatch element.
@@ -44,6 +45,7 @@
 **Learning:** Skeleton loading containers (such as `KpiSkeleton`) with animated shimmer blocks can cause screen readers to ignore or silently bypass loading states if proper ARIA live regions and labels are missing.
 
 **Action:** Always add `role="status"`, `aria-label="Loading..."`, and visually hidden screen reader text (`<span className="sr-only">Loading...</span>`) to root skeleton container components.
+
 ## 2026-09-14 - Explicit Type Attributes and Hover Tooltips on Table Row Action Buttons
 
 **Learning:** Row-level action buttons in data tables (such as "Steps" in `WorkflowRuns` and "View" in `SessionExplorer`) that open detail drawers often carry `aria-label` screen reader text but omit `title` attributes and `type="button"`. Desktop mouse users benefit from instant hover tooltips describing the action target.
@@ -121,6 +123,7 @@
 **Learning:** Action buttons on error or warning alert banners (such as "Dismiss" and "Retry now") can default to `type="submit"` when rendered within form contexts if explicit `type="button"` attributes are omitted. Furthermore, visual `<kbd>` badges in page footers can cause disjointed screen reader output unless hidden with `aria-hidden="true"` and supplemented with hover `title` tooltips.
 
 **Action:** Always specify `type="button"` and `title` tooltips on alert banner action triggers, and apply `aria-hidden="true"` alongside `title` tooltips to footer shortcut badges.
+
 ## 2026-09-27 - Explicit Button Types, ARIA Labels, and Tooltips on Alert Banners and Error Boundaries
 
 **Learning:** Alert banner action triggers (such as error banner dismiss and partial data retry buttons) and route error boundary reset buttons can default to `type="submit"` if `type="button"` is omitted, and lack hover tooltips for desktop mouse users if `title` and `aria-label` attributes are missing.

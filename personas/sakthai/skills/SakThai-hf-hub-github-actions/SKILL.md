@@ -71,6 +71,7 @@ jobs:
 | `subdirectory` | ❌ | — | Sync a subdirectory (useful for monorepos) |
 
 **Notes:**
+
 - Mirrors files using the HF CLI — not git-to-git sync
 - Automatically excludes `.github/` directories
 - Mirrors deletions (files removed from GitHub are removed from Hub)
@@ -157,6 +158,7 @@ env:
 ```
 
 The resulting token:
+
 - Can read gated repos you have access to
 - Uses your account's rate limits
 - Cannot write anything
@@ -228,6 +230,7 @@ on:
 **Endpoint:** `POST https://huggingface.co/oauth/token`
 
 **Request:**
+
 ```json
 {
   "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
@@ -240,10 +243,12 @@ on:
 **Success Response:** Standard OAuth token response with `access_token`, `token_type`, `expires_in`.
 
 **Error Response:** `400 Bad Request` with OAuth-style body:
+
 - `invalid_request` — missing/malformed parameter
 - `invalid_grant` — repo/user not found; no matching publisher; claims don't match
 
 **Security Model:**
+
 - Tokens expire after 60 minutes from exchange (not from workflow start)
 - No refresh token — long jobs should re-exchange
 - Repo tokens are repo-scoped (can't touch other repos)

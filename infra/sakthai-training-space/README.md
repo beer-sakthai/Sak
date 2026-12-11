@@ -13,6 +13,7 @@ pinned: false
 GPU-backed Docker Space for reinforcement-learning / post-training of Sak family agents.
 
 Pre-installed stack:
+
 - PyTorch 2.14.1 (CUDA 13.0)
 - Transformers 5.x, Datasets, Accelerate, PEFT
 - DeepSpeed 0.19.7

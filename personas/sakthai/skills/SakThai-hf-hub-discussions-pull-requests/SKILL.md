@@ -30,6 +30,7 @@ Complete reference for interacting with Hugging Face Hub discussions and pull re
 ## Overview
 
 The Hugging Face Hub supports two types of community interactions on repositories:
+
 - **Discussions**: Free-form conversations, feature requests, or questions (no code changes)
 - **Pull Requests**: Proposed changes to repository files that can be reviewed, discussed, and merged
 
@@ -92,10 +93,12 @@ api.merge_pull_request(repo_id="u/r", pull_request_num=42)
 ## Data Models
 
 ### Discussion
+
 - `num`, `title`, `status` (open/closed), `is_pull_request`, `author`, `created_at`
 - PR-only: `target_branch`, `merge_commit_oid`, `merged`, `conflicting`
 
 ### DiscussionEvent
+
 - `id`, `type` (comment/status-change/title-change), `author`, `content`, `edited`, `hidden`, `parent_id`
 
 ## PR Branches
@@ -123,6 +126,7 @@ POST   .../discussions    POST .../merge
 ## Practical Patterns
 
 ### Automated Changelog PR
+
 ```python
 pr = api.create_discussion(repo_id="u/r", title="Update", pull_request=True)
 for path, content in updates.items():
@@ -131,12 +135,14 @@ for path, content in updates.items():
 ```
 
 ### List Open PRs
+
 ```python
 open_prs = [d for d in api.get_repo_discussions("u/r")
             if d.is_pull_request and d.status == "open"]
 ```
 
 ## Best Practices
+
 - Use descriptive titles
 - Thread replies with `parent_id`
 - Close stale discussions
@@ -145,12 +151,14 @@ open_prs = [d for d in api.get_repo_discussions("u/r")
 - Always specify `repo_type` (model/dataset/space)
 
 ## Pitfalls
+
 - Empty PRs cannot be merged
 - Missing `repo_type` causes 404s for non-model repos
 - Aggressive polling triggers rate limits
 - No force-push via HTTP API (use Git CLI)
 
 ## References
+
 - [PRs & Discussions Docs](https://huggingface.co/docs/hub/en/repositories-pull-requests-discussions)
 - [Community Guide](https://huggingface.co/docs/huggingface_hub/en/guides/community)
 - [API Reference](https://huggingface.co/docs/huggingface_hub/v1.25.1/en/reference/discussions)

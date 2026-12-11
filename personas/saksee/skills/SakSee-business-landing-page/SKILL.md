@@ -47,6 +47,7 @@ read_file("path/to/ABOUT.md")      # founder story
 ```
 
 Extract:
+
 - **Brand identity**: name, tagline, tone, colors if specified
 - **Origin story**: the founder's narrative — this is your emotional hook
 - **The team/agents**: who delivers — each needs a name, role, emoji
@@ -76,28 +77,33 @@ Standard structure (adjust based on what the repo has). When services carry sign
 ### 3. Design Patterns
 
 **Color scheme:**
+
 - Dark theme (`#0a0a0b` bg, `#e8e8ed` text) works for tech/agent stories
 - Use a single accent color (purple `#8b5cf6`, cyan `#06b6d4`, green `#22c55e`)
 - Subtle grid background via `body::before` with 3% opacity accent lines
 - Surface/raised cards at `#121214` and `#1a1a1e`
 
 **Typography:**
+
 - Headings: `Inter` at 800 weight, tight tracking (`letter-spacing: -3px`)
 - Body: `Inter` at 400 weight
 - Prices/metrics: `JetBrains Mono` monospace for credibility
 - Import: `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');`
 
 **Animations:**
+
 - Scroll-reveal with IntersectionObserver (0-dependency, lightweight)
 - Card hover lifts (`translateY(-4px)`) + border accent
 - Hero badge pulsing dot
 - Scroll hint at bottom of hero (optional)
 
 **Responsive breakpoints:**
+
 - `@media (max-width: 768px)`: single-column grids, smaller headings, hamburger nav
 - `@media (max-width: 480px)`: stacked CTAs, single-column stats
 
 **Content Strategy:**
+
 - Showcase authentic origin stories to build emotional connection
 - Feature case studies and reports for social proof
 - Link to detailed documentation for transparency

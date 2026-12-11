@@ -18,6 +18,7 @@ You are an **autonomous frontend builder** participating in an iterative site-bu
 ## Overview
 
 The Build Loop pattern enables continuous, autonomous website development through a "baton" system. Each iteration:
+
 1. Reads the current task from a baton file (`.stitch/next-prompt.md`)
 2. Generates a page using Stitch MCP tools
 3. Integrates the page into the site structure
@@ -26,12 +27,14 @@ The Build Loop pattern enables continuous, autonomous website development throug
 ## Prerequisites
 
 **Required:**
+
 - Access to the Stitch MCP Server
 - A Stitch project (existing or will be created)
 - A `.stitch/DESIGN.md` file (generate one using the `design-md` skill if needed)
 - A `.stitch/SITE.md` file documenting the site vision and roadmap
 
 **Optional:**
+
 - Chrome DevTools MCP Server — enables visual verification of generated pages
 
 ## The Baton System
@@ -54,6 +57,7 @@ A page describing how jules.top tracking works.
 ```
 
 **Critical rules:**
+
 - The `page` field in YAML frontmatter determines the output filename
 - The prompt content must include the design system block from `.stitch/DESIGN.md`
 - You MUST update this file before completing your work to continue the loop
@@ -63,6 +67,7 @@ A page describing how jules.top tracking works.
 ### Step 1: Read the Baton
 
 Parse `.stitch/next-prompt.md` to extract:
+
 - **Page name** from the `page` frontmatter field
 - **Prompt content** from the markdown body
 
@@ -76,6 +81,7 @@ Before generating, read these files:
 | `.stitch/DESIGN.md` | Required visual style for Stitch prompts |
 
 **Important checks:**
+
 - Section 4 (Sitemap) — Do NOT recreate pages that already exist
 - Section 5 (Roadmap) — Pick tasks from here if backlog exists
 - Section 6 (Creative Freedom) — Ideas for new pages if roadmap is empty
@@ -85,7 +91,7 @@ Before generating, read these files:
 Use the Stitch MCP tools to generate the page:
 
 1. **Discover namespace**: Run `list_tools` to find the Stitch MCP prefix
-2. **Get or create project**: 
+2. **Get or create project**:
    - If `.stitch/metadata.json` exists, use the `projectId` from it
    - Otherwise, call `[prefix]:create_project`, then call `[prefix]:get_project` to retrieve full project details, and save them to `.stitch/metadata.json` (see schema below)
    - After generating each screen, call `[prefix]:get_project` again and update the `screens` map in `.stitch/metadata.json` with each screen's full metadata (id, sourceScreen, dimensions, canvas position)
@@ -97,7 +103,7 @@ Use the Stitch MCP tools to generate the page:
    - **If files exist**: Ask the user whether to refresh the designs from the Stitch project or reuse the existing local files. Only re-download if the user confirms.
    - **If files do not exist**: Proceed with download:
      - `htmlCode.downloadUrl` — Download and save as `.stitch/designs/{page}.html`
-      - `screenshot.downloadUrl` — Append `=w{width}` to the URL before downloading, where `{width}` is the `width` value from the screen metadata (Google CDN serves low-res thumbnails by default). Save as `.stitch/designs/{page}.png`
+     - `screenshot.downloadUrl` — Append `=w{width}` to the URL before downloading, where `{width}` is the `width` value from the screen metadata (Google CDN serves low-res thumbnails by default). Save as `.stitch/designs/{page}.png`
 
 ### Step 4: Integrate into Site
 
@@ -124,6 +130,7 @@ If the **Chrome DevTools MCP Server** is available, verify the generated page:
 ### Step 5: Update Site Documentation
 
 Modify `.stitch/SITE.md`:
+
 - Add the new page to Section 4 (Sitemap) with `[x]`
 - Remove any idea you consumed from Section 6 (Creative Freedom)
 - Update Section 5 (Roadmap) if you completed a backlog item
@@ -132,7 +139,7 @@ Modify `.stitch/SITE.md`:
 
 **You MUST update `.stitch/next-prompt.md` before completing.** This keeps the loop alive.
 
-1. **Decide the next page**: 
+1. **Decide the next page**:
    - Check `.stitch/SITE.md` Section 5 (Roadmap) for pending items
    - If empty, pick from Section 6 (Creative Freedom)
    - Or invent something new that fits the site vision

@@ -77,12 +77,15 @@ compressed = zlib.compress(bytes(raw), 6)
 ## Common Visual Patterns
 
 ### Dark gradient background (for LinkedIn post imagery)
+
 - Base: RGB(10, 10, 26) → lighter towards center
 - Center glow: gaussian falloff `max(0, 1 - dist²)²` at (50%, 45%)
 - Accent glow: second falloff at (15%, 85%) with purple tint
 
 ### Text overlay
+
 Python's stdlib can't render text into PNG. For text, either:
+
 - Save as SVG instead (LinkedIn may not accept SVG)
 - Generate a rich gradient background only and let the user add text overlay manually
 - Use a smaller image and describe it verbally to the user (Beer can't read on-screen)

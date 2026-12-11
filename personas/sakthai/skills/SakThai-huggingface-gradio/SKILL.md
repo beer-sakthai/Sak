@@ -105,6 +105,6 @@ The most common Gradio components include:
 ## Deep Dive References
 
 For exhaustive reference specifications, cookbook snippets, and extended documentation:
+
 - [Gradio Component Parameter Signatures](./references/gradio-component-signatures.md)
 - [Gradio Custom Components, Listeners & CLI Reference](./references/gradio-custom-components-and-cli.md)
-

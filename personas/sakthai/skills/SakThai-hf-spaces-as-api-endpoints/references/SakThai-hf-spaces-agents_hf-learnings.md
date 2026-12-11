@@ -22,18 +22,23 @@ the same workflow for building Spaces from scratch (not tied to a specific model
 ## 2. The Workflow
 
 ### Step 1: Navigate to a Model Page
+
 Any model on the Hub (text, image, audio, video, multimodal) with a "Deploy" dropdown can
 be used as the starting point.
 
 ### Step 2: Click "Deploy -> Spaces"
+
 The modal opens with:
+
 - Model name and task type
 - Suggested SDK / framework (Gradio, Docker, Static)
 - Example inference code snippet
 - A copyable agent prompt
 
 ### Step 3: Paste into an AI Agent
+
 The prompt contains all context the agent needs:
+
 - Model repo ID (e.g., `meta-llama/Meta-Llama-3.1-8B`)
 - Task type (text-generation, text-to-image, etc.)
 - Inference API example calls
@@ -41,13 +46,16 @@ The prompt contains all context the agent needs:
 - Hardware requirements (CPU, GPU, ZeroGPU)
 
 ### Step 4: Agent Builds and Publishes
+
 The agent:
+
 1. Reads the model card and config files
 2. Creates `app.py` (or `Dockerfile` + `requirements.txt`)
 3. Uses `huggingface_hub` or `gradio` to create the Space repo
 4. Pushes code, waits for build, reports the URL
 
 ### Step 5: Iterate (Optional)
+
 The agent can refine the Space — add examples, improve UI, fix bugs — in subsequent
 prompt turns.
 
@@ -76,6 +84,7 @@ Model Page ──→ "Deploy -> Spaces" ──→ Prompt Generator
 ```
 
 **Key Design Decisions:**
+
 - **Prompt-first, not API-first**: The feature doesn't define a new API. It generates a
   natural-language prompt that agents already understand. This makes it agent-agnostic.
 - **Zero new infra**: No new endpoints, no new auth flows. The agent uses existing HF tools
@@ -108,6 +117,7 @@ Push to a new Space under user [username] named [space_name].
 ```
 
 The agent processes this and:
+
 1. Creates `app.py` with Gradio UI calling `InferenceClient`
 2. Creates `requirements.txt` with `huggingface_hub`, `gradio`, `transformers`
 3. Creates `README.md` with model card info
@@ -135,6 +145,7 @@ model.
 ## 6. How to Use It (Quick Reference)
 
 ### From a Model Page
+
 1. Go to any model page (e.g., `https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3`)
 2. Click the **"Deploy"** dropdown button (top right, next to "Use this model")
 3. Select **"Spaces"**
@@ -142,12 +153,14 @@ model.
 5. Paste into your agent's chat/terminal
 
 ### From the New Space Page
+
 1. Go to `https://huggingface.co/new-space?setup=agent`
 2. Configure Space name, license, hardware (CPU/GPU)
 3. Copy the generated agent command
 4. Run it in your agent
 
 ### Supported Agents
+
 - **Claude Code** (Anthropic)
 - **Codex CLI** (OpenAI)
 - **Hermes Agent** (Nous Research) — also supports `hf mcp serve` and `hf skills`

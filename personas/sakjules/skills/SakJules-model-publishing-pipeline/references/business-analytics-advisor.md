@@ -7,6 +7,7 @@ Deploy a lightweight LLM (0.5B GGUF) as a REST API that consumes structured busi
 Not chat. Not agent. **Structured analytics**: POST metrics → GET recommendations.
 
 The model receives:
+
 - Sales (€), COGS (% of sales), Waste (% of COGS)
 - Production items completed / target
 - Health score (/100)
@@ -75,12 +76,14 @@ For better recommendations, add RAG context from the business database:
 1. **Index operational data** from SQLite DB (metrics, orders, waste records, targets) into embeddings
 2. **Store vectors** in a JSON file indexed alongside the advisor server
 3. **On each request**, inject relevant past data as context into the prompt:
+
    ```
    Recent data:
    - Metric: Sales=1250, COGS=38%, Waste=12%
    - Order: Item=California Rolls, Qty=24
    - Alert: Supply delay notice
    ```
+
 4. **The 0.5B uses this context** to ground its recommendations in actual business history
 
 Implementation: `fp_rag_server.py` indexes the Food-Penguin SQLite DB. `advisor_server_0.5b.py` reads `rag_index.json` at request time and injects recent data points into the prompt. No separate RAG server needed — the index file is queried inline.

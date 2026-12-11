@@ -78,6 +78,7 @@ HF Learn (https://huggingface.co/learn)
 ## Recommended Learning Paths
 
 ### 🆕 Complete Beginner
+
 ```
 1. LLM Course (Ch 1–4)    → Setup, basics of transformers, inference
 2. LLM Course (Ch 5–8)    → Tokenizers, datasets, fine-tuning
@@ -86,6 +87,7 @@ HF Learn (https://huggingface.co/learn)
 ```
 
 ### 💻 Developer / Software Engineer
+
 ```
 1. a smol course (all)    → Fastest path to fine-tuning LLMs
 2. Agents Course (all)    → Build AI agents, tool-use patterns
@@ -93,6 +95,7 @@ HF Learn (https://huggingface.co/learn)
 ```
 
 ### 🔬 ML Engineer / Researcher
+
 ```
 1. LLM Course (all)       → Full pipeline: pretraining → deployment
 2. a smol course (all)    → Instruction tuning, preference alignment
@@ -101,6 +104,7 @@ HF Learn (https://huggingface.co/learn)
 ```
 
 ### 🎮 Game Developer
+
 ```
 1. ML for Games Course    → NPC AI, asset generation
 2. Agents Course          → LLM-powered NPCs
@@ -108,6 +112,7 @@ HF Learn (https://huggingface.co/learn)
 ```
 
 ### 🎯 Quickest Paths by Task
+
 | Task | Shortest path |
 |------|---------------|
 | Fine-tune an LLM | a smol course (5 units) |
@@ -120,50 +125,62 @@ HF Learn (https://huggingface.co/learn)
 ## Course Details
 
 ### LLM Course
+
 The flagship HF course covering Transformers, Datasets, Tokenizers, and Accelerate. 12 chapters from setup to building demos. Includes certification exam.
 URL: `https://huggingface.co/learn/llm-course` · Libs: transformers, datasets, tokenizers, accelerate, gradio
 
 ### Agents Course
+
 AI agents from theory to deployment: smolagents, LlamaIndex, LangGraph. Final project with certification.
 URL: `https://huggingface.co/learn/agents-course` · Libs: smolagents, llama-index, langgraph, gradio
 
 ### a smol course
+
 Shortest path to fine-tuning LLMs. 5 units: instruction tuning, preference alignment, vision-language models, evaluation.
 URL: `https://huggingface.co/learn/smol-course` · Libs: transformers, trl, peft, datasets
 
 ### Context Course
+
 Context engineering for code agents — structuring prompts, context windows, tool definitions.
 URL: `https://huggingface.co/learn/context-course`
 
 ### Diffusion Course
+
 DDPM, fine-tuning + guidance, Stable Diffusion, DDIM inversion, diffusion for audio.
 URL: `https://huggingface.co/learn/diffusion-course` · Libs: diffusers, transformers, accelerate
 
 ### Audio Course
+
 Speech recognition (Whisper), audio classification, speaker diarization, text-to-speech.
 URL: `https://huggingface.co/learn/audio-course` · Libs: transformers, datasets, gradio
 
 ### Deep RL Course
+
 DQN, PPO, A2C, multi-agent RL with gymnasium environments.
 URL: `https://huggingface.co/learn/deep-rl-course`
 
 ### Robotics Course
+
 LeRobot, imitation learning, RL for robotics, sim-to-real transfer.
 URL: `https://huggingface.co/learn/robotics-course` · Libs: lerobot
 
 ### Computer Vision Course
+
 Image classification, object detection, segmentation, video understanding. Community-maintained.
 URL: `https://huggingface.co/learn/computer-vision-course` · Libs: transformers, datasets, torchvision
 
 ### ML for Games Course
+
 NPC behavior, procedural content generation, game analytics.
 URL: `https://huggingface.co/learn/ml-games-course`
 
 ### ML for 3D Course
+
 Point clouds, NeRF, 3D Gaussian splatting, mesh processing.
 URL: `https://huggingface.co/learn/ml-for-3d-course`
 
 ### Open-Source AI Cookbook
+
 Community-contributed notebooks covering MLOps, LLM, vision, diffusion, agents.
 URL: `https://huggingface.co/learn/cookbook` · Repo: `https://github.com/huggingface/cookbook`
 

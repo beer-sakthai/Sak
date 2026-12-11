@@ -1,4 +1,5 @@
 # MEMORY.md — SakJules 🔧
+>
 > *DevSecOps, GitHub Actions (28 Workflows), Cron Implementation, Sentinel Guardrails & Asynchronous Jules Automation — Memory Store & Execution Registry*
 
 ---
@@ -79,6 +80,7 @@ sakthai memory --persona sakjules deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **📡 Jules Remote Asynchronous Delegation (`sakthai.agent_platform.jules_worker`)**:
   - GitHub remote resolution, asynchronous patch planning, session formatting, and patch validation (`tests/test_jules_worker.py`)
   - `config/mcp.json` configures 3 remote DevSecOps/docs MCP servers (`stepsecurity`, `microsoft-learn`, `gemini-api-docs`) with zero unpinned runtime npx installs (Security Rule 5)

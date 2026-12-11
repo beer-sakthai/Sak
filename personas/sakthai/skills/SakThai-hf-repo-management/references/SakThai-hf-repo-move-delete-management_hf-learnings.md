@@ -51,6 +51,7 @@ POST /api/repos/create
 ```
 
 **Notes:**
+
 - `name` must be a valid slug (alphanumeric, hyphens, underscores, dots)
 - `private` and `visibility` are **mutually exclusive** — the API rejects both
 - `license` supports the full list including Llama 4 (`llama4`), Grok 2 (`grok2-community`),
@@ -100,6 +101,7 @@ PUT /api/spaces/{namespace}/{repo}/settings
 **Response:** Returns the updated repo settings object.
 
 **Key observations from OpenAPI spec:**
+
 - Unlike `create`, this endpoint uses the **repo-specific URL pattern**
   (`/api/models/{namespace}/{repo}/settings`) not the generic `/api/repos/` pattern
 - `gated` values: `"auto"` (auto-approve access requests), `"manual"` (requires review),
@@ -148,6 +150,7 @@ POST /api/models/{namespace}/{repo}/super-squash/{rev}
 Squashes all commits on a branch into a single commit.
 
 **Parameters:**
+
 - `namespace` (path): User or org name
 - `repo` (path): Repo name
 - `rev` (path): Revision/branch to squash (typically `main`)
@@ -155,6 +158,7 @@ Squashes all commits on a branch into a single commit.
 **Response:** Returns the new commit ID after the squash.
 
 **Important caveats from the Python SDK:**
+
 - Only works from the **head** of a branch (not arbitrary revisions)
 - After squashing, the branch **cannot be merged** into another branch
   because history has diverged
@@ -174,6 +178,7 @@ GET /api/models/{namespace}/{repo}/lfs-files
 ```
 
 **Parameters:**
+
 - `namespace`, `repo` (path)
 - `cursor` (query): Pagination cursor
 - `limit` (query): Page size
@@ -188,6 +193,7 @@ POST /api/models/{namespace}/{repo}/lfs-files/batch
 ```
 
 **Request Body:**
+
 ```json
 {
   "files": [
@@ -205,6 +211,7 @@ DELETE /api/models/{namespace}/{repo}/lfs-files/{sha}
 ```
 
 **Parameters:**
+
 - `rewriteHistory` (query): Whether to rewrite git history to remove LFS pointers
 
 ### 3.4 Duplicate Xet Files (Server-Side)
@@ -227,11 +234,13 @@ api.repo_info("namespace/repo", repo_type="model", expand=["..."])
 ```
 
 **`expand` parameter** accepts a list of expand properties depending on repo type:
+
 - Models: `ExpandModelProperty_T` (e.g., `"cardData"`, `"siblings"`, `"downloads"`)
 - Datasets: `ExpandDatasetProperty_T`
 - Spaces: `ExpandSpaceProperty_T`
 
 **Additional useful repo info endpoints from OpenAPI spec:**
+
 - `GET /api/models/{namespace}/{repo}/scan` — Security scan status
 - `GET /api/models/{namespace}/{repo}/treesize/{rev}/{path}` — Total size of repo/subfolder
 - `GET /api/models/{namespace}/{repo}/jwt` — Generate JWT for repo access (dev mode Spaces)
@@ -251,6 +260,7 @@ except RepositoryNotFoundError:
 ```
 
 This means:
+
 - Returns `True` for **gated repos** you don't have access to (they exist, you just can't see contents)
 - Returns `True` for **private repos** you have access to
 - Returns `False` only if 404 (truly doesn't exist)
@@ -291,6 +301,7 @@ create + upload.
 ### 5.2 Repository Regions (New in 2026)
 
 The `region` parameter (`"us"` or `"eu"`) allows data residency control:
+
 - **`us`**: US-based storage (default)
 - **`eu`**: EU-based storage (GDPR compliance)
 
@@ -307,6 +318,7 @@ Only available for **Enterprise Hub** organizations.
 ### 5.4 Custom Licenses
 
 When `license: "other"`, you must provide:
+
 - `license_name`: A machine-readable slug (`pattern: ^[a-z0-9-.]+$`)
 - `license_link`: Either `"LICENSE"` (file at repo root), `"LICENSE.md"`, or a full URI
 

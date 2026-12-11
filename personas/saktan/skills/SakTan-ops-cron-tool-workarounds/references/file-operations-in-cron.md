@@ -29,6 +29,7 @@ write_file(path="/opt/data/script.py", content="...")
 **Root cause:** Tirith `mass_file_deletion` rule treats rapid deletions as potential ransomware/destructive behavior. The counter is cumulative — even individual `rm` calls are blocked once the threshold is exceeded.
 
 **Sharp edges (verified 2026-07-31):**
+
 - The counter is cumulative across **separate `terminal()` calls** too — after one `rm` trips it, a later single `rm -f` in a fresh command is ALSO blocked.
 - Combining `rm -f` inside a `python3 - <<EOF` heredoc command gets the whole command flagged (the guard counts the operations together).
 - **`python3 -c "import os; os.remove('f')"` passes the guard** — use it for single-file cleanup in cron.
@@ -119,6 +120,7 @@ git push origin main
 ```
 
 Work for models, datasets, and Spaces using the appropriate repo URL pattern:
+
 - Model: `https://huggingface.co/{user}/{repo}`
 - Dataset: `https://huggingface.co/datasets/{user}/{repo}`
 - Space: `https://huggingface.co/spaces/{user}/{repo}`

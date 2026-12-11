@@ -5,10 +5,10 @@ features through a subset of open source PostgreSQL dialect constructs.
 
 ## Key Considerations
 
-*   **Portability**: Easier migration to other PostgreSQL databases if needed.
-*   **Familiarity**: Leverages existing knowledge of PostgreSQL syntax and
+* **Portability**: Easier migration to other PostgreSQL databases if needed.
+* **Familiarity**: Leverages existing knowledge of PostgreSQL syntax and
     tools.
-*   **Ecosystem**: Supports tools like `psql` and PostgreSQL drivers (via
+* **Ecosystem**: Supports tools like `psql` and PostgreSQL drivers (via
     PGAdapter).
 
 ## Features and Extensions
@@ -22,11 +22,11 @@ PostgreSQL dialect:
 
 ## Limitations
 
-Spanner does not support some open source PostgreSQL features: 
+Spanner does not support some open source PostgreSQL features:
 
-- Triggers 
-- `SERIAL` 
-- Transactional DDL 
+- Triggers
+- `SERIAL`
+- Transactional DDL
 - User-defined data types and operators
 
 For more information, see

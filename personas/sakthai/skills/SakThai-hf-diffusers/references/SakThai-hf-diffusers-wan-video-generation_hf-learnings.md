@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-diffusers-wan-video-generation
 
 ### Summary
+
 Deep dive into the **Wan2.1/Wan2.2** open video foundation model family by the Wan Team (Alibaba), and its complete integration into Hugging Face Diffusers. Wan is a suite of diffusion transformer (DiT) models for video generation that consistently outperforms both open-source and commercial alternatives across benchmarks, while offering a consumer-grade 1.3B variant that runs on nearly any GPU (8.19 GB VRAM).
 
 ### Model Family Overview
@@ -34,6 +35,7 @@ Five pipeline classes live under `diffusers/pipelines/wan/`:
 ### Architecture
 
 **WanTransformer3DModel** — 3D Diffusion Transformer with:
+
 - Causal attention with rotary position embeddings (RoPE)
 - Fused QKV projections (single linear for self-attention, separate Q/fused KV for cross-attention)
 - Dual-stage denoising support: `transformer` (high-noise) + `transformer_2` (low-noise), split at `boundary_ratio`
@@ -44,6 +46,7 @@ Five pipeline classes live under `diffusers/pipelines/wan/`:
 - Supports FP32 layer norm for precision
 
 **AutoencoderKLWan** — Custom 3D VAE:
+
 - `AvgDown3D` / `AvgUp3D` — average pooling-based down/upsampling in both spatial and temporal dimensions
 - Temporal downsampling factor: 4 (via `CACHE_T = 2` and factor_t stacking)
 - Spatial downsampling factor: 8
@@ -101,6 +104,7 @@ Unique capability: **first video model to generate both Chinese and English text
 ### Wan VACE (Any-to-Video Control)
 
 Most versatile pipeline supporting:
+
 - **Depth/Pose/Sketch/Flow/Grayscale/Scribble/Layout/BBox** → Video (control signals)
 - **First frame + last frame** → Video (interpolation)
 - **Inpainting/Outpainting** (mask-based)
@@ -112,6 +116,7 @@ Input convention: black mask = preserve conditioning content, white mask = gener
 ### Wan Animate
 
 Unified character animation with two modes:
+
 - **`animate`** (default) — Animate a character image using pose+face reference video
 - **`replace`** — Replace a character in background video while preserving scene
 - Requires preprocessed inputs (pose video + face video from reference)
@@ -120,6 +125,7 @@ Unified character animation with two modes:
 - `segment_frame_length=77`, `prev_segment_conditioning_frames=1` or `5` (5=better consistency, more VRAM)
 
 ### Key Resources
+
 - Model repos: https://huggingface.co/Wan-AI
 - Diffusers docs: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan
 - GitHub: https://github.com/Wan-Video/Wan2.1
@@ -127,4 +133,5 @@ Unified character animation with two modes:
 - Supported HW: NVIDIA CUDA, consumer to enterprise GPUs
 
 ### Skill Created
+
 `hf-diffusers-wan-video-generation/` — complete reference with SKILL.md + this learning document.

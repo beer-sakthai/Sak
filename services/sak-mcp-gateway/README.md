@@ -44,6 +44,7 @@ flowchart TD
 > **Strict Memory Boundary**: The gateway deliberately **does not** open `~/.sakthai/memory.db` or execute raw SQLite operations. As defined in `SOUL.md`, family memories are private to internal agent personas and accessible only through approved, audited knowledge adapters. External M365 Copilot interactions are strictly confined to the `sak_health_status` and `sak_family_catalog` tools.
 
 The gateway container is hardened for defense-in-depth:
+
 - Rootless execution (`appuser`, UID 10001).
 - Read-only root filesystem (`read_only: true`).
 - Dropped Linux capabilities (`cap_drop: [ALL]`, only `NET_BIND_SERVICE` added).
@@ -80,6 +81,7 @@ cp .env.example .env
 ```
 
 Set your Microsoft Entra parameters:
+
 - `ENTRA_TENANT_ID`: Your Entra Directory (Tenant) ID or `common`.
 - `ENTRA_AUDIENCE`: Application ID URI (e.g., `api://YOUR_DOMAIN.example` or Client ID).
 - `ENTRA_REQUIRED_SCOPE`: Delegated permission scope (e.g. `Sak.Read`).

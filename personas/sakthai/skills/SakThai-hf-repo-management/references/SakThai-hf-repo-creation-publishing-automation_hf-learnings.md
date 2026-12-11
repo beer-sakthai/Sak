@@ -50,6 +50,7 @@ url = api.create_repo(
 ```
 
 **Key behavior:**
+
 - Returns `RepoUrl` with `.url` and `.endpoint` attributes
 - Creates an **empty** repo — you must then upload files
 - `exist_ok=True` is idempotent-safe for CI/CD pipelines
@@ -104,6 +105,7 @@ api.move_repo(
 ```
 
 **Limitations:**
+
 - Cannot move to a different repo type
 - Org → user and user → org moves have specific restrictions
 - See https://hf.co/docs/hub/repositories-settings#renaming-or-transferring-a-repo
@@ -172,6 +174,7 @@ api.update_repo_settings(
 ```
 
 **Gated repo options:**
+
 - `"auto"` — auto-approve/deny access requests based on HF's criteria
 - `"manual"` — require manual approval for each access request
 - `False` — open access (no gates)
@@ -256,6 +259,7 @@ result = api.upload_folder(
 ```
 
 **Pattern filtering uses Unix glob syntax:**
+
 - `allow_patterns` — only files matching at least one pattern are uploaded
 - `ignore_patterns` — files matching any pattern are skipped (takes precedence over allow)
 - `delete_patterns` — delete files in the repo matching these patterns before uploading new ones
@@ -310,6 +314,7 @@ commit = api.create_commit(
 ```
 
 **Critical constraints:**
+
 - Max **25,000 LFS files** per commit
 - Max **1 GB** payload for regular (non-LFS) files
 - The `operations` list **will be mutated** — do not reuse objects
@@ -317,6 +322,7 @@ commit = api.create_commit(
 - Empty `commit_message` raises `ValueError`
 
 **CommitOperationAdd** accepts the same three input modes as `upload_file`:
+
 1. `str | Path` — local file path
 2. `bytes` — raw content
 3. `BinaryIO` — open file handle
@@ -357,6 +363,7 @@ api.upload_folder(
 ```
 
 When `create_pr=True`:
+
 1. A new branch is created (auto-named)
 2. Files are committed to that branch
 3. A PR is opened from that branch to `main`
@@ -672,6 +679,7 @@ Tool-calling training datasets on the Hub use **OpenAI-style `tool_calls` arrays
 ```
 
 **Key rules:**
+
 - Use `"messages"` top-level key (not `"conversations"`)
 - Tool calls in `"tool_calls"` list, not embedded in `content`
 - Arguments are **stringified JSON** (not a raw dict)
@@ -717,6 +725,7 @@ Using `HfApi` is preferred over raw HTTP — it handles auth, retries, LFS uploa
 ## 9. Rate Limiting & Best Practices
 
 ### Rate Limits
+
 - Unauthenticated: ~100 requests/minute
 - Authenticated (HF_TOKEN): ~1000 requests/minute (varies by token tier)
 - Uploads have higher limits but may be throttled for large payloads
@@ -783,6 +792,7 @@ write_api = HfApi(token="hf_write_...") # write operations
 ```
 
 **Token types available:**
+
 - **Read tokens**: Can only read public/gated repos
 - **Write tokens**: Can create repos, upload files, update settings
 - **Fine-grained tokens** (v1.22+): Scoped to specific repos or operations
@@ -818,6 +828,7 @@ The `HfApi` Python client wraps the Hub's REST API, but the raw HTTP endpoints e
 ```
 
 **Key details:**
+
 - The `type` field defaults to `"model"` if omitted
 - `private` and `visibility` are mutually exclusive — pass one, not both
 - `region` requires a Team/Enterprise plan (free tier uses the default region)
@@ -889,6 +900,7 @@ The `HfApi` Python client wraps the Hub's REST API, but the raw HTTP endpoints e
 | `gatedNotificationsMode` | ❌ No | ✅ Yes |
 
 **Notes on gated access:**
+
 - `"auto"` — Hugging Face auto-evaluates access requests and approves/denies based on the requesting user's profile
 - `"manual"` — All requests land in the repo owner's queue for manual review
 - `"orgMembersGated": true` — Even members of the owning org (except admins) must go through the gated flow, useful for sensitive model releases

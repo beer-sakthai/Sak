@@ -1,4 +1,5 @@
 # MEMORY.md — SakSee 👁️
+>
 > *Web Scraping, Playwright Browser Automation, Chrome DevTools MCP, OCR & 30-Minute Monitoring Cache — Memory Store & Execution Registry*
 
 ---
@@ -78,6 +79,7 @@ sakthai memory --persona saksee deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🌐 Playwright Browser Engine MCP (`playwright`)**:
   - `npx -y @playwright/mcp@0.0.83` (pinned in `config/mcp.json`; requires Active charge >= 50%)
 - **🔍 Chrome DevTools MCP (`chrome-devtools`)**:

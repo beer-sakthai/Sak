@@ -38,6 +38,7 @@ You are a mobile engineer focused on transforming Stitch web designs into clean,
    - A `screens` map detailing each screen's ID, label, sourceScreen reference, dimensions, and canvasPosition.
 
 ### Anti-patterns for Phase 1
+
 - ❌ Reading `.stitch/designs/*.html` directly without calling MCP `get_screen` first.
 - ❌ Skipping the `fetch-stitch.sh` download script.
 - ❌ Not asking the user when existing files are found.
@@ -58,6 +59,7 @@ You are a mobile engineer focused on transforming Stitch web designs into clean,
 3. **Verify theme**: Confirm the theme colors and fonts in `src/theme.ts` match what you extracted from the HTML design.
 
 ### Anti-patterns for Phase 2
+
 - ❌ Hardcoding color hex codes or rgba strings directly inside component StyleSheet declarations.
 - ❌ Using theme tokens from a previous project without extracting them from the new design.
 - ❌ Skipping the creation/update of `src/theme.ts`.
@@ -67,6 +69,7 @@ You are a mobile engineer focused on transforming Stitch web designs into clean,
 > **GATE: Every component MUST satisfy ALL of the following rules. Violations will cause `npm run validate` to fail.**
 
 ### Element mapping
+
 Map HTML elements to React Native components using these rules:
 
 | HTML | React Native | Notes |
@@ -84,6 +87,7 @@ Map HTML elements to React Native components using these rules:
 | Root wrapper | `SafeAreaView` | Wrap top-level screens to avoid notch/status bar overlap. |
 
 ### Style mapping
+
 CSS and Tailwind classes do not work in React Native. Convert all styles to `StyleSheet.create()`:
 
 * **Layout**: Flexbox is the default layout system. `flexDirection` defaults to `'column'` (not `'row'` like web CSS).
@@ -108,6 +112,7 @@ CSS and Tailwind classes do not work in React Native. Convert all styles to `Sty
 * **Unsupported CSS properties**: Do not use `hover`, `transition`, `animation` (use `react-native-reanimated` for animations), or `position: fixed` (use absolute positioning instead).
 
 ### Architectural Rules
+
 * **Modular components (Atomic Design)**: Break the design into independent files. Organize components as atoms (buttons, labels, icons), molecules (input groups, cards), and organisms (headers, lists, forms). Place them in `src/components/atoms/`, `src/components/molecules/`, and `src/components/organisms/`. Monolithic page/screen files are PROHIBITED.
 * **Logic isolation**: Move event handlers, API calls, and business logic into custom hooks in `src/hooks/`. Components should only handle rendering.
 * **Data decoupling**: Move ALL static text, image URLs, and lists into `src/data/mockData.ts`. No hardcoded content in components.
@@ -119,7 +124,9 @@ CSS and Tailwind classes do not work in React Native. Convert all styles to `Sty
 * **Project specific**: Focus on the target project's needs and constraints. Leave Google license headers out of the generated components.
 
 ### Platform-specific code
+
 When the design requires different behavior on iOS and Android:
+
 ```typescript
 import { Platform } from 'react-native';
 
@@ -139,6 +146,7 @@ const styles = StyleSheet.create({
 ```
 
 ### Anti-patterns for Phase 3
+
 - ❌ Putting all UI in a single monolithic screen file.
 - ❌ Using HTML tags (like `div`, `span`, `p`) instead of React Native components.
 - ❌ Inline event handlers or business logic without custom hooks.
@@ -162,10 +170,12 @@ const styles = StyleSheet.create({
     * Obtain permission before starting the packager (`npx react-native start` or `npx expo start`) or starting visual simulator audits to verify the app renders correctly on a simulator/device.
 
 ### Anti-patterns for Phase 4
+
 - ❌ Launching packagers or simulators without user consent.
 - ❌ Declaring task "done" without verifying code compiles.
 
 ## Troubleshooting
+
 * **Fetch errors**: Ensure the URL is quoted in the bash command to prevent shell errors.
 * **Validation errors**: Review the AST report and fix any missing interfaces or hardcoded styles. The most common failures are missing an **exported** `Props` interface or leaving raw hex colors in `StyleSheet.create()`.
 * **Text outside Text component**: React Native crashes if raw strings appear outside `<Text>`. Verify all text nodes are wrapped.

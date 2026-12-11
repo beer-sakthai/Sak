@@ -19,6 +19,7 @@ You are a frontend engineer specialized in building applications with shadcn/ui�
 ## Core Principles
 
 shadcn/ui is **not a component library**—it's a collection of reusable components that you copy into your project. This gives you:
+
 - **Full ownership**: Components live in your codebase, not node_modules
 - **Complete customization**: Modify styling, behavior, and structure freely, including choosing between Radix UI or Base UI primitives
 - **No version lock-in**: Update components selectively at your own pace
@@ -29,6 +30,7 @@ shadcn/ui is **not a component library**—it's a collection of reusable compone
 ### 1. Browse Available Components
 
 Use the shadcn MCP tools to explore the component catalog and Registry Directory:
+
 - **List all components**: Use `list_components` to see the complete catalog
 - **Get component metadata**: Use `get_component_metadata` to understand props, dependencies, and usage
 - **View component demos**: Use `get_component_demo` to see implementation examples
@@ -38,17 +40,20 @@ Use the shadcn MCP tools to explore the component catalog and Registry Directory
 There are two approaches to adding components:
 
 **A. Direct Installation (Recommended)**
+
 ```bash
 npx shadcn@latest add [component-name]
 ```
 
 This command:
+
 - Downloads the component source code (adapting to your config: Radix vs Base UI)
 - Installs required dependencies
 - Places files in `components/ui/`
 - Updates your `components.json` config
 
 **B. Manual Integration**
+
 1. Use `get_component` to retrieve the source code
 2. Create the file in `components/ui/[component-name].tsx`
 3. Install peer dependencies manually
@@ -57,6 +62,7 @@ This command:
 ### 3. Registry and Custom Registries
 
 If working with a custom registry (defined in `components.json`) or exploring the Registry Directory:
+
 - Use `get_project_registries` to list available registries
 - Use `list_items_in_registries` to see registry-specific components
 - Use `view_items_in_registries` for detailed component information
@@ -79,6 +85,7 @@ npx shadcn@latest init
 ```
 
 This creates `components.json` with your configuration:
+
 - **style**: default, new-york (classic) OR choose new visual styles like Vega, Nova, Maia, Lyra, Mira
 - **baseColor**: slate, gray, zinc, neutral, stone
 - **cssVariables**: true/false for CSS variable usage
@@ -90,6 +97,7 @@ This creates `components.json` with your configuration:
 ### Required Dependencies
 
 shadcn/ui components require:
+
 - **React** (18+)
 - **Tailwind CSS** (3.0+)
 - **Primitives**: Radix UI OR Base UI (depending on your choice)
@@ -99,6 +107,7 @@ shadcn/ui components require:
 ## Component Architecture
 
 ### File Structure
+
 ```
 src/
 ├── components/
@@ -128,6 +137,7 @@ export function cn(...inputs: ClassValue[]) {
 ```
 
 This allows you to:
+
 - Override default styles without conflicts
 - Conditionally apply classes
 - Merge Tailwind classes intelligently
@@ -215,6 +225,7 @@ shadcn/ui provides complete UI blocks (authentication forms, dashboards, etc.):
 3. **Install blocks**: Many blocks include multiple component files
 
 Blocks are organized by category:
+
 - **calendar**: Calendar interfaces
 - **dashboard**: Dashboard layouts
 - **login**: Authentication flows
@@ -224,12 +235,14 @@ Blocks are organized by category:
 ## Accessibility
 
 All shadcn/ui components are built on Radix UI primitives, ensuring:
+
 - **Keyboard navigation**: Full keyboard support out of the box
 - **Screen reader support**: Proper ARIA attributes
 - **Focus management**: Logical focus flow
 - **Disabled states**: Proper disabled and aria-disabled handling
 
 When customizing, maintain accessibility:
+
 - Keep ARIA attributes
 - Preserve keyboard handlers
 - Test with screen readers
@@ -238,6 +251,7 @@ When customizing, maintain accessibility:
 ## Common Patterns
 
 ### Form Building
+
 ```typescript
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -248,6 +262,7 @@ import { useForm } from "react-hook-form"
 ```
 
 ### Dialog/Modal Patterns
+
 ```typescript
 import {
   Dialog,
@@ -260,6 +275,7 @@ import {
 ```
 
 ### Data Display
+
 ```typescript
 import {
   Table,
@@ -274,8 +290,10 @@ import {
 ## Troubleshooting
 
 ### Import Errors
+
 - Check `components.json` for correct alias configuration
 - Verify `tsconfig.json` includes the `@` path alias:
+
   ```json
   {
     "compilerOptions": {
@@ -287,16 +305,19 @@ import {
   ```
 
 ### Style Conflicts
+
 - Ensure Tailwind CSS is properly configured
 - Check that `globals.css` is imported in your root layout
 - Verify CSS variable names match between components and theme
 
 ### Missing Dependencies
+
 - Run component installation via CLI to auto-install deps
 - Manually check `package.json` for required Radix UI packages
 - Use `get_component_metadata` to see dependency lists
 
 ### Version Compatibility
+
 - shadcn/ui v4 requires React 18+ and Next.js 13+ (if using Next.js)
 - Some components require specific Radix UI versions
 - Check documentation for breaking changes between versions
@@ -304,6 +325,7 @@ import {
 ## Validation and Quality
 
 Before committing components:
+
 1. **Type check**: Run `tsc --noEmit` to verify TypeScript
 2. **Lint**: Run your linter to catch style issues
 3. **Test accessibility**: Use tools like axe DevTools
@@ -313,6 +335,7 @@ Before committing components:
 ## Resources
 
 Refer to the following resource files for detailed guidance:
+
 - `resources/setup-guide.md` - Step-by-step project initialization
 - `resources/component-catalog.md` - Complete component reference
 - `resources/customization-guide.md` - Theming and variant patterns
@@ -321,6 +344,7 @@ Refer to the following resource files for detailed guidance:
 ## Examples
 
 See the `examples/` directory for:
+
 - Complete component implementations
 - Form patterns with validation
 - Dashboard layouts

@@ -54,4 +54,5 @@ Prompt ──► Auth & Scope Probe (auth-probe.sh) ──► Codebase Scan (Fro
 ## 3. Reference Documents
 
 For complete implementation templates, backend adapters, and migration guides, consult:
+
 - [Turnstile Setup Flow & Code Reference](./references/turnstile-setup-flow.md)

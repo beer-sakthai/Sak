@@ -3,6 +3,7 @@
 ## 2026-07-25: Hugging Face Community Evals + EEE (Every Eval Ever) Integration
 
 ### Summary
+
 Deep-dive into Hugging Face's decentralized evaluation results system (Community Evals, launched Feb 2026) and its cross-compatibility with Every Eval Ever (EEE, launched Feb 2026) — announced June 30, 2026. Covers the dual system: benchmark datasets with leaderboards, model repos with `.eval_results/` YAML files, community PR submission workflow, and the EEE converter tool that automates cross-posting with verified source badges.
 
 ### Key Findings
@@ -14,6 +15,7 @@ Deep-dive into Hugging Face's decentralized evaluation results system (Community
 Hugging Face launched Community Evals as a decentralized system for tracking model evaluation results directly on the Hub. Two sides:
 
 **For Benchmarks:**
+
 - Dataset repos can register as **Benchmarks** (tag: "Benchmark")
 - Registration done via `eval.yaml` in the dataset repo root
 - Once registered, the dataset page automatically aggregates all reported scores from across the Hub and displays a **leaderboard** of top models
@@ -21,6 +23,7 @@ Hugging Face launched Community Evals as a decentralized system for tracking mod
 - Browse: https://huggingface.co/datasets?benchmark=benchmark:official&sort=trending
 
 **For Models:**
+
 - Evaluation scores live in `.eval_results/*.yaml` inside the model repo
 - Results automatically appear on the model card
 - Results also feed into the matching benchmark leaderboard
@@ -28,6 +31,7 @@ Hugging Face launched Community Evals as a decentralized system for tracking mod
 - Model authors can close score PRs or hide results on their own repo
 
 **For the Community:**
+
 - Anyone can submit evaluation results for any model via Pull Request
 - Results show as "community" immediately, even before the PR is merged
 - Scores carry badges: author-submitted, community-submitted, or independently verified
@@ -65,6 +69,7 @@ Full spec: https://github.com/huggingface/hub-docs/blob/main/eval_results.yaml
 ```
 
 **Minimal example:**
+
 ```yaml
 - dataset:
     id: Idavidrein/gpqa
@@ -73,6 +78,7 @@ Full spec: https://github.com/huggingface/hub-docs/blob/main/eval_results.yaml
 ```
 
 **Extended example with EEE source link:**
+
 ```yaml
 - dataset:
     id: TIGER-Lab/MMLU-Pro
@@ -92,6 +98,7 @@ Full spec: https://github.com/huggingface/hub-docs/blob/main/eval_results.yaml
 Located in the dataset repo root. Based on the Inspect AI format.
 
 **Required fields:**
+
 ```yaml
 # Minimal eval.yaml
 benchmark:
@@ -105,6 +112,7 @@ benchmark:
 ```
 
 **Example templates from production:**
+
 - https://huggingface.co/datasets/Idavidrein/gpqa/blob/main/eval.yaml
 - https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro/blob/main/eval.yaml
 - https://huggingface.co/datasets/cais/hle/blob/main/eval.yaml
@@ -132,6 +140,7 @@ benchmark:
 EEE was built as the first cross-institutional effort to standardize how AI evaluation results get reported. It defines:
 
 **One JSON schema** for an evaluation result that records:
+
 - Generation config (temperature, top_p, max_tokens, etc.)
 - Harness version and configuration
 - Reproducibility notes
@@ -140,6 +149,7 @@ EEE was built as the first cross-institutional effort to standardize how AI eval
 - Evaluation timestamp
 
 **Scale (as of June 2026):**
+
 - ~229,000 evaluation results
 - 22,000+ models evaluated
 - 2,200+ benchmarks
@@ -148,7 +158,8 @@ EEE was built as the first cross-institutional effort to standardize how AI eval
 
 **Key insight**: Reproducing those runs from scratch would cost "hundreds of thousands of dollars" — EEE preserves the data once someone has paid to generate it.
 
-**Verification system**: 
+**Verification system**:
+
 - Verified checkmark on Eval Cards when submitted through org's official HF account
 - Verification info: https://evalcards.evalevalai.com/help/get-verified
 
@@ -161,6 +172,7 @@ EEE was built as the first cross-institutional effort to standardize how AI eval
 **What changed**: Community Evals and EEE became intercompatible. Cross-posting and interpreting evaluation results between the two systems, linking to open models, leaderboards, and a unified standardized metadata store.
 
 **The Converter Tool**:
+
 - Repository: https://github.com/evaleval/every_eval_ever/tree/main/tools/hf-community-evals
 - Source file: `community_evals_converter.py`
 - Language: Python (uses `huggingface_hub`, `rich`, `requests`, `pyyaml`)
@@ -181,6 +193,7 @@ EEE was built as the first cross-institutional effort to standardize how AI eval
 8. **Push**: Only opens PRs after user types `OPEN PRS` + commit message
 
 **Mapping from EEE → Community Evals YAML**:
+
 ```
 source_data.hf_repo        → dataset.id
 evaluation_name            → task_id
@@ -191,11 +204,13 @@ source_name = "EvalEval"   → source.name
 ```
 
 **Source badge flow**:
+
 1. EEE record → converter → `.eval_results/*.yaml` with `source.url` linking to EEE JSON
 2. On model page, badge shows "Source: EvalEval" with link
 3. Clickthrough → full EEE record with generation config, harness version, instance-level data
 
 **Usage**:
+
 ```sh
 # Process a collection
 uv run tools/hf-community-evals/community_evals_converter.py MMLU-Pro
@@ -221,6 +236,7 @@ uv run tools/hf-community-evals/community_evals_converter.py \
 | **Source: EvalEval** | Cross-posted from EEE datastore | EEE converter with backlink |
 
 The `verifyToken` field in the YAML spec enables cryptographic verification:
+
 - Generated by running eval in HF Job with inspect-ai or lighteval
 - Proves the evaluation was run in a tamper-proof environment
 - Still optional — most community scores won't have it
@@ -256,6 +272,7 @@ The `verifyToken` field in the YAML spec enables cryptographic verification:
 - The `hf` CLI / `huggingface_hub` Python API can manage these files programmatically
 
 **How to add eval results to a model repo manually:**
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -370,6 +387,7 @@ for f in ['bfcl-simple.yaml', 'bfcl-multiple.yaml']:
 Use `HfApi.delete_file()` (not the REST API, which rejects DELETE). The old files still appear on the model's file tree and in API responses if not cleaned.
 
 ### References
+
 - https://huggingface.co/blog/eee-community-evals (June 30, 2026)
 - https://huggingface.co/blog/community-evals (Feb 2026)
 - https://huggingface.co/docs/hub/en/eval-results
@@ -386,11 +404,13 @@ Use `HfApi.delete_file()` (not the REST API, which rejects DELETE). The old file
 ## 2026-07-29: Transformers v5.14.0 Ecosystem Update
 
 ### Summary
+
 Transformers v5.14.0 (Jul 15) and v5.14.1 (Jul 16) released with major new architectures and performance improvements. Key findings for SakThai ecosystem tracking.
 
 ### Key Findings
 
 #### 1. Inkling — Thinking Machines Lab (975B total / 41B active MoE)
+
 - General-purpose multimodal model: text + image + audio → text
 - MoE architecture: 975B total params, only 41B active per forward pass
 - Designed for agentic/tool-use systems, coding, RAG, and conversational AI
@@ -398,26 +418,31 @@ Transformers v5.14.0 (Jul 15) and v5.14.1 (Jul 16) released with major new archi
 - Context: This is a frontier-scale model on the Hub — relevant for ecosystem awareness but too large (975B) for our zero-cost infra
 
 #### 2. MTP (Multi-Token Prediction) for Assisted Decoding
+
 - Docs added for assisted decoding using Multi-Token Prediction
 - Speculative decoding technique: predicts multiple future tokens in one forward pass
 - Can significantly speed up text generation throughput
 
 #### 3. TIPSv2 — Vision-Language Contrastive Encoder
+
 - New model family: Text-Image Pre-training with Spatial awareness
 - Contrastive vision-language encoder (enhanced CLIP-style)
 - Includes TIPSv2 DPT variant for depth estimation
 - Source: Bingyi Cao et al. "TIPSv2: Advancing Vision-Language Pretraining with Enhanced Patch-Text Alignment"
 
 #### 4. Kernel & Performance Improvements
+
 - SDPA prefill now uses FlashAttention kernel with StaticCache → **up to 260% faster** for large input sizes
 - DeepGEMM Triton fallback made more robust when CUDA_HOME is unset
 - Compressed tensors in FP8 format support added
 
 #### 5. Breaking Changes
+
 - GPTNeoX: `embed_out` remapped to `lm_head` (weight naming change)
 - GPTBigCode: `_supports_attention_backend = True` enabled for vLLM compatibility
 
 ### Action Items for SakThai Ecosystem
+
 - No immediate infra changes needed (our models are 0.5B–7B, Inkling is 975B)
 - Good to track MTP as future speculative decoding option for our GGUF inference
 - TIPSv2 is relevant reference for our vision-7b model's model card context

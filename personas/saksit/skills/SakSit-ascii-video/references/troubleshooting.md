@@ -122,11 +122,13 @@ On macOS, `multiprocessing` defaults to `spawn` (full serialization). On Linux, 
 ### Per-Worker State Isolation
 
 Each worker creates its own:
+
 - `Renderer` instance (with fresh grid cache)
 - `FeedbackBuffer` (feedback doesn't cross scene boundaries)
 - Random seed (`random.seed(hash(seg_id) + 42)`)
 
 This means:
+
 - Particle state doesn't carry between scenes (expected)
 - Feedback trails reset at scene cuts (expected)
 - `np.random` state is NOT seeded by `random.seed()` — they use separate RNGs
@@ -159,6 +161,7 @@ python reel.py --test-frame 10.0
 ```
 
 If mean < 20, the scene needs attention. Common fixes:
+
 - Lower gamma in the SCENES entry
 - Change internal blend modes from overlay/multiply to screen/add
 - Increase value field multipliers (e.g., `vf_plasma(...) * 1.5`)
@@ -174,6 +177,7 @@ canvas = np.clip(canvas.astype(np.float32) * 2.0, 0, 255).astype(np.uint8)
 ```
 
 This fails because:
+
 - Dark scenes (mean 8): `8 * 2.0 = 16` — still dark
 - Bright scenes (mean 130): `130 * 2.0 = 255` — clipped, lost detail
 
@@ -203,6 +207,7 @@ pipe = subprocess.Popen(cmd, stdin=subprocess.PIPE,
 ### Frame Count Mismatch
 
 If the number of frames written to the pipe doesn't match what ffmpeg expects (based on `-r` and duration), the output may have:
+
 - Missing frames at the end
 - Incorrect duration
 - Audio-video desync
@@ -216,6 +221,7 @@ If the number of frames written to the pipe doesn't match what ffmpeg expects (b
 ```
 
 **Fix**: Always use `-safe 0`:
+
 ```python
 ["ffmpeg", "-f", "concat", "-safe", "0", "-i", concat_path, ...]
 ```
@@ -285,6 +291,7 @@ Some shaders use Python loops and are very slow at 1080p:
 ### Render Time Scaling
 
 If render is taking much longer than expected:
+
 1. Check grid count — each extra grid adds ~100-150ms/frame for init
 2. Check particle count — cap at quality-appropriate limits
 3. Check shader count — each shader adds 2-25ms
@@ -359,6 +366,7 @@ The `_render_vf()` helper clips automatically, but if you're building custom sce
 - Test frames early: render single frames at key timestamps before committing to full render
 
 **Quick checklist before full render:**
+
 1. Render 3 test frames (start, middle, end)
 2. Check `canvas.mean() > 8` after tonemap
 3. Check no scene is visually flat black

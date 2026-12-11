@@ -43,6 +43,7 @@ result = classifier("I love using Hugging Face!")
 ```
 
 Pipelines abstract away:
+
 - **Model selection** — picks a sensible default model for the task.
 - **Preprocessing** — tokenization, image resizing, audio resampling, etc.
 - **Device placement** — GPU/CPU/TPU via `device=` or `device_map`.
@@ -61,12 +62,14 @@ Common task strings include:
 - `zero-shot-classification`
 
 ### Audio
+
 - `audio-classification`
 - `automatic-speech-recognition` — supports CTC and Whisper timestamp modes (`"char"`, `"word"`, `True`)
 - `text-to-audio` (alias: `text-to-speech`)
 - `zero-shot-audio-classification`
 
 ### Computer Vision
+
 - `image-classification`
 - `image-segmentation` — supports `semantic`, `instance`, `panoptic` subtasks
 - `object-detection`
@@ -78,6 +81,7 @@ Common task strings include:
 - `image-feature-extraction`
 
 ### Multimodal
+
 - `image-text-to-text` — v5-era addition
 - `document-question-answering`
 - `table-question-answering`

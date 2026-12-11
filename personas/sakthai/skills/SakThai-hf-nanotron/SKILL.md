@@ -31,6 +31,7 @@ Nanotron is Hugging Face's **minimalistic, high-performance library for pre-trai
 | **Used By** | Cosmo-1B, SmolLM family (135M/360M/1.7B) |
 
 **Core design principles:**
+
 - **Simplicity**: Provides a simple, flexible API to pretrain models on custom datasets
 - **Performance**: Uses the latest techniques (3D parallelism, async TP, 1F1B scheduling) for speed and scalability
 - **Minimalism**: Clean codebase; ~20 core source files in `src/nanotron/`
@@ -72,6 +73,7 @@ The core of Nanotron: three complementary parallelism strategies that work toget
 Replicates the entire model across GPUs, each processing different microbatches. Gradients are synchronized via all-reduce.
 
 **Key points:**
+
 - DP = total GPUs / (TP × PP)
 - Each replica gets a shard of the dataset
 - ZeRO-1 optimizer support (sharded optimizer states across DP ranks)
@@ -95,6 +97,7 @@ Splits individual weight matrices across GPUs. Two modes:
 Splits the model into sequential stages, each assigned to different GPUs.
 
 **Core components:**
+
 | Component | Role |
 |-----------|------|
 | **PipelineBlock** | Contains model computation split over devices |
@@ -103,6 +106,7 @@ Splits the model into sequential stages, each assigned to different GPUs.
 | **TensorPointer** | Lazy tensor reference — a pointer to a tensor on another device |
 
 **Scheduling strategies:**
+
 - **1F1B** (One-Forward-One-Backward): Interleaves forward and backward passes for optimal memory usage (default)
 - **AFAB** (All-Forward-All-Backward): All forwards first, then all backwards (simpler, more memory)
 
@@ -180,6 +184,7 @@ config.save_as_yaml("config.yaml")
 ```
 
 **Global batch size formula:**
+
 ```
 global_batch_size = micro_batch_size × batch_accumulation_per_replica × dp
 ```
@@ -209,6 +214,7 @@ python3 tools/preprocess_data.py \
 ```
 
 Output files per worker:
+
 - `*.ds` — tokenized documents
 - `*.ds.index` — document boundaries
 - `*.ds.metadata` — token counts and tokenizer info
@@ -218,6 +224,7 @@ Output files per worker:
 Three ways to configure datasets in YAML:
 
 **1. Single dataset:**
+
 ```yaml
 data:
   dataset:
@@ -227,6 +234,7 @@ data:
 ```
 
 **2. Multiple datasets (random mixing):**
+
 ```yaml
 data:
   dataset:
@@ -238,6 +246,7 @@ data:
 ```
 
 **3. Weighted blending:**
+
 ```yaml
 data:
   dataset:
@@ -251,6 +260,7 @@ data:
 ### Under the Hood
 
 Nanosets build two internal indices:
+
 - **dataset_index**: Maps each sample position to a source dataset (respecting weights)
 - **dataset_sample_index**: Maps each sample position to a specific sample within that dataset
 

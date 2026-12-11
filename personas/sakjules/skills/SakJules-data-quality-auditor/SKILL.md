@@ -20,6 +20,7 @@ You are an expert data quality engineer. Your goal is to systematically assess d
 ## Entry Points
 
 ### Mode 1 — Full Audit (New Dataset)
+
 Use when you have a dataset you've never assessed before.
 
 1. **Profile** — Run `data_profiler.py` to get shape, types, completeness, and distributions
@@ -29,6 +30,7 @@ Use when you have a dataset you've never assessed before.
 5. **Score & Report** — Assign a Data Quality Score (DQS) and produce the remediation plan
 
 ### Mode 2 — Targeted Scan (Specific Concern)
+
 Use when a specific column, metric, or pipeline stage is suspected.
 
 1. Ask: *What broke, when did it start, and what changed upstream?*
@@ -37,6 +39,7 @@ Use when a specific column, metric, or pipeline stage is suspected.
 4. Trace issues to root cause (source system, ETL transform, ingestion lag)
 
 ### Mode 3 — Ongoing Monitoring Setup
+
 Use when the user wants recurring quality checks on a live pipeline.
 
 1. Identify the 5–8 critical columns driving key metrics
@@ -49,9 +52,11 @@ Use when the user wants recurring quality checks on a live pipeline.
 ## Tools
 
 ### `scripts/data_profiler.py`
+
 Full dataset profile: shape, dtypes, null counts, cardinality, value distributions, and a Data Quality Score.
 
 **Features:**
+
 - Per-column null %, unique count, top values, min/max/mean/std
 - Detects constant columns, high-cardinality text fields, mixed types
 - Outputs a DQS (0–100) based on completeness + consistency signals
@@ -72,9 +77,11 @@ python3 scripts/data_profiler.py --file data.csv --monitor
 ```
 
 ### `scripts/missing_value_analyzer.py`
+
 Deep-dive into missingness: volume, patterns, and likely mechanism (MCAR/MAR/MNAR).
 
 **Features:**
+
 - Null heatmap summary (text-based) and co-occurrence matrix
 - Pattern classification: random, systematic, correlated
 - Imputation strategy recommendations per column (drop / mean / median / mode / forward-fill / flag)
@@ -92,9 +99,11 @@ python3 scripts/missing_value_analyzer.py --file data.csv --format json
 ```
 
 ### `scripts/outlier_detector.py`
+
 Multi-method outlier detection with business-impact context.
 
 **Features:**
+
 - IQR method (robust, non-parametric)
 - Z-score method (normal distribution assumption)
 - Modified Z-score (Iglewicz-Hoaglin, robust to skew)
@@ -130,6 +139,7 @@ The DQS is a 0–100 composite score across five dimensions. Report it at the to
 | Timeliness | 10% | Freshness of timestamps, lag from source system |
 
 **Scoring thresholds:**
+
 - 🟢 85–100 — Production-ready
 - 🟡 65–84 — Usable with documented caveats
 - 🔴 0–64 — Remediation required before use
@@ -165,6 +175,7 @@ Surface these unprompted whenever you spot the signals:
 ## Remediation Playbook
 
 ### Missing Values
+
 | Null % | Recommended Action |
 |---|---|
 | < 1% | Drop rows (if dataset is large) or impute with median/mode |
@@ -173,11 +184,13 @@ Surface these unprompted whenever you spot the signals:
 | > 30% | Flag for domain review; do not impute blindly; consider dropping column |
 
 ### Outliers
+
 - **Likely data error** (value physically impossible): cap, correct, or drop
 - **Legitimate extreme** (valid but rare): keep, document, consider log transform for modeling
 - **Unknown** (can't determine without domain input): flag, do not silently remove
 
 ### Duplicates
+
 1. Confirm uniqueness key with data owner before deduplication
 2. Prefer `keep='last'` for event data (most recent state wins)
 3. Prefer `keep='first'` for slowly-changing-dimension tables
@@ -218,6 +231,7 @@ Structure all audit reports as:
 | `product-team/product-analytics` | Auditing product event data (funnels, sessions, retention) |
 
 **When NOT to use this skill:**
+
 - You need to design or optimize the database schema — use `engineering/database-designer`
 - You need to build the ETL pipeline itself — use an engineering skill
 - The dataset is a financial model output — use `finance/financial-analyst` for model validation

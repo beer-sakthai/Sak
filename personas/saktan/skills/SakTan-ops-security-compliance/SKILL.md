@@ -27,6 +27,7 @@ tags:
 |------|------------|
 | `GITHub_Get_A_Repository` | Read repo details and settings |
 | `GITHub_Create_or_Update_File_Contents` | Create/modify security policy files (d/d.yml, secret scanner.config)]
+
 ---
 
 ## Security Compliance Features that Require Web Interface

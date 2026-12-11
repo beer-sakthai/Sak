@@ -1,6 +1,7 @@
 # Quantization Guide
 
 ## Contents
+
 - Quantization methods comparison
 - AWQ setup and usage
 - GPTQ setup and usage
@@ -18,6 +19,7 @@
 | **SqueezeLLM** | 3-4 bit (75-80%) | 2-3% | Medium | Extreme compression |
 
 **Recommendation**:
+
 - **Production**: Use AWQ for 70B models
 - **H100 GPUs**: Use FP8 for best speed
 - **Maximum compatibility**: Use GPTQ
@@ -30,6 +32,7 @@
 **Step 1: Find pre-quantized model**
 
 Search HuggingFace for AWQ models:
+
 ```bash
 # Example: TheBloke/Llama-2-70B-AWQ
 # Example: TheBloke/Mixtral-8x7B-Instruct-v0.1-AWQ
@@ -45,6 +48,7 @@ vllm serve TheBloke/Llama-2-70B-AWQ \
 ```
 
 **Memory savings**:
+
 ```
 Llama 2 70B fp16: 140GB VRAM (4x A100 needed)
 Llama 2 70B AWQ: 35GB VRAM (1x A100 40GB)
@@ -54,6 +58,7 @@ Llama 2 70B AWQ: 35GB VRAM (1x A100 40GB)
 **Step 3: Verify performance**
 
 Test that outputs are acceptable:
+
 ```python
 from openai import OpenAI
 
@@ -111,6 +116,7 @@ vllm serve TheBloke/Llama-2-13B-GPTQ \
 ```
 
 **GPTQ configuration options**:
+
 ```bash
 # Specify GPTQ parameters if needed
 vllm serve MODEL \
@@ -152,6 +158,7 @@ model.save_quantized(quantized_name)
 **FP8** (8-bit floating point) offers best speed on H100 GPUs with minimal accuracy loss.
 
 **Requirements**:
+
 - H100 or H800 GPU
 - CUDA 12.3+ (12.8 recommended)
 - Hopper architecture support
@@ -165,6 +172,7 @@ vllm serve meta-llama/Llama-3-70B-Instruct \
 ```
 
 **Performance gains on H100**:
+
 ```
 fp16: 180 tokens/sec
 FP8: 320 tokens/sec
@@ -174,6 +182,7 @@ FP8: 320 tokens/sec
 **Step 2: Verify accuracy**
 
 FP8 typically has <0.5% accuracy degradation:
+
 ```python
 # Run evaluation suite
 # Compare FP8 vs FP16 on your tasks
@@ -199,6 +208,7 @@ vllm serve MODEL --quantization fp8
 **Quantize your own model**:
 
 **AWQ**:
+
 ```bash
 # Install AutoAWQ
 pip install autoawq
@@ -208,6 +218,7 @@ python quantize_awq.py --model MODEL --output OUTPUT
 ```
 
 **GPTQ**:
+
 ```bash
 # Install AutoGPTQ
 pip install auto-gptq
@@ -217,6 +228,7 @@ python quantize_gptq.py --model MODEL --output OUTPUT
 ```
 
 **Calibration data**:
+
 - Use 128-512 diverse examples from target domain
 - Representative of production inputs
 - Higher quality calibration = better accuracy
@@ -236,21 +248,25 @@ python quantize_gptq.py --model MODEL --output OUTPUT
 **When to use each**:
 
 **No quantization (FP16)**:
+
 - Have sufficient GPU memory
 - Need absolute best accuracy
 - Model <13B parameters
 
 **FP8**:
+
 - Using H100/H800 GPUs
 - Need best speed with minimal accuracy loss
 - Production deployment
 
 **AWQ 4-bit**:
+
 - Need to fit 70B model in 40GB GPU
 - Production deployment
 - <1% accuracy loss acceptable
 
 **GPTQ 4-bit**:
+
 - Wide model support needed
 - Not on H100 (use FP8 instead)
 - 1-2% accuracy loss acceptable
@@ -263,6 +279,7 @@ python quantize_gptq.py --model MODEL --output OUTPUT
 4. **Decide**: Accept if degradation < threshold (typically 1-2%)
 
 **Example evaluation**:
+
 ```python
 from evaluate import load_evaluation_suite
 

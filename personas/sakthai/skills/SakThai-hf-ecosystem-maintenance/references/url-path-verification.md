@@ -17,6 +17,7 @@ Unlike "stale download counts" (cosmetic), broken URLs are **functional failures
 ## When to Check
 
 Check after any:
+
 - **File reorganization** — files moved between directories (e.g., `gguf/` → root)
 - **Rename** — files renamed for consistency
 - **GGUF requantization** — old quant replaced with new one, different filename
@@ -169,6 +170,7 @@ This avoids sequential uploads (makes HF history cleaner) and prevents having to
 ## Real Example
 
 **Coder-1.5b (2026-07-29):** The GGUF was cleaned from `gguf/sakthai-coder-q4_k_m.gguf` to root `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`. Three patterns broken:
+
 - `wget` URL → pointed to nonexistent `gguf/` subdirectory
 - `llama-cli -m` argument → wrong filename
 - Ollama `FROM` path → wrong filename

@@ -10,13 +10,13 @@ from your preferred programming language.
 
 ### Python
 
--   **Installation:**
+- **Installation:**
 
     ```bash
     pip install google-cloud-spanner
     ```
 
--   **Usage Example:**
+- **Usage Example:**
 
     ```python
     from google.cloud import spanner
@@ -30,11 +30,11 @@ from your preferred programming language.
             print(row)
     ```
 
--   [Python Reference](https://docs.cloud.google.com/python/docs/reference/spanner/latest.md.txt)
+- [Python Reference](https://docs.cloud.google.com/python/docs/reference/spanner/latest.md.txt)
 
 ### Java
 
--   **Maven Dependency:**
+- **Maven Dependency:**
 
     ```xml
     <dependency>
@@ -43,7 +43,7 @@ from your preferred programming language.
     </dependency>
     ```
 
--   **Usage Example:**
+- **Usage Example:**
 
     ```java
     SpannerOptions options = SpannerOptions.newBuilder().build();
@@ -55,17 +55,17 @@ from your preferred programming language.
     }
     ```
 
--   [Java Reference](https://docs.cloud.google.com/java/docs/reference/google-cloud-spanner/latest/overview.md.txt)
+- [Java Reference](https://docs.cloud.google.com/java/docs/reference/google-cloud-spanner/latest/overview.md.txt)
 
 ### Node.js
 
--   **Installation:**
+- **Installation:**
 
     ```bash
     npm install @google-cloud/spanner
     ```
 
--   **Usage Example:**
+- **Usage Example:**
 
     ```javascript
     const {Spanner} = require("@google-cloud/spanner");
@@ -76,17 +76,17 @@ from your preferred programming language.
     const [rows] = await database.run({sql: "SELECT 1"});
     ```
 
--   [Node.js Reference](https://docs.cloud.google.com/nodejs/docs/reference/spanner/latest)
+- [Node.js Reference](https://docs.cloud.google.com/nodejs/docs/reference/spanner/latest)
 
 ### Go
 
--   **Installation:**
+- **Installation:**
 
     ```bash
     go get cloud.google.com/go/spanner
     ```
 
--   **Usage Example:**
+- **Usage Example:**
 
     ```go
     ctx := context.Background()
@@ -99,7 +99,7 @@ from your preferred programming language.
     defer iter.Stop()
     ```
 
--   [Go Reference](https://docs.cloud.google.com/go/docs/reference/cloud.google.com/go/spanner/latest.md.txt)
+- [Go Reference](https://docs.cloud.google.com/go/docs/reference/cloud.google.com/go/spanner/latest.md.txt)
 
 ## Additional Libraries
 
@@ -107,10 +107,10 @@ from your preferred programming language.
 
 Spanner integrates with LangChain to help you build LLM-powered applications.
 
--   **Vector Store**: Use `SpannerVectorStore` to store and search vector
+- **Vector Store**: Use `SpannerVectorStore` to store and search vector
     embeddings.
--   **Document Loader**: Use `SpannerLoader` to load data from Spanner.
--   **Chat Message History**: Use `SpannerChatMessageHistory` to store
+- **Document Loader**: Use `SpannerLoader` to load data from Spanner.
+- **Chat Message History**: Use `SpannerChatMessageHistory` to store
     conversation history.
 
 For more information, see the

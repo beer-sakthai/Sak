@@ -12,6 +12,7 @@ Covers the full surface of loading tabular data (CSV, Pandas DataFrames, HDF5, S
 ## 1. CSV Files
 
 ### Basic Loading
+
 ```python
 from datasets import load_dataset
 
@@ -29,6 +30,7 @@ dataset = load_dataset("csv", data_files={
 ```
 
 ### Remote CSV Files
+
 ```python
 base_url = "https://huggingface.co/datasets/lhoestq/demo1/resolve/main/data/"
 dataset = load_dataset('csv', data_files={
@@ -38,6 +40,7 @@ dataset = load_dataset('csv', data_files={
 ```
 
 ### Zipped CSV Files
+
 ```python
 url = "https://domain.org/train_data.zip"
 dataset = load_dataset("csv", data_files={"train": url})
@@ -61,6 +64,7 @@ The CSV loader accepts a `CsvConfig` with these parameters:
 | `compression` | str | `None` | Compression type ("gzip", "bz2", "xz", "zstd") |
 
 **Example with custom config:**
+
 ```python
 dataset = load_dataset(
     "csv",
@@ -77,18 +81,23 @@ dataset = load_dataset(
 ## 2. JSON / JSONL Files
 
 ### JSON Lines (default)
+
 Each line is a JSON object — the most common format for ML datasets:
+
 ```python
 dataset = load_dataset("json", data_files="data.jsonl")
 ```
 
 ### JSON Array (single file with list)
+
 Use `field` parameter to specify which field contains the data array:
+
 ```python
 dataset = load_dataset("json", data_files="data.json", field="data")
 ```
 
 ### Multi-file JSON patterns
+
 ```python
 # Glob pattern
 dataset = load_dataset("json", data_files="en/c4-train.0000*-of-01024.json.gz")
@@ -117,6 +126,7 @@ dataset = load_dataset("json", data_files={
 ## 3. Pandas DataFrames
 
 ### from_pandas()
+
 ```python
 from datasets import Dataset
 import pandas as pd
@@ -137,6 +147,7 @@ dataset = Dataset.from_pandas(df, preserve_index=True)
 - Pandas `Series` may not carry enough type info for Arrow inference
 - DataFrames of length `0` or with `None/NaN` values default to `null` type
 - **Solution:** Explicitly specify features:
+
 ```python
 from datasets import Features, Value
 
@@ -148,6 +159,7 @@ dataset = Dataset.from_pandas(df, features=features)
 ```
 
 ### Performance Note
+
 `from_pandas()` is slower than loading directly from files because it converts through Arrow. For large datasets, prefer loading from CSV/JSON/Parquet directly with `load_dataset()`.
 
 ---
@@ -155,6 +167,7 @@ dataset = Dataset.from_pandas(df, features=features)
 ## 4. HDF5 Files
 
 HDF5 is used for large numerical datasets in scientific computing:
+
 ```python
 dataset = load_dataset("hdf5", data_files="data.h5")
 ```
@@ -166,6 +179,7 @@ dataset = load_dataset("hdf5", data_files="data.h5")
 ## 5. SQL Databases
 
 ### SQLite
+
 ```python
 from datasets import Dataset
 
@@ -182,7 +196,9 @@ ds = Dataset.from_sql(
 **URI format:** `sqlite:///path/to/database.db`
 
 ### PostgreSQL
+
 Same `from_sql()` method works with PostgreSQL URIs:
+
 ```python
 ds = Dataset.from_sql("table_name", "postgresql://user:pass@host:port/dbname")
 ```
@@ -203,11 +219,13 @@ ds = Dataset.from_sql("table_name", "postgresql://user:pass@host:port/dbname")
 ## 6. Text Files
 
 ### Line-by-line (default)
+
 ```python
 dataset = load_dataset("text", data_files={"train": "train.txt", "test": "test.txt"})
 ```
 
 ### Sampling by paragraph or document
+
 ```python
 # Each paragraph is one example
 dataset = load_dataset("text", data_files="file.txt", sample_by="paragraph")
@@ -217,21 +235,25 @@ dataset = load_dataset("text", data_files="file.txt", sample_by="document")
 ```
 
 ### Loading from a directory
+
 ```python
 dataset = load_dataset("text", data_dir="path/to/text/dataset")
 ```
 
 ### Grep patterns for file selection
+
 ```python
 c4_subset = load_dataset("allenai/c4", data_files="en/c4-train.0000*-of-01024.json.gz")
 ```
 
 ### Remote text files via HTTP
+
 ```python
 dataset = load_dataset("text", data_files="https://example.org/data/train.txt")
 ```
 
 ### XML Files
+
 ```python
 # XML loader = "text" loader with sample_by="document"
 dataset = load_dataset("xml", data_files={"train": ["file1.xml", "file2.xml"]})
@@ -245,6 +267,7 @@ dataset = load_dataset("xml", data_dir="path/to/xml/dataset")
 ## 7. Key Parameters Across All Loaders
 
 ### streaming (bool, default=False)
+
 When `True`, returns an `IterableDataset` instead of `Dataset`. Data is loaded lazily as you iterate. Essential for datasets too large for disk.
 
 ```python
@@ -252,9 +275,11 @@ dataset = load_dataset("csv", data_files="huge.csv", streaming=True)
 ```
 
 ### split (str, default=None)
+
 Select a specific split. When `data_files` is a dict, uses the keys as split names automatically. Use `split="train"` to select a named split.
 
 ### columns (list, default=None)
+
 Select only specific columns at load time. Saves memory for columnar formats (Parquet, Arrow) by only reading needed columns:
 
 ```python
@@ -262,19 +287,24 @@ dataset = load_dataset("csv", data_files="data.csv", columns=["id", "text"])
 ```
 
 ### data_dir (str, default=None)
+
 Directory containing data files. Auto-discovers files when combined with the appropriate builder name.
 
 ### data_files (str/list/dict)
+
 Explicit file specification. Supports:
+
 - Single file: `"file.csv"`
 - List: `["a.csv", "b.csv"]`
 - Dict with split keys: `{"train": "train.csv", "test": "test.csv"}`
 - Glob patterns: `"data/*.jsonl"`
 
 ### compression (str, default=None)
+
 Force compression detection: `"gzip"`, `"bz2"`, `"xz"`, `"zstd"`. Auto-detected from file extension if `None`.
 
 ### num_proc (int, default=None)
+
 Number of processes for parallel loading/conversion. Only applies to non-streaming mode.
 
 ---
@@ -282,6 +312,7 @@ Number of processes for parallel loading/conversion. Only applies to non-streami
 ## 8. Memory Optimization Patterns
 
 ### Streaming for large files
+
 ```python
 ds = load_dataset("csv", data_files="very_large.csv", streaming=True)
 for example in ds:
@@ -289,13 +320,16 @@ for example in ds:
 ```
 
 ### Column subset selection (non-streaming, memory-mapped)
+
 ```python
 # Only load specific columns — the rest stay as Arrow on disk
 ds = load_dataset("csv", data_files="wide_table.csv", columns=["col_a", "col_b"])
 ```
 
 ### Chunked reading (streaming)
+
 Break a large IterableDataset into manageable chunks:
+
 ```python
 ds = load_dataset("json", data_files="huge.jsonl", streaming=True)
 chunk = ds.take(1000)  # first 1000 examples
@@ -304,6 +338,7 @@ for example in chunk:
 ```
 
 ### Converting existing Dataset to IterableDataset (faster than streaming=true)
+
 ```python
 # Faster: download first (non-streaming), then convert to iterable
 ds = load_dataset("dataset_name", split="train")
@@ -315,6 +350,7 @@ iterable_ds = ds.to_iterable_dataset(num_shards=64)
 ## 9. Error Handling Patterns
 
 ### File not found
+
 ```python
 try:
     ds = load_dataset("csv", data_files="nonexistent.csv")
@@ -323,6 +359,7 @@ except FileNotFoundError as e:
 ```
 
 ### Encoding issues
+
 ```python
 # Try common encodings
 for enc in ["utf-8", "latin-1", "cp1252", "iso-8859-1"]:
@@ -334,7 +371,9 @@ for enc in ["utf-8", "latin-1", "cp1252", "iso-8859-1"]:
 ```
 
 ### Malformed JSON/CSV
+
 Use streaming to handle errors per-row:
+
 ```python
 ds = load_dataset("json", data_files="possibly_malformed.jsonl", streaming=True)
 def safe_iter(ds):

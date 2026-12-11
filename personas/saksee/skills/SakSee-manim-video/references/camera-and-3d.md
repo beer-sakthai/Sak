@@ -71,8 +71,11 @@ helix = ParametricFunction(
 ```
 
 ## When to Use 3D
+
 - Surfaces, vector fields, spatial geometry, 3D transforms
+
 ## When NOT to Use 3D
+
 - 2D concepts, text-heavy scenes, flat data (bar charts, time series)
 
 ## ZoomedScene — Inset Zoom

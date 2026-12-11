@@ -42,4 +42,3 @@
 - [ ] `PLAN.md` (or the relevant sub-plan) is updated if this completes a planned item.
 - [ ] No `.lock` file was hand-edited — regenerate with `scripts/gen_hash_lock.py`.
 - [ ] Maintainer Review Protocol: Leave PR open for review and manual merge by Beer (never auto-merge or enable auto-merge).
-

@@ -57,4 +57,5 @@ Input Draft ──► Scan for Telltale Words & Structural Clichés
 ## 3. Reference Documents
 
 For the complete catalog of 29 AI telltale patterns, before/after examples, and voice calibration guides:
+
 - [AI Writing Patterns, Tells & De-Slop Catalog](./references/ai-writing-patterns-and-tells.md)

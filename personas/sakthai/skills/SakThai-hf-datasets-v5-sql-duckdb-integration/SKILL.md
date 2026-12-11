@@ -57,11 +57,13 @@ Dataset class
 ### Key fact: `sql` is NOT in `_PACKAGED_DATASETS_MODULES`
 
 Unlike `csv`, `json`, `parquet`, the `sql` module is **imported** but **not registered** as a top-level packaged module. You **cannot** use:
+
 ```python
 load_dataset("sql", sql="SELECT * FROM t", con="duckdb:///db")  # ❌ Fails
 ```
 
 Instead, use:
+
 ```python
 Dataset.from_sql("SELECT * FROM t", con=engine)  # ✅ Works
 # Or directly:
@@ -76,6 +78,7 @@ uv pip install duckdb duckdb-engine sqlalchemy datasets
 ```
 
 Config flags (auto-detected):
+
 - `datasets.config.DUCKDB_AVAILABLE` — True if duckdb installed
 - `datasets.config.SQLALCHEMY_AVAILABLE` — True if sqlalchemy installed
 
@@ -265,6 +268,7 @@ class SqlConfig(datasets.BuilderConfig):
 ```
 
 **Key internals:**
+
 - `create_config_id()`: stringifies SQLAlchemy `Selectable` objects for deterministic cache key. Non-string `con` uses `id(con)` — **fragile, always pass URI**.
 - `pd_read_sql_kwargs`: property exposing pandas `read_sql()` kwargs
 
@@ -300,6 +304,7 @@ class SqlDatasetWriter:
 ### Advanced SQL Patterns (Verified)
 
 #### PIVOT (month × product matrix)
+
 ```python
 result = Dataset.from_sql("""
     PIVOT sales ON product USING SUM(revenue)
@@ -307,6 +312,7 @@ result = Dataset.from_sql("""
 ```
 
 #### QUALIFY (filter window results)
+
 ```python
 result = Dataset.from_sql("""
     SELECT name, score, RANK() OVER (ORDER BY score DESC) as rank
@@ -317,6 +323,7 @@ result = Dataset.from_sql("""
 ```
 
 #### LAG/LEAD (time series diff)
+
 ```python
 result = Dataset.from_sql("""
     WITH monthly AS (

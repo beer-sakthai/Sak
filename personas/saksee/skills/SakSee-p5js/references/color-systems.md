@@ -16,6 +16,7 @@ fill(200, 80, 90, 50);    // 50% transparent
 ```
 
 HSB advantages:
+
 - Rotate hue: `(baseHue + offset) % 360`
 - Desaturate: reduce S
 - Darken: reduce B

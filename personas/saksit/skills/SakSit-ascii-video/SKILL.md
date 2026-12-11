@@ -96,6 +96,7 @@ INPUT → ANALYZE → SCENE_FN → TONEMAP → SHADE → ENCODE
 ### Per-Section Variation
 
 Never use the same config for the entire video. For each section/scene:
+
 - **Different background effect** (or compose 2-3)
 - **Different character palette** (match the mood)
 - **Different color strategy** (or at minimum a different hue)
@@ -105,6 +106,7 @@ Never use the same config for the entire video. For each section/scene:
 ### Project-Specific Invention
 
 For every project, invent at least one of:
+
 - A custom character palette matching the theme
 - A custom background effect (combine/modify existing building blocks)
 - A custom color palette (discrete RGB set matching the brand/mood)
@@ -229,18 +231,21 @@ If the user asks for creative, experimental, surprising, or unconventional outpu
 - **Oblique Strategies** — when the user is maximally open ("surprise me," "something I've never seen")
 
 ### Forced Connections
+
 1. Pick a domain unrelated to the visual goal (weather systems, microbiology, architecture, fluid dynamics, textile weaving)
 2. List its core visual/structural elements (erosion → gradual reveal; mitosis → splitting duplication; weaving → interlocking patterns)
 3. Map those elements onto ASCII characters and animation patterns
 4. Synthesize — what does "erosion" or "crystallization" look like in a character grid?
 
 ### Conceptual Blending
+
 1. Name two distinct visual/conceptual spaces (e.g., ocean waves + sheet music)
 2. Map correspondences (crests = high notes, troughs = rests, foam = staccato)
 3. Blend selectively — keep the most interesting mappings, discard forced ones
 4. Develop emergent properties that exist only in the blend
 
 ### Oblique Strategies
+
 1. Draw one: "Honor thy error as a hidden intention" / "Use an old idea" / "What would your closest friend do?" / "Emphasize the flaws" / "Turn it upside down" / "Only a part, not the whole" / "Reverse"
 2. Interpret the directive against the current ASCII animation challenge
 3. Apply the lateral insight to the visual design before writing code

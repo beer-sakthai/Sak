@@ -54,6 +54,7 @@ Draft Concept ──► Resolve Author URN (LINKEDIN_GET_MY_INFO)
 ## 3. Reference Documents
 
 For API payload examples, presigned upload steps, and copy templates:
+
 - [LinkedIn Publishing Playbook & API Workflow](./references/linkedin-publishing-playbook.md)
 - [House of Sak Content Series](./references/house-of-sak-content-series.md)
 - [Achievement Footer Standard](./references/achievement-footer.md)

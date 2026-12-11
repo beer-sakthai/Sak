@@ -37,6 +37,7 @@ Both return structured JSON via the tool response — no shell involved, no temp
 ```
 
 **Key options:**
+
 - `includeDomains` — scope search to specific domains (mutually exclusive with `excludeDomains`)
 - `numResults` — 1–100 results; no pagination, larger values increase latency
 - `contents.text` — extract page text inline (saves a second round-trip)
@@ -62,6 +63,7 @@ The response includes `data_preview` with truncated text per result and full dat
 ```
 
 **Key options:**
+
 - `urls` — array of URLs or EXA document IDs
 - `text` — controls text extraction; `true` for default, or TextOptions object with `maxCharacters`, `verbosity` (compact/standard/full), `includeSections`, `excludeSections`
 - `highlights` — extract AI-generated highlights (boolean or HighlightOptions with `query` and `maxCharacters`)

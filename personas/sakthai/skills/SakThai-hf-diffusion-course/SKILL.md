@@ -65,6 +65,7 @@ pip install git+https://github.com/huggingface/diffusers.git
 Diffusers has **three core components** that can be mixed and matched:
 
 ### 1. DiffusionPipeline
+
 The high-level API. Load with `from_pretrained()` — auto-detects architecture.
 
 ```python
@@ -80,6 +81,7 @@ image = pipe("A cat in space").images[0]
 ```
 
 ### 2. Models (denoising backbones)
+
 | Model | Description |
 |-------|-------------|
 | `UNet2DModel` | Unconditional image denoising (DDPM) |
@@ -89,11 +91,13 @@ image = pipe("A cat in space").images[0]
 | `CogVideoXTransformer3DModel` | 3D transformer for video diffusion |
 
 ### 3. Schedulers
+
 Controls the denoising process. Swap between different schedulers.
 
 ## End-to-End Text-to-Image Pipeline
 
 ### Basic T2I with Stable Diffusion
+
 ```python
 from diffusers import DiffusionPipeline
 import torch
@@ -127,6 +131,7 @@ image.save("dragon.png")
 ```
 
 ### T2I with FLUX (Flow Matching)
+
 ```python
 from diffusers import FluxPipeline
 import torch
@@ -150,6 +155,7 @@ image.save("garden.png")
 ```
 
 ### T2I with SD3.5
+
 ```python
 from diffusers import StableDiffusion3Pipeline
 import torch
@@ -170,6 +176,7 @@ image = pipe(
 ```
 
 ### Batched Generation
+
 ```python
 prompts = [
     "A cat in a spacesuit",
@@ -183,6 +190,7 @@ for i, img in enumerate(images):
 ```
 
 ### Image-to-Image Pipeline
+
 ```python
 from diffusers import StableDiffusionImg2ImgPipeline
 from PIL import Image
@@ -202,6 +210,7 @@ image = pipe(
 ```
 
 ### Inpainting Pipeline
+
 ```python
 from diffusers import StableDiffusionInpaintPipeline
 from PIL import Image

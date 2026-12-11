@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/sakking` (`beer-sakthai/sakking-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **First Deputy Lead (Deputy 1)**: Steps in when **SakThai** hits Critical charge (`<20%`). Checks own charge before activating; escalates to Deputy 2 (**SakTan**) if also Critical.
 - **TDD & Execution Engine**: Executes red-green-refactor cycles, multi-step CLI tasks, and depth-bounded cross-persona delegation (`DEFAULT_MAX_DELEGATION_DEPTH = 2`).
 - **Break-Glass Hub Access**: Authorized to execute emergency Hugging Face Hub writes only when `--tag emergency-hf-delegate` or `--tag quorum-approved` (co-signed by SakKing and SakTan) is verified in shared family memory.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Shell execution requires explicit opt-in (`SAKTHAI_SHELL_ALLOW`) and passes through `DataLossGuardrail`.

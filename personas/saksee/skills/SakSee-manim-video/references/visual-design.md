@@ -18,42 +18,51 @@
 ## Layout Templates
 
 ### FULL_CENTER
+
 One main element centered, title above, note below.
 Best for: single equations, single diagrams, title cards.
 
 ### LEFT_RIGHT
+
 Two elements side by side at x=-3.5 and x=3.5.
 Best for: equation + visual, before/after, comparison.
 
 ### TOP_BOTTOM
+
 Main element at y=1.5, supporting content at y=-1.5.
 Best for: concept + examples, theorem + cases.
 
 ### GRID
+
 Multiple elements via `arrange_in_grid()`.
 Best for: comparison matrices, multi-step processes.
 
 ### PROGRESSIVE
+
 Elements appear one at a time, arranged DOWN with aligned_edge=LEFT.
 Best for: algorithms, proofs, step-by-step processes.
 
 ### ANNOTATED_DIAGRAM
+
 Central diagram with floating labels connected by arrows.
 Best for: architecture diagrams, annotated figures.
 
 ## Color Palettes
 
 ### Classic 3B1B
+
 ```python
 BG="#1C1C1C"; PRIMARY=BLUE; SECONDARY=GREEN; ACCENT=YELLOW; HIGHLIGHT=RED
 ```
 
 ### Warm Academic
+
 ```python
 BG="#2D2B55"; PRIMARY="#FF6B6B"; SECONDARY="#FFD93D"; ACCENT="#6BCB77"
 ```
 
 ### Neon Tech
+
 ```python
 BG="#0A0A0A"; PRIMARY="#00F5FF"; SECONDARY="#FF00FF"; ACCENT="#39FF14"
 ```
@@ -117,6 +126,7 @@ MarkupText('Red <span foreground="#FF6B6B">warning</span>', font_size=24, font="
 ## Visual Hierarchy Checklist
 
 For every frame:
+
 1. What is the ONE thing to look at? (brightest/largest)
 2. What is context? (dimmed to 0.3-0.4)
 3. What is structural? (dimmed to 0.15)

@@ -60,11 +60,13 @@ timer.par.outputseconds = True
 Output channels: `timer_fraction` (0→1 across the cycle), `running`, `done`, `cycles`.
 
 **Start the timer:**
+
 ```python
 timer.par.start.pulse()
 ```
 
 **Drive a fade:**
+
 ```python
 op('/project1/level1').par.opacity.mode = ParMode.EXPRESSION
 op('/project1/level1').par.opacity.expr = "op('fade_timer')['timer_fraction']"

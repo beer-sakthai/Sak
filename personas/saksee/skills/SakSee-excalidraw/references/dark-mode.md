@@ -35,6 +35,7 @@ Then use the following color palettes for elements on the dark background.
 ## Stroke and Arrow Colors (on dark)
 
 Use the standard Primary Colors from the main color palette -- they're bright enough on dark backgrounds:
+
 - Blue `#4a9eed`, Amber `#f59e0b`, Green `#22c55e`, Red `#ef4444`, Purple `#8b5cf6`
 
 For subtle shape borders, use `#555555`.
@@ -65,4 +66,3 @@ Use container binding (NOT the `"label"` property, which doesn't work). On dark 
 ```
 
 Note: For standalone text elements on dark backgrounds, always set `"strokeColor": "#e5e5e5"` explicitly. The default `#1e1e1e` is invisible on dark.
-

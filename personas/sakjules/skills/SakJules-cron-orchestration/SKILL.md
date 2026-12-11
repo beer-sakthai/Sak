@@ -37,6 +37,7 @@ Use this skill when implementing, updating, or auditing automated background sch
 ### 1. Ingest Pending Schedule Requests
 
 Query family memory for active requests from SakTan:
+
 ```bash
 sakthai memory family "SCHEDULE REQUEST" --tag schedule-request --personas saktan --limit 10
 ```
@@ -46,7 +47,9 @@ Parse the target job name, requested cron expression (UTC), workflow file, and r
 ### 2. Implement the Schedule
 
 #### Option A: GitHub Actions Schedule (`.github/workflows/<job>.yml`)
+
 Update or insert the `schedule:` trigger block under `on:`:
+
 ```yaml
 on:
   schedule:
@@ -56,7 +59,9 @@ on:
 ```
 
 #### Option B: Systemd Timer (`infra/vm-agents/systemd/`)
+
 For VM-hosted daemon bots, define the timer unit (`*.timer`):
+
 ```ini
 [Unit]
 Description=SakThai Scheduled Ops Timer
@@ -73,12 +78,14 @@ WantedBy=timers.target
 ### 3. Syntax Verification
 
 Verify the cron expression is valid:
+
 - Check field counts (5 fields for GitHub Actions: `minute hour day-of-month month day-of-week`).
 - Ensure minutes are offset from top-of-hour (`:00`) when appropriate to avoid GitHub Actions peak load queue delays.
 
 ### 4. Attest in Family Memory (`schedule-confirmed`)
 
 Immediately after committing the workflow change, record confirmation:
+
 ```bash
 sakthai learn --persona sakjules "SCHEDULE CONFIRMED: <job_name> | cron: <expression> | workflow: <file_path> | timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
   --kind observation --tag schedule-confirmed --tag sakjules

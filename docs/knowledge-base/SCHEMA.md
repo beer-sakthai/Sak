@@ -33,9 +33,11 @@ graph TD
 ```
 
 ### Layer 1: Raw Sources (`raw/`)
+
 - **Immutability:** Source documents (transcripts, arXiv summaries, whitepapers, developer notes) are ingested verbatim.
 - **Organization:** Subdirectories by media type: `raw/articles/`, `raw/papers/`, `raw/transcripts/`, `raw/notes/`.
 - **Frontmatter Standard:**
+
   ```yaml
   ---
   title: "Document Title"
@@ -48,11 +50,13 @@ graph TD
   ```
 
 ### Layer 2: Compiled Graph (`entities/` & `concepts/`)
+
 - **Entities (`entities/`):** Discrete real-world or system entities (personas, maintainers, core tools, database models, infrastructure endpoints).
 - **Concepts (`concepts/`):** High-level architectural paradigms, design patterns, operational cycles (e.g. `soul-cycle`, `three-tier-escalation`, `sqlite-compaction`).
 - **Interconnection:** Nodes are strictly linked using canonical Gollum-compatible wikilinks `[[Display Text|Target-Page]]`.
 
 ### Layer 3: Catalog & Discovery (`index.md`, `queries/`, `log.md`)
+
 - **Master Catalog (`index.md`):** Complete register of all active entities, concepts, and indexed raw sources.
 - **Cached Queries (`queries/`):** Markdown query logs caching multi-agent synthesis findings for instant retrieval.
 - **Write Log (`log.md`):** Append-only audit trail logging timestamps, agents, sources ingested, and entities created.

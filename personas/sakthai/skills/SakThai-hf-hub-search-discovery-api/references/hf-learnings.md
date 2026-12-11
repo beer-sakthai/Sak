@@ -3,6 +3,7 @@
 ## 2026-07-25-v2: Hugging Face Hub Search & Discovery API — Verified API Behavior Deep-Dive (Topic #184, Deepened)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub's Search & Discovery API — verified by live endpoint testing on 2026-07-25. Covers all REST API endpoints, field schemas for models/datasets/spaces/collections/papers, sort value mapping, filter tag syntax, pagination via cursor, the `expand`/`full` parameters, `num_parameters` range filtering, rate limiting headers, and edge cases discovered during testing.
 
 **Key insight:** Models, Datasets, and Spaces each return **different field schemas** — no `full=true` equivalent for datasets, no `modelId` in datasets, and Spaces have a unique `/spaces/semantic-search` embedding-based endpoint. Understanding these per-type schema differences is essential for building robust search integrations.
@@ -47,6 +48,7 @@ Comprehensive deep-dive into the Hugging Face Hub's Search & Discovery API — v
 #### With `full=true`
 
 Adds 5 extra fields:
+
 - `author` — HF username (e.g., `"meta-llama"`)
 - `gated` — gating status (`false`, `"auto"`, or `true`)
 - `lastModified` — ISO datetime string
@@ -80,6 +82,7 @@ Adds 5 extra fields:
 | Trending Score | `trendingScore` | ✅ |
 
 **⚠️ Sort values MUST be camelCase.** The REST API rejects snake_case:
+
 - ✅ `sort=trendingScore` works
 - ❌ `sort=trending_score` → `"✖ Invalid sort parameter: trending_score"`
 
@@ -103,11 +106,13 @@ Adds 5 extra fields:
 The API uses **cursor-based pagination**. There are NO `page` or `offset` parameters.
 
 The pagination cursor is returned in the HTTP `Link` header:
+
 ```http
 link: <https://huggingface.co/api/models?search=llama&filter=text-generation&limit=1&cursor=<base64>>; rel="next"
 ```
 
 Usage pattern:
+
 1. Fetch initial results with `limit=N`
 2. Parse `Link` header for `rel="next"` URL
 3. Use the `cursor` parameter from that URL for the next page
@@ -116,6 +121,7 @@ Usage pattern:
 #### Rate Limiting
 
 Rate limit info is returned in response headers:
+
 ```http
 ratelimit: "api";r=494;t=104
 ratelimit-policy: "fixed window";"api";q=500;w=300
@@ -152,6 +158,7 @@ ratelimit-policy: "fixed window";"api";q=500;w=300
 ```
 
 **Key differences from Models API:**
+
 - ❌ No `modelId` field — use `id` for the dataset identifier
 - ❌ No `pipeline_tag` or `library_name` fields
 - ❌ No `trendingScore` field
@@ -195,6 +202,7 @@ ratelimit-policy: "fixed window";"api";q=500;w=300
 ```
 
 **Notable fields:**
+
 - `sdk` — Space SDK type (`gradio`, `docker`, `static`)
 - `ai_category` — ML task category (e.g., `"Speech Synthesis"`, `"Text Generation"`, `"Chatbots"`)
 - `ai_short_description` — AI-generated short description
@@ -228,6 +236,7 @@ GET /api/spaces/semantic-search?q=text+generation&limit=10
 ```
 
 **Key differences from `/api/spaces`:**
+
 - Uses `q` parameter (NOT `search`) for query
 - Returns **`semanticRelevancyScore`** — a float [0,1] indicating embedding similarity
 - Single-word queries fall back to full-text search (no semantic scoring)
@@ -276,6 +285,7 @@ GET /api/collections?search=agent&limit=2
 ```
 
 **Key features:**
+
 - `search` parameter supported for full-text search
 - `items` array contains collection entries with `type` (model/space/dataset), full metadata per item
 - `owner` includes full user/org profile data
@@ -308,6 +318,7 @@ GET /api/papers?search=transformer&limit=2
 ```
 
 **Key features:**
+
 - Uses arXiv IDs (`2607.21594`)
 - `search` parameter for full-text
 - `authors` array with names
@@ -360,6 +371,7 @@ GET /api/papers?search=transformer&limit=2
 ### 9. Practical Usage Patterns
 
 #### Python: Search with pagination
+
 ```python
 import requests
 
@@ -389,6 +401,7 @@ def search_all_models(search, filter_tags=None, limit=100):
 ```
 
 #### Python: Semantic space search
+
 ```python
 import requests
 
@@ -402,6 +415,7 @@ for space in spaces:
 ```
 
 #### Python: Parameter range filter
+
 ```python
 import requests
 
@@ -418,6 +432,7 @@ resp = requests.get(
 ```
 
 #### cURL: Test filter combinations
+
 ```bash
 # Triple AND filter
 curl -s "https://huggingface.co/api/models?filter=text-generation&filter=transformers&filter=license:mit&sort=trendingScore&limit=3"
@@ -433,6 +448,7 @@ curl -s "https://huggingface.co/api/datasets?search=tool-calling&sort=downloads&
 ```
 
 #### Rate limit awareness
+
 ```python
 import requests
 
@@ -467,10 +483,12 @@ if remaining < 10:
 ---
 
 ### Sources
+
 - Live-tested against Hub API at `https://huggingface.co/api/` (2026-07-25)
 - Hub docs: https://huggingface.co/docs/hub/en/search
 - Hugging Face Hub API: https://huggingface.co/docs/api-hub
 - Search Discovery: https://huggingface.co/docs/hub/en/search-discovery
 
 ### Tags
+
 `hub-api` `search` `discovery` `models-api` `datasets-api` `spaces-api` `collections` `papers` `pagination` `cursor` `rate-limiting` `semantic-search`

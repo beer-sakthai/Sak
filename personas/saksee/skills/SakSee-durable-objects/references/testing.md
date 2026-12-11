@@ -191,6 +191,7 @@ describe("DO alarms", () => {
 ```
 
 Example alarm handler:
+
 ```typescript
 async alarm(): Promise<void> {
   this.ctx.storage.sql.exec("DELETE FROM counters");
@@ -255,6 +256,7 @@ npx vitest run    # Single run
 ```
 
 package.json:
+
 ```json
 {
   "scripts": {

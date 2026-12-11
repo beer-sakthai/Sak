@@ -5,6 +5,7 @@ Adds structured evaluation data to the YAML frontmatter — renders the "Evaluat
 ## When to Add
 
 Any model card that has:
+
 - A pipeline tag that supports evaluation (text-generation, image-to-text, text-to-speech, feature-extraction, etc.)
 - Published benchmarks (upstream base model scores, internal suite results)
 - `model-index` missing from its YAML frontmatter
@@ -39,6 +40,7 @@ with open(path) as f:
 The YAML frontmatter is between the first `---` and second `---`. Add `model-index:` after the `tags:` block (or after `datasets:` / `base_model:`).
 
 Template for text-generation models:
+
 ```yaml
 model-index:
 - name: {repo-name}
@@ -57,6 +59,7 @@ model-index:
 ```
 
 Template for image-to-text (vision) models:
+
 ```yaml
 model-index:
 - name: {repo-name}
@@ -75,6 +78,7 @@ model-index:
 ```
 
 Template for text-to-speech models:
+
 ```yaml
 model-index:
 - name: {repo-name}
@@ -93,6 +97,7 @@ model-index:
 ```
 
 Template for feature-extraction (embedding) models:
+
 ```yaml
 model-index:
 - name: {repo-name}
@@ -124,6 +129,7 @@ model-index:
 ### 4. Verification: Two Checks
 
 **Check A — API cardData (authoritative):**
+
 ```python
 url = "https://huggingface.co/api/models/{author}/{repo}"
 with urllib.request.urlopen(url) as r:
@@ -138,6 +144,7 @@ for entry in mi:
 ```
 
 **Check B — Raw README YAML (surface-level):**
+
 ```python
 import urllib.request
 readme = urllib.request.urlopen("https://huggingface.co/{author}/{repo}/raw/main/README.md").read().decode()
@@ -173,10 +180,12 @@ print("✅ model-index found in YAML frontmatter")
 **Before:** 89 lines, solid README, no model-index in YAML. The model page had no "Evaluations" section.
 
 **After:** Added model-index with 2 entries:
+
 1. Text-to-Speech (English) — MOS 3.8 (Kokoro upstream reference, verified: false)
 2. Multilingual TTS (15 languages) — language count metric (15, verified: false)
 
 **Verification:**
+
 ```python
 # API confirms model-index parsed correctly
 # raw README shows model-index in frontmatter
@@ -184,6 +193,7 @@ print("✅ model-index found in YAML frontmatter")
 ```
 
 **Full workflow used:**
+
 ```python
 from huggingface_hub import HfApi
 

@@ -5,6 +5,7 @@
 Build Sak Family as a **business-first AI team platform** with **customer-specific packaging**.
 
 The shared core should serve three modes:
+
 - business
 - personal
 - family

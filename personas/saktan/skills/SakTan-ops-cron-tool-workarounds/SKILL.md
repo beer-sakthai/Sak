@@ -44,17 +44,21 @@ with tempfile.NamedTemporaryFile(mode='w', suffix='.py') as f:
 ## 2. API Fetching & Output Containment
 
 When fetching telemetry, health metrics, or schema payloads:
+
 - Avoid piping unvalidated network responses directly into bash execution.
 - Use explicit output files or parse directly with `json.load`:
+
   ```bash
   curl -sSf "https://api.example.com/health" | python3 -c "import json, sys; d=json.load(sys.stdin); sys.stdout.write(str(d.get('status')) + '\n')"
   ```
+
 - Set reasonable timeouts (`--max-time 10`) on all network operations to prevent hanging automated tasks.
 
 ## 3. Directory Traversal & Working Directory Stability
 
 - Never rely on implicit current working directory (`cwd`) states in automated runs.
 - Use explicit absolute or repo-relative paths anchored by `git rev-parse --show-toplevel` or known repository anchors:
+
   ```bash
   REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
   ```
@@ -62,6 +66,7 @@ When fetching telemetry, health metrics, or schema payloads:
 ## 4. Error Handling & Silent Failures
 
 Automated tasks must fail loudly and transparently:
+
 - Use `set -euo pipefail` in shell scripts.
 - Log specific error categories (network timeout, schema failure, auth missing).
 - Write structured observations to SQLite memory rather than raw unparsed stack traces.

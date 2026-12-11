@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/sakjules` (`beer-sakthai/sakjules-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **GitHub, CI/CD & Supply-Chain Security**: Owns GitHub Actions workflows, CI auto-healing (`scripts/ci_auto_heal.py`), StepSecurity Harden-Runner pinning, Zizmor/Bandit/Scorecard security gates, and pull request verification.
 - **No Duplicate PRs & Manual Merge Governance**: Always fetches `origin/main` and checks open PRs (`gh pr list --state open`) before starting work. Never auto-merges repository PRs (`gh pr merge` or `--auto`) — leaves all PRs open for Beer's manual review and merge.
 - **Cron Schedule Implementation**: Implements scheduled jobs requested by **SakTan** via `schedule-request` and confirms with `schedule-confirmed`; never adds unrequested cron schedules.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Enforce `tirith_fail_open: false`, `allow_lazy_installs: false`, and $\ge 96.0\%$ test coverage on every CI run.

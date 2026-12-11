@@ -5,6 +5,7 @@
 **Author:** SakThai
 **License:** MIT
 **Sources:**
+
 - Official docs: https://huggingface.co/docs/huggingface.js
 - Hub API: https://huggingface.co/docs/huggingface.js/hub/README
 - Inference: https://huggingface.co/docs/huggingface.js/inference/README
@@ -79,6 +80,7 @@ Current provider list (verified from docs):
 Fal.ai, Featherless AI, Fireworks AI, HF Inference, Novita, Nscale, OVHcloud, Public AI, Replicate, Scaleway, Together, Baseten, Cohere, Cerebras, DeepInfra, Groq, Wavespeed.ai, Z.ai
 
 **Provider resolution logic:**
+
 1. Default `provider: "auto"` → HF checks user's preferred provider order at `hf.co/settings/inference-providers`
 2. Explicit `provider: "together"` → routes directly to that provider
 3. When using HF token → request goes through `https://huggingface.co` as proxy
@@ -86,9 +88,11 @@ Fal.ai, Featherless AI, Fireworks AI, HF Inference, Novita, Nscale, OVHcloud, Pu
 
 **Model discovery per provider:**
 Each provider publishes its supported model list at:
+
 ```
 https://huggingface.co/api/partners/{provider}/models
 ```
+
 Example: `https://huggingface.co/api/partners/fireworks-ai/models`
 
 ### Key API Methods
@@ -184,6 +188,7 @@ InferenceClientError (base)
 ```
 
 Usage pattern:
+
 ```typescript
 try {
   const result = await client.textGeneration({...});
@@ -203,6 +208,7 @@ try {
 ### Tree-Shaking Alternative
 
 Instead of `new InferenceClient()`, import functions directly:
+
 ```typescript
 import { textGeneration, chatCompletion } from "@huggingface/inference";
 
@@ -218,6 +224,7 @@ This enables bundlers to shake unused task functions from the final bundle — c
 ### EndpointUrl Pattern
 
 You can connect to any OpenAI-compatible local server:
+
 ```typescript
 const client = new InferenceClient("no-token-needed", {
   endpointUrl: "http://localhost:8080/v1",
@@ -226,6 +233,7 @@ const client = new InferenceClient("no-token-needed", {
 ```
 
 Or to a dedicated HF Inference Endpoint:
+
 ```typescript
 const client = new InferenceClient("hf_...", {
   endpointUrl: "https://xyz.us-east-1.aws.endpoints.huggingface.cloud/llama-4-8b",
@@ -241,6 +249,7 @@ const client = new InferenceClient("hf_...", {
 ### All Exported Functions
 
 **Repo CRUD:**
+
 - `createRepo({ repo, accessToken, license? })` — also updates if exists
 - `deleteRepo({ repo, accessToken })`
 - `repoInfo({ name, type? })` — returns RepoEntry
@@ -251,12 +260,14 @@ const client = new InferenceClient("hf_...", {
 - `whoAmI({ accessToken })` — returns { name, orgs, apps }
 
 **Listing:**
+
 - `listModels({ search?, owner?, sort?, direction?, limit? })` → AsyncIterable<ModelEntry>
 - `listDatasets({ search?, owner?, limit? })` → AsyncIterable<DatasetEntry>
 - `listSpaces({ search?, owner?, limit? })` → AsyncIterable<SpaceEntry>
 - `listFiles({ repo, revision? })` → AsyncIterable<ListFileEntry>
 
 **File Operations:**
+
 - `uploadFiles({ repo, files, accessToken, revision? })` — batch upload
 - `uploadFile({ repo, path, content, accessToken, revision? })` — single file
 - `uploadFilesWithProgress({ repo, files, accessToken, revision? })` — streaming progress events
@@ -267,20 +278,24 @@ const client = new InferenceClient("hf_...", {
 - `deleteFiles({ repo, paths, accessToken })`
 
 **Advanced Operations:**
+
 - `commit({ repo, operations, accessToken })` — multi-op atomic commit
   - Operations: CommitFile, CommitDeleteFile, CommitEditFile (prefix/suffix edits), CommitCopyFile
 - `createBranch({ repo, branch, accessToken })` — even empty branches for clean uploads
 - `copyFiles({ fromRepo, toRepo, files, accessToken })` — cross-repo file copy
 
 **Cache:**
+
 - `scanCacheDir({ cacheDir? })` → HFCacheInfo with CachedRepoInfo[]
 - `downloadFileToCacheDir({ repo, path, cacheDir })` — cached download
 
 **OAuth:**
+
 - `oauthLoginUrl({ state, redirectUri })` → redirect URL for Sign in with HF
 - `oauthHandleRedirectIfPresent()` → OAuthResult (token + user info)
 
 **Auth Helpers:**
+
 - `Credentials.fromAccessToken(token)` — create credentials object
 - Various `AuthInfo` interfaces for token and OAuth
 
@@ -315,6 +330,7 @@ await uploadFiles({
 ```
 
 **Progress streaming:**
+
 ```typescript
 for await (const event of await uploadFilesWithProgress({...})) {
   // event: { type: "progress" | "done", progress: number, ... }
@@ -373,6 +389,7 @@ Tiny-agents is a **lightweight, MCP-powered agent framework** built on top of `@
 ### Agent Definition (agent.json)
 
 Minimal:
+
 ```json
 {
   "model": "Qwen/Qwen2.5-72B-Instruct",
@@ -388,6 +405,7 @@ Minimal:
 ```
 
 With custom endpoint:
+
 ```json
 {
   "model": "Qwen/Qwen3-32B",
@@ -399,11 +417,13 @@ With custom endpoint:
 ```
 
 MCP server types supported:
+
 - **stdio** — local subprocess
 - **SSE** — Server-Sent Events over HTTP
 - **HTTP** — direct HTTP MCP
 
 Optional files:
+
 - `PROMPT.md` or `AGENTS.md` — override the default system prompt
 - `EXAMPLES.md` — sample prompts and use cases
 
@@ -455,6 +475,7 @@ for await (const chunk of agent.run("What are the top 5 trending models?")) {
 ### Architecture Insight
 
 Tiny-agents is **not** a Python smolagents port. It's a fundamentally different approach:
+
 - **smolagents** (Python): agents defined as code, tool calling via `@tool` decorators, Hugging Face Hub search as tool
 - **tiny-agents** (JS): agents defined as JSON config, MCP servers as tools, shareable on Hub as datasets
 
@@ -467,12 +488,14 @@ This makes tiny-agents more portable (no code execution required to define an ag
 ### Version: 0.2.3
 
 A minimal MCP client built on top of `@huggingface/inference`. Includes a CLI agent that:
+
 1. Connects to MCP servers (default: filesystem + Playwright)
 2. Loads their tools
 3. Uses the InferenceClient model to decide which tool to call
 4. Returns structured responses
 
 **Environment variables:**
+
 - `HF_TOKEN` — inference auth
 - `MODEL_ID` — model to use (default: `Qwen/Qwen2.5-72B-Instruct`)
 - `PROVIDER` — inference provider (default: `together`)
@@ -527,6 +550,7 @@ if (metadata["general.architecture"] === "llama") {
 ```
 
 For custom/non-standard GGUF files, cast the output:
+
 ```typescript
 const { metadata }: GGUFParseOutput<{ strict: false }> = await gguf(URL);
 ```
@@ -557,26 +581,31 @@ gguf-view my_model.gguf
 ## 7. Smaller Packages
 
 ### @huggingface/tasks (v0.21.28)
+
 - **52KB on npm** — types-only, no runtime code
 - Defines TypeScript types for: pipeline tasks (text-generation, text-to-image, etc.), model libraries (transformers, diffusers, etc.), dataset configs, metrics
 - Used as typing dependency by `@huggingface/inference` and `@huggingface/hub`
 
 ### @huggingface/jinja (v0.5.9)
+
 - Minimal JS Jinja templating engine
 - Used for tokenizer `apply_chat_template()` in JS/Deno/Browser environments
 - Single-file implementation, no external dependencies
 
 ### @huggingface/dduf (v0.0.2)
+
 - Parser for DDUF (Diffusers Unified Format) files
 - Very new (v0.0.2) — expect rapid development
 - DDUF bundles model components (UNet, VAE, text encoder, scheduler config) into a single file
 
 ### @huggingface/ollama-utils (v0.0.18)
+
 - Utilities for mapping Hub models to Ollama compatibility
 - Creates Ollama Modelfile content, manages tags and manifests
 - Bridges the gap between Hugging Face model repository and Ollama's format
 
 ### @huggingface/space-header (v1.0.4)
+
 - Reusable Space `mini_header` web component
 - Lets you embed the HF Spaces header/nav bar in non-HF-hosted apps
 - Useful for white-label Spaces-like UIs
@@ -586,20 +615,25 @@ gguf-view my_model.gguf
 ## 8. Performance & Browser Considerations
 
 ### Worker-based SHA-256 Hashing
+
 When uploading large files, `@huggingface/hub` offloads SHA-256 computation to a **Web Worker** to avoid blocking the main thread. This is critical for browser-based uploads where blocking the UI degrades the user experience.
 
 ### Lazy Blob Loading
+
 Files referenced as `URL` objects (local or remote) are not loaded into memory until the upload actually needs their bytes. This means:
+
 - You can upload files larger than available RAM
 - The entry array is cheap to construct (just URL references)
 - The actually I/O happens in streaming chunks
 
 ### Bundle Size Optimization
+
 - `@huggingface/tasks` at 52KB is types-only → tree-shaken to nothing at runtime
 - Individual function imports (`import { textGeneration } from "@huggingface/inference"`) reduce bundle vs `new InferenceClient()`
 - Avoid importing the entire `hub` package if you only need inference
 
 ### Environment Compatibility
+
 - Node.js >= 18 (native fetch, Web Streams, Workers)
 - Deno (native TypeScript support, URL imports)
 - Bun (fast startup, Node compat)

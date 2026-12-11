@@ -38,6 +38,7 @@ out.inputConnectors[0].connect(render.outputConnectors[0])
 ```
 
 **Key rules:**
+
 - Class names: `wireframeMAT` not `wireframeMat` (all-caps suffix)
 - Geometry SOPs/POPs go INSIDE the geo comp
 - Material: `geo.par.material` not `geo.par.mat`
@@ -93,6 +94,7 @@ feedback.par.resetpulse.pulse()
 2. Reset after setup: `feedback.par.resetpulse.pulse()`
 3. Match resolutions — feedback, processing, and initial state must match
 4. Soft boundary prevents edge artifacts:
+
    ```glsl
    float edge = 3.0 * texel.x;
    float bx = smoothstep(0.0, edge, uv.x) * smoothstep(0.0, edge, 1.0 - uv.x);
@@ -101,6 +103,7 @@ feedback.par.resetpulse.pulse()
    ```
 
 ### Use Cases
+
 - **Wave Simulation** — R=height, G=velocity, black initial state
 - **Cellular Automata** — white=alive, black=dead, random noise initial state
 - **Trail / Motion Blur** — blend current frame with feedback, black initial

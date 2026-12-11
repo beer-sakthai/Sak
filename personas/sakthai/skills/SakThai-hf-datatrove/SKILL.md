@@ -34,6 +34,7 @@ DataTrove is Hugging Face's **library for processing, filtering, and deduplicati
 | **Key Cite** | Penedo et al. 2024 — `@misc{penedo2024datatrove}` |
 
 **Core design principles:**
+
 - **Platform-agnostic**: Same pipeline code runs on laptop, Slurm, Ray, or HF Jobs
 - **Resumable**: Tracks completed tasks via marker files — restarting re-runs only failed tasks
 - **Low memory**: Processes documents in streaming generators, not loading everything into RAM

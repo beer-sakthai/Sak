@@ -5,6 +5,7 @@ Create dynamic webhook subscriptions so external services (GitHub, GitLab, Strip
 ## Setup (Required First)
 
 The webhook platform must be enabled before subscriptions can be created. Check with:
+
 ```bash
 hermes webhook list
 ```
@@ -12,13 +13,17 @@ hermes webhook list
 If it says "Webhook platform is not enabled", set it up:
 
 ### Option 1: Setup wizard
+
 ```bash
 hermes gateway setup
 ```
+
 Follow the prompts to enable webhooks, set the port, and set a global HMAC secret.
 
 ### Option 2: Manual config
+
 Add to `~/.hermes/config.yaml`:
+
 ```yaml
 platforms:
   webhook:
@@ -30,7 +35,9 @@ platforms:
 ```
 
 ### Option 3: Environment variables
+
 Add to `${HERMES_HOME:-~/.hermes}/.env`:
+
 ```bash
 WEBHOOK_ENABLED=true
 WEBHOOK_PORT=8644
@@ -38,6 +45,7 @@ WEBHOOK_SECRET=generate-a-strong-secret-here
 ```
 
 After configuration, start (or restart) the gateway:
+
 ```bash
 hermes gateway run
 # Or if using systemd:
@@ -45,6 +53,7 @@ systemctl --user restart hermes-gateway
 ```
 
 Verify it's running:
+
 ```bash
 curl http://localhost:8644/health
 ```
@@ -54,6 +63,7 @@ curl http://localhost:8644/health
 All management is via the `hermes webhook` CLI command:
 
 ### Create a subscription
+
 ```bash
 hermes webhook subscribe <name> \
   --prompt "Prompt template with {payload.fields}" \
@@ -68,16 +78,19 @@ hermes webhook subscribe <name> \
 Returns the webhook URL and HMAC secret. The user configures their service to POST to that URL.
 
 ### List subscriptions
+
 ```bash
 hermes webhook list
 ```
 
 ### Remove a subscription
+
 ```bash
 hermes webhook remove <name>
 ```
 
 ### Test a subscription
+
 ```bash
 hermes webhook test <name>
 hermes webhook test <name> --payload '{"key": "value"}'
@@ -97,6 +110,7 @@ If no prompt is specified, the full JSON payload is dumped into the agent prompt
 ## Common Patterns
 
 ### GitHub: new issues
+
 ```bash
 hermes webhook subscribe github-issues \
   --events "issues" \
@@ -106,12 +120,14 @@ hermes webhook subscribe github-issues \
 ```
 
 Then in GitHub repo Settings → Webhooks → Add webhook:
+
 - Payload URL: the returned webhook_url
 - Content type: application/json
 - Secret: the returned secret
 - Events: "Issues"
 
 ### GitHub: PR reviews
+
 ```bash
 hermes webhook subscribe github-prs \
   --events "pull_request" \
@@ -121,6 +137,7 @@ hermes webhook subscribe github-prs \
 ```
 
 ### Stripe: payment events
+
 ```bash
 hermes webhook subscribe stripe-payments \
   --events "payment_intent.succeeded,payment_intent.payment_failed" \
@@ -130,6 +147,7 @@ hermes webhook subscribe stripe-payments \
 ```
 
 ### CI/CD: build notifications
+
 ```bash
 hermes webhook subscribe ci-builds \
   --events "pipeline" \
@@ -139,6 +157,7 @@ hermes webhook subscribe ci-builds \
 ```
 
 ### Generic monitoring alert
+
 ```bash
 hermes webhook subscribe alerts \
   --prompt "Alert: {alert.name}\nSeverity: {alert.severity}\nMessage: {alert.message}\n\nPlease investigate and suggest remediation." \
@@ -150,6 +169,7 @@ hermes webhook subscribe alerts \
 For use cases where you just want to push a notification through to a user's chat — no reasoning, no agent loop — add `--deliver-only`. The rendered `--prompt` template becomes the literal message body and is dispatched directly to the target adapter.
 
 Use this for:
+
 - External service push notifications (Supabase/Firebase webhooks → Telegram)
 - Monitoring alerts that should forward verbatim
 - Inter-agent pings where one agent is telling another agent's user something

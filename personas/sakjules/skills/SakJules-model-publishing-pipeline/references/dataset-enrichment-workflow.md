@@ -108,6 +108,7 @@ Growth (80-100%) — learning, experimentation
 #### Non-tool direct answer patterns (target: 40 examples)
 
 Knowledge Q&A covering:
+
 - **General knowledge**: capitals, science, history, definitions
 - **HF-specific**: what is the Hub, Transformers library, Inference API, model cards, Spaces
 - **SakThai-specific**: energy stages, what is SakThai-Agent, how the cycle works

@@ -101,25 +101,30 @@ Do NOT monetize until the community provides consistent, high-value peer exchang
 ## Step 6: Measure CLG ROI
 
 ### Weekly health metrics
+
 - **Active participation rate:** target > 10-15%
 - **Peer response ratio:** target > 50% of questions answered by other members
 - **New signups/week:** target to grow 5-10% weekly in first 90 days
 - **Advocacy rate:** % of members referring others
 
 ### Monthly pipeline metrics
+
 - **Community-attributed signups:** tracked via UTM or referral links
 - **Community-attributed revenue:** deals touched by community signals
 - **Retention delta:** NDR of community-active vs inactive customers
 
 ### Quarterly financial metrics
+
 - **CLG CAC vs PLG/Sales CAC** — CLG should be 30-50% lower
 - **Community ROI:** (Revenue from community-attributed deals ÷ Total community cost)
 - **Member LTV expansion:** Do community members upgrade more often?
 
 ### Formula
+
 ```
 Community ROI = (Revenue_from_Community_Sourced_Deals + Retention_Value_Delta) / (Platform_Cost + Staff_Time + Content_Cost)
 ```
+
 Target: 3x+ ROI by month 12.
 
 ---

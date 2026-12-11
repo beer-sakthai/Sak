@@ -22,6 +22,7 @@ Each step depends on the previous one. Do not skip steps or reorder.
 Write a comprehensive README.md with:
 
 **YAML frontmatter (required):**
+
 ```yaml
 ---
 license: apache-2.0
@@ -43,6 +44,7 @@ datasets:
 **Critical:** Setting `pipeline_tag` in YAML frontmatter on first upload causes HF to auto-detect and register the pipeline tag. Without it, the model shows `pipeline_tag: null` in API responses and is invisible in filtered searches.
 
 **Body sections (in order):**
+
 1. Title + badges (downloads, license, collection link)
 2. What's new (version comparison if v2)
 3. What it is — one-paragraph description
@@ -56,6 +58,7 @@ datasets:
 **Upload methods:**
 
 Python SDK (`upload_file` works even when `whoami` returns "Invalid"):
+
 ```python
 api = HfApi()
 api.upload_file(
@@ -67,12 +70,14 @@ api.upload_file(
 ```
 
 CLI (requires `hf` CLI):
+
 ```bash
 hf upload Nanthasit/<repo> /path/to/README.md README.md \
   --commit-message "Add comprehensive model card"
 ```
 
 Git (works when APIs are blocked):
+
 ```bash
 git clone --depth 1 "https://user:$HF_TOKEN@huggingface.co/user/repo" /tmp/repo
 # ... write README.md ...
@@ -94,6 +99,7 @@ add_collection_item(
 ```
 
 REST (cron-safe):
+
 ```bash
 curl -s -X POST \
   "https://huggingface.co/api/collections/{namespace}/{slug}/items" \
@@ -122,6 +128,7 @@ for item in col.items:
 ```
 
 REST (cron-safe — requires MongoDB `_id`, not position index):
+
 ```bash
 # 1. Get the _id
 curl -s "https://huggingface.co/api/collections/{namespace}/{slug}?limit=100" \
@@ -140,12 +147,14 @@ curl -s -X PATCH \
 ```
 
 **Note format rules:**
+
 - Pass as plain string (`"note": "text"`), not nested object
 - Max 500 characters (silently truncated)
 - API stores as `{"text": "...", "html": "..."}` dict internally
 - Readers get back the dict — always extract via `.get('text', '')`
 
 **What to write (see `hf-hub-collections` SKILL.md "Audit Collection for Empty Notes" for templates):**
+
 - What is this? (one-line role)
 - Why should I care? (key stat or differentiator)
 - What now? (CTA for zero-download assets)
@@ -163,6 +172,7 @@ update_collection_metadata(
 ```
 
 REST:
+
 ```bash
 curl -s -X PATCH \
   "https://huggingface.co/api/collections/{namespace}/{slug}" \

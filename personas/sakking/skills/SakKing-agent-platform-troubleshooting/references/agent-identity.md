@@ -9,63 +9,63 @@ Primary source:
 
 ## Table of Contents
 
--   [TL;DR for debugging](#tldr-for-debugging) (Lines 37-74)
--   [What "agent identity" means (vs service account, vs principal set)](#what-agent-identity-means-vs-service-account-vs-principal-set)
+- [TL;DR for debugging](#tldr-for-debugging) (Lines 37-74)
+- [What "agent identity" means (vs service account, vs principal set)](#what-agent-identity-means-vs-service-account-vs-principal-set)
     (Lines 75-106)
--   [Identity format and trust domains](#identity-format-and-trust-domains)
+- [Identity format and trust domains](#identity-format-and-trust-domains)
     (Lines 107-139)
--   [Principal set forms (for IAM policy debugging)](#principal-set-forms-for-iam-policy-debugging)
+- [Principal set forms (for IAM policy debugging)](#principal-set-forms-for-iam-policy-debugging)
     (Lines 140-162)
--   [How identities are created and bound to ReasoningEngines](#how-identities-are-created-and-bound-to-reasoningengines)
+- [How identities are created and bound to ReasoningEngines](#how-identities-are-created-and-bound-to-reasoningengines)
     (Lines 163-232)
--   [How to inspect / enumerate the identity at runtime](#how-to-inspect-enumerate-the-identity-at-runtime)
+- [How to inspect / enumerate the identity at runtime](#how-to-inspect--enumerate-the-identity-at-runtime)
     (Lines 233-287)
--   [Token format / what shows up in logs](#token-format-what-shows-up-in-logs)
+- [Token format / what shows up in logs](#token-format--what-shows-up-in-logs)
     (Lines 288-322)
--   [Required roles for the identity to function](#required-roles-for-the-identity-to-function)
+- [Required roles for the identity to function](#required-roles-for-the-identity-to-function)
     (Lines 323-369)
--   [Granting roles — exact gcloud commands](#granting-roles-gcloud) (Lines
+- [Granting roles — exact gcloud commands](#granting-roles-gcloud) (Lines
     370-427)
--   [Common debugging scenarios](#common-debugging-scenarios) (Lines 428-499)
--   [Code: pulling the bound token via ADC inside the agent](#code-pulling-the-bound-token-via-adc-inside-the-agent)
+- [Common debugging scenarios](#common-debugging-scenarios) (Lines 428-499)
+- [Code: pulling the bound token via ADC inside the agent](#code-pulling-the-bound-token-via-adc-inside-the-agent)
     (Lines 500-525)
--   [Quick reference — useful URLs](#quick-reference-urls) (Lines 526-549)
+- [Quick reference — useful URLs](#quick-reference-urls) (Lines 526-549)
 
 --------------------------------------------------------------------------------
 
 ## TL;DR for debugging
 
--   An "agent identity" is a SPIFFE-based, per-agent principal — not a service
+- An "agent identity" is a SPIFFE-based, per-agent principal — not a service
     account. It is bound 1:1 to the runtime resource (e.g. a single
     `reasoningEngines/<id>`).
--   The runtime can use one of three identity modes (`identityType` enum on
+- The runtime can use one of three identity modes (`identityType` enum on
     `ReasoningEngineSpec`): `IDENTITY_TYPE_UNSPECIFIED` (legacy),
     `SERVICE_ACCOUNT`, or `AGENT_IDENTITY`. Default is service-account behavior.
--   The actual identity in use at runtime is exposed as `spec.effectiveIdentity`
+- The actual identity in use at runtime is exposed as `spec.effectiveIdentity`
     on the ReasoningEngine resource. Read this first.
--   IAM bindings use `principal://...` (single agent) and `principalSet://...`
+- IAM bindings use `principal://...` (single agent) and `principalSet://...`
     (group of agents in a trust domain / project / org). The trust domain is
     per-org or per-orgless-project and looks like
     `agents.global.org-<ORG_ID>.system.id.goog` or
     `agents.global.project-<PROJECT_NUMBER>.system.id.goog`.
--   The Agent Runtime SDK uses Application Default Credentials, which on the
+- The Agent Runtime SDK uses Application Default Credentials, which on the
     runtime automatically pull the Agent Identity token from the metadata server
     — no explicit code is required for it to take effect.
--   A new agent gets `roles/aiplatform.agentDefaultAccess` and
+- A new agent gets `roles/aiplatform.agentDefaultAccess` and
     `roles/aiplatform.agentContextEditor` only. For most real-world tools you
     must additionally grant: `roles/aiplatform.expressUser`,
     `roles/serviceusage.serviceUsageConsumer`, `roles/browser`,
     `roles/logging.logWriter`, `roles/monitoring.metricWriter`,
     `roles/cloudapiregistry.viewer`.
--   A `401 UNAUTHENTICATED` from a Google Cloud API in an Agent-Identity-enabled
+- A `401 UNAUTHENTICATED` from a Google Cloud API in an Agent-Identity-enabled
     runtime almost always means Context-Aware Access (mTLS / DPoP token-binding)
     is rejecting the call — not an IAM permission problem. Check binding /
     egress path before adding roles.
--   Service-account mode default is the Google-managed
+- Service-account mode default is the Google-managed
     `service-<PROJECT_NUMBER>@gcp-sa-aiplatform-re.iam.gserviceaccount.com`
     (role: `roles/aiplatform.reasoningEngineServiceAgent`). To see it in the IAM
     page you must check "Include Google-provided role grants".
--   Logs show *both* the agent SPIFFE identity and the end-user identity when an
+- Logs show *both* the agent SPIFFE identity and the end-user identity when an
     agent is acting on behalf of a user; only the agent identity when acting on
     its own authority.
 
@@ -91,12 +91,12 @@ Identity scope               | Project         | Tied to runtime resource URI
 
 Three things commonly get conflated when debugging — keep them distinct:
 
-1.  **Service account** — `name@project.iam.gserviceaccount.com`. Used when
+1. **Service account** — `name@project.iam.gserviceaccount.com`. Used when
     `identityType` is unset or `SERVICE_ACCOUNT`. Granted via `serviceAccount:`
     IAM member.
-2.  **Agent identity (single agent)** — a SPIFFE principal bound to one
+2. **Agent identity (single agent)** — a SPIFFE principal bound to one
     ReasoningEngine. Granted via `principal://<TRUST_DOMAIN>/resources/...`.
-3.  **Principal set** — a group of agent identities (all agents in a project,
+3. **Principal set** — a group of agent identities (all agents in a project,
     trust domain, or org). Granted via `principalSet://<TRUST_DOMAIN>/...`. Used
     to apply common roles (logging, quota, model access) to many agents at once
     without per-agent bindings.
@@ -121,15 +121,15 @@ principal://<TRUST_DOMAIN>/resources/<SERVICE>/<RESOURCE_PATH>
 
 Concrete examples:
 
--   Agent Runtime:
+- Agent Runtime:
     `principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/9876543210/locations/us-central1/reasoningEngines/my-test-agent`
--   Gemini Enterprise:
+- Gemini Enterprise:
     `principal://agents.global.org-123456789012.system.id.goog/resources/discoveryengine/projects/9876543210/locations/global/collections/default_collection/engines/my-test-agent`
 
 Trust domain (auto-provisioned when the Agent Platform API is first enabled):
 
--   Org present: `agents.global.org-<ORGANIZATION_ID>.system.id.goog`
--   Orgless project: `agents.global.project-<PROJECT_NUMBER>.system.id.goog`
+- Org present: `agents.global.org-<ORGANIZATION_ID>.system.id.goog`
+- Orgless project: `agents.global.project-<PROJECT_NUMBER>.system.id.goog`
 
 Source:
 <https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity>
@@ -150,12 +150,12 @@ DIY agents (workload identity pool) | `principal://iam.googleapis.com/projects/<
 
 Tips when debugging:
 
--   If you see
+- If you see
     `principalSet://...attribute.platformContainer/aiplatform/projects/<num>` in
     a binding, that is *all* agents in that project. A binding here grants every
     agent in the project the role — useful for shared roles (logging/quota), bad
     for sensitive resources.
--   The `attribute.platform/aiplatform` set covers an *entire org*.
+- The `attribute.platform/aiplatform` set covers an *entire org*.
 
 --------------------------------------------------------------------------------
 
@@ -168,10 +168,10 @@ Source:
 
 The `IdentityType` enum on `ReasoningEngineSpec`:
 
--   `IDENTITY_TYPE_UNSPECIFIED` — same as `SERVICE_ACCOUNT`. Uses the
+- `IDENTITY_TYPE_UNSPECIFIED` — same as `SERVICE_ACCOUNT`. Uses the
     `serviceAccount` field if set, else default Agent Runtime Service Agent.
--   `SERVICE_ACCOUNT` — same behavior as `IDENTITY_TYPE_UNSPECIFIED`; explicit.
--   `AGENT_IDENTITY` — uses Agent Identity. The `serviceAccount` field **must
+- `SERVICE_ACCOUNT` — same behavior as `IDENTITY_TYPE_UNSPECIFIED`; explicit.
+- `AGENT_IDENTITY` — uses Agent Identity. The `serviceAccount` field **must
     not be set** when this is selected.
 
 ### Create with Agent Identity (Python SDK)
@@ -211,16 +211,16 @@ remote_app = client.agent_engines.create(
 
 ### Other ways
 
--   ADK CLI: `echo '{"identity_type": "AGENT_IDENTITY"}' >
+- ADK CLI: `echo '{"identity_type": "AGENT_IDENTITY"}' >
     .agent_engine_config.json; adk deploy ...`
--   Agents CLI: `agents-cli deploy --agent-identity`
+- Agents CLI: `agents-cli deploy --agent-identity`
 
 ### What gets auto-provisioned
 
--   A SPIFFE ID and matching X.509 certificate (rotated; valid 24 h).
--   `roles/aiplatform.agentDefaultAccess` (basic project logging + model calls).
--   `roles/aiplatform.agentContextEditor` (own sessions, memory, sandboxes).
--   A workload access token bound to the X.509 cert; an authorization DPoP
+- A SPIFFE ID and matching X.509 certificate (rotated; valid 24 h).
+- `roles/aiplatform.agentDefaultAccess` (basic project logging + model calls).
+- `roles/aiplatform.agentContextEditor` (own sessions, memory, sandboxes).
+- A workload access token bound to the X.509 cert; an authorization DPoP
     proof; an entry in the agent identity pool.
 
 > If `identity_type` is not configured, the runtime falls back to
@@ -239,9 +239,9 @@ Source:
 The `spec.effectiveIdentity` field on the ReasoningEngine GET response is the
 single source of truth. Possible shapes (per the REST reference):
 
--   `service-{project}@gcp-sa-aiplatform-re.googleapis.com` — `SERVICE_AGENT`
--   `{name}@{project}.gserviceaccount.com` — `SERVICE_ACCOUNT`
--   `agents.global.{org}.system.id.goog/resources/aiplatform/projects/{project}/locations/{location}/reasoningEngines/{re}`
+- `service-{project}@gcp-sa-aiplatform-re.googleapis.com` — `SERVICE_AGENT`
+- `{name}@{project}.gserviceaccount.com` — `SERVICE_ACCOUNT`
+- `agents.global.{org}.system.id.goog/resources/aiplatform/projects/{project}/locations/{location}/reasoningEngines/{re}`
     — `AGENT_IDENTITY`
 
 Example REST response excerpt:
@@ -293,24 +293,24 @@ Source:
 
 Agent Identity uses two artifacts (not a plain bearer JWT):
 
-1.  **X.509 certificate** — issued under a Google-managed trust domain. Embeds
+1. **X.509 certificate** — issued under a Google-managed trust domain. Embeds
     the agent's SPIFFE ID. Used for mTLS to Agent Gateway.
-2.  **Certificate-bound workload access token** — short-lived OAuth-style token
+2. **Certificate-bound workload access token** — short-lived OAuth-style token
     *cryptographically bound* to the X.509 cert; carries an encrypted
     authorization DPoP proof.
 
 Network/auth flow (when Agent Gateway is enabled):
 
--   Agent -> Agent Gateway: mTLS, certificate-bound token.
--   Agent Gateway -> Google Cloud API: DPoP (mTLS terminates at the gateway).
--   CAA verifies the authorization DPoP proof and the resource DPoP proof were
+- Agent -> Agent Gateway: mTLS, certificate-bound token.
+- Agent Gateway -> Google Cloud API: DPoP (mTLS terminates at the gateway).
+- CAA verifies the authorization DPoP proof and the resource DPoP proof were
     signed with the same private key from the agent identity pool.
 
 In Cloud Logging:
 
--   Agent acting on its own authority -> entry shows the agent's SPIFFE identity
+- Agent acting on its own authority -> entry shows the agent's SPIFFE identity
     only.
--   Agent acting on behalf of an end user (via auth manager) -> entry shows
+- Agent acting on behalf of an end user (via auth manager) -> entry shows
     *both* the agent identity and the end-user identity.
 
 When grepping logs the SPIFFE identity will look like the
@@ -326,9 +326,9 @@ Source:
 
 ### Granted automatically on create
 
--   `roles/aiplatform.agentDefaultAccess` — basic project-wide logging, model
+- `roles/aiplatform.agentDefaultAccess` — basic project-wide logging, model
     calling.
--   `roles/aiplatform.agentContextEditor` — limit to the agent's own sessions,
+- `roles/aiplatform.agentContextEditor` — limit to the agent's own sessions,
     memories, sandboxes.
 
 ### Recommended baseline (grant manually before/after deploy)
@@ -348,10 +348,10 @@ Source:
 
 ### Tool-/MCP-specific (often missed)
 
--   `roles/iamconnectors.user` on the auth-provider resource — required for the
+- `roles/iamconnectors.user` on the auth-provider resource — required for the
     agent to use auth manager / OAuth providers. Source:
     <https://docs.cloud.google.com/iam/docs/troubleshoot-auth-manager>
--   `roles/iap.egressor` — for any IAP-protected egress (e.g.
+- `roles/iap.egressor` — for any IAP-protected egress (e.g.
     agent-to-MCP-server, agent-to-agent through Agent Gateway). Bound at the
     gateway/endpoint, not on the agent. Source:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/assign-identity-iam>
@@ -428,13 +428,13 @@ gcloud projects get-iam-policy PROJECT_ID \
 
 ### "Who is this request from?" — start here
 
-1.  `GET` the ReasoningEngine, read `spec.identityType` and
+1. `GET` the ReasoningEngine, read `spec.identityType` and
     `spec.effectiveIdentity`.
-2.  If `identityType` is `AGENT_IDENTITY`, the principal in IAM/audit logs will
+2. If `identityType` is `AGENT_IDENTITY`, the principal in IAM/audit logs will
     be the SPIFFE-style `agents.global....`. If `SERVICE_ACCOUNT`, expect a
     `service-...@gcp-sa-aiplatform-re.iam.gserviceaccount.com` (default) or
     custom SA email.
-3.  Search audit logs for that exact string.
+3. Search audit logs for that exact string.
 
 ### `401 UNAUTHENTICATED` from a Google Cloud API
 
@@ -448,9 +448,9 @@ Source: <https://docs.cloud.google.com/iam/docs/troubleshoot-auth-manager>
 This is usually **Context-Aware Access** rejecting an unbound or shared token,
 not a missing IAM role. Confirm:
 
--   The call originates from the deployed runtime container (not local dev).
--   mTLS / DPoP path is intact (see CAA flow in section 4).
--   If you must work around (NOT recommended in production), set
+- The call originates from the deployed runtime container (not local dev).
+- mTLS / DPoP path is intact (see CAA flow in section 4).
+- If you must work around (NOT recommended in production), set
     `GOOGLE_API_PREVENT_AGENT_TOKEN_SHARING_FOR_GCP_SERVICES=False` via
     `env_vars` on `agent_engines.create(...)`. This disables token binding.
 
@@ -523,25 +523,25 @@ config={
 
 ## Quick reference — useful URLs {#quick-reference-urls}
 
--   Agent identity overview (govern):
+- Agent identity overview (govern):
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-identity-overview>
--   Agent identity overview (IAM mirror):
+- Agent identity overview (IAM mirror):
     <https://docs.cloud.google.com/iam/docs/agent-identity-overview>
--   Agent identity in runtime (create / list / grant):
+- Agent identity in runtime (create / list / grant):
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity>
--   Setup identity & permissions:
+- Setup identity & permissions:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/setup>
--   Manage agent access (SA mode):
+- Manage agent access (SA mode):
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/manage-agent-access>
--   Principal identifiers (table of all forms):
+- Principal identifiers (table of all forms):
     <https://docs.cloud.google.com/iam/docs/principal-identifiers>
--   ReasoningEngineSpec REST reference:
+- ReasoningEngineSpec REST reference:
     <https://docs.cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1beta1/projects.locations.reasoningEngines>
--   Context-Aware Access for agents (mTLS / DPoP):
+- Context-Aware Access for agents (mTLS / DPoP):
     <https://docs.cloud.google.com/access-context-manager/docs/caa-agent-security>
--   Auth manager troubleshooting (401 / connectors role):
+- Auth manager troubleshooting (401 / connectors role):
     <https://docs.cloud.google.com/iam/docs/troubleshoot-auth-manager>
--   Auth using agent's own identity (ADC sample):
+- Auth using agent's own identity (ADC sample):
     <https://docs.cloud.google.com/iam/docs/auth-agent-own-identity>
--   Assign identity IAM policies (IAP egressor examples):
+- Assign identity IAM policies (IAP egressor examples):
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/assign-identity-iam>

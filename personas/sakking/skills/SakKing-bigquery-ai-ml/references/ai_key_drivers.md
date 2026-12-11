@@ -94,4 +94,3 @@ FROM AI.KEY_DRIVERS(
   top_k => 5
 );
 ```
-

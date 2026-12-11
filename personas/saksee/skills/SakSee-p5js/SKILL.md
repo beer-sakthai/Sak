@@ -106,6 +106,7 @@ CONCEPT → DESIGN → CODE → PREVIEW → EXPORT → VERIFY
 ### Per-Project Variation Rules
 
 Never use default configurations. For every project:
+
 - **Custom color palette** — never raw `fill(255, 0, 0)`. Always a designed palette with 3-7 colors
 - **Custom stroke weight vocabulary** — thin accents (0.5), medium structure (1-2), bold emphasis (3-5)
 - **Background treatment** — never plain `background(0)` or `background(255)`. Always textured, gradient, or layered
@@ -115,6 +116,7 @@ Never use default configurations. For every project:
 ### Project-Specific Invention
 
 For every project, invent at least one of:
+
 - A custom color palette matching the mood (not a preset)
 - A novel noise field combination (e.g., curl noise + domain warp + feedback)
 - A unique particle behavior (custom forces, custom trails, custom spawning)
@@ -126,6 +128,7 @@ For every project, invent at least one of:
 Parameters should emerge from the algorithm, not from a generic menu. Ask: "What properties of *this* system should be tunable?"
 
 **Good parameters** expose the algorithm's character:
+
 - **Quantities** — how many particles, branches, cells (controls density)
 - **Scales** — noise frequency, element size, spacing (controls texture)
 - **Rates** — speed, growth rate, decay (controls energy)
@@ -133,6 +136,7 @@ Parameters should emerge from the algorithm, not from a generic menu. Ask: "What
 - **Ratios** — proportions, balance between forces (controls harmony)
 
 **Bad parameters** are generic controls unrelated to the algorithm:
+
 - "color1", "color2", "size" — meaningless without context
 - Toggle switches for unrelated effects
 - Parameters that only change cosmetics, not behavior
@@ -244,6 +248,7 @@ function windowResized() { resizeCanvas(windowWidth, windowHeight); }
 ```
 
 Key implementation patterns:
+
 - **Seeded randomness**: Always `randomSeed()` + `noiseSeed()` for reproducibility
 - **Color mode**: Use `colorMode(HSB, 360, 100, 100, 100)` for intuitive color control
 - **State separation**: CONFIG for parameters, PALETTE for colors, globals for mutable state

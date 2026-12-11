@@ -69,13 +69,16 @@
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
 
 ### Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
+
 - **Tool-Call Benchmark**: Validates JSON tool argument extraction and exact-match dispatch.
 - **Context Benchmark**: Tests long-context retrieval and summarization cohesion.
 - **Math Reasoning Dataset**: Prompts require a `<scratchpad>` trace and an exact final numeric answer (for example, the muffin arithmetic check).
 
 ### 25-Round Generative AI Self-Improving Loop (planned)
+
 The repository currently ships the evaluation harness and benchmark datasets only.
 The loop below is planned work, not implemented behaviour.
+
 1. **Synthetic Generation**: Model produces challenging reasoning and tool-use queries.
 2. **Teacher Verification**: Programmatic Python assertions and calculator checks verify intermediate steps.
 3. **ORPO / DPO Alignment**: Iterative preference optimization for 25 rounds.
@@ -361,16 +364,20 @@ uv run sak setup
 The repository provides both `sakthai` and the fast alias `sak` as modern agent CLI entrypoints:
 
 - **Interactive Multi-Turn REPL**: Launch the interactive terminal session by simply typing `sak` or `sakthai`:
+
   ```bash
   sak
   # Displays rich welcome panel, persistent history (~/.sakthai/cli_history), and tab completion
   ```
+
 - **Direct Prompt / Zero-Prefix Execution**: Run tasks immediately without needing the `run` subcommand:
+
   ```bash
   sak explain the repo architecture
   sak "review latest memory notes" --persona sakking
   sak check ci status --persona sakjules
   ```
+
 - **In-Session Slash Commands & Shell Escapes**:
   - `/persona <name>`: Switch active persona on the fly (`sakthai`, `sakjules`, `sakking`, `saksee`, `saksit`, `saktan`)
   - `/status`: Live model, provider, charge, and memory diagnostics panel
@@ -386,6 +393,7 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
 The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 80 JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
 - **JSON Output Envelope (`--json`)**: Emits a `sak.cli/v1` envelope validated against `schemas/cli-envelope.schema.json` (including root Click usage/runtime errors when `--json` appears before `--`), with `--legacy-json` or `SAK_JSON_LEGACY=1` available to unwrap raw `data`:
+
   ```json
   {
     "$schema": "https://schemas.sakthai.family/v1/cli-envelope.json",
@@ -396,6 +404,7 @@ The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 
     "warnings": []
   }
   ```
+
 - **Quiet Mode (`-q` / `--quiet`)**: Suppresses decorative UI banners, progress noise, and plain-text warnings on structured, passthrough, and server commands while keeping `--json` envelopes intact.
 - **Color Control (`--no-color`)**: Respects `--no-color` or `NO_COLOR=1` environment variables to strip Rich/ANSI escapes and propagate `NO_COLOR=1` to child subprocesses.
 - **Vibrant Rainbow Spectrum UI**: In interactive TTY mode, headers and banners illuminate with full 6-stop smooth chromatic rainbow gradients (`#FF5E7E` → `#FFAA40` → `#FFE600` → `#38EF7D` → `#00D2FF` → `#9D50BB`).

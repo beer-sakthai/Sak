@@ -16,6 +16,7 @@ The canonical journal at `/opt/data/LEARNING_JOURNAL.md` had grown to:
 ## Root Cause
 
 Every cron entry dumped:
+
 - Full ecosystem state snapshots (model tables with per-row download counts)
 - Verification checkmarks (`✅ done`, `✅ verified`)
 - Asset lists all 12+ models with individual numbers

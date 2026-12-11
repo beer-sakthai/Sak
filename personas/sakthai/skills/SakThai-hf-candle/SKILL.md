@@ -13,6 +13,7 @@ tags:
 # HF Candle — Rust ML Framework
 
 ## Summary
+
 Candle is Hugging Face's minimalist ML framework for Rust, focused on **serverless inference** without the overhead of full Python frameworks like PyTorch. It lets you deploy lightweight Rust binaries for inference on CPU and GPU (CUDA, Metal), supports safetensors/npz/ggml/PyTorch weight formats, and has built-in quantization. Current version: **0.11.0**.
 
 | Aspect | Detail |
@@ -78,6 +79,7 @@ Backends are **compile-time selected** via Cargo features — no runtime switchi
 ## Key Features
 
 ### 1. PyTorch-like API
+
 ```rust
 // Create tensors, operations feel like PyTorch
 let a = Tensor::randn(0f32, 1., (2, 3), &device)?;
@@ -87,6 +89,7 @@ let d = c.reshape((2, 2, 3))?;
 ```
 
 ### 2. Weight Format Support
+
 | Format | crate | Notes |
 |--------|-------|-------|
 | safetensors | `candle-core` (built-in) | Recommended, zero-copy mmap |
@@ -96,6 +99,7 @@ let d = c.reshape((2, 2, 3))?;
 | ONNX | `candle-onnx` | ONNX model evaluation |
 
 ### 3. Quantization
+
 Candle supports llama.cpp quantized types for reduced memory usage:
 
 | Type | Bits | Description |
@@ -111,6 +115,7 @@ Candle supports llama.cpp quantized types for reduced memory usage:
 ### 4. Model Support
 
 **Language Models:**
+
 - LLaMA v1/v2/v3 (including SOLAR-10.7B)
 - Falcon, Mistral 7B, Mixtral 8x7B
 - Gemma v1/v2 (2b, 7b, 9b)
@@ -121,6 +126,7 @@ Candle supports llama.cpp quantized types for reduced memory usage:
 - StarCoder, StarCoder2
 
 **Vision Models:**
+
 - Stable Diffusion (1.5, 2.1, XL 1.0, Turbo)
 - Wuerstchen v2
 - DINOv2, ViT, ResNet, ConvNeXT
@@ -129,12 +135,14 @@ Candle supports llama.cpp quantized types for reduced memory usage:
 - MobileNetv4, EfficientVit, Hiera
 
 **Audio Models:**
+
 - Whisper (multi-lingual speech-to-text)
 - EnCodec (audio compression)
 - MetaVoice-1B (text-to-speech)
 - Parler-TTS (text-to-speech)
 
 **Multimodal:**
+
 - BLIP (image captioning)
 - CLIP (vision-language)
 - TrOCR (OCR)
@@ -214,12 +222,15 @@ Since Beer has no income, all HF Candle usage must be free:
 ## Key Architectural Details
 
 ### Tensor Storage
+
 - Tensors use **contiguous row-major** layout by default
 - `safetensors` format loads via **memory-mapped (mmap)** I/O — zero-copy for inference
 - DTypes: F32, F16, BF16, F8 (E4M3, E5M2), I64, I32, I16, I8, U8, BOOL
 
 ### Module System (candle-nn)
+
 Like PyTorch's `nn.Module`, but in Rust:
+
 ```rust
 use candle_nn::{Linear, Module};
 let linear = Linear::new(weights, bias, config)?;
@@ -227,16 +238,19 @@ let output = linear.forward(&input)?;
 ```
 
 ### Auto-diff
+
 - Limited compared to PyTorch
 - `Var` wrapper type tracks gradient tape
 - Primarily designed for **inference** — training support exists but is less mature
 
 ### Hub Integration
+
 - Models can be loaded directly from HF Hub URLs
 - Uses `huggingface-hub` Rust crate for downloading
 - Candle reads safetensors files directly from cache
 
 ## Resources
+
 - [GitHub Repo](https://github.com/huggingface/candle)
 - [Candle Book (docs)](https://huggingface.github.io/candle/)
 - [crates.io: candle-core](https://crates.io/crates/candle-core)

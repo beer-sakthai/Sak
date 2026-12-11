@@ -48,11 +48,13 @@ When you need to @mention / 艾特 someone:
 Example: user says "帮我艾特元宝"
 
 Step 1 — tool call:
+
 ```json
 { "group_code": "328306697", "action": "find", "name": "元宝", "mention": true }
 ```
 
 Step 2 — your reply (this gets sent to the group with a working @mention):
+
 ```
 @元宝 你好，有人找你！
 ```
@@ -60,6 +62,7 @@ Step 2 — your reply (this gets sent to the group with a working @mention):
 **That's it.** No extra explanation needed. Keep it short and natural.
 
 **Rules:**
+
 - Call `yb_query_group_members` first to get the exact nickname — do NOT guess
 - The @mention format: `@nickname` with a space before the @ sign
 - Your reply text IS the message — it WILL be sent and the @mention WILL work
@@ -91,6 +94,7 @@ yb_send_dm({
 ```
 
 **Rules:**
+
 - Extract `group_code` from the current chat_id (e.g. `group:535168412` → `535168412`)
 - If you already know the user_id, pass it directly via the `user_id` parameter to skip lookup
 - If multiple users match the name, the tool returns candidates — ask the user to clarify

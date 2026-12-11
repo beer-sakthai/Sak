@@ -23,6 +23,7 @@ Readers convert input formats into `Document` generators. Most readers accept:
 | `TextFileReader` | Plain text files |
 
 **HF Hub dataset reader:**
+
 ```python
 from datatrove.pipeline.readers import HuggingFaceReader
 
@@ -75,6 +76,7 @@ HuggingFaceDatasetWriter(
 ```
 
 **Output filename template:**
+
 ```python
 JsonlWriter(
     "output/",
@@ -123,6 +125,7 @@ Filters return `True` to keep a document, `False` to remove it. Removed document
 | `CookiesFilter` | Remove cookie/consent popup text |
 
 **Example — language + quality filter:**
+
 ```python
 from datatrove.pipeline.filters import LanguageFilter, FineWebQualityFilter
 
@@ -335,6 +338,7 @@ DataTrove fully supports HF Storage Buckets — S3-like mutable object storage b
 | HF Jobs volume mounts | Zero setup on HF infra |
 
 **Bucket as logging dir:**
+
 ```python
 executor = LocalPipelineExecutor(
     pipeline=[...],
@@ -350,6 +354,7 @@ executor = LocalPipelineExecutor(
 Full pipeline from WARC files → filtered text → HF Buckets:
 
 > 🧩 **Reusable template:** [`templates/commoncrawl-pipeline.py`](skill://hf-datatrove/templates/commoncrawl-pipeline.py) — a complete, configurable CLI entry point supporting both Local and Slurm executors. Run it directly, or copy and customize:
+>
 > ```bash
 > python3 templates/commoncrawl-pipeline.py \
 >     --input s3://mybucket/cc_dump/ \
@@ -380,6 +385,7 @@ See [`examples/fineweb.py`](https://github.com/huggingface/datatrove/blob/main/e
 ### Custom Filters
 
 Simple function-based filter:
+
 ```python
 from datatrove.data import DocumentsPipeline
 
@@ -393,6 +399,7 @@ pipeline = [..., my_word_count_filter, ...]
 ```
 
 Full block-based filter:
+
 ```python
 from datatrove.pipeline.base import PipelineStep
 from datatrove.data import DocumentsPipeline

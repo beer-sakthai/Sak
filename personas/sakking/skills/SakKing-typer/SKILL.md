@@ -110,6 +110,7 @@ python main.py Rick
 ```
 
 An older way of setting a default value is this:
+
 ```python
 # DO NOT DO THIS: old style. Use Annotated instead.
 
@@ -223,7 +224,6 @@ print("[bold red]Alert![/bold red] [green]Portal gun[/green] shooting! :boom:")
 ```
 
 Typer supports using Rich formatting in the docstrings and the help messages of CLI arguments and CLI options.
-
 
 ```python
 from typing import Annotated

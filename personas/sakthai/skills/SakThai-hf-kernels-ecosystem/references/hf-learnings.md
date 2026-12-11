@@ -15,6 +15,7 @@ The Hugging Face Kernel Hub is a **first-class repository type** on the Hub for 
 - **Signature verification** for security
 
 As of July 2026, there are **221 kernels** published on the Hub, covering:
+
 - Flash attention variants (flash-attn2, fa2-seqused-runtime, fp8-prefill-attention)
 - GEMM operations (enclosure-gemm, grouped-moe-gemm, binary-gemm)
 - Quantization (int4-blackwell, w4a16, kv-quant-attn)
@@ -28,6 +29,7 @@ As of July 2026, there are **221 kernels** published on the Hub, covering:
 **The problem:** Compute kernels are a nightmare to distribute. A single CUDA kernel may need to be compiled for dozens of combinations of CUDA versions, PyTorch builds, Python versions, OS/arch, and GPU compute capabilities. Local builds can take hours and break when PyTorch updates.
 
 **The solution:** The Kernel Hub provides:
+
 - **A standard way to structure and build kernels** — declarative build configurations, pre-defined layouts
 - **Pre-built binaries for the full compatibility matrix** — users download exactly the right build for their system
 - **Dynamic loading** — versioned, isolated, multiple versions can coexist in the same process
@@ -67,10 +69,12 @@ for loaded in get_loaded_kernels():
 ```
 
 **Key API classes:**
+
 - `LoadedKernel` — a loaded kernel with attributes `package_name`, `repo_infos`
 - `RepoInfo` — information about a kernel's source repository
 
 **Loading methods:**
+
 - `get_kernel(repo_id, version=...)` — load from Hub with version
 - `get_local_kernel(path)` — load from local path
 - `get_locked_kernel(lockfile)` — load via lockfile (reproducible builds)
@@ -93,6 +97,7 @@ kernel-builder build --variant cuda-12.4-py3.11
 ```
 
 **Kernel requirements:**
+
 - Declarative build config (`kernel.toml` or similar)
 - Source code with defined entry points
 - Build variants matrix definition
@@ -157,6 +162,7 @@ kernelize(model)  # replaces compatible layers with Hub kernels
 ## 6. Security
 
 Kernels support **signature verification**:
+
 - `kernels verify-signature <repo_id> --version <n>` checks that a kernel binary was signed by the publisher
 - Prevents supply-chain attacks on kernel binaries
 - Integrates with the Hub's existing security scanning infrastructure
@@ -186,12 +192,14 @@ The Nix builder design ensures that the same source code produces identical bina
 ## 9. Ecosystem & Integration
 
 Projects using the kernel system:
+
 - **Flash Attention** kernels available via Hub
 - **vLLM** integration with HF Kernels for dynamic kernel loading
 - **Transformers** exploring kernel-backed layer replacements
 - **Diffusers** using Nunchaku/quantization kernels
 
 The kernel ecosystem enables a new distribution model where:
+
 1. Model libraries ship generic PyTorch implementations
 2. Performance-critical layers are replaced at load time with Hub-hosted kernels
 3. Users get hardware-specific optimizations without any configuration
@@ -210,6 +218,7 @@ kernels verify-signature <id>   # Verify kernel authenticity
 ## 11. Future Directions
 
 Based on the project roadmap and blog posts:
+
 - Provider dashboard for kernel publishers (analytics, trends)
 - Automatic kernel selection based on model architecture detection
 - Expanded hardware support (more AMD GPUs, Intel GPUs, NPUs)

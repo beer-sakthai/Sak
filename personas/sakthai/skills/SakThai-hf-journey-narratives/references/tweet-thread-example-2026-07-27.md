@@ -7,6 +7,7 @@
 ## Structure Notes
 
 This thread uses a **retrospective + lessons-learned** structure, distinct from the showcase structure of `tweet-thread-example-2026-07-26.md`. It:
+
 - Opens with a *question hook* ("how do you build... with $0 and no GPU?") instead of a *statement hook* ("we built...")
 - Spends tweets 5–7 on honest limitations and what'd be done differently (not just showing off)
 - Uses numbered lists ("What I'd do differently" — tweet 7/8) for scannability

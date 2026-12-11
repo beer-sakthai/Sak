@@ -3,9 +3,11 @@
 ## 2026-07-25: TIPSv2 — Google DeepMind Vision-Language Encoder (Topic #316 — New)
 
 ### Summary
+
 Comprehensive deep-dive into **TIPSv2** (Text-Image Pre-training with Spatial awareness v2) — Google DeepMind's contrastive vision-language encoder family, added in Transformers v5.14.0 (July 2026). Covers architecture, dual-class-token design, iBOT++ pretraining, zero-shot classification, DPT dense prediction head, and usage patterns from the official Transformers docs.
 
 ### Sources
+
 - Transformers docs (TIPSv2): https://huggingface.co/docs/transformers/main/en/model_doc/tipsv2
 - Transformers docs (TIPSv2 DPT): https://huggingface.co/docs/transformers/main/en/model_doc/tipsv2_dpt
 - Paper: https://huggingface.co/papers/2604.12012
@@ -20,6 +22,7 @@ Comprehensive deep-dive into **TIPSv2** (Text-Image Pre-training with Spatial aw
 TIPSv2 (Text-Image Pre-training with Spatial awareness v2) is a **family of contrastive vision-language encoders** developed by Google DeepMind and added to Transformers in v5.14.0. It is designed to address a critical weakness in prior vision-language models: **aligning dense patch representations with text embeddings of corresponding concepts**.
 
 Key differentiators:
+
 - **Patch-text alignment** — individual image patches meaningfully match corresponding text concepts, not just whole images
 - **Dual class tokens** — two separate pooling tokens supervised by different caption sources (web alt-text vs synthetic captions)
 - **iBOT++ objective** — unmasked tokens also contribute to the masked image modeling loss
@@ -98,6 +101,7 @@ The key innovation in TIPSv2's pretraining:
 The student model's patch-text alignment actually **surpasses the teacher's** after this distillation procedure — a surprising result that drives the design.
 
 Additional pretraining improvements:
+
 - Modified EMA (exponential moving average) setup in the learning recipe
 - Caption sampling strategy — benefits from synthetic captions at **different granularities**
 
@@ -269,9 +273,11 @@ TIPSv2's strength is **patch-level alignment** — it understands not just what 
 ## 2026-07-25: TIPSv2 Source Code Deep-Dive (Topic #316 — Deepening)
 
 ### Summary
+
 Deep-dive into the actual Transformers v5.14.1 source code for TIPSv2. Covers the architectural lineage (modular inheritance from DINOv2 + CLIP), implementation details of every module, weight initialization strategies, the DPT dense prediction head pipeline, and critical nuances found only in the code.
 
 ### Sources
+
 - Source: `transformers/models/tipsv2/modeling_tipsv2.py` (1198 lines)
 - Source: `transformers/models/tipsv2/modular_tipsv2.py` (878 lines)
 - Source: `transformers/models/tipsv2/configuration_tipsv2.py` (201 lines)
@@ -326,6 +332,7 @@ self.position_embeddings = nn.Parameter(torch.randn(1, num_patches + 1, config.h
 ```
 
 **Forward pass (exact order)**:
+
 1. Conv2D projection → flatten → transpose (ViT standard)
 2. Apply `mask_token` at bool_masked_pos (for iBOT pre-training only)
 3. Prepend CLS token (`embeddings[:, :1]`)
@@ -334,6 +341,7 @@ self.position_embeddings = nn.Parameter(torch.randn(1, num_patches + 1, config.h
 6. Apply dropout
 
 **Position interpolation uses bilinear** (not bicubic like DINOv2). Comparison:
+
 - DINOv2: `mode="bicubic", antialias=True`
 - TIPSv2: `mode="bilinear", antialias=True` — intentional design choice
 
@@ -348,6 +356,7 @@ patch_pos_embed = nn.functional.interpolate(
 ```
 
 **Register tokens are positioned between CLS and patch tokens in the sequence**:
+
 ```
 Sequence: [CLS] → [register_tokens] → [patch_0, patch_1, ..., patch_N]
                ^--- token 0        ^--- tokens 1 to 1+num_register     ^--- rest
@@ -385,6 +394,7 @@ Two FFN variants:
 | SwiGLU | `Tipsv2VisionSwiGLUFFN` | `use_swiglu_ffn=True` | SiLU(x1) * x2, hidden dim = nearest_multiple_of_8(hidden * 2/3) |
 
 SwiGLU uses the **hidden-nearest-multiple-of-8** pattern for hardware efficiency:
+
 ```python
 hidden_features = (int(hidden_features * 2 / 3) + 7) // 8 * 8
 ```
@@ -400,12 +410,14 @@ attention_interface: Callable = ALL_ATTENTION_FUNCTIONS.get_interface(
 ```
 
 Supported backends (from `_supports_*` flags):
+
 - SDPA (`_supports_sdpa = True`)
 - Flash Attention (`_supports_flash_attn = True`)
 - Flex Attention (`_supports_flex_attn = True`)
 - Eager (fallback: `eager_attention_forward`)
 
 The vision `eager_attention_forward` computes attention as:
+
 ```python
 attn_weights = torch.matmul(query, key.transpose(2, 3)) * scaling
 if attention_mask is not None:
@@ -414,6 +426,7 @@ attn_weights = nn.functional.softmax(attn_weights, dim=-1)  # in query dtype
 ```
 
 The text `text_eager_attention_forward` casts softmax to **float32** for numerical stability:
+
 ```python
 attn_weights = nn.functional.softmax(attn_weights, dim=-1, dtype=torch.float32).to(query.dtype)
 ```
@@ -435,6 +448,7 @@ def _init_weights(self, module):
 ```
 
 Contrast with DPT initialization (kaiming_normal):
+
 ```python
 # In Tipsv2DptPreTrainedModel:
 if isinstance(module, (nn.Linear, nn.Conv2d, nn.ConvTranspose2d)):
@@ -451,6 +465,7 @@ if isinstance(module, (nn.Linear, nn.Conv2d, nn.ConvTranspose2d)):
 - Position embeddings: `Tipsv2SinusoidalPositionalEmbedding` — sinusoidal (not learned)
 - Embedding scale: `inputs_embeds * self.embed_scale` where `embed_scale = sqrt(hidden_size)` (when `scale_sqrt_depth=True`)
 - Max sequence length: **64 tokens** — enforced at forward time:
+
   ```python
   if seq_length > max_position_embedding:
       raise ValueError(...)
@@ -459,6 +474,7 @@ if isinstance(module, (nn.Linear, nn.Conv2d, nn.ConvTranspose2d)):
 #### 3.2 Text Encoder Layer (`Tipsv2TextEncoderLayer`)
 
 Post-LN design (layernorm **before** sublayers):
+
 ```python
 def forward(self, hidden_states, attention_mask):
     residual = hidden_states
@@ -494,6 +510,7 @@ The attention mask is bidirectional (not causal), created via `create_bidirectio
 #### 3.4 Sinusoidal Positional Embedding
 
 Copied from Speech2Text. Uses the standard sinusoidal formula:
+
 ```python
 half_dim = embedding_dim // 2
 emb = math.log(10000) / (half_dim - 1)
@@ -501,6 +518,7 @@ emb = torch.exp(torch.arange(half_dim) * -emb)
 emb = torch.arange(num_embeddings).unsqueeze(1) * emb.unsqueeze(0)
 emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=1)
 ```
+
 If `embedding_dim` is odd, pads with zeros. Registered as a persistent buffer.
 
 ---
@@ -523,12 +541,14 @@ class Tipsv2Model(Tipsv2PreTrainedModel):
    - `get_text_features()` and `get_image_features()` return **raw encoder outputs** (unnormalized)
    - `forward()` **automatically L2-normalizes** both embeddings before computing logits
    - This is why the docs say `get_image_features()` returns unnormalized — check source lines 1153, 1167:
+
      ```python
      image_embeds = image_embeds / _get_vector_norm(image_embeds)
      text_embeds = text_embeds / _get_vector_norm(text_embeds)
      ```
 
 2. **`_get_vector_norm` uses executorch-compatible pattern**:
+
    ```python
    def _get_vector_norm(tensor):
        square_tensor = torch.pow(tensor, 2)
@@ -536,11 +556,13 @@ class Tipsv2Model(Tipsv2PreTrainedModel):
        normed_tensor = torch.pow(sum_tensor, 0.5)
        return normed_tensor
    ```
+
    Instead of `tensor.norm(p=2, dim=-1, keepdim=True)` — this is for `executorch` exportability (see GitHub issue #3566).
 
 3. **Temperature** is a learnable parameter but `_keys_to_ignore_on_load_missing` — existing published checkpoints may not include it, so it takes the init value from config on first load.
 
 4. **Contrastive Loss** — symmetric formulation:
+
    ```python
    def contrastive_loss(logits):
        return nn.functional.cross_entropy(logits, torch.arange(len(logits), device=logits.device))
@@ -599,11 +621,13 @@ for stage_idx, hidden_state in enumerate(hidden_states):
 ```
 
 **Readout projection** doubles the input dimension (patch token + CLS → projection):
+
 ```python
 class Tipsv2DptReadoutProjectLayer(nn.Module):
     def __init__(self, in_dim, out_dim, activation):
         self.layers = nn.ModuleList([nn.Linear(in_dim, out_dim), activation])
 ```
+
 Uses `"gelu_pytorch_tanh"` activation by default.
 
 **Reassemble factors**: `[4, 2, 1, 0.5]` — stages 3 (early) get upsampled 4×, while stage 12 (deepest) gets downsampled 2×.
@@ -622,6 +646,7 @@ for hidden_state, layer in zip(hidden_states, self.layers):
 ```
 
 Each fusion layer (`Tipsv2DptFeatureFusionLayer`):
+
 1. Optionally adds residual from previous stage (bilinear interpolated if shape mismatch)
 2. Two **pre-activation residual units** (ReLU → Conv3×3 → ReLU → Conv3×3 + residual)
 3. Bilinear upsample ×2

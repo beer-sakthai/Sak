@@ -25,20 +25,25 @@ This always renders correctly. The download count is also embedded in the siblin
 The same `shields.io/endpoint` breaking pattern also appears on dataset READMEs. Dataset badges may use either of these broken forms:
 
 **Pattern A — direct API URL (no query):**
+
 ```markdown
 <img src="https://img.shields.io/endpoint?url=https://huggingface.co/api/datasets/Nanthasit/<dataset>&label=Downloads&color=blue" alt="Downloads"/>
 ```
+
 URL-decoded: `endpoint?url=https://huggingface.co/api/datasets/Nanthasit/<dataset>&label=Downloads&color=blue`
 
 **Pattern B — URL-encoded with `query` parameter:**
+
 ```markdown
 <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhuggingface.co%2Fapi%2Fdatasets%2FNanthasit%2F<dataset>&query=%24.downloads&label=Downloads&color=blue" alt="Downloads"/>
 ```
+
 URL-decoded: `endpoint?url=https://huggingface.co/api/datasets/Nanthasit/<dataset>&query=$.downloads&label=Downloads&color=blue`
 
 Both produce **"Downloads: invalid"** because the HF API returns dataset metadata JSON, not the shields.io endpoint protocol (`{schemaVersion, label, message, color}`).
 
 Fix both to the same static format:
+
 ```markdown
 <img src="https://img.shields.io/badge/downloads-{count}-blue" alt="Downloads"/>
 ```
@@ -173,17 +178,22 @@ Expected output for each model: `shields.io/badge/downloads-{count}-blue`
 ## Affected Assets (last fixed 2026-07-30)
 
 ### Models (11 fixed in cron #026)
+
 All 11 production model cards had broken badges and were fixed:
+
 - context-1.5b-merged, context-0.5b-merged, context-7b-merged
 - context-7b-tools, context-1.5b-tools, context-0.5b-tools
 - embedding-multilingual, embedding (private)
 - vision-7b, coder-1.5b, tts-model
 
 ### Datasets (2 fixed in cron #030)
+
 Two dataset cards were retrospectively fixed after the comprehensive audit caught them:
+
 - sakthai-combined-v7 (0 dl) — used Pattern A (direct API URL)
 - sakthai-irrelevance-supplement (0 dl) — used Pattern B (URL-encoded with `query=$.downloads`)
 
 ### Remaining
+
 - All Spaces use `index.html` (not `README.md`) or static HTML — no badge badges found
 - No `shields.io/endpoint` patterns remain anywhere in the ecosystem ✅

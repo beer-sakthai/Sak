@@ -105,6 +105,7 @@ Target: even-ish distribution. If one tool has 100x more calls than others, the 
 ## Applying Fixes
 
 ### Fix short responses
+
 ```python
 fixes = {
     "Done.": "Operation completed successfully.",
@@ -118,6 +119,7 @@ for ex in data:
 ```
 
 ### Fix generic responses (< 15 chars)
+
 ```python
 for ex in data:
     for msg in ex["messages"]:

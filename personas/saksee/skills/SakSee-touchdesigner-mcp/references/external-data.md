@@ -3,6 +3,7 @@
 Network and device I/O — HTTP requests, WebSockets, MQTT, Serial, TCP, UDP. For MIDI/OSC specifically see `midi-osc.md`.
 
 Common production needs:
+
 - API polling / webhook ingestion
 - Real-time data streams (sensors, market data, chat)
 - IoT device control (Arduino, ESP32, smart lights)
@@ -93,6 +94,7 @@ Output goes to its child `webclient1_response` DAT. Use a `datExecuteDAT` to rea
 ## Web Server DAT — TD as HTTP Server
 
 Hosts a tiny HTTP server inside TD. Useful for:
+
 - Status/health endpoints
 - Remote control from a phone or another machine
 - Webhook receivers from external services
@@ -224,6 +226,7 @@ def onReceive(dat, rowIndex, line):
 ```
 
 Send to Arduino:
+
 ```python
 op('arduino').send('LED_ON\n')
 ```

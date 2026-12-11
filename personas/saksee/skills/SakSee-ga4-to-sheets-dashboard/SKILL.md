@@ -33,6 +33,7 @@ Pull daily/weekly metrics from Google Analytics 4 into structured Google Sheets 
 ### Step 1: Discover the property
 
 If property ID is unknown, use:
+
 ```json
 COMPOSIO_MULTI_EXECUTE_TOOL
 tool_slug: GOOGLE_ANALYTICS_LIST_ACCOUNT_SUMMARIES
@@ -44,6 +45,7 @@ Response includes `properties/{property_id}` for each account. Save the numeric 
 ### Step 2: Define what to pull (choose a template)
 
 **Template A — Weekly Pulse** (traffic + engagement + conversions)
+
 ```
 dimensions: [{"name": "date"}]
 metrics: [
@@ -60,6 +62,7 @@ metrics: [
 ```
 
 **Template B — Channel Breakdown**
+
 ```
 dimensions: [{"name": "sessionDefaultChannelGroup"}]
 metrics: [
@@ -72,6 +75,7 @@ metrics: [
 ```
 
 **Template C — Page Performance (top 20)**
+
 ```
 dimensions: [{"name": "pagePath"}, {"name": "pageTitle"}]
 metrics: [
@@ -99,11 +103,13 @@ arguments: {
 ### Step 4: Create or update the Sheet
 
 **First run:** Create a new spreadsheet:
+
 ```json
 COMPOSIO_MULTI_EXECUTE_TOOL
 tool_slug: GOOGLESHEETS_CREATE_GOOGLE_SHEET1
 arguments: {"title": "GA4 Business Dashboard"}
 ```
+
 Save the spreadsheet ID from the response.
 
 **Subsequent runs:** Use the stored spreadsheet ID.
@@ -131,6 +137,7 @@ cronjob action=create \
 ## Verification
 
 After running, open the spreadsheet URL to confirm data landed correctly. Summarize top-line metrics for Beer:
+
 - Users / Sessions / Pageviews (Δ from prev period)
 - Top 5 channels by conversions
 - Bounce rate trend

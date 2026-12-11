@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-spaces-python-sdk (v2 deep dive)
 
 ### Summary
+
 Deep dive into the Hugging Face Spaces Python SDK — the complete programmatic interface for managing Spaces via `huggingface_hub`. Researched directly from source code (`huggingface_hub._space_api` and `huggingface_hub.hf_api` v1.24.0). Covers all 26+ space-related `HfApi` methods across lifecycle management, hardware/runtime, secrets/variables, volumes (replacing deprecated persistent storage), dev mode, logs (SSE-based), server-side duplication, and discovery (semantic search).
 
 ### Key Findings
@@ -10,6 +11,7 @@ Deep dive into the Hugging Face Spaces Python SDK — the complete programmatic 
 **Total API surface:** 26 methods on `HfApi` + 6 standalone function aliases.
 
 **New in v1.24.0:**
+
 - `set_space_volumes` / `delete_space_volumes` replace deprecated `request_space_storage` / `delete_space_storage`
 - `Volume` dataclass supports 4 types: `bucket`, `model`, `dataset`, `space`
 - `Volume.to_dict()` and `Volume.to_uri()` for serialization
@@ -52,6 +54,7 @@ Deep dive into the Hugging Face Spaces Python SDK — the complete programmatic 
 | `/api/spaces/templates` GET | `list_space_templates()` | `list[SpaceTemplate]` |
 
 **Data model classes** (all in `huggingface_hub._space_api`, 395 lines v1.24.0):
+
 - `SpaceRuntime` — stage (enum-like string), hardware, requested_hardware, sleep_time, storage (deprecated), dev_mode, hot_reloading, volumes, raw
 - `SpaceSecret` — key, description (write-only, value not returned), updated_at
 - `SpaceVariable` — key, value (public, IS returned), description, updated_at
@@ -63,6 +66,7 @@ Deep dive into the Hugging Face Spaces Python SDK — the complete programmatic 
 - `SpaceHotReloading` — status ("created"/"canceled"), replica_statuses, raw
 
 **Important constraints:**
+
 - Static Spaces: no pause/restart/volumes support
 - CPU-basic (free): fixed 48h sleep, not configurable
 - Secrets: values never exposed after creation; store externally if re-read needed
@@ -136,6 +140,7 @@ class Volume:
 ```
 
 The `to_uri()` method produces URIs like:
+
 - `hf://bucket/username/my-bucket?mount_path=/data`
 - `hf://models/username/my-model?revision=main&mount_path=/models`
 
@@ -152,6 +157,7 @@ GET /api/spaces/{repo_id}/logs/{run|build}
 ```
 
 **SSE event format:**
+
 ```
 data: {"data": "INFO:     Started server process [1]\n", "timestamp": "2026-07-25T12:00:00Z"}
 
@@ -159,6 +165,7 @@ data:  (keep-alive — empty data field, skipped by parser)
 ```
 
 Key implementation details:
+
 - `_fetch_space_logs_sse()` delegates to `_stream_sse_events()` with the log label `spaces /logs/{type} for repo_id={repo_id!r}`
 - **Non-follow mode** (`follow=False`): uses a short read timeout of **5 seconds** — drains the currently buffered log buffer and returns
 - **Follow mode** (`follow=True`): uses a **120-second read timeout** — blocks streaming live logs until the server closes the stream or KeyboardInterrupt
@@ -198,10 +205,12 @@ Returns `RepoUrl` (subclass of `str`) with `.endpoint`, `.repo_type`, `.repo_id`
 ### 5. Deprecated Storage Methods
 
 **`request_space_storage(repo_id, storage)`** (deprecated → `set_space_volumes`)
+
 - POST `/api/spaces/{id}/storage` with payload `{"tier": "small|medium|large"}`
 - Returns `SpaceRuntime`
 
 **`delete_space_storage(repo_id)`** (deprecated → `delete_space_volumes`)
+
 - DELETE `/api/spaces/{id}/storage`
 - Returns `SpaceRuntime`
 - Raises `BadRequestError` if Space has no persistent storage
@@ -259,6 +268,7 @@ class SpaceSearchResult:
 ```
 
 Key observations:
+
 - `semantic_relevancy_score` uses camelCase from API (`semanticRelevancyScore`), translated to snake_case in Python dataclass
 - `runtime` is fully populated `SpaceRuntime` when Space is running, `None` when not
 - Works by embedding-based search for multi-word queries, falls back to full-text for single-word
@@ -289,9 +299,11 @@ class SpaceTemplate:
 Templates are fetched from `GET /api/spaces/templates`. The `repo_id` can be passed to `create_repo(space_template=...)` to seed a new Space from the template's contents. Available templates include JupyterLab, Gradio chatbot, Streamlit dashboard, Docker blank, Static HTML, and more.
 
 ### Skill Created
+
 `hf-hub-spaces-python-sdk/` — complete reference with full method catalog, data model classes, key patterns, edge cases, source-level stage machine, SSE log streaming internals, volume URI format, server-side duplication, deprecated storage migration, and verified endpoint mapping.
 
 ### Sources
+
 - `huggingface_hub._space_api` (v1.24.0) — all Space data model classes (395 lines)
 - `huggingface_hub.hf_api` (v1.24.0) — all space-related HfApi methods (14985 lines total)
 - Official docs: https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#space-management
