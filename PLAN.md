@@ -52,6 +52,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 ### 0d. Agents Unify — Skills, MCP & Instruction Files (2026-12-11)
 - [/] 2026-12-11 **Phase 1.1 skills inventory** — `scripts/skills_inventory.py` inventories SKILL.md files per agent root and reports duplicates and drift; plan: `~/.claude/plans/with-all-that-you-fizzy-salamander-of-8e34a4a9-e33e-42c1-88f5-f914bc4ad656.md`.
 - [/] 2026-12-11 **Phase 1.2a memory skill consolidation** — moved the four `sakthai-memory-*` skills (renamed `Sak-memory-{store,search,recall,consolidate}`) and the misplaced `supply-chain-forecast` (renamed `Sak-supply-chain-forecast`) out of the six `personas/<p>/memory/` package dirs into `personas/shared/skills/`; `memory/DESCRIPTION.md` kept (`test_persona_structure_parity` requires it); guard: `tests/test_memory_skills_consolidated.py`.
+- [x] 2026-12-11 **Code-scanning fixes (Scorecard, visible alerts only)** — `claude.yml` and `claude-code-review.yml` get top-level `permissions: contents: read`; `install.sh` downloads the versioned uv installer and verifies its sha256 before running it. Verified via a temporary SARIF artifact on the PR run: CodeQL reports 0 findings (python, actions, javascript-typescript); MSDO/Trivy 0. Left on purpose: job-level `write` scopes, Branch-Protection, Code-Review (settings). CodeQL/MSDO alerts not readable (alerts API 403).
 
 ### 1. Security & Repository Settings (Needs Beer / Maintainer Action)
 
