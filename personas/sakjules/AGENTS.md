@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `huggingface:deepseek-ai/DeepSeek-V4.1-Flash` ([`config/config.yaml`](./config/config.yaml)) |
 | **Fallback Engine** | `ollama-cloud:gpt-oss:120b` (`https://ollama.com/v1`) |
-| **Skill Inventory** | **48 Overlay Skills + 19 Shared Skills** (67 total skills) |
+| **Skill Inventory** | **48 Overlay Skills + 24 Shared Skills** (72 total skills) |
 | **Primary Workspace Skills** | `SakJules-github-ci-fix`, `SakJules-workflow-security-zizmor`, `SakJules-coverage-guardian`, `SakJules-pr-rebase-sentinel`, `SakJules-cron-orchestration`, `SakJules-triage-issues`, `SakJules-workflow` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `run_command`, `view_file`, `replace_file_content`, `write_to_file` |
 | **MCP Servers (`config/mcp.json`)** | `stepsecurity` (Remote SSE `https://agent.api.stepsecurity.io/v1/mcp?customer=beer-sakthai`, requires `STEP_SECURITY_API_KEY`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) |

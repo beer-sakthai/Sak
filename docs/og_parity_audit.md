@@ -74,7 +74,7 @@ so the real gap was small — not ~6–10.
 
 | New skill | Fills gap | OG inspiration (intent only) |
 |-----------|-----------|------------------------------|
-| `library/memory/sakthai-memory-store` | how to *write* memory (fact vs observation, kind/key, reuse keys) — recall/search existed but not store | `sakthai-memory-store/management` |
+| `library/memory/sakthai-memory-store` (now `personas/shared/skills/Sak-memory-store`) | how to *write* memory (fact vs observation, kind/key, reuse keys) — recall/search existed but not store | `sakthai-memory-store/management` |
 | `library/agent/sakthai-agent-reasoning` | tool-use/reasoning discipline in the loop | `sakthai-agent-reasoning` |
 | `library/learning/sakthai-learning-curation` | consolidate/dedupe/forget as a habit | `sakthai-learning-curation` |
 
@@ -135,7 +135,7 @@ record a one-line rationale per kept/dropped file at re-derivation time.
 
 - **Re-derived now (✅):** `SAKTHAI.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`
   (plus `CONTRIBUTING.md`/`SECURITY.md` confirmed already v2-accurate);
-  eight skill keepers — `library/memory/sakthai-memory-store`,
+  eight skill keepers — `library/memory/sakthai-memory-store` (now `personas/shared/skills/Sak-memory-store`),
   `library/agent/sakthai-agent-reasoning`,
   `library/learning/sakthai-learning-curation`,
   `library/coding/sakthai-coding-codebase-knowledge`,
