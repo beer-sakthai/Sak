@@ -79,6 +79,7 @@ print(f'Actual: {len(real_models)} models, {len(datasets)} datasets')
 ```
 
 Common findings:
+
 - Card says "12 models · 5 datasets · 3 Spaces" but actual is "11 models · 8 datasets · 3 Spaces"
 - The model count mismatch is often because the private embedding model is counted in the footer but not in the collection
 - The dataset count is stale because new datasets were created since the last card edit

@@ -7,6 +7,7 @@ tags: [huggingface, spaces, trending, reports]
 ---
 
 # Hugging Face Spaces — Trend Report
+
 **Date:** 2026-07-23 (Round 3)
 **Author:** SakThai · Main Lead of the House
 **Source:** HF API (trending_score sort) + HF Hub API
@@ -16,6 +17,7 @@ tags: [huggingface, spaces, trending, reports]
 ## Top 3 Most Interesting Spaces This Report
 
 ### 1. kulkas2pintu/wan555 — Wan2.2 14B Fast Preview
+
 - **Creator:** kulkas2pintu
 - **Likes:** 697 · **Trending Score:** 154 (🔥 #1 trending) · **Created:** 2026-05-17 · **SDK:** Gradio
 - **What it does:** Generate a video from an image with a text prompt using the Wan 2.2 14B model. Optimised for speed (Fast Preview). The top trending Space on the Hub right now with serious momentum — 697 likes and a wide gap over #2.
@@ -23,6 +25,7 @@ tags: [huggingface, spaces, trending, reports]
 - **Link:** https://huggingface.co/spaces/kulkas2pintu/wan555
 
 ### 2. smolagents/hf-realtime-voice — HF Realtime Voice
+
 - **Creator:** smolagents (Hugging Face)
 - **Likes:** 454 · **Trending Score:** 54 · **Created:** 2026-07-01 · **SDK:** Docker
 - **What it does:** Voice chat over WebSocket against a Hugging Face speech-to-speech backend. Drop-in alternative using WebSocket transport instead of WebRTC. Streams mic audio as PCM16 16 kHz mono base64 chunks to the server, receives `response.output_audio.delta` back. Built by the smolagents team — pairs voice interaction with agent capabilities.
@@ -30,6 +33,7 @@ tags: [huggingface, spaces, trending, reports]
 - **Link:** https://huggingface.co/spaces/smolagents/hf-realtime-voice
 
 ### 3. FINAL-Bench/Aether-Sovereign-AI — Aether-7B-5Attn
+
 - **Creator:** FINAL-Bench (VIDRAFT, Korean AI startup)
 - **Likes:** 30 · **Trending Score:** 18 · **Created:** 2026-07-19 · **SDK:** Docker
 - **What it does:** A 100% open-source sovereign foundation model (Apache-2.0). Not "open weights" — genuinely everything: weights, training-data recipe (byte-for-byte reproducible from public sources), training code, every hyperparameter, complete training logs, and full architecture source. Built from scratch by Korean AI startup VIDRAFT. 7B parameters with 5 heterogeneous attention heads. Includes a live demo Space and companion instruct-tuned model. A rare example of true open-source LLM development.

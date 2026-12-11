@@ -83,6 +83,7 @@ curl "https://datasets-server.huggingface.co/rows?dataset=wikimedia/wikipedia&co
 ```
 
 Parameters:
+
 - `offset`: Starting row index (default: 0)
 - `length`: Number of rows to return (default: 100, max: 100)
 
@@ -93,6 +94,7 @@ curl "https://datasets-server.huggingface.co/search?dataset=wikimedia/wikipedia&
 ```
 
 Parameters:
+
 - `query`: Search term (scanned across all text columns)
 - `offset` / `length`: Pagination
 
@@ -103,6 +105,7 @@ curl "https://datasets-server.huggingface.co/filter?dataset=...&config=...&split
 ```
 
 Parameters:
+
 - `where`: SQL-like filter expression (e.g., `id=12`)
 
 ### 8. List Parquet files — `GET /parquet`
@@ -148,6 +151,7 @@ curl -H "Authorization: Bearer hf_xxxx" "https://datasets-server.huggingface.co/
 ## Pagination
 
 All list endpoints support:
+
 - `offset` — row index to start from (0-indexed)
 - `length` — rows per page (default/limit: 100 for `/rows`, varies for `/search`)
 
@@ -243,6 +247,7 @@ See [`references/analytics-parquet-querying.md`](references/analytics-parquet-qu
 ## Rate Limits
 
 The Datasets Server is a free public service. For heavy usage or production applications, consider:
+
 - Caching responses locally
 - Adding retry logic with backoff
 - Using Parquet file downloads for large-scale analytics instead of `/rows`

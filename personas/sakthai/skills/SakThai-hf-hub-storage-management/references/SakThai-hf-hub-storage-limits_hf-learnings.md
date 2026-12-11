@@ -5,6 +5,7 @@
 **Author:** SakThai
 **License:** MIT
 **Sources:**
+
 - Official docs: https://huggingface.co/docs/hub/en/storage-buckets-s3
 - Buckets overview: https://huggingface.co/docs/hub/en/storage-buckets
 - Bucket access patterns: https://huggingface.co/docs/hub/en/storage-buckets-access
@@ -28,6 +29,7 @@ S3 client → https://s3.hf.co/<namespace> → HF Buckets API
 ```
 
 Key characteristics:
+
 - **Single-region** currently (us-east-1) — the gateway is not multi-region, but downloads are accelerated via CDN
 - **Path-style addressing only** — virtual-hosted style (bucket.s3.hf.co) is NOT supported
 - **No authentication delegation** — uses AWS-style access keys derived from HF User Access Tokens
@@ -120,6 +122,7 @@ aws_secret_access_key = xxxxxxxxxxxxxxxxxx
 ```
 
 Usage:
+
 ```bash
 aws --profile hf s3 ls
 aws --profile hf s3 mb s3://my-bucket
@@ -182,6 +185,7 @@ aws --endpoint-url https://s3.hf.co s3api get-object \
 ### Object Key Restrictions
 
 Keys must NOT:
+
 - Start or end with `/`
 - Contain consecutive `//`
 - Contain `../` sequences
@@ -283,6 +287,7 @@ chunk_size = 2G
 ```
 
 Usage:
+
 ```bash
 # One-way copy (incremental)
 rclone copy aws:my-source-bucket hf:my-bucket --progress
@@ -298,6 +303,7 @@ rclone check aws:my-source-bucket hf:my-bucket
 ```
 
 **Why each setting matters:**
+
 - `force_path_style = true` → path-style addressing (required)
 - `list_version = 2` → forces ListObjectsV2 (V1 not supported)
 - `upload_cutoff = 2G, chunk_size = 2G` → fewer multipart parts
@@ -375,7 +381,7 @@ curl -X PUT -T file.bin \
 
 ## 7. Practical Zero-Cost Patterns
 
-| Pattern | Tool | Cost | 
+| Pattern | Tool | Cost |
 |---------|------|------|
 | Upload checkpoints from training | boto3, aws CLI | Free (HF storage quota) |
 | Query log Parquet files | DuckDB | Free (compute is local) |
@@ -419,4 +425,5 @@ curl -X PUT -T file.bin \
 5. **Tool coverage is excellent** — boto3, DuckDB, rclone, DVC, s5cmd, and curl all work. The only tool that notably doesn't work without a workaround is older software that only supports ListObjectsV1.
 
 ### Skill
+
 hf-hub-storage-buckets-s3-compatibility — Hugging Face Storage Buckets S3-Compatible API deep reference: credential generation via HF tokens, client configuration (AWS CLI, boto3, DuckDB httpfs, rclone, DVC, s5cmd, curl), addressing strategies, limitations vs AWS S3, security model, and zero-cost integration patterns.

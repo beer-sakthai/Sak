@@ -45,6 +45,7 @@ def list_repo_tree(
 ### How It Works
 
 Calls the Hub's tree API endpoint:
+
 ```
 GET {endpoint}/api/{repo_type}s/{repo_id}/tree/{revision}/{path_in_repo}
 ?recursive={bool}&expand={bool}
@@ -136,6 +137,7 @@ def list_repo_files(
 ### Returns
 
 `list[str]` — just the file paths, e.g.:
+
 ```python
 ['.gitattributes', 'README.md', 'config.json', 'pytorch_model.bin', 'vocab.json']
 ```
@@ -169,12 +171,14 @@ def list_repo_refs(
 ### Returns
 
 `GitRefs` dataclass with fields:
+
 - `branches: list[GitRefInfo]` — branch refs
 - `converts: list[GitRefInfo]` — internal "convert" refs used for dataset preprocessing
 - `tags: list[GitRefInfo]` — tag refs
 - `pull_requests: list[GitRefInfo] | None` — PR refs (only if `include_pull_requests=True`)
 
 Each `GitRefInfo` has:
+
 - `name: str` — e.g., `"main"`, `"v1.0"`
 - `ref: str` — full git ref path, e.g., `"refs/heads/main"`, `"refs/tags/v1.0"`
 - `target_commit: str` — commit OID, e.g., `"e7da7f221d5bf496a48136c0cd264e630fe9fcc8"`
@@ -233,6 +237,7 @@ def list_repo_commits(
 ### Returns
 
 `list[GitCommitInfo]` — each contains:
+
 - `commit_id: str` — OID
 - `authors: list[str]` — commit authors
 - `created_at: datetime` — UTC timestamp

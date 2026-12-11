@@ -60,6 +60,7 @@ agent.run("What's the weather in Paris and what's 123*456?")
 ```
 
 **With tool calling (not code-writing):**
+
 ```python
 from smolagents import ToolCallingAgent, HfApiModel
 

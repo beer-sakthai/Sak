@@ -27,6 +27,7 @@ lm-eval run --model hf --tasks hellaswag
 ```
 
 **Key details:**
+
 - `lm-eval ls tasks` — list all available tasks including groups, subtasks, and tags
 - `lm-eval ls groups` — list only top-level task groups (mmlu, glue, superglue, etc.)
 - `lm-eval ls subtasks` — list only individual subtask names
@@ -74,6 +75,7 @@ lm-eval run --model hf \
 ## Key Discovery #4: Python API — Three Entry Points
 
 ### 1. `simple_evaluate()` (recommended for most use cases)
+
 ```python
 import lm_eval
 
@@ -92,6 +94,7 @@ results = lm_eval.simple_evaluate(
 Supports passing a pre-initialized LM instance, custom `TaskManager`, external task paths, and all CLI-equivalent kwargs.
 
 ### 2. `EvaluatorConfig` (config-driven, from YAML or dataclass)
+
 ```python
 from lm_eval.config.evaluate_config import EvaluatorConfig
 
@@ -109,9 +112,11 @@ results = lm_eval.simple_evaluate(
 ```
 
 ### 3. `evaluate()` (low-level, full control)
+
 Passes pre-built task dictionaries and raw LM objects. Best for custom orchestration.
 
 ### Return value structure:
+
 ```python
 {
     "results": {"task_name": {"metric": value, "metric,stderr": stderr}},
@@ -179,6 +184,7 @@ metadata:
 ```
 
 **Supported output types:**
+
 | Type | Use Case | Method |
 |------|----------|--------|
 | `generate_until` | Free-form generation (GSM8K, HumanEval) | Generate until stop token |
@@ -193,6 +199,7 @@ metadata:
 Filters transform raw model outputs before metrics. Multiple pipelines can run on the same outputs.
 
 **Example: GSM8K self-consistency (Maj@64):**
+
 ```yaml
 repeats: 64
 filter_list:
@@ -217,16 +224,19 @@ Available filter types: `regex`, `take_first`, `majority_vote`, `lambda_filter`,
 Three main approaches:
 
 1. **Data Parallel** (via `accelerate launch`): Each GPU loads a full model copy. K GPUs = K× speed. Works with any model that fits on one GPU.
+
    ```bash
    accelerate launch -m lm_eval --model hf --tasks hellaswag --batch_size 16
    ```
 
 2. **Model Parallel** (via `parallelize=True`): Model weights split across GPUs using HF `device_map`.
+
    ```bash
    lm_eval --model hf --model_args pretrained=bigmodel,parallelize=True --batch_size 16
    ```
 
 3. **Tensor Parallel** (native PyTorch, via `tp_plan`): Shards weights across GPUs using DTensor. Requires PyTorch ≥ 2.4, transformers ≥ 4.47.
+
    ```bash
    torchrun --nproc-per-node=4 -m lm_eval \
      --model hf --model_args pretrained=google/gemma-4-31B-it,tp_plan=auto --batch_size 16
@@ -251,6 +261,7 @@ lm-eval run --model hf \
 ```
 
 Or in config:
+
 ```yaml
 hf_hub_log_args:
   hub_results_org: my-org
@@ -300,6 +311,7 @@ The harness supports evaluation on 60+ benchmarks with hundreds of subtasks/vari
 ## Zero-Cost Relevance
 
 The lm-evaluation-harness is **100% free and open-source** (MIT license). For Beer's use case:
+
 - Evaluate 0.5B and 1.5B GGUF models locally using the `hf` backend with `gguf_file`
 - Use `--limit 100` for fast smoke tests during development
 - No API costs, no GPU needed for small models on CPU

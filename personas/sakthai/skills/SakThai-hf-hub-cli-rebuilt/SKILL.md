@@ -77,6 +77,7 @@ curl -sL -r 0-1023 -o /dev/null -w "HTTP %{http_code} | %{size_download} bytes" 
 HTTP 206 with content = file is properly stored. HTTP 404 = file doesn't exist or upload failed.
 
 ### Full download test
+
 ```bash
 curl -sL -o /dev/null -w "%{http_code}" \
   "https://huggingface.co/<user>/<repo>/resolve/main/<filename>"

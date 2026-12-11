@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-hub-rate-limits — Hugging Face Hub Rate Limit Policies, Tiers & Best Practices (Topic #249)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face Hub's rate limit system. Covers the three rate limit buckets (API, Resolver, Pages) and their distinct quotas, the official per-plan rate limit tiers (Anonymous → Enterprise Plus), the standardized `RateLimit` and `RateLimit-Policy` HTTP headers (IETF draft-ietf-httpapi-ratelimit-headers v9), how to monitor rate limit status via the billing dashboard, `huggingface_hub`'s built-in smart rate limit handling (v1.2.0+), practical strategies for avoiding throttling on free-tier accounts, and granular user-action limits for repos/commits/discussions.
 
 ### Source
+
 - HF Hub Rate Limits doc: https://huggingface.co/docs/hub/en/rate-limits
 - IETF draft: https://www.ietf.org/archive/id/draft-ietf-httpapi-ratelimit-headers-09.html
 - huggingface_hub source: `huggingface_hub/utils/_http.py` — `RateLimitInfo`, `parse_ratelimit_headers()`
@@ -56,16 +58,20 @@ Official rate limits (as documented September 2025):
 HF implements the IETF draft (v9) `RateLimit` HTTP header fields. When a request hits a rate limit, the response includes:
 
 **`RateLimit` header:**
+
 ```
 RateLimit: "api";r=0;t=55
 ```
+
 - `r` = remaining requests in current window
 - `t` = seconds remaining until window reset
 
 **`RateLimit-Policy` header:**
+
 ```
 RateLimit-Policy: "fixed window";"api";q=500;w=300
 ```
+
 - `q` = total requests allowed per window
 - `w` = window duration in seconds (always 300 = 5 minutes)
 
@@ -81,6 +87,7 @@ Fallback header in delay-seconds format for older/legacy clients.
 
 **Billing dashboard gauges:**
 Visit https://huggingface.co/settings/billing to see real-time gauges for all three buckets:
+
 - Each gauge shows requests in the last 5 minutes vs. the plan limit
 - Gauges turn RED when the limit is exceeded
 - Use the context switcher to toggle between user account and org views
@@ -93,11 +100,13 @@ The `huggingface_hub` Python library includes built-in support:
 
 **Automatic 429 retry:**
 When a 429 is received, the SDK automatically:
+
 1. Parses the `RateLimit` header to extract `t` (seconds until reset)
 2. Waits exactly that duration before retrying
 3. Applies to file downloads (Resolvers) AND paginated Hub API calls (`list_models`, `list_datasets`, `list_spaces`)
 
 **`parse_ratelimit_headers()` utility:**
+
 ```python
 from huggingface_hub.utils import parse_ratelimit_headers
 
@@ -111,10 +120,12 @@ info = parse_ratelimit_headers(headers)
 ```
 
 **`RateLimitInfo` named tuple:**
+
 - `resource_type`: Which bucket was limited (api, resolvers, pages)
 - `reset_in_seconds`: Seconds until the window resets
 
 **SRC reference:** The implementation lives in `huggingface_hub/utils/_http.py` and uses two regex patterns:
+
 - `_RATELIMIT_REGEX`: Parses `"resource_type";r=N;t=N` from the `RateLimit` header
 - `_RATELIMIT_POLICY_REGEX`: Parses `q=N;w=N` from the `RateLimit-Policy` header
 
@@ -123,6 +134,7 @@ info = parse_ratelimit_headers(headers)
 ### 6. Granular User Action Rate Limits
 
 Beyond the three main buckets, HF enforces limits on **specific user actions**:
+
 - Repository creation
 - Repository commits/pushes
 - Discussions and comments
@@ -135,30 +147,37 @@ Beyond the three main buckets, HF enforces limits on **specific user actions**:
 ### 7. Strategies to Avoid Rate Limiting (Free Tier)
 
 #### 7.1 Always Authenticate
+
 ```bash
 export HF_TOKEN=hf_your_token_here
 ```
+
 This is the #1 reason users get rate limited — making requests anonymously when they could be authenticated. Free tier is 2× the anonymous limit.
 
 #### 7.2 Use Resolvers Instead of API When Possible
+
 - Resolver limits (5,000 for Free) are 5× higher than API limits (1,000 for Free)
 - Use `hf_hub_download()` or `snapshot_download()` instead of `model_info()` for file access
 - Use `requests.get()` directly on `/resolve/` URLs for simple downloads
 
 #### 7.3 Spread Requests Over Time
+
 - Batch paginated listing calls with delays between pages
 - Use `huggingface_hub`'s built-in pagination (it handles rate limits automatically)
 - For bulk operations, add `time.sleep(1)` between requests
 
 #### 7.4 Cache Aggressively
+
 ```bash
 export HF_HUB_CACHE=/path/to/cache  # Default: ~/.cache/huggingface/hub
 ```
+
 - huggingface_hub caches downloads by default → subsequent reads are free
 - Increase cache size to avoid re-downloading
 - Set `HF_HUB_DOWNLOAD_TIMEOUT` higher on slow connections
 
 #### 7.5 Timeout Configuration
+
 ```python
 # Environment variables for timeout control
 HF_HUB_DOWNLOAD_TIMEOUT=30   # Default 10s — increase on slow connections
@@ -166,12 +185,15 @@ HF_HUB_ETAG_TIMEOUT=30       # Default 10s — etag check timeout
 ```
 
 #### 7.6 Offline Mode for Development
+
 ```bash
 export HF_HUB_OFFLINE=1
 ```
+
 When developing/testing: use offline mode to avoid accidental API calls. Only cached files will be accessible.
 
 #### 7.7 Pagination Best Practices
+
 ```python
 from huggingface_hub import HfApi
 
@@ -180,6 +202,7 @@ api = HfApi()
 for model in api.list_models(task="text-classification", limit=50):
     process(model)
 ```
+
 Always use the library's pagination instead of manual page-by-page requests.
 
 ---
@@ -246,9 +269,11 @@ Client Request
 ## 2026-07-25: hf-hub-rate-limits-deep-dive-v2 — Source Code Internals & Advanced Patterns (Deeper on Topic #249)
 
 ### Summary
+
 Deep-dive into the actual `huggingface_hub v1.24.0` source code implementing rate limit handling. Covers the `_http_backoff_base()` internal function, the precise regex patterns for parsing IETF RateLimit headers, how `http_backoff()` integrates rate-limit-aware waiting with exponential backoff, `hf_raise_for_status()` 429 error message construction, `HfApi` pagination internals, Storage Buckets rate limits, and practical code patterns for custom handling.
 
 ### Source Code Reference
+
 - huggingface_hub v1.24.0 source: `huggingface_hub/utils/_http.py` (lines 55–920)
 - Rate limit regex + parser: lines 75–135
 - `_http_backoff_base()`: lines 430–527
@@ -262,23 +287,29 @@ Deep-dive into the actual `huggingface_hub v1.24.0` source code implementing rat
 The library uses two compiled regex patterns:
 
 **`_RATELIMIT_REGEX`** — Parses the `RateLimit` response header:
+
 ```python
 _RATELIMIT_REGEX = re.compile(
     r'\"(?P<resource_type>\w+)\"\s*;\s*r\s*=\s*(?P<r>\d+)\s*;\s*t\s*=\s*(?P<t>\d+)'
 )
 ```
+
 Matches patterns like: `"api";r=0;t=55`
+
 - `resource_type` → `"api"`, `"resolvers"`, or `"pages"`
 - `r` → remaining requests in current window
 - `t` → seconds until window reset
 
 **`_RATELIMIT_POLICY_REGEX`** — Parses the `RateLimit-Policy` response header:
+
 ```python
 _RATELIMIT_POLICY_REGEX = re.compile(
     r'q\s*=\s*(?P<q>\d+).*?w\s*=\s*(?P<w>\d+)'
 )
 ```
+
 Matches patterns like: `"fixed window";"api";q=500;w=300`
+
 - `q` → quota per window
 - `w` → window duration in seconds (always 300 = 5 min)
 
@@ -297,6 +328,7 @@ class RateLimitInfo:
     limit: int | None = None
     window_seconds: int | None = None
 ```
+
 - Frozen (immutable) dataclass returned by `parse_ratelimit_headers()`
 - `limit` and `window_seconds` are `Optional` because they come from the `RateLimit-Policy` header which may not always be present
 - Used both for logging/display AND for the automatic retry delay calculation
@@ -362,6 +394,7 @@ elif response.status_code == 429:
 ```
 
 This produces user-friendly messages like:
+
 ```
 429 Too Many Requests: you have reached your 'api' rate limit.
 Retry after 55 seconds (0/500 requests remaining in current 300s window).
@@ -384,6 +417,7 @@ items = islice(items, limit)  # truncate to requested limit
 ```
 
 The `api_iterate` function paginates automatically through the Hub API, using `http_backoff()` internally so rate limits are handled transparently. This means:
+
 - You don't need to manage pagination yourself
 - Rate limits are automatically respected between page fetches
 - The iterator is lazy — it only fetches pages as you iterate
@@ -554,6 +588,7 @@ Returned to caller as lazy iterator
 ---
 
 ### Sources
+
 - huggingface_hub v1.24.0 source: `/usr/lib/python*/site-packages/huggingface_hub/utils/_http.py` (lines 55–914)
 - IETF RateLimit Header Fields draft v9: https://www.ietf.org/archive/id/draft-ietf-httpapi-ratelimit-headers-09.html
 - HF Hub Rate Limits doc: https://huggingface.co/docs/hub/rate-limits

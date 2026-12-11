@@ -16,6 +16,7 @@ pip install --user comfy-cli      # fallback
 The skill's `comfyui_setup.sh` picks the best available method.
 
 First run may prompt for analytics. Disable non-interactively:
+
 ```bash
 comfy --skip-prompt tracking disable
 ```
@@ -31,6 +32,7 @@ comfy --skip-prompt tracking disable
 | `-v` / `--version` | Print version |
 
 Workspace resolution priority:
+
 1. `--workspace` (explicit path)
 2. `--recent` (from config)
 3. `--here` (cwd)
@@ -189,6 +191,7 @@ comfy model remove --relative-path models/checkpoints --model-names "model.safet
 | `--downloader` | `httpx` (default) or `aria2` |
 
 Standard model directories:
+
 ```
 ComfyUI/models/
 ├── checkpoints/        # Full model files
@@ -247,9 +250,11 @@ tokens, manager GUI mode, launch extras.
 ## Discovery
 
 Custom-node registry:
+
 - https://registry.comfy.org/
 
 Model browsers:
+
 - https://huggingface.co/models
 - https://civitai.com (NSFW; requires API token for many)
 - https://comfyworkflows.com (community workflows)

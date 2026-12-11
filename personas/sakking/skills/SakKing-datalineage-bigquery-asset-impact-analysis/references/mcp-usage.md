@@ -6,15 +6,15 @@ assets.
 
 ## MCP Tools for Data Lineage
 
--   **search_lineage**: Performs a breadth-first search (upstream or downstream)
+- **search_lineage**: Performs a breadth-first search (upstream or downstream)
     to retrieve lineage links for an asset identified by its Fully Qualified
     Name (FQN). Supports Column-Level Lineage (CLL).
 
 ### Tool Preference Hierarchy
 
-*   Default: Data Lineage MCP tool (`DataLineageServer:search_lineage`) > `bq`
+* Default: Data Lineage MCP tool (`DataLineageServer:search_lineage`) > `bq`
     CLI > `gcloud` CLI.
-*   Note: `gcloud` does NOT support lineage links searches in standard/beta
+* Note: `gcloud` does NOT support lineage links searches in standard/beta
     tracks. Always prefer the MCP tool.
 
 ## Setup Instructions

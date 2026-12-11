@@ -2,7 +2,7 @@
 
 ## Where Each Model Can Run
 
-| Model | Size | This Machine | GitHub Codespaces | GitHub Actions | Vercel | HF Spaces | 
+| Model | Size | This Machine | GitHub Codespaces | GitHub Actions | Vercel | HF Spaces |
 |-------|:----:|:------------:|:-----------------:|:--------------:|:------:|:---------:|
 | **1.5B-merged** | 934 MB | ✅ 9 tok/s | ✅ Similar | ⚠️ 6h limit | ❌ | ✅ ZeroGPU |
 | **0.5B-merged** | 380 MB | ✅ 24 tok/s | ✅ Fast | ✅ | ❌ | ✅ Free |
@@ -15,7 +15,8 @@
 
 ## Vercel Compatibility
 
-**Vercel can only run the frontend (dashboard HTML/CSS/JS).** 
+**Vercel can only run the frontend (dashboard HTML/CSS/JS).**
+
 - ❌ Cannot run any GGUF models (serverless = 1 GB RAM limit, 10s timeout)
 - ❌ Cannot run llama.cpp (no binary execution)
 - ✅ Can host the dashboard as static site

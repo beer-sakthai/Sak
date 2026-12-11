@@ -59,11 +59,13 @@ Useful reference and procedures here.
 ```
 
 #### Skill Naming Conventions
+
 - Lowercase with hyphens: `my-skill-name`
 - Keep descriptions tight (overly broad → loaded too often)
 - One skill per concept — don't combine unrelated topics
 
 #### Skill Loading Strategies
+
 - **Auto-loading**: Some agents load matching skills based on task detection
 - **Explicit loading**: `skill_view(name="my-skill")` in Hermes
 - **Context injection**: Skills are injected into agent context as system prompts
@@ -71,6 +73,7 @@ Useful reference and procedures here.
 ### 2. MCP (Model Context Protocol) — Complete Server Setup
 
 #### Basic MCP Server
+
 ```python
 # mcp_server.py
 from mcp.server import Server
@@ -89,6 +92,7 @@ if __name__ == "__main__":
 ```
 
 #### MCP Server with HTTP Calls
+
 ```python
 # mcp_server_advanced.py
 from mcp.server import Server
@@ -135,6 +139,7 @@ if __name__ == "__main__":
 ```
 
 #### MCP Server Configuration
+
 ```json
 {
   "mcp_servers": {
@@ -150,6 +155,7 @@ if __name__ == "__main__":
 ```
 
 #### STDIO vs SSE Transport
+
 ```python
 # STDIO transport (default) — for local use:
 # python mcp_server.py
@@ -188,6 +194,7 @@ app = Starlette(routes=[
 | **Search Tool** | Retrieves information | RAG, knowledge lookups |
 
 #### Tool Design Best Practices
+
 ```python
 from mcp.server import Server
 from typing import Optional
@@ -241,6 +248,7 @@ result = research_agent.run(
 ```
 
 #### Subagent Communication Patterns
+
 ```
 Parent Agent
 ├── Subagent A (Research) — gathers information
@@ -251,6 +259,7 @@ Parent Agent compiles final result
 ```
 
 #### Subagent Memory and Context
+
 - Subagents are stateless unless you explicitly pass context
 - Pass relevant context as `system_prompt` or initial messages
 - Memory can be shared via files or database
@@ -260,11 +269,13 @@ Parent Agent compiles final result
 Attach lifecycle scripts at key execution points to enforce guardrails, log errors, or verify outcomes.
 
 #### Hook Lifecycle
+
 ```
 Step Start → Pre-Execution Hook → Action → Post-Execution Hook → Step End
 ```
 
 #### Pre-Execution Hook Pattern
+
 ```bash
 #!/bin/bash
 # pre-exec-guard.sh — Runs before every agent action
@@ -286,6 +297,7 @@ fi
 ```
 
 #### Post-Execution Hook Pattern
+
 ```python
 #!/usr/bin/env python3
 """post-write-verify.py — Verifies file writes are valid."""
@@ -312,6 +324,7 @@ if __name__ == "__main__":
 ```
 
 #### Hook Configuration
+
 ```yaml
 hooks:
   pre_execution:
@@ -338,6 +351,7 @@ hooks:
 | **Feedback Loops** | Iterative refinement via hooks | Quality-critical tasks |
 
 #### Context Budget Management
+
 ```yaml
 # Strategy for managing context window
 context_strategy:
@@ -360,6 +374,7 @@ context_strategy:
 For understanding how an agent loop works under the hood, see `references/nano-harness.md` — a minimal Observed → Think → Act → Observe loop in ~80 lines of Python.
 
 ### Researching HF Documentation
+
 HF docs are SvelteKit SPAs — the rendered HTML is an empty shell. Fetch raw markdown at predictable URLs instead. See `references/hf-docs-research.md` for the pattern and examples.
 
 ## Sak Family Application
@@ -402,17 +417,20 @@ The 6 concepts map to the Sak Family Agent architecture. All 6 are now built:
 ## Verification
 
 Load a skill via the agent and confirm the content is accessible in context:
+
 ```bash
 skill_view(name="my-skill")
 ```
 
 Test MCP server:
+
 ```bash
 python mcp_server.py
 # Server should start and wait for connections
 ```
 
 Test hooks:
+
 ```bash
 # Simulate a hook event
 echo '{"action_type": "file_write", "output_path": "/tmp/test.py"}' | python hooks/post-write-verify.py

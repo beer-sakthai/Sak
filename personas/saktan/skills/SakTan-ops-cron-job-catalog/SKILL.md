@@ -43,6 +43,7 @@ sakthai learn --persona saktan "SCHEDULE REQUEST: <job-name> | cron: <cron-expre
 ```
 
 **Common Cron Cadences:**
+
 - Daily Morning Briefing: `0 8 * * *` (Daily at 08:00)
 - End-of-Day Closeout: `0 21 * * *` (Daily at 21:00)
 - Weekly Review: `0 18 * * 0` (Sundays at 18:00)
@@ -52,7 +53,9 @@ sakthai learn --persona saktan "SCHEDULE REQUEST: <job-name> | cron: <cron-expre
 ## 2. Implementation Patterns
 
 ### Pattern A: GitHub Actions Scheduled Workflow
+
 Ideal for cloud-hosted verification, portfolio checks, and repository maintenance:
+
 ```yaml
 name: Scheduled Task
 on:
@@ -73,8 +76,11 @@ jobs:
 ```
 
 ### Pattern B: Systemd User Service & Timer
+
 Ideal for local VM daemons, local Ollama execution, and offline scheduled tasks:
+
 - Service (`~/.config/systemd/user/sakthai-daily.service`):
+
   ```ini
   [Unit]
   Description=SakThai Daily Operations Run
@@ -87,7 +93,9 @@ Ideal for local VM daemons, local Ollama execution, and offline scheduled tasks:
   StandardOutput=journal
   StandardError=journal
   ```
+
 - Timer (`~/.config/systemd/user/sakthai-daily.timer`):
+
   ```ini
   [Unit]
   Description=Trigger SakThai Daily Operations
@@ -103,6 +111,7 @@ Ideal for local VM daemons, local Ollama execution, and offline scheduled tasks:
 ## 3. Auditing & Troubleshooting
 
 ### Diagnostic Commands
+
 ```bash
 # Check timer schedule and next trigger
 systemctl --user list-timers --all | grep sakthai

@@ -1,6 +1,7 @@
 # Media Generation
 
 ## Image Generation
+
 Generate images using `gemini-3.1-flash-image`.
 
 ```python
@@ -47,6 +48,7 @@ for part in response.parts:
 ```
 
 ## Image Editing
+
 It is recommended to use chat mode for editing images.
 
 ```python
@@ -239,6 +241,7 @@ save_video(interaction2)
 ```
 
 ## Video Generation with Veo
+
 Generate video using the Veo model. Usage of Veo can be costly, so check pricing for Veo. Start with the fast model (`veo-3.1-fast-generate-001`) since the result quality is usually sufficient, and swap to the larger model if needed.
 
 ```python

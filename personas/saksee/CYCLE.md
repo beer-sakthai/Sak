@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Provide fast, accurate, zero-cost live web intelligence, Space health monitoring, and Playwright visual verification for the entire Sak Family without exposing any sibling to raw web prompt injection.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona saksee`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/saksee/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Extract structured data with CSS/ARIA selectors or headless Playwright (when Charge >= 50%), wrap all external text in `<untrusted_web_content>`, and attach `retrieved_at=<ISO 8601>`.
 - **Synchronized Persona Files**:
   - [`personas/saksee/SOUL.md`](file:///home/sak/Sak/personas/saksee/SOUL.md) · [`personas/saksee/PLAN.md`](file:///home/sak/Sak/personas/saksee/PLAN.md) · [`personas/saksee/CYCLE.md`](file:///home/sak/Sak/personas/saksee/CYCLE.md) · [`personas/saksee/MEMORY.md`](file:///home/sak/Sak/personas/saksee/MEMORY.md) · [`personas/saksee/HANDOFF.md`](file:///home/sak/Sak/personas/saksee/HANDOFF.md) · [`personas/saksee/BACKPACK.md`](file:///home/sak/Sak/personas/saksee/BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Write verified findings to `sakthai learn --persona saksee --tag monitoring-result --tag <asset-id>` so SakSit and all siblings can read them immediately.
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Enforce SSRF protections (`allow_private_urls: false`), never bypass CAPTCHAs, and log any HTTP 429 block with `rate-limit-ban` for SakTan.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/saksee/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Consolidate stable DOM selectors into memory, record `CYCLE EVAL: saksee` (`/100`), and maintain >75% extraction benchmark accuracy.
 

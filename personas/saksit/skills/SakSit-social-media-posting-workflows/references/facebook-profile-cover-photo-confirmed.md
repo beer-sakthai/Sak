@@ -33,6 +33,7 @@
 ## Key Workflow
 
 All three operations require the same pattern:
+
 1. Get a fresh page access token via `proxy_execute("GET", "/{page_id}", "facebook", query_params={"fields": "id,name,access_token"})`
 2. Download image to sandbox filesystem
 3. Use `curl -F source=@/path/to/image -F access_token={token}` to POST to the respective endpoint

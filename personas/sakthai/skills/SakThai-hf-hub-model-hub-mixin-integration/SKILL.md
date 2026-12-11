@@ -120,6 +120,7 @@ Users expect all these `from_pretrained` params: `token`, `revision`, `cache_dir
 ### Key internal mechanisms
 
 **`__init_subclass__()` (line 196):** Called once when your class is defined (not per-instance). It:
+
 1. Inspects `__init__` signature to build `_hub_mixin_init_parameters` dict and `_hub_mixin_jsonable_default_values`
 2. Checks if `_from_pretrained` accepts a `config` kwarg (sets `_hub_mixin_inject_config`)
 3. Stores model card metadata (`MixinInfo`) — inherits from parent if not overridden
@@ -127,11 +128,13 @@ Users expect all these `from_pretrained` params: `token`, `revision`, `cache_dir
 5. Handles custom `coders` — encoder/decoder pairs for types that aren't JSON-serializable by default (dataclasses, OmegaConf, argparse.Namespace, etc.)
 
 **`__new__()` (line 291):** Called per-instance. Handles config propagation:
+
 1. If `self._hub_mixin_config` already set, skip
 2. If `config` passed as dataclass, set it directly
 3. Otherwise, build config from `__init__` default values + passed values
 
 **`save_pretrained()` (line 383):** Complete lifecycle:
+
 1. Creates `save_directory`
 2. Removes existing `config.json` (avoids stale configs)
 3. Calls `self._save_pretrained(save_directory)` — your serialization logic
@@ -140,6 +143,7 @@ Users expect all these `from_pretrained` params: `token`, `revision`, `cache_dir
 6. Optionally calls `push_to_hub()` if `push_to_hub=True`
 
 **`from_pretrained()` (line 464):** Load lifecycle:
+
 1. Checks if `pretrained_model_name_or_path` is a local directory — if so, looks for `config.json` locally
 2. If remote, calls `hf_hub_download()` for `config.json`
 3. Reads and decodes config — handles custom types via `_decode_arg()`
@@ -149,12 +153,14 @@ Users expect all these `from_pretrained` params: `token`, `revision`, `cache_dir
 7. Stores config on instance via `_hub_mixin_config`
 
 **`push_to_hub()` (line 621):** Upload lifecycle:
+
 1. Creates or gets repo via `HfApi.create_repo(exist_ok=True)`
 2. Creates a temporary directory via `SoftTemporaryDirectory`
 3. Calls `self.save_pretrained(tmp_path)` — serializes model + config + model card
 4. Uploads entire folder via `api.upload_folder()`
 
 **Config handling:** The Mixin automatically saves/reloads `__init__` parameters as `config.json`. It handles:
+
 - `@dataclass` configs — converted to dict via `asdict()`
 - Custom types — uses `coders` dict for encode/decode
 - Simple optional types — `Optional[MyType]` is unwrapped
@@ -176,6 +182,7 @@ def generate_model_card(self, *args, **kwargs) -> ModelCard:
 ```
 
 Default template (stored as `DEFAULT_MODEL_CARD` string constant):
+
 ```markdown
 ---
 {{ card_data }}
@@ -244,6 +251,7 @@ Saves model weights as `model.safetensors` (not `.bin`). Uses `self.module` if w
 ### Key: `map_location` and `strict` parameters
 
 `_from_pretrained` accepts two extra `model_kwargs` that PyTorch users expect:
+
 - `map_location="cpu"` (default) — controls device placement. Safetensors >=0.4.3 supports loading directly to GPU
 - `strict=False` — whether to raise on mismatched state_dict keys
 

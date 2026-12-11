@@ -5,6 +5,7 @@ Maximize llama.cpp inference speed and efficiency.
 ## CPU Optimization
 
 ### Thread tuning
+
 ```bash
 # Set threads (default: physical cores)
 ./llama-cli -m model.gguf -t 8
@@ -16,6 +17,7 @@ Maximize llama.cpp inference speed and efficiency.
 ```
 
 ### BLAS acceleration
+
 ```bash
 # OpenBLAS (faster matrix ops)
 make LLAMA_OPENBLAS=1
@@ -26,6 +28,7 @@ make LLAMA_OPENBLAS=1
 ## GPU Offloading
 
 ### Layer offloading
+
 ```bash
 # Offload 35 layers to GPU (hybrid mode)
 ./llama-cli -m model.gguf -ngl 35
@@ -39,6 +42,7 @@ make LLAMA_OPENBLAS=1
 ```
 
 ### Memory usage
+
 ```bash
 # Check VRAM usage
 nvidia-smi dmon

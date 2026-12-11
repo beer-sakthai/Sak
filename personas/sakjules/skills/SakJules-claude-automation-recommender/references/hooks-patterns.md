@@ -7,6 +7,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 ## Auto-Formatting Hooks
 
 ### Prettier (JavaScript/TypeScript)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `.prettierrc`, `.prettierrc.json`, `prettier.config.js` | ✓ |
@@ -15,6 +16,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Code stays formatted without thinking about it
 
 ### ESLint (JavaScript/TypeScript)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `.eslintrc`, `.eslintrc.json`, `eslint.config.js` | ✓ |
@@ -23,6 +25,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Lint errors fixed automatically
 
 ### Black/isort (Python)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `pyproject.toml` with black/isort, `.black`, `setup.cfg` | ✓ |
@@ -31,6 +34,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Consistent Python formatting
 
 ### Ruff (Python - Modern)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `ruff.toml`, `pyproject.toml` with `[tool.ruff]` | ✓ |
@@ -39,6 +43,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Fast, comprehensive Python linting
 
 ### gofmt (Go)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `go.mod` | ✓ |
@@ -47,6 +52,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Standard Go formatting
 
 ### rustfmt (Rust)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `Cargo.toml` | ✓ |
@@ -59,6 +65,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 ## Type Checking Hooks
 
 ### TypeScript
+
 | Detection | File Exists |
 |-----------|-------------|
 | `tsconfig.json` | ✓ |
@@ -67,6 +74,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Catch type errors immediately
 
 ### mypy/pyright (Python)
+
 | Detection | File Exists |
 |-----------|-------------|
 | `mypy.ini`, `pyrightconfig.json`, pyproject.toml with mypy | ✓ |
@@ -79,6 +87,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 ## Protection Hooks
 
 ### Block Sensitive File Edits
+
 | Detection | Presence Of |
 |-----------|-------------|
 | `.env`, `.env.local`, `.env.production` | Environment files |
@@ -89,6 +98,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Prevent accidental secret exposure or git corruption
 
 ### Block Lock File Edits
+
 | Detection | Presence Of |
 |-----------|-------------|
 | `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | JS lock files |
@@ -102,6 +112,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 ## Test Runner Hooks
 
 ### Jest (JavaScript/TypeScript)
+
 | Detection | Presence Of |
 |-----------|-------------|
 | `jest.config.js`, `jest` in package.json | Jest configured |
@@ -111,6 +122,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 **Value**: Immediate test feedback on changes
 
 ### pytest (Python)
+
 | Detection | Presence Of |
 |-----------|-------------|
 | `pytest.ini`, `pyproject.toml` with pytest | pytest configured |
@@ -142,6 +154,7 @@ Hooks automatically run commands in response to Claude Code events. They're idea
 Notification hooks run when Claude Code sends notifications. Use matchers to filter by notification type.
 
 ### Permission Alerts
+
 | Matcher | Use Case |
 |---------|----------|
 | `permission_prompt` | Alert when Claude requests permissions |
@@ -150,6 +163,7 @@ Notification hooks run when Claude Code sends notifications. Use matchers to fil
 **Value**: Never miss permission prompts when multitasking
 
 ### Idle Notifications
+
 | Matcher | Use Case |
 |---------|----------|
 | `idle_prompt` | Alert when Claude is waiting for input (60+ seconds idle) |

@@ -54,6 +54,7 @@ delete_strategy.execute()
 ```
 
 **Deletion rules:**
+
 1. The snapshot folder (symlinks) is deleted
 2. Blobs only referenced by deleted revisions are deleted
 3. If a revision had refs, those refs are deleted
@@ -147,6 +148,7 @@ Xet (`hf_xet`) adds a second caching layer for chunk-level deduplication (~64 KB
 | `HF_XET_SHARD_CACHE_SIZE_LIMIT` | 4 GB | Soft limit for shard cache |
 
 **To clear Xet cache entirely:**
+
 ```bash
 rm -rf ~/.cache/huggingface/xet
 ```
@@ -180,10 +182,12 @@ Symlinks are used by default. Blobs live in `blobs/`, and `snapshots/<revision>/
 ### Windows
 
 Symlinks require either:
+
 - **Developer Mode** (Windows 10/11)
 - **Running Python as Administrator**
 
 **Without symlinks** (fallback mode):
+
 - Files are copied directly into `snapshots/<revision>/` instead of symlinking
 - Cache works correctly but files are duplicated if the same blob appears in multiple revisions
 - All management tools (scan, delete, prune) still work

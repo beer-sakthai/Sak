@@ -61,11 +61,13 @@ tags:
 EETQ applies **per-channel int8 quantization** to the weight matrices of `torch.nn.Linear` modules:
 
 For each output channel c:
+
 - scale_c = max(|W[c]|) / 127
 - W_int8[c] = round(W_fp16[c] / scale_c)
 - Store scale_c in fp16
 
 During forward pass, the computation is **w8a16** (int8 weights × fp16 activations):
+
 ```
 output = gemm(activation_fp16, W_int8) * scales
 ```
@@ -73,6 +75,7 @@ output = gemm(activation_fp16, W_int8) * scales
 ### Module Structure
 
 EETQ replaces `torch.nn.Linear` with `EetqLinear`, which stores:
+
 - `weight`: int8 tensor (in_features × out_features)
 - `weight_scales`: fp16 tensor (out_features,) — per-channel scales
 - `bias`: fp16 tensor (out_features,) — optional
@@ -224,6 +227,7 @@ lorax-launcher \
 ### Hub Kernels System
 
 Kernels fetched from `kernels-community/quantization-eetq` (version 1). The `kernels` library:
+
 - Downloads compiled kernel for detected CUDA architecture
 - Caches locally (like HF Hub model caching)
 - Provides `get_kernel()` used by `replace_with_eetq_linear()`
@@ -237,6 +241,7 @@ Environment variable `USE_HUB_KERNELS=YES` (default) enables this. Set `USE_HUB_
 For fp16 model (2 bytes/param), EETQ reduces weights to int8 (1 byte/param) — ~**2x reduction for weights**.
 
 **Example: Llama-3.1-8B**
+
 - fp16 weights: ~16 GB (8B params × 2 bytes)
 - EETQ int8 weights: ~8 GB
 - Total VRAM: ~12–14 GB vs ~22–24 GB fp16

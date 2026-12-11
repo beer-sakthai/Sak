@@ -3,6 +3,7 @@
 ---
 
 ## Entry 145: Fine-Grained Token Presets — Deep Dive (2026-07-24)
+
 **Date:** 2026-07-24
 **Topic:** `hf-token-presets-fine-grained-tokens-v3` — Fine-grained token preset system added Jul 14, 2026
 
@@ -38,12 +39,14 @@ https://huggingface.co/settings/tokens/new?preset=ci-cd
 ```
 
 This is useful for:
+
 - **Docs/onboarding guides** — link new contributors directly to the right token type
 - **Scoped deployment guides** — "Create a token for inference via [this link](...)"
 
 ### How Presets Work Under the Hood
 
 When a user selects a preset and clicks Create:
+
 1. The UI pre-fills the permission scope toggles for that preset's curated set
 2. Users can review the permissions summary before creating
 3. Users can **switch to Custom** at any point to fine-tune further
@@ -93,6 +96,7 @@ The Jul 14 release also reinforced these existing policies:
 ---
 
 ## Entry 1: Transformers Pipeline API — Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-pipeline-api` — Complete reference on the Transformers `pipeline()` API
 
@@ -155,6 +159,7 @@ The `pipeline()` function is Transformers' monolithic inference API. It abstract
 ### Code Patterns
 
 **Basic usage:**
+
 ```python
 from transformers import pipeline
 
@@ -164,6 +169,7 @@ pipe("This restaurant is awesome")
 ```
 
 **List/batch input:**
+
 ```python
 pipe(["This restaurant is awesome", "This restaurant is awful"])
 # [{'label': 'POSITIVE', 'score': 0.9998743534088135},
@@ -171,17 +177,20 @@ pipe(["This restaurant is awesome", "This restaurant is awful"])
 ```
 
 **Specific model (task auto-detected from model card):**
+
 ```python
 pipe = pipeline(model="FacebookAI/roberta-large-mnli")
 ```
 
 **GPU with half-precision:**
+
 ```python
 pipe = pipeline("text-generation", model="google/gemma-2-2b",
                 device=0, dtype=torch.float16)
 ```
 
 **device_map auto for large models + quantization:**
+
 ```python
 from transformers import BitsAndBytesConfig
 
@@ -194,6 +203,7 @@ pipe = pipeline(
 ```
 
 **Streaming over large datasets with Dataset + KeyDataset:**
+
 ```python
 from transformers.pipelines.pt_utils import KeyDataset
 import datasets
@@ -205,6 +215,7 @@ for out in pipe(KeyDataset(dataset, "text"), batch_size=8, truncation="only_firs
 ```
 
 **Generator/iterator for infinite data:**
+
 ```python
 def data():
     for i in range(1000):
@@ -216,6 +227,7 @@ for out in pipe(data()):
 ```
 
 **Task-specific parameters — ASR with word timestamps:**
+
 ```python
 pipe = pipeline("automatic-speech-recognition", model="openai/whisper-large-v3")
 pipe("https://example.com/audio.flac", return_timestamps="word")
@@ -223,6 +235,7 @@ pipe("https://example.com/audio.flac", return_timestamps="word")
 ```
 
 **Text generation with multiple sequences:**
+
 ```python
 pipe = pipeline("text-generation", model="openai-community/gpt2")
 pipe("the secret is", num_return_sequences=4, return_full_text=False)
@@ -280,12 +293,14 @@ my_pipe = pipeline(model="xxx", pipeline_class=MyPipeline)
 - **The `task` parameter is optional if the model ID on the Hub already has a `pipeline_tag`** in its model card — `pipeline()` will auto-detect the task.
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/main_classes/pipelines
 - https://huggingface.co/docs/transformers/en/pipeline_tutorial
 
 ---
 
 ## Entry 2: Gradio Python Client — Programmatic Space API Access
+
 **Date:** 2026-07-23
 **Topic:** `hf-gradio-client-python` — Complete reference on the `gradio_client` Python SDK
 
@@ -366,6 +381,7 @@ new_client = Client.duplicate(
 ```
 
 **Client instance also has:**
+
 - `client.config` — app configuration as a dict
 - `client.api_name` / `client.fn_index` — for apps with a single endpoint, set once and omit from predict/submit
 
@@ -403,6 +419,7 @@ The `download_files` constructor parameter controls where output files land (set
 - The client works with any Gradio app (5.x, 6.x) — the API is backward-compatible across Gradio versions.
 
 ### References
+
 - https://www.gradio.app/docs/python-client/client
 - https://www.gradio.app/docs/python-client/introduction
 - https://www.gradio.app/docs/python-client/version-1-release
@@ -410,6 +427,7 @@ The `download_files` constructor parameter controls where output files land (set
 ---
 
 ## Entry 3: `hf` CLI — Complete Command Reference
+
 **Date:** 2026-07-23
 **Topic:** `hf-cli-complete-reference` — Full command suite for the `huggingface_hub` CLI tool (v1.23.0)
 
@@ -451,6 +469,7 @@ hf
 ### Detailed Command Reference
 
 #### `hf auth` — Authentication
+
 | Subcommand | Purpose |
 |------------|---------|
 | `list` (`ls`) | List all stored access tokens |
@@ -461,11 +480,13 @@ hf
 | `whoami` | Show current user identity; supports `--format json` |
 
 **Key patterns:**
+
 - `hf auth login --token $HF_TOKEN --add-to-git-credential` — one-shot login + git setup
 - `hf auth whoami --format json` — machine-readable identity
 - `hf auth list` — see all stored tokens
 
 #### `hf buckets` — Object Storage
+
 | Subcommand | Purpose |
 |------------|---------|
 | `cp` | Copy files between local, repos, and buckets via `hf://buckets/namespace/name/` URIs |
@@ -480,6 +501,7 @@ hf
 **URI pattern:** `hf://buckets/namespace/bucket_name(/prefix)`
 
 #### `hf cache` — Local Cache
+
 | Subcommand | Purpose |
 |------------|---------|
 | `list` (`ls`) | List cached repos/revisions |
@@ -490,6 +512,7 @@ hf
 **Key pattern:** `hf cache prune` — periodic cache cleanup to reclaim disk space.
 
 #### `hf collections` — Hub Collections
+
 | Subcommand | Purpose |
 |------------|---------|
 | `add-item` | Add a model/dataset/space to a collection |
@@ -504,6 +527,7 @@ hf
 **Pattern:** `hf collections add-item username/my-collection moonshotai/kimi-k2 model`
 
 #### `hf cp` — Universal Copy
+
 Copies between local paths, repos (`hf://username/repo`), buckets (`hf://buckets/...`), and stdin/stdout (`-`).
 
 - **Local → Repo:** `hf cp ./model.safetensors hf://username/my-model/`
@@ -514,6 +538,7 @@ Copies between local paths, repos (`hf://username/repo`), buckets (`hf://buckets
 **Pitfall:** Remote-to-remote only works within the same storage region. Directory copies must use `hf upload`/`hf download` for repos or `hf buckets sync` for buckets.
 
 #### `hf datasets` — Dataset Hub
+
 | Subcommand | Purpose |
 |------------|---------|
 | `card` | Get dataset README |
@@ -524,12 +549,15 @@ Copies between local paths, repos (`hf://username/repo`), buckets (`hf://buckets
 | `sql` | Execute DuckDB SQL against dataset parquet URLs |
 
 **Power pattern:**
+
 ```bash
 hf datasets sql "SELECT COUNT(*) AS rows FROM read_parquet('https://huggingface.co/api/datasets/cfahlgren1/hub-stats/parquet/models/train/0.parquet')"
 ```
+
 This enables zero-download SQL querying of any dataset's Parquet files.
 
 #### `hf discussions` — Discussions & PRs
+
 | Subcommand | Purpose |
 |------------|---------|
 | `close` | Close discussion/PR (#N) |
@@ -546,6 +574,7 @@ This enables zero-download SQL querying of any dataset's Parquet files.
 **Pattern:** `hf discussions create username/my-model --title "Add training script" --type pr`
 
 #### `hf download` — File Downloads
+
 | Flag | Purpose |
 |------|---------|
 | `--type`, `--repo-type` | model / dataset / space |
@@ -560,6 +589,7 @@ This enables zero-download SQL querying of any dataset's Parquet files.
 | `--format` | Output format: auto/human/agent/json/quiet |
 
 **Patterns:**
+
 ```bash
 hf download meta-llama/Llama-3.2-1B-Instruct
 hf download meta-llama/Llama-3.2-1B-Instruct config.json tokenizer.json
@@ -571,6 +601,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Key insight:** `--local-dir` places files directly in the specified directory (no symlinks). `--max-workers` defaults to 8 — increase for many small files.
 
 #### `hf endpoints` — Inference Endpoints (Dedicated)
+
 | Subcommand | Purpose |
 |------------|---------|
 | `catalog` | Browse endpoint hardware catalog (GPUs) |
@@ -586,6 +617,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Note:** Inference Endpoints are a **paid service**. Always check cost before deploying.
 
 #### `hf jobs` — Remote Computation
+
 | Subcommand | Purpose |
 |------------|---------|
 | `cancel` | Cancel a job |
@@ -604,6 +636,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Key pattern:** `hf jobs uv` — run Python scripts with inline dependencies on HF infrastructure. Free tier available for lightweight jobs.
 
 #### `hf models` — Model Hub
+
 | Subcommand | Purpose |
 |------------|---------|
 | `card` | Get model card README |
@@ -611,6 +644,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 | `list` (`ls`) | List models or model files; supports `--sort downloads --limit 10` |
 
 #### `hf papers` — Daily Papers
+
 | Subcommand | Purpose |
 |------------|---------|
 | `info` | Get paper info by arXiv ID |
@@ -621,6 +655,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Pattern:** `hf papers read 2601.15621` — renders full paper as terminal-friendly markdown.
 
 #### `hf repos` — Repository Management
+
 | Subcommand | Purpose |
 |------------|---------|
 | `branch` | Manage branches |
@@ -637,6 +672,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Pattern:** `hf repos duplicate openai/gdpval --type dataset` — duplicate across repo types.
 
 #### `hf sandbox` — Remote Sandboxes
+
 | Subcommand | Purpose |
 |------------|---------|
 | `cp` | Copy files between local and sandbox |
@@ -650,6 +686,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 **Note:** `hf sandbox create` creates a VM. Free tier available but limited. `hf sandbox pool` for cheaper shared sandboxes.
 
 #### `hf skills` — AI Assistant Skills
+
 | Subcommand | Purpose |
 |------------|---------|
 | `add` | Install a skill from HF marketplace |
@@ -658,6 +695,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 | `update` | Update installed skills |
 
 #### `hf spaces` — Space Management
+
 | Subcommand | Purpose |
 |------------|---------|
 | `card` | Get Space README |
@@ -679,6 +717,7 @@ hf download hf://datasets/HuggingFaceH4/ultrachat_200k
 | `wait` | Wait for Space to finish building |
 
 **Key patterns:**
+
 ```bash
 hf spaces hardware                        # List GPU options & pricing
 hf spaces logs username/my-space          # Debug build/runtime issues
@@ -688,6 +727,7 @@ hf spaces wait username/my-space          # CI-ready: blocks until Space is live
 ```
 
 #### `hf webhooks` — Webhook Management
+
 | Subcommand | Purpose |
 |------------|---------|
 | `create` | Create webhook (`--url`, `--watch model:bert-base-uncased`) |
@@ -699,6 +739,7 @@ hf spaces wait username/my-space          # CI-ready: blocks until Space is live
 | `update` | Update webhook config (`--url`, `--watch`) |
 
 #### `hf sync` — Bucket Sync
+
 Rsync-style bidirectional sync between local directories and buckets. Supports `--delete`, `--dry-run`, `--include`/`--exclude`, `--plan` (save to JSONL), `--apply` (apply plan).
 
 ```bash
@@ -707,6 +748,7 @@ hf sync hf://buckets/username/my-bucket/data/ ./local-data --delete
 ```
 
 #### `hf extensions` — Third-Party Extensions
+
 | Subcommand | Purpose |
 |------------|---------|
 | `exec` | Execute installed extension |
@@ -721,6 +763,7 @@ hf sync hf://buckets/username/my-bucket/data/ ./local-data --delete
 ### Global Format Options
 
 All commands support these formatting flags:
+
 - `--format auto` — picks `agent` or `human` based on terminal detection
 - `--format human` — colorful human-readable tables
 - `--format agent` — structured plain-text for AI agents
@@ -741,6 +784,7 @@ All commands support these formatting flags:
 9. **`hf papers read`** renders full academic papers as terminal markdown — skimming ML papers never leaves the terminal.
 
 ### References
+
 - Official CLI docs: https://huggingface.co/docs/huggingface_hub/en/guides/cli
 - HuggingFace Hub Python library docs: https://huggingface.co/docs/huggingface_hub/en/index
 |- CLI reference (package): https://huggingface.co/docs/huggingface_hub/package_reference/cli
@@ -748,6 +792,7 @@ All commands support these formatting flags:
 ---
 
 ## Entry 4: Vision-Language Models (VLMs) on Hugging Face — Qwen2-VL, PaliGemma2, and the image-text-to-text Pipeline
+
 **Date:** 2026-07-23
 **Topic:** `hf-vlm-vision-language-models-hub` — Complete reference on Vision-Language Models via the Transformers pipeline and Hub
 
@@ -773,6 +818,7 @@ Qwen2-VL (`Qwen2VLForConditionalGeneration`) is a decoder-only vision-language m
 - **Video support**: Processes videos natively via frame sampling — up to 256 frames per video
 
 **Key token IDs** (Qwen2-VL specific):
+
 ```python
 image_token_id = 151655      # placeholder for input images
 video_token_id = 151656      # placeholder for input video
@@ -783,6 +829,7 @@ vision_end_token_id = 151653    # marks end of visual segment
 ### Usage via Transformers Pipeline
 
 **Single image inference:**
+
 ```python
 from transformers import pipeline
 from PIL import Image
@@ -803,6 +850,7 @@ print(output[0]["generated_text"])
 ```
 
 **Multi-image with labels:**
+
 ```python
 messages = [
     {"role": "user", "content": [
@@ -880,6 +928,7 @@ The model handles key events, temporal reasoning, and multi-frame analysis out o
 ### Hub Integration
 
 All major VLMs are discoverable on the Hub via:
+
 - Pipeline tag: `image-text-to-text`
 - Task filter: https://huggingface.co/models?pipeline_tag=image-text-to-text
 - All models use `pipeline("image-text-to-text")` — unified API regardless of the VLM family
@@ -904,6 +953,7 @@ Only works with `torch.float16` or `torch.bfloat16`. On non-GPU environments, om
 5. **Zero-download model discovery** — use the Hub API (`/api/models?pipeline_tag=image-text-to-text`) or `hf models list --pipeline image-text-to-text` to find all VLMs without downloading.
 
 ### References
+
 - Qwen2-VL docs: https://huggingface.co/docs/transformers/en/model_doc/qwen2_vl
 - Pipeline API: https://huggingface.co/docs/transformers/en/main_classes/pipelines
 - PaliGemma2 docs: https://huggingface.co/docs/transformers/en/model_doc/paligemma2
@@ -912,20 +962,25 @@ Only works with `torch.float16` or `torch.bfloat16`. On non-GPU environments, om
 - Flash Attention 2: https://github.com/Dao-AILab/flash-attention
 
 ---
+
 ## Entry 48: HF PEFT DoRA — Weight-Decomposed Low-Rank Adaptation
+
 **Date:** 2026-07-23
 **Topic:** `hf-peft-dora-deep-dive` — DoRA: Weight-Decomposed Low-Rank Adaptation in HF PEFT
 
 ### What is DoRA
+
 DoRA (arXiv:2402.09353) decomposes pre-trained weights into magnitude and direction components. Direction is fine-tuned via standard LoRA; magnitude gets a separate learnable scalar per module. This improves LoRA quality, especially at low ranks (rank 8 difference > rank 64 difference).
 
 ### Usage
+
 - `LoraConfig(use_dora=True)` — single flag, everything else same as LoRA
 - `LoraRuntimeConfig(ephemeral_gpu_offload=True)` — speeds up CPU-offloaded DoRA adapters
 - `PeftModel.from_pretrained(..., ephemeral_gpu_offload=True)` — load with offload
 - `DoraCaching` context manager (`from peft.helpers import DoraCaching`) — eval-mode speed boost at +41% memory cost
 
 ### Key facts
+
 - Supported layers: **embedding, linear, Conv2d only**
 - **Always merge for inference** (`merge_and_unload()`) — DoRA has significant overhead otherwise
 - DoRA without caching: +139% time, +4% memory vs LoRA. With caching: +17% time, +41% memory
@@ -933,14 +988,18 @@ DoRA (arXiv:2402.09353) decomposes pre-trained weights into magnitude and direct
 - May need different hyperparameters than LoRA (slower convergence, better final quality)
 
 ---
+
 ## Entry 49: Chat Templates in Transformers
+
 **Date:** 2026-07-23
 **Topic:** `hf-chat-templates-deep-dive` — Chat templates: Jinja2-based message formatting for chat models
 
 ### Core Concept
+
 Chat templates are **Jinja2 templates** stored in a tokenizer's `chat_template` attribute (saved in `chat_template.jinja`). They define how a list of `{role, content}` messages is converted into a single token sequence for a causal LM. Every chat model has one — different models use different control tokens (e.g., `[INST]`/`[/INST]` for Mistral, `<|user|>`/`<|assistant|>` for Zephyr).
 
 ### `apply_chat_template()` API
+
 ```python
 # Basic — returns formatted string
 tokenizer.apply_chat_template(chat, tokenize=False)
@@ -955,6 +1014,7 @@ tokenizer.apply_chat_template(chat, tokenize=True, add_generation_prompt=True, r
 ```
 
 ### Critical Flags
+
 | Flag | Effect |
 |------|--------|
 | `add_generation_prompt` | Adds assistant-start tokens at end (default in TextGenerationPipeline) |
@@ -962,7 +1022,9 @@ tokenizer.apply_chat_template(chat, tokenize=True, add_generation_prompt=True, r
 | `add_special_tokens` | Must be `False` if formatting first then tokenizing later |
 
 ### Prefilling Pattern
+
 Steer model completions by prefilling the start of the assistant response:
+
 ```python
 chat = [
     {"role": "user", "content": "Format as JSON"},
@@ -971,13 +1033,16 @@ chat = [
 formatted = tokenizer.apply_chat_template(chat, tokenize=True, return_dict=True, continue_final_message=True)
 model.generate(**formatted)
 ```
+
 For reasoning models, prefill a named field:
+
 ```python
 continue_final_message="reasoning_content"  # Qwen — keeps reasoning block open
 continue_final_message="thinking"           # Gemma — keeps thinking block open
 ```
 
 ### Writing Custom Templates
+
 - Template variables: `messages` (list), `add_generation_prompt` (bool), `tools` (list of JSON schemas), tokenizer special tokens by name (`bos_token`, `eos_token`)
 - Use Jinja `{%- ... -%}` (with `-`) to strip whitespace — extra whitespace harms model performance
 - Callables: `raise_exception(msg)` and `strftime_now(format_str)`
@@ -986,6 +1051,7 @@ continue_final_message="thinking"           # Gemma — keeps thinking block ope
 - **Cross-language compat**: use Jinja filters (`|lower`, `|trim`, `|tojson`) instead of Python methods; use `true`/`false`/`none` not `True`/`False`/`None`
 
 ### Viewing & Contributing
+
 ```python
 tokenizer.chat_template                          # view current template
 open("template.jinja", "w").write(tokenizer.chat_template)  # save to file
@@ -994,32 +1060,40 @@ tokenizer.push_to_hub("user/model", commit_message="Add chat template", create_p
 ```
 
 ### Training with Templates
+
 Set `add_generation_prompt=False` during training — assistant prompt tokens aren't needed in training data.
+
 ```python
 dataset = dataset.map(lambda x: {"formatted_chat": tokenizer.apply_chat_template(x["chat"], tokenize=False, add_generation_prompt=False)})
 ```
 
 ### Key Insights
+
 1. **Always prefer `tokenize=True`** in `apply_chat_template` — the `add_special_tokens=False` pitfall is easy to miss when formatting manually first.
 2. **`continue_final_message` is the prefilling mechanism** — use it to guide model output without overwriting the full assistant response.
 3. **Custom templates are contributed via PRs** — open a PR on any model repo to add a missing/correct template. The standard API ensures tool-calling and RAG templates are portable.
 4. **Multimodal templates live on the processor** — different lifecycle from text-only templates. The processor replaces placeholder tokens with actual image/video token sequences after template rendering.
 
 ### References
+
 - Chat templating guide: https://huggingface.co/docs/transformers/en/chat_templating
 - Writing custom templates: https://huggingface.co/docs/transformers/en/chat_templating_writing
 - Jinja2 template docs: https://jinja.palletsprojects.com/en/stable/templates/
 - Tool-calling templates: https://huggingface.co/docs/transformers/en/chat_extras
 
 ---
+
 ## Entry 50: vLLM — Hugging Face Integration Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-vllm-integration-deep-dive` — vLLM's seamless integration with Hugging Face Hub for LLM serving
 
 ### Overview
+
 vLLM is a high-performance LLM inference and serving engine originally from UC Berkeley's Sky Computing Lab. It downloads models from Hugging Face Hub by default, supporting 200+ model architectures including Llama, Qwen, Gemma, DeepSeek-V3, Mixtral, LLaVA, Pixtral, and embedding models like ColBERT. Its HF integration goes far beyond simple model loading.
 
 ### Loading models from HF Hub
+
 ```python
 from vllm import LLM, SamplingParams
 
@@ -1030,18 +1104,21 @@ llm = LLM(model="/path/to/model")
 # From ModelScope
 # export VLLM_USE_MODELSCOPE=True
 ```
+
 - vLLM reads and respects `config.json`, `tokenizer_config.json`, and `generation_config.json` from the HF repo
 - By default, it applies the model creator's recommended sampling params from `generation_config.json`
 - To use vLLM defaults instead: `LLM(model=..., generation_config="vllm")`
 - Chat templates from HF tokenizer are used for `llm.chat()` calls
 
 ### Architecture: LLM class (offline) vs vllm serve (online)
+
 - **Offline**: `LLM` class — initialize engine, call `.generate()` or `.chat()`
 - **Online**: `vllm serve <model>` — starts an OpenAI-compatible server at port 8000
   - Drop-in replacement for OpenAI API: same `/v1/completions`, `/v1/chat/completions`, `/v1/models` endpoints
   - Can be queried via `curl`, `openai` Python client, or any OpenAI-compatible tool
 
 ### Key HF integration features
+
 1. **Auto-chat-template**: `llm.chat()` applies the HF chat template from `tokenizer_config.json` automatically
 2. **LoRA adapter loading**: vLLM loads LoRA adapters from HF Hub via `--lora-modules`
 3. **Quantization presets**: Works with HF-quantized models (AWQ, GPTQ, GGUF, bitsandbytes)
@@ -1050,19 +1127,25 @@ llm = LLM(model="/path/to/model")
 6. **`hf_hub_resolver` plugin**: A dedicated LoRA resolver that fetches adapters from HF Hub on demand
 
 ### PagedAttention (core innovation)
+
 vLLM's PagedAttention manages KV cache in fixed-size blocks (pages), eliminating fragmentation that plagues naive concatenation. This enables:
+
 - **~2-4x higher throughput** vs traditional Transformers inference
 - **Near-zero wasted memory** from KV cache fragmentation
 - **Copy-on-write** for shared prefixes (beam search, parallel sampling)
 
 ### Serving via Hugging Face Inference Endpoints
+
 vLLM is the default serving backend for HF Inference Endpoints (custom container). Users can:
+
 1. Upload a `Dockerfile` to a Space
 2. Deploy the Space as an Inference Endpoint
 3. vLLM handles the GPU backend automatically
 
 ### Quantization support
+
 vLLM loads quantized models from HF Hub with automatic detection:
+
 - FP8, MXFP8/MXFP4, NVFP4 — native vLLM quant formats
 - INT8, INT4 — via AWQ/GPTQ (loaded from HF repos)
 - GGUF — for llama.cpp quantized models
@@ -1070,14 +1153,17 @@ vLLM loads quantized models from HF Hub with automatic detection:
 - compressed-tensors, ModelOpt, TorchAO — additional formats
 
 ### Distributed inference
+
 vLLM supports tensor, pipeline, data, expert, and context parallelism out of the box. Models from HF Hub are automatically sharded across GPUs with a single `--tensor-parallel-size N` flag.
 
 ### Speculative decoding
+
 - **EAGLE/EAGLE3** — draft model loaded from HF Hub alongside the main model
 - **N-gram, suffix** — no extra model needed
 - **DFlash, MTP** — advanced speculative techniques
 
 ### Key Insights
+
 1. **vLLM is the fastest HF-compatible serving engine** — PagedAttention + continuous batching beats vanilla Transformers by 2-4x in throughput
 2. **Drop-in OpenAI replacement** — point any existing OpenAI client at vLLM's server endpoint
 3. **200+ architectures supported** — most HF decoder models work without code changes
@@ -1085,6 +1171,7 @@ vLLM supports tensor, pipeline, data, expert, and context parallelism out of the
 5. **Same code for offline + online** — the `LLM` class works identically in scripts and notebooks
 
 ### References
+
 - vLLM docs: https://docs.vllm.ai/en/latest/
 - Quickstart: https://docs.vllm.ai/en/latest/getting_started/quickstart.html
 - Supported models: https://docs.vllm.ai/en/latest/models/supported_models.html
@@ -1093,20 +1180,26 @@ vLLM supports tensor, pipeline, data, expert, and context parallelism out of the
 - GitHub: https://github.com/vllm-project/vllm
 
 ## Entry 8: AWQ (Activation-aware Weight Quantization) — Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-awq-quantization-deep-dive` — AWQ 4-bit quantization with Transformers
 
 ### Overview
+
 AWQ (Activation-aware Weight Quantization) is a 4-bit weight-only quantization method that preserves model quality by protecting ~1% of "salient" weights based on activation magnitude. Unlike GPTQ (group-wise equalization), AWQ scales weights per-channel using activation statistics rather than applying post-quantization rounding corrections. This makes AWQ faster at prefill while maintaining competitive accuracy.
 
 ### Installation
+
 ```bash
 pip install autoawq
 ```
+
 **Known issue:** AutoAWQ currently downgrades Transformers to v4.47.1. After installing, reinstall your target Transformers version if needed.
 
 ### Identifying AWQ models
+
 Check `quantization_config.quant_method` in the model's `config.json` on the Hub:
+
 ```json
 {
   "quantization_config": {
@@ -1120,6 +1213,7 @@ Check `quantization_config.quant_method` in the model's `config.json` on the Hub
 ```
 
 ### Loading for inference
+
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -1129,7 +1223,9 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="cuda:0"
 )
 ```
+
 Combine with FlashAttention2 for additional speed (but NOT compatible with fused modules — see below):
+
 ```python
 model = AutoModelForCausalLM.from_pretrained(
     "TheBloke/zephyr-7B-alpha-AWQ",
@@ -1139,6 +1235,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 ### Fused modules (performance boost)
+
 Fused AWQ modules (supported for Llama and Mistral architectures) merge the AWQ linear layers and scaling factors into single GPU kernels, giving ~2× decode throughput and ~10% lower VRAM.
 
 ```python
@@ -1156,6 +1253,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 **Benchmarks (Mistral-7B, batch=1, seq_len=2048):**
+
 | Metric | Unfused | Fused | Improvement |
 |--------|---------|-------|-------------|
 | Decode throughput | ~35 tok/s | ~89 tok/s | ~2.5× |
@@ -1165,7 +1263,9 @@ model = AutoModelForCausalLM.from_pretrained(
 **Limitations:** Fused modules CANNOT be combined with FlashAttention2.
 
 ### ExLlamaV2 kernels
+
 For even faster prefill and decoding, install the latest AutoAWQ from source and set `version="exllama"`:
+
 ```python
 quantization_config = AwqConfig(version="exllama")
 model = AutoModelForCausalLM.from_pretrained(
@@ -1174,9 +1274,11 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
 )
 ```
+
 ExLlamaV2 is also supported on AMD GPUs.
 
 ### Key differences from bitsandbytes quantization
+
 | Feature | AWQ (autoawq) | bitsandbytes (8/4-bit) |
 |---------|---------------|----------------------|
 | Weight format | 4-bit only (int4) | 8-bit (int8) or 4-bit (nf4/fp4) |
@@ -1186,6 +1288,7 @@ ExLlamaV2 is also supported on AMD GPUs.
 | GPU requirement | CUDA GPU | CUDA GPU |
 
 ### Resources
+
 - HF docs: https://huggingface.co/docs/transformers/en/quantization/awq
 - AutoAWQ repo: https://github.com/casper-hansen/AutoAWQ
 - AWQ paper: https://arxiv.org/abs/2306.00978
@@ -1194,6 +1297,7 @@ ExLlamaV2 is also supported on AMD GPUs.
 ---
 
 ## Entry 5: Custom Model Integration on Hugging Face Hub — Full Workflow
+
 **Date:** 2026-07-23
 **Topic:** `hf-custom-model-integration` — Creating, registering, uploading, and loading custom model architectures on the Hub
 
@@ -1202,6 +1306,7 @@ ExLlamaV2 is also supported on AMD GPUs.
 Hugging Face Transformers supports custom model architectures that live outside the library's source code. Users can share models that use novel architectures (not natively supported in Transformers) by uploading the modeling code alongside the weights. Loading requires `trust_remote_code=True`.
 
 The full workflow has four stages:
+
 1. **Configuration** — define a `PretrainedConfig` subclass with a unique `model_type`
 2. **Model** — define the `PreTrainedModel` subclass(es)
 3. **AutoClass registration** — register with `AutoConfig`, `AutoModel`, and task-specific `AutoModelFor*` classes
@@ -1295,6 +1400,7 @@ AutoModelForImageClassification.register(ResnetConfig, ResnetModelForImageClassi
 ```
 
 **Rules:**
+
 - The first argument to `AutoConfig.register()` must match `model_type` in the config class
 - The first argument to `AutoModel.register()` must be the config class (not the model type string)
 - Register task-specific classes for each supported task — pick the appropriate `AutoModelFor*` class
@@ -1398,6 +1504,7 @@ model.model.load_state_dict(pretrained.state_dict())
 7. **Gated repos and custom models** — combine gated access with `trust_remote_code=True` for production deployments (gate the repo, require token auth).
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/custom_models
 - https://huggingface.co/docs/transformers/en/custom_models#autoclass
 - https://huggingface.co/docs/transformers/en/custom_models#upload
@@ -1405,6 +1512,7 @@ model.model.load_state_dict(pretrained.state_dict())
 - https://huggingface.co/docs/transformers/en/models#custom-models
 
 ## Entry 55: Hub Commit & Branch Management API — Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-hub-commit-api` — Complete reference on the Hugging Face Hub's commit, branch, and PR management API via the `huggingface_hub` Python library
 
@@ -1419,6 +1527,7 @@ The `HfApi` class in `huggingface_hub` provides a comprehensive API for managing
 Creates a repo. Supports model, dataset, Space repos with full configuration. Returns a `RepoUrl` object.
 
 Key parameters:
+
 - `repo_id`: Namespace/name (e.g. `"user/my-model"`)
 - `visibility`: `"public"`, `"private"`, or `"protected"`
 - `exist_ok`: If `True`, no error if repo already exists
@@ -1456,6 +1565,7 @@ The core commit method. `operations` is a list of commit operation objects:
 | `CommitOperationCopy` | Copy file within repo | `src_path`, `path_in_repo` |
 
 Example — multi-file update:
+
 ```python
 from huggingface_hub import HfApi, CommitOperationAdd, CommitOperationDelete
 
@@ -1491,6 +1601,7 @@ Creates a Pull Request in **draft** status. Returns a `DiscussionWithDetails` ob
 Merges a pull request by its number.
 
 PR workflow:
+
 1. Create a branch: `api.create_branch(repo_id, "my-feature")`
 2. Commit changes to the branch: `api.create_commit(repo_id, operations, branch="my-feature", message="...")`
 3. Open PR: `api.create_pull_request(repo_id, "My feature", description="...")`
@@ -1519,13 +1630,16 @@ Change repo visibility (public ↔ private).
 5. **`upload_folder` respects `.gitignore`** — patterns from `.gitignore` in the source folder are applied unless overridden with `ignore_patterns`.
 
 ### References
+
 - https://huggingface.co/docs/huggingface_hub/main/en/package_reference/hf_api
 - https://huggingface.co/docs/hub/en/repositories-pull-requests-discussions
 - https://huggingface.co/docs/huggingface_hub/main/en/guides/upload
 - https://huggingface.co/docs/huggingface_hub/main/en/guides/manage-branches
 
 ---
+
 ## Entry 56: Diffusers LoRA Training — Text-to-Image Personalization
+
 **Date:** 2026-07-23
 **Topic:** `hf-diffusers-lora-training` — Training and loading LoRA adapters with 🤗 Diffusers for text-to-image personalization
 
@@ -1538,10 +1652,12 @@ LoRA is supported for: DreamBooth, Stable Diffusion XL, Kandinsky 2.2, text-to-i
 ### Training Script Architecture
 
 Diffusers provides two canonical training scripts:
+
 - `train_text_to_image_lora.py` — SD1.5/2.1 text-to-image LoRA
 - `train_text_to_image_sdxl_lora.py` — SDXL LoRA (dual text encoder: CLIP-L + OpenCLIP-g/14)
 
 **Prerequisites:**
+
 ```bash
 git clone https://github.com/huggingface/diffusers
 cd diffusers
@@ -1579,6 +1695,7 @@ lora_layers = filter(lambda p: p.requires_grad, unet.parameters())
 ### Launching Training
 
 **SD1.5 example (Naruto BLIP captions):**
+
 ```bash
 export MODEL_NAME="stable-diffusion-v1-5/stable-diffusion-v1-5"
 export DATASET_NAME="lambdalabs/naruto-blip-captions"
@@ -1622,11 +1739,13 @@ image = pipeline("A naruto with blue eyes").images[0]
 ### Adjusting LoRA Influence
 
 **Global scale:**
+
 ```python
 pipeline("prompt", cross_attention_kwargs={"scale": 0.5})  # 0=none, 1=full LoRA
 ```
 
 **Per-layer scale via `set_adapters()`:**
+
 ```python
 pipe.load_lora_weights(..., adapter_name="my_adapter")
 scales = {
@@ -1641,11 +1760,13 @@ scales = {
 }
 pipe.set_adapters("my_adapter", scales)
 ```
+
 Currently only attention weights support `set_adapters()`.
 
 ### Hotswapping LoRAs (v0.39+)
 
 Hotswap avoids recompilation with `torch.compile` when switching adapters:
+
 ```python
 pipe.enable_lora_hotswap()               # call before first adapter + compile
 pipeline.load_lora_weights("adapter1", ...)
@@ -1653,6 +1774,7 @@ pipe.unet = torch.compile(pipe.unet, ...)
 # Switch to another adapter without recompile:
 pipeline.load_lora_weights("adapter2", hotswap=True, adapter_name="default_0")
 ```
+
 `target_rank=max_rank` sets max rank across all swapable adapters (default 128). Not supported for text-encoder LoRAs.
 
 ### Loading Community LoRAs (Kohya / TheLastBen)
@@ -1660,6 +1782,7 @@ pipeline.load_lora_weights("adapter2", hotswap=True, adapter_name="default_0")
 ```python
 pipeline.load_lora_weights("path/to/weights", weight_name="blueprintify-sd-xl-10.safetensors")
 ```
+
 Limitations: LyCORIS checkpoints (Hada, LoKR) are not fully supported. Only LoRA and LoCon modules.
 
 ### Key Training Parameters
@@ -1679,11 +1802,13 @@ Limitations: LyCORIS checkpoints (Hada, LoKR) are not fully supported. Only LoRA
 Training produces `pytorch_lora_weights.safetensors` (~50-200MB) plus optional checkpoint dirs and validation images.
 
 ### References
+
 - https://huggingface.co/docs/diffusers/main/en/training/lora
 - https://huggingface.co/docs/diffusers/main/en/using-diffusers/loading_adapters
 - https://huggingface.co/docs/peft/en/package_reference/lora
 
 ## Entry 57: Diffusers Scheduler Architecture — Complete Reference
+
 **Date:** 2026-07-23
 **Topic:** `hf-diffusers-schedulers-deep-dive` — Comprehensive guide to all Diffusers schedulers, their architecture, and usage patterns
 
@@ -1750,31 +1875,39 @@ This table maps the most common scheduler names from Automatic1111 / k-diffusion
 ### Scheduler Family Deep-Dive
 
 #### 1. DDPM (`DDPMScheduler`)
+
 The original Denoising Diffusion Probabilistic Model scheduler. Adds Gaussian noise in a Markov chain forward process and learns to reverse it.
 
 **Key parameters:**
+
 - `beta_schedule`: `"linear"` (DDPM original), `"scaled_linear"` (SD1/2), `"squaredcos_cap_v2"` (cosine, SDXL)
 - `variance_type`: `"fixed_small"` (default), `"fixed_large"`, `"learned"`, `"learned_range"`
 - `prediction_type`: `"epsilon"` (predict noise), `"sample"` (predict x₀), `"v_prediction"` (predict velocity)
 - `rescale_betas_zero_snr`: enables zero terminal SNR for very bright/dark sample generation
 
 **Forward process — `add_noise()`:**
+
 ```python
 noisy_samples = sqrt(α̅_t) · x₀ + sqrt(1 - α̅_t) · ε
 ```
+
 where `α̅_t = ∏ᵢ₌₁ᵗ (1 - βᵢ)` and `ε ~ N(0, I)`
 
 **Reverse process — `step()`:**
 Performs one denoising step using the learned noise prediction ε_θ:
+
 ```python
 x_{t-1} = (1 / √α_t) · (x_t - (β_t / √(1-α̅_t)) · ε_θ(x_t, t)) + σ_t · z
 ```
+
 where `σ_t` is the variance schedule and `z ~ N(0, I)`.
 
 #### 2. DDIM (`DDIMScheduler`)
+
 Denoising Diffusion Implicit Models — non-Markovian deterministic sampling.
 
 **Key difference from DDPM:** DDIM makes the reverse process deterministic (σ_t = 0), enabling:
+
 - **Fast sampling** — can skip intermediate timesteps (e.g., 50 steps instead of 1000)
 - **Deterministic generation** — same latent → same output (useful for inversion, interpolation)
 - **Inversion** — `DDIMInverseScheduler` reverses the process for editing
@@ -1787,6 +1920,7 @@ scheduler.set_timesteps(num_inference_steps=50)
 ```
 
 #### 3. DPM++ Family (`DPMSolverMultistepScheduler`)
+
 The most widely used family for practical Stable Diffusion inference. Based on DPM-Solver++ (Lu et al., 2022), which solves the diffusion ODE analytically using exponential integrators.
 
 **Key variants controlled by init args:**
@@ -1803,6 +1937,7 @@ The most widely used family for practical Stable Diffusion inference. Based on D
 | `thresholding=True` | Dynamic thresholding (pixel-space models only) |
 
 **Typical configurations:**
+
 ```python
 # DPM++ 2M Karras (most popular)
 DPMSolverMultistepScheduler(
@@ -1822,6 +1957,7 @@ DPMSolverMultistepScheduler(
 ```
 
 #### 4. Euler (`EulerDiscreteScheduler`)
+
 The simplest first-order ODE solver. Equivalent to DPM-Solver++ with `solver_order=1`.
 
 - **Fastest** but lowest quality per step
@@ -1829,6 +1965,7 @@ The simplest first-order ODE solver. Equivalent to DPM-Solver++ with `solver_ord
 - Non-ancestral (deterministic with fixed seed)
 
 #### 5. Euler Ancestral (`EulerAncestralDiscreteScheduler`)
+
 Euler with added stochastic noise. The "Euler a" in A1111.
 
 - Adds Brownian motion noise at each step
@@ -1840,13 +1977,16 @@ EulerAncestralDiscreteScheduler()
 ```
 
 #### 6. UniPC (`UniPCMultistepScheduler`)
+
 A **training-free** predictor-corrector framework that achieves SOTA quality at extremely low step counts (4–10 steps).
 
 **Architecture:**
+
 - **UniP** (predictor): unified analytical form supporting arbitrary order
 - **UniC** (corrector): applied after any solver to increase order of accuracy without extra model evaluations
 
 **Recommended settings:**
+
 ```python
 UniPCMultistepScheduler(
     solver_order=2,       # For guided (CFG) sampling
@@ -1860,6 +2000,7 @@ UniPCMultistepScheduler(
 **Performance:** 3.87 FID on CIFAR10 (unconditional), 7.51 FID on ImageNet 256×256 with only **10 function evaluations**.
 
 #### 7. LCM (`LCMScheduler`)
+
 Latent Consistency Models — distilled from pre-trained diffusion models for **1–4 step inference**.
 
 - Requires a LoRA or full model fine-tuned with LCM distillation
@@ -1876,9 +2017,11 @@ pipeline = AutoPipelineForText2Image.from_pretrained(
 ```
 
 #### 8. TCD (`TCDScheduler`)
+
 Trajectory Consistency Distillation — similar to LCM but distilled along the PF-ODE trajectory rather than directly predicting the endpoint. Produces higher quality at 1–4 steps than LCM.
 
 #### 9. KarrasVe (`KarrasVeScheduler`)
+
 Implements the stochastic sampling from Karras et al. (2022) "Elucidating the Design Space of Diffusion-Based Generative Models" (EDM).
 
 - Uses a continuous-time ODE/SDE formulation
@@ -1930,11 +2073,13 @@ Recent versions add **flow-matching** schedulers for rectified flow models (e.g.
 - `FlowMatchHeunDiscreteScheduler` — 2nd-order Heun solver for higher quality
 
 Flow-matching predicts the velocity field `v_t` rather than noise ε, with the forward process defined as a linear interpolation between noise and data:
+
 ```python
 x_t = (1 - t) · x₀ + t · ε
 ```
 
 ### References
+
 - https://huggingface.co/docs/diffusers/main/en/api/schedulers/overview
 - https://huggingface.co/docs/diffusers/main/en/api/schedulers/dpmsolver_multistep
 - https://huggingface.co/docs/diffusers/main/en/api/schedulers/ddpm
@@ -1944,6 +2089,7 @@ x_t = (1 - t) · x₀ + t · ε
 - Karras et al. "EDM" (2022) — https://arxiv.org/abs/2206.00364
 
 ## Entry 57: GPTQ Quantization in Transformers — GPT-QModel Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-gptq-quantization` — AutoGPTQ replacement, GPTQConfig, Marlin kernel, and GPT-QModel
 
@@ -1976,6 +2122,7 @@ quantized_model = AutoModelForCausalLM.from_pretrained(
 ```
 
 **Key parameters:**
+
 - `bits` (int): Quantization bitwidth (4 is standard, 3/2/8 also supported)
 - `dataset` (str | list[str]): Calibration dataset. Default `"c4"` (Colossal Clean Crawled Corpus). Can pass a custom list of strings.
 - `tokenizer`: Required to tokenize the calibration dataset
@@ -2003,6 +2150,7 @@ tokenizer.push_to_hub("opt-125m-gptq")
 ```
 
 For local save, move to CPU first if `device_map` was used during quantization:
+
 ```python
 quantized_model.to("cpu")
 quantized_model.save_pretrained("opt-125m-gptq")
@@ -2047,6 +2195,7 @@ Activate via `GPTQConfig(bits=4, backend="marlin")`.
 | GPTQ int4 | ~3.5 GB | ~1.2-1.5x faster |
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/main/en/quantization/gptq — Transformers GPTQ guide
 - https://github.com/ModelCloud/GPTQModel — GPT-QModel (1213★, 195 forks, Python)
 - GPTQ paper: Frantar et al. "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers" (2023) — https://arxiv.org/abs/2210.17323
@@ -2055,6 +2204,7 @@ Activate via `GPTQConfig(bits=4, backend="marlin")`.
 ---
 
 ## Entry 60: Transformers DeepSpeed Integration — ZeRO Stages & Trainer
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-deepspeed-integration` — Complete reference on using DeepSpeed ZeRO with the Transformers `Trainer` class
 
@@ -2171,12 +2321,15 @@ ds_config = HfDeepSpeedConfig("path/to/ds_config.json")
 A `weakref` of this object is stored in the module's globals for access from `from_pretrained` and `_get_resized_embeddings`. Trainer uses the `HfTrainerDeepSpeedConfig` subclass which has logic to sync config with TrainingArguments by expanding `"auto"` placeholder values.
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/en/deepspeed — DeepSpeed ZeRO guide
 - https://huggingface.co/docs/transformers/en/main_classes/deepspeed — `HfDeepSpeedConfig` API reference
 - ZeRO-1 paper: "Memory Optimizations Toward Training Trillion Parameter Models" (SC 2020)
 - ZeRO-2 paper: "Democratizing Billion-Scale Model Training" (ATC 2021)
 - ZeRO-3 paper: "Breaking the GPU Memory Wall for Extreme Scale Deep Learning" (SC 2021)
+
 ## Entry 59: Transformers GenerationConfig & Advanced Decoding Strategies
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-generation-config` — Generation configuration, `generate()` parameters, and decoding strategies
 
@@ -2227,17 +2380,20 @@ Pass as a config object or individual kwargs.
 1. RepetitionPenaltyLogitsProcessor  2. NoRepeatNGramLogitsProcessor  3. EncoderNoRepeatNGramLogitsProcessor  4. NoBadWordsLogitsProcessor  5. MinLengthLogitsProcessor  6. ForcedBOS/EOSLogitsProcessor  7. InfNanRemoveLogitsProcessor  8. TemperatureLogitsWarper  9. TopKLogitsWarper  10. TopPLogitsWarper  11. TypicalLogitsWarper
 
 ### Key Takeaways
+
 1. Always prefer `max_new_tokens` over `max_length` to avoid prompt truncation.
 2. `do_sample=True` is required for any sampling parameters to take effect.
 3. Speculative decoding via `assistant_model` is the easiest free speedup.
 4. `custom_generate` enables publishing custom generation algorithms as reusable Hub repos.
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/en/generation_strategies
 - https://huggingface.co/docs/transformers/en/main_classes/text_generation
 - https://huggingface.co/blog/how-to-generate
 
 ## Entry 61: Llama 4 Integration in Transformers — MoE, NoPE, and Native Multimodality
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-llama-4-deep-dive` — Meta Llama 4 (Scout & Maverick) integration in Transformers
 
@@ -2331,6 +2487,7 @@ out = model.generate(
 5. Early fusion means images and text can be freely interleaved in a single prompt.
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/en/model_doc/llama4 — Transformers docs
 - https://huggingface.co/blog/llama4-release — Official HF integration blog
 - https://github.com/meta-llama/llama-models/blob/main/models/llama4/MODEL_CARD.md — Official model card
@@ -2517,6 +2674,7 @@ cache = QuantizedCache(
 ```
 
 Based on [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://huggingface.co/papers/2402.02750):
+
 - First `residual_length` tokens stored in full precision (important for attention to recent context)
 - Older tokens quantized to `nbits` per-channel with group-size granularity
 - Only supports full-attention layers (no sliding/hybrid)
@@ -2570,6 +2728,7 @@ STATIC_LAYER_TYPE_MAPPING = {
 ```
 
 **Deprecated aliases:**
+
 - `SlidingWindowCache` → renamed to `StaticCache` (v5.x)
 - `get_max_cache_shape()` → use `get_max_length()`
 - `max_cache_len` property → use `get_max_length()`
@@ -2601,11 +2760,13 @@ These layers manage conv states and recurrent states (SSM hidden states) alongsi
 8. Config-based auto-discovery eliminates manual layer-type specification
 
 ### Resources
+
 - https://github.com/huggingface/transformers/blob/main/src/transformers/cache_utils.py — Full source (Cache, DynamicCache, StaticCache, QuantizedCache, EncoderDecoderCache, MtpCache)
 - https://huggingface.co/papers/2402.02750 — KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache
 - https://huggingface.co/docs/transformers/en/llm_tutorial — LLM text generation with cache support
 
 ## Entry 66: Microsoft Phi-4 — Data-Centric Small Language Model in Transformers
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-phi4` — Phi-4 (14B) architecture, Transformers integration, and synthetic-data-first training approach
 
@@ -2614,6 +2775,7 @@ These layers manage conv states and recurrent states (SSM hidden states) alongsi
 Phi-4 is a **14-billion parameter dense decoder-only Transformer** developed by **Microsoft Research**, released Dec 12, 2024 under the **MIT** license. It is the fourth generation of the Phi model family and represents a paradigm shift from distillation-based training (Phi-3 distilled GPT-4) to a **data-quality-first approach** where synthetic data constitutes the bulk of training material.
 
 **Key training specs:**
+
 - Architecture: Dense decoder-only Transformer, 14B params
 - Context window: 16K tokens
 - Training compute: 1,920 H100-80G GPUs over 21 days
@@ -2680,6 +2842,7 @@ print(outputs[0]["generated_text"][-1])
 5. **Standard Transformers API** — Drop-in replacement for Phi-3; same pipeline/code patterns
 
 ### Resources
+
 - https://huggingface.co/microsoft/phi-4 — Model card + files
 - https://arxiv.org/abs/2412.08905 — Phi-4 Technical Report
 - https://huggingface.co/docs/transformers/main/en/model_doc/phi4 — Transformers Phi-4 docs
@@ -2774,6 +2937,7 @@ config = Qwen2MoeConfig(
 **Shared expert pattern**: Qwen2MoE and DeepSeek use a shared expert that processes ALL tokens in addition to the top-K routed experts. This ensures every token gets a minimum compute allocation, with routed experts providing specialized capacity. The shared expert has a larger intermediate size than individual routed experts.
 
 **Sparse step control**: The `decoder_sparse_step` parameter controls MoE density. For a 24-layer model:
+
 - `decoder_sparse_step=1`: All 24 layers use MoE
 - `decoder_sparse_step=2`: 12 layers use MoE (every other layer)
 - `decoder_sparse_step=3`: 8 layers use MoE
@@ -2806,6 +2970,7 @@ DBRX also computes router z-loss (in addition to load balancing loss) for traini
 ### DeepSeek MoE — Fine-Grained Expert Architecture
 
 DeepSeek models (DeepSeekMoE, DeepSeek-V2/V3) employ a **fine-grained MoE** with:
+
 - `num_experts`: Total experts (e.g., 160 for DeepSeek-V2)
 - `num_experts_per_tok`: Active per token (e.g., 6)
 - `n_shared_experts`: Shared expert count
@@ -2836,6 +3001,7 @@ outputs = model.generate(**inputs, max_new_tokens=50)
 ```
 
 **Memory implications of MoE:**
+
 - **Total parameters** may be large (e.g., 60 experts × 1408-dim FFN), but per-token FLOPs are only `num_experts_per_tok / num_experts` of total
 - **VRAM usage** still requires loading all expert weights — MoE doesn't reduce memory during inference, only compute
 - **Quantization** (AWQ, GPTQ, bitsandbytes) works on MoE models — each expert is quantized independently
@@ -2878,6 +3044,7 @@ model.config.output_router_logits = True  # Enable router logits
 ```
 
 **Load balancing pitfalls:**
+
 - Without auxiliary loss, routing collapses to a few experts — most experts become dead weights
 - `router_aux_loss_coef` needs tuning: too low → unbalanced routing, too high → routing becomes uniform (no specialization)
 - Z-loss (DBRX) stabilizes training by penalizing extreme router logit values
@@ -2893,6 +3060,7 @@ model.config.output_router_logits = True  # Enable router logits
 7. **Transformers v5.14.0 supports 6+ MoE architectures** — Qwen2MoE, DBRX, DeepSeek, Mixtral, JetMoE, Llama 4 — all through the same `AutoModel` API.
 
 ### References
+
 - Qwen2MoE docs: https://huggingface.co/docs/transformers/en/model_doc/qwen2_moe
 - DBRX docs: https://huggingface.co/docs/transformers/en/model_doc/dbrx
 - DeepSeek docs: https://huggingface.co/docs/transformers/main/en/model_doc/deepseek
@@ -2901,7 +3069,6 @@ model.config.output_router_logits = True  # Enable router logits
 - Qwen1.5-MoE-A2.7B on Hub: https://huggingface.co/Qwen/Qwen1.5-MoE-A2.7B
 - Load Balancing paper (Switch Transformer): https://arxiv.org/abs/2101.03961
 - ST-MoE paper: https://arxiv.org/abs/2202.08906
-
 
 ## Entry 68: Optimum Quanto — PyTorch-Native Quantization Backend for Hugging Face
 
@@ -2979,6 +3146,7 @@ Quanto uses a `torch.Tensor` subclass that projects source tensor into optimal r
 5. **Maintenance mode**: bitsandbytes or torchAO recommended for new projects.
 
 ### References
+
 - GitHub: https://github.com/huggingface/optimum-quanto
 - PyPI: https://pypi.org/project/optimum-quanto/
 - Optimum docs: https://huggingface.co/docs/optimum/en/index
@@ -2989,6 +3157,7 @@ Quanto uses a `torch.Tensor` subclass that projects source tensor into optimal r
 ---
 
 ## Entry 29: Transformers RoPE Scaling — Complete Reference
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-rope-scaling` — Full coverage of Rotary Position Embedding scaling techniques in Transformers
 
@@ -3128,6 +3297,7 @@ config.rope_parameters = {
 7. **Zero-cost inference extension**: Dynamic NTK and YaRN work at inference time without fine-tuning — but quality degrades beyond 2-3x the pretraining length
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/main_classes/configuration
 - https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py
 - https://github.com/huggingface/transformers/blob/main/src/transformers/configuration_utils.py
@@ -3136,6 +3306,7 @@ config.rope_parameters = {
 - NTK-aware scaling: https://www.reddit.com/r/LocalLLaMA/comments/14lz7j5/ntkaware_scaling_unified/
 
 ## Entry 69: IP-Adapter in Hugging Face Diffusers — Image Prompt Adapter Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-diffusers-ip-adapter` — Full coverage of IP-Adapter (Image Prompt Adapter) for image-conditioned text-to-image generation
 
@@ -3284,6 +3455,7 @@ output = pipeline(
 2. **Inpainting** — Masks work naturally with IP-Adapter
 3. **Video** — Frame-by-frame consistent IP-Adapter conditioning
 4. **Structural Control** — Combine IP-Adapter + ControlNet (depth/edge/pose) for both style and structure:
+
    ```python
    from diffusers import StableDiffusionControlNetPipeline, ControlNetModel
    controlnet = ControlNetModel.from_pretrained("lllyasviel/control_v11f1p_sd15_depth")
@@ -3293,6 +3465,7 @@ output = pipeline(
    ).to("cuda")
    pipeline.load_ip_adapter("h94/IP-Adapter", subfolder="models", weight_name="ip-adapter_sd15.bin")
    ```
+
 5. **Instant Generation** — IP-Adapter + LCM LoRA = 4-step generation
 6. **Multi-IP-Adapter** — Combine FaceID + Style adapters with per-adapter scale control
 7. **Style & Layout Control** — IP-Adapter + InstantStyle for block-level style injection
@@ -3340,13 +3513,13 @@ output = pipe(
 8. **Binary masking unlocks composition** — The IPAdapterMaskProcessor enables region-specific image conditioning within a single generation.
 
 ### References
+
 - https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter
 - https://huggingface.co/h94/IP-Adapter
 - https://huggingface.co/h94/IP-Adapter-FaceID
 - https://huggingface.co/XLabs-AI/flux-ip-adapter
 - https://arxiv.org/abs/2308.06721 (IP-Adapter paper)
 - https://huggingface.co/docs/diffusers/en/api/loaders/ip_adapter
-
 
 ---
 
@@ -3370,6 +3543,7 @@ Transformers v5.14.0 supports three distinct SSM-based architectures:
 The original Mamba architecture replaces self-attention entirely with structured state space models (S4 derivative with selective scan algorithm).
 
 **Core Principles:**
+
 - **State space model (SSM):** Maps a 1D input sequence to output via a hidden state, parameterized by matrices A, B, C
 - **Selective scan (S6):** Key innovation — makes SSM parameters input-dependent (selection mechanism), enabling content-aware reasoning
 - **Hardware-efficient parallel scan:** Unlike RNNs which process sequentially, Mamba uses a parallel associative scan (with `torch.compile` optimization)
@@ -3378,6 +3552,7 @@ The original Mamba architecture replaces self-attention entirely with structured
 **Linear complexity:** O(n) vs O(n²) for attention — crucial for long sequences.
 
 **Transformers API:**
+
 ```python
 from transformers import MambaConfig, MambaForCausalLM
 
@@ -3389,6 +3564,7 @@ model = MambaForCausalLM.from_pretrained("state-spaces/mamba-130m-hf")
 ```
 
 **Inference with cache (sequential decoding):**
+
 ```python
 # First forward pass
 outputs = model(input_ids)
@@ -3401,6 +3577,7 @@ outputs = model(next_token, cache_params=cache)
 ```
 
 **Forward Parameters:**
+
 - `input_ids` — token indices
 - `attention_mask` — padding mask
 - `inputs_embeds` — direct embeddings alternative
@@ -3411,6 +3588,7 @@ outputs = model(next_token, cache_params=cache)
 - `logits_to_keep` — only compute last N logits (memory saving — critical for large vocab sizes)
 
 **Key config parameters (`MambaConfig`):**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `state_size` | 16 | SSM state expansion factor |
@@ -3429,6 +3607,7 @@ Jamba (AI21 Labs, Jan 2024) interleaves Mamba SSM layers with standard multi-hea
 Every Nth layer is an attention layer; remaining layers use Mamba. Each layer uses MoE FFN with top-2 routing.
 
 **Benefits:**
+
 - Mamba layers handle long-context efficiency (linear complexity)
 - Attention layers maintain recall quality (retrieval of distant patterns)
 - MoE expands model capacity without proportional compute
@@ -3443,6 +3622,7 @@ Jamba's forward accepts `output_router_logits` — returns per-token router prob
 Zamba (Zyphra, Feb 2024) uses a single shared attention layer that all Mamba blocks connect to.
 
 **Architecture:**
+
 ```
 [Mamba Block → Shared Attention] × N layers
 ```
@@ -3450,6 +3630,7 @@ Zamba (Zyphra, Feb 2024) uses a single shared attention layer that all Mamba blo
 Key insight: share one attention module across the entire depth. Mamba blocks process most sequence; shared attention provides global context injection.
 
 **Available models on HF Hub:**
+
 - `Zyphra/Zamba-7B-v1` — 7B parameter hybrid
 - `Zyphra/Zamba-1.2B-v1` — 1.2B parameter hybrid
 
@@ -3472,6 +3653,7 @@ Key insight: share one attention module across the entire depth. Mamba blocks pr
 7. **LinearAttentionLayer API in Transformers 5.x** supports generic SSM/attention hybrid layers with `update_conv_state()` and `update_recurrent_state()` methods.
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/model_doc/mamba
 - https://huggingface.co/docs/transformers/en/model_doc/jamba
 - https://huggingface.co/docs/transformers/en/model_doc/zamba
@@ -3483,6 +3665,7 @@ Key insight: share one attention module across the entire depth. Mamba blocks pr
 ---
 
 ## Entry 9: Big Model Inference — Accelerate device_map, Empty Weights Init & Quantization for Fitting Any Model on Any Hardware
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-empty-weights-device-map-inference` — Techniques for running models exceeding available VRAM via init_empty_weights + load_checkpoint_and_dispatch + quantization
 
@@ -3681,6 +3864,7 @@ model = AutoModelForCausalLM.from_pretrained(
 - Quanto's float8 activation support is unique among HF quantizers — useful for inference throughput on H100/B200 hardware with native FP8 Tensor Cores.
 
 ### References
+
 - https://huggingface.co/docs/accelerate/en/usage_guides/big_modeling
 - https://huggingface.co/docs/transformers/en/main_classes/quantization
 - https://huggingface.co/docs/accelerate/en/usage_guides/device_map
@@ -3689,6 +3873,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ---
 
 ## Entry 25: torch.compile — GPU Inference Optimization with PyTorch Compiler
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-torch-compile-deep-dive` — Complete reference on using torch.compile with Transformers for 30-70% inference speedup
 
@@ -3775,11 +3960,13 @@ compiled_model = torch.compile(model, mode="reduce-overhead")
 ### Performance Benchmarks (from HF docs)
 
 For vision models on NVIDIA GPUs with batch processing:
+
 - **Mean inference time reduction:** 30-50% with `reduce-overhead` mode
 - **Larger speedups at larger batch sizes** — compilation overhead is amortized
 - **Fullgraph mode** gives additional ~5-10% over `reduce-overhead`
 
 For LLMs (causal LM):
+
 - **Text generation:** 1.5-2x tokens/second improvement on supported architectures
 - **Prefill phase:** 40-60% faster with compiled attention
 - **Decode phase:** 20-30% faster per generated token
@@ -3828,12 +4015,14 @@ This produces a **graph module** that can be run without the Python runtime — 
 5. **`max-autotune` can OOM** — the autotuning process allocates significant extra memory for benchmarking candidate kernels
 
 ### References
+
 - https://huggingface.co/docs/transformers/main/en/perf_torch_compile
 - https://pytorch.org/docs/stable/compile.html
 - https://huggingface.co/docs/transformers/main/en/perf_infer_gpu_one
 - https://huggingface.co/docs/transformers/main/en/llm_tutorial_optimization
 
 ## Entry 76: GRPO Trainer — Deep Dive for Reasoning RL
+
 **Date:** 2026-07-23
 **Topic:** `hf-trl-grpo-deep-dive` — Complete reference on the TRL `GRPOTrainer` for reinforcement learning on reasoning tasks
 
@@ -3848,9 +4037,11 @@ The intuition: for each prompt, generate **G completions**, compute their reward
 1. **Generating completions:** Sample a batch of prompts, generate `G` completions per prompt (denoted `o_i`).
 
 2. **Computing the advantage:** For each completion, compute reward via a reward model or reward function. Normalize within the group:
+
    ```
    Â_i,t = (r_i - mean(r)) / std(r)
    ```
+
    This group-relative normalization gives the method its name.
 
 3. **Estimating KL divergence:** Uses Schulman et al. (2020) approximator to keep the policy close to the reference model.
@@ -3914,6 +4105,7 @@ Generation is the main bottleneck in online RL. Two modes:
 ### Transformers Continuous Batching (Alternative to vLLM)
 
 Built-in continuous batching removes finished sequences immediately. Drop-in upgrade, no server setup:
+
 ```python
 training_args = GRPOConfig(
     use_transformers_continuous_batching=True,
@@ -3923,6 +4115,7 @@ training_args = GRPOConfig(
     }
 )
 ```
+
 Best for single-GPU or memory-constrained environments. vLLM is better for maximum throughput at scale.
 
 ### Custom Reward Functions
@@ -3930,6 +4123,7 @@ Best for single-GPU or memory-constrained environments. vLLM is better for maxim
 Reward functions are Python callables (sync or async) accepting `prompts`, `completions`, `completion_ids`, plus dataset columns as kwargs. Must return `list[float]`.
 
 **Patterns:**
+
 - **Format reward:** Check for `<think>...</think><answer>...</answer>` structure (DeepSeek-R1 style)
 - **Accuracy reward:** Extract `\boxed{}` content and compare to ground truth
 - **Multi-task:** Return `None` for irrelevant tasks — GRPOTrainer ignores them
@@ -3951,6 +4145,7 @@ Example SLURM setup for training a 70B model: 4 training nodes + 1 vLLM node. Us
 ### Entropy Regularization
 
 Two modes:
+
 - **Static:** Fixed `entropy_coef` throughout training
 - **Adaptive** (Skywork-OR1 style): Updates coefficient based on target entropy. When current entropy ≤ `entropy_target`, increment coefficient by `entropy_coef_delta`; otherwise decrement. Typical per-token entropy is 2–10 nats for language models.
 
@@ -3963,6 +4158,7 @@ Two modes:
 - **Tool-use chat templates need prefix-preserving tokenizers** — TRL auto-patches known model families (Qwen3, DeepSeek-V3) when tools are enabled.
 
 ### References
+
 - https://huggingface.co/docs/trl/en/grpo_trainer
 - https://arxiv.org/abs/2402.03300 (DeepSeekMath - original GRPO paper)
 - https://arxiv.org/abs/2503.14499 (DAPO: Dynamic Sampling and Policy Optimization)
@@ -3971,6 +4167,7 @@ Two modes:
 - https://arxiv.org/abs/2503.14499 (SAPO: Soft Attention Policy Optimization)
 
 ## Entry 77: Nunchaku 4-bit Diffusion Inference in Diffusers
+
 **Date:** 2026-07-23
 **Topic:** `hf-diffusers-nunchaku-svdquant` — SVDQuant-based W4A4 diffusion inference via Nunchaku Lite, natively in Diffusers
 
@@ -3979,6 +4176,7 @@ Two modes:
 Nunchaku is the reference CUDA inference engine for **SVDQuant**, a 4-bit quantization method targeting diffusion transformers (DiTs). The key innovation: SVDQuant moves activation outliers into the weights via a small 16-bit low-rank SVD correction branch, then quantizes the remaining residual to 4-bit (W4A4). This **reduces both memory and latency simultaneously** — unlike weight-only methods (AWQ, GPTQ) that only save memory.
 
 **Nunchaku Lite** is the new Diffusers integration path (July 2026). It loads Nunchaku-style checkpoints without a custom pipeline or separate engine:
+
 1. Patches stock `nn.Linear` modules with SVDQ/AWQ runtime linear layers
 2. CUDA kernels come from the Hub via the `kernels` package
 3. No local CUDA compilation required
@@ -4060,6 +4258,7 @@ The quantized model retains the exact module structure, so downstream features (
 - Together with bitsandbytes NF4 text encoders, peak VRAM drops from 31.1 GB (BF16) to 16.0 GB — **48% reduction**
 
 ### References
+
 - https://huggingface.co/blog/nunchaku-diffusers
 - https://arxiv.org/abs/2411.05007 (SVDQuant paper)
 - https://github.com/nunchaku-tech/nunchaku (original inference engine)
@@ -4070,6 +4269,7 @@ The quantized model retains the exact module structure, so downstream features (
 ---
 
 ## Entry 8: Transformers Tool-Use / Function-Calling Chat Template — Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-tool-use-chat-template` — Complete reference on tool-use/function-calling via Transformers chat templates
 
@@ -4078,6 +4278,7 @@ The quantized model retains the exact module structure, so downstream features (
 Transformers v5.14.0 provides a first-class tool-use (function-calling) API integrated directly into chat templates. Rather than relying on external libraries, the `apply_chat_template()` method accepts a `tools` parameter containing Python functions or JSON schemas, renders them into the model's expected tool-use format, and provides `parse_response()` for extracting structured tool calls from generated text.
 
 The system has three layers:
+
 1. **Tool definition** — Python functions or raw JSON schemas
 2. **Tool rendering** — `apply_chat_template(messages, tools=tools)` injects tool definitions into the chat
 3. **Response parsing** — `tokenizer.parse_response()` extracts structured tool_calls from model output
@@ -4085,6 +4286,7 @@ The system has three layers:
 ### Defining Tools
 
 **Python functions (recommended):**
+
 ```python
 def get_current_temperature(location: str, unit: str):
     """
@@ -4109,12 +4311,14 @@ tools = [get_current_temperature, get_current_wind_speed]
 ```
 
 **Key rules for Python functions:**
+
 - Only **Google-style docstrings** are parsed (Args: block with parameter descriptions)
 - The **function body is ignored** — only name, arguments, types, and docstring matter
 - `self` and `cls` parameters are treated as implicit receivers and ignored
 - A `Returns:` block and return type hint are optional and rarely used by models
 
 **JSON schemas (explicit):**
+
 ```python
 from transformers.utils import get_json_schema
 
@@ -4144,6 +4348,7 @@ tools = [{
 The full tool-use cycle has 4 steps:
 
 **Step 1 — Render tools into chat template:**
+
 ```python
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -4166,6 +4371,7 @@ response = tokenizer.decode(outputs[0][len(inputs["input_ids"][0]):])
 ```
 
 **Step 2 — Parse the tool call and append to history:**
+
 ```python
 tool_call = {"name": "get_current_temperature", "arguments": {"location": "Paris, France", "unit": "celsius"}}
 messages.append({
@@ -4177,6 +4383,7 @@ messages.append({
 **Important API distinction:** Transformers' `tool_calls` expects a **dict** per call, not a JSON string. The OpenAI API uses JSON strings — using that format will cause errors or strange model behavior.
 
 **Step 3 — Append tool response and generate final answer:**
+
 ```python
 messages.append({"role": "tool", "content": "22"})  # content is always a string!
 
@@ -4194,6 +4401,7 @@ print(tokenizer.decode(out[0][len(inputs["input_ids"][0]):]))
 Models that define a `response_template` in their tokenizer's chat template get structured response parsing:
 
 **Basic parsing:**
+
 ```python
 # Single sequence
 parsed = tokenizer.parse_response(response_text, prefix=input_ids[0])
@@ -4204,6 +4412,7 @@ parsed = tokenizer.parse_response([response_1, response_2], prefix=input_ids)
 ```
 
 **Streaming parsing:**
+
 ```python
 parser = tokenizer.get_response_parser(response_text, prefix=input_ids[0])
 
@@ -4219,6 +4428,7 @@ for event in parser:
 The `prefix` parameter tells the parser where the chat prompt ends so it can isolate the model's generated content. Without `prefix`, the parser doesn't know what's part of the prompt vs. the response.
 
 **Pitfalls:**
+
 - `parse_response()` raises an error if the tokenizer has no `response_template` set
 - Not all models support `response_template` — check model card
 - The `prefix` must be the original tokenized input IDs (not the decoded text) for accurate offset tracking
@@ -4226,6 +4436,7 @@ The `prefix` parameter tells the parser where the chat prompt ends so it can iso
 ### Tool Call IDs and Multiple Calls
 
 While the `tool_calls` key is a **list** (supporting multiple concurrent calls), most models emit a single tool call at a time. Some older models emit multiple simultaneous calls, which requires:
+
 - Disambiguating calls with `tool_call_id`
 - Handling multiple tool responses before the next model turn
 - Checking the model card for expected format
@@ -4262,6 +4473,7 @@ For model authors creating custom tool-use chat templates:
 - **Model support varies** — models like Hermes-2-Pro-Llama-3-8B, Command-R, and Mixtral-8x22B have native tool-use support; always check the model card
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/chat_extras (Tool use section)
 - https://huggingface.co/docs/transformers/en/chat_response_parsing
 - https://huggingface.co/docs/transformers/en/chat_templating
@@ -4271,6 +4483,7 @@ For model authors creating custom tool-use chat templates:
 ---
 
 ## Entry 29: SDPA Attention Backend — Transformers GPU Inference Optimization
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-sdpa-attention-backend` — PyTorch's SDPA (Scaled Dot Product Attention) backend in Transformers
 
@@ -4279,6 +4492,7 @@ For model authors creating custom tool-use chat templates:
 PyTorch's `torch.nn.functional.scaled_dot_product_attention` (SDPA) is a native, CUDA-optimized implementation of the scaled dot product attention mechanism. It is the **default attention backend** in Transformers for PyTorch v2.1.1+ and serves as the dispatch layer that auto-selects the most performant kernel available: FlashAttention-2, xFormers (memory-efficient attention), or the PyTorch C++ fallback.
 
 Three supported backends:
+
 - **FlashAttention-2** — tiles computation into smaller blocks, uses fast on-chip SRAM; requires fp16/bf16
 - **xFormers / Memory-Efficient Attention** — supports fp32 as well as fp16/bf16
 - **PyTorch C++ implementation** — default fallback, always available
@@ -4286,6 +4500,7 @@ Three supported backends:
 ### Enabling SDPA
 
 **At load time** — explicit via `attn_implementation`:
+
 ```python
 from transformers import AutoModelForCausalLM
 
@@ -4297,12 +4512,14 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 **Dynamic switching** — after model is already loaded:
+
 ```python
 model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B", device_map="auto")
 model.set_attention_implementation("sdpa")   # or "flash_attention_2", "eager"
 ```
 
 **SDPA context manager** — force a specific kernel for a single block:
+
 ```python
 import torch
 from torch.nn.attention import SDPBackend, sdpa_kernel
@@ -4361,6 +4578,7 @@ Omitted backbones use the default (SDPA). This is critical for multimodal models
 ### Benchmarks & Performance
 
 FlashAttention-2 provides significant speedup, especially for **long sequences**:
+
 - **Short sequences (<512 tokens):** modest speedup; single forward-pass overhead reduces gain
 - **Long sequences (4096+ tokens):** substantial speedup; FlashAttention-2 excels at parallelizing over sequence length
 - **Without padding tokens:** maximum speed in batched inference
@@ -4401,6 +4619,7 @@ model = AutoModelForCausalLM.from_pretrained(
 - **Constraint conflict alert:** `output_attentions=True` disables SDPA silently — if you need attention weights AND performance, restructure the pipeline to avoid requesting `output_attentions`
 
 ### References
+
 - https://huggingface.co/docs/transformers/main/en/perf_infer_gpu_one (GPU inference optimization — SDPA section)
 - https://huggingface.co/docs/transformers/main/en/attention_interface (Attention backends API)
 - https://pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html
@@ -4408,6 +4627,7 @@ model = AutoModelForCausalLM.from_pretrained(
 - https://pytorch.org/docs/stable/generated/torch.nn.attention.sdpa_kernel.html
 
 ## Entry 87: Transformers Speculative Decoding — Assisted Generation Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-transformers-speculative-decoding-deep-dive` — Complete reference on speculative/assisted decoding in Transformers
 
@@ -4457,6 +4677,7 @@ outputs = target.generate(
 ```
 
 **Best practices:**
+
 - Draft model should be **same family or vocabulary** (or use `assistant_lookbehind`/`target_lookbehind` for different tokenizers)
 - Draft should be 2–10× smaller than target — too similar and verification gains are lost; too different and acceptance rate drops
 - Works best with **high-acceptance scenarios** (low temperature, deterministic tasks)
@@ -4475,6 +4696,7 @@ outputs = model.generate(
 ```
 
 This is ideal when:
+
 - No suitable smaller model is available
 - The prompt has repetitive or structured content (code, lists, templates)
 - Running on CPU or memory-constrained environments
@@ -4517,6 +4739,7 @@ Transformers auto-adjusts the number of candidate tokens based on recent accepta
 - Max speedup is bounded by the ratio of draft-to-target forward pass cost — typical is 2–3× in practice, not 10×
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/main_classes/text_generation (GenerationConfig — assisted generation parameters)
 - https://huggingface.co/blog/assisted-generation (Joao Gante's original blog post, May 2023)
 - https://huggingface.co/papers/2405.04304 (Dynamic Speculation Lookahead)
@@ -4684,6 +4907,7 @@ vllm serve meta-llama/Llama-3.1-8B \
 ```
 
 **vLLM unique features:**
+
 - `--spec-decoding-acceptance-method` (rejection_sampling / typical_acceptance)
 - Top-k acceptance sampling for quality/speed tradeoff
 - Pluggable speculator workers for custom architectures
@@ -4725,12 +4949,14 @@ vllm serve meta-llama/Llama-3.1-8B \
 ---
 
 ## Entry 81: Diffusers Video Generation Pipelines — CogVideoX Deep Dive
+
 **Date:** 2026-07-23
 **Topic:** `hf-diffusers-video-generation-pipeline` — Text-to-video and image-to-video pipelines in Diffusers (CogVideoX)
 
 ### Overview
 
 Diffusers ships several video generation pipelines. The flagship is **CogVideoX** (THUDM), available as:
+
 - `CogVideoXPipeline` — text-to-video (T2V)
 - `CogVideoXImageToVideoPipeline` — image-to-video (I2V), accepts an initial image as conditioning
 
@@ -4832,6 +5058,7 @@ pipe = CogVideoXPipeline.from_pretrained(
 - The VAE uses `AutoencoderKLCogVideoX` which supports tiling for high-resolution video generation (enabled via `enable_vae_tiling()`)
 
 ### References
+
 - https://huggingface.co/docs/diffusers/main/en/api/pipelines/cogvideox
 - https://huggingface.co/THUDM/CogVideoX-5b
 - https://huggingface.co/docs/diffusers/main/en/api/pipelines/overview#video
@@ -4839,6 +5066,7 @@ pipe = CogVideoXPipeline.from_pretrained(
 ---
 
 ## Entry 82: Spaces Secrets & Environment Variables Management
+
 **Date:** 2026-07-23
 **Topic:** `hf-spaces-secrets-management` — Complete reference on managing secrets, variables, and environment configuration in Hugging Face Spaces
 
@@ -4866,6 +5094,7 @@ HF Spaces supports two types of environment configuration: **Variables** (non-se
 ### Access by Space SDK
 
 **Gradio Spaces** — Both secrets and variables are available as environment variables:
+
 ```python
 import os
 api_key = os.environ.get("MY_API_KEY")  # Secret
@@ -4873,22 +5102,29 @@ mode = os.environ.get("MODE")           # Variable
 ```
 
 **Docker Spaces** — Two-level access:
+
 - **Build-time**: Variables are passed as `build-arg`s when building the Docker image
+
   ```dockerfile
   ARG MY_VAR
   RUN echo "Building with $MY_VAR"
   ```
+
 - **Secrets at build-time**: Mounted at `/run/secrets/SECRET_NAME`:
+
   ```
   RUN curl -H "Authorization: Bearer $(cat /run/secrets/SECRET_EXAMPLE)" https://api.example.com
   ```
+
 - **Runtime**: Both secrets and variables accessible as standard env vars (same as Gradio):
+
   ```python
   import os
   os.environ.get("SECRET_EXAMPLE")  # Secret at runtime
   ```
 
 **Static Spaces** — Both are available client-side via JavaScript:
+
 ```javascript
 const variables = window.huggingface.variables;
 // Access: variables.MY_VAR or variables.MY_SECRET
@@ -4932,6 +5168,7 @@ HF Spaces automatically injects these environment variables:
 - Secrets UI field is one-way: once you save, you can only overwrite, never retrieve. Keep a local copy of your secrets
 
 ### References
+
 - https://huggingface.co/docs/hub/en/spaces-overview (see "Managing secrets and environment variables" section)
 - https://huggingface.co/docs/hub/en/spaces-sdks-docker (see "Secrets and Variables Management")
 - https://huggingface.co/docs/hub/en/spaces-config-reference
@@ -4940,6 +5177,7 @@ HF Spaces automatically injects these environment variables:
 ---
 
 ## Entry 4: Gradio 5.x — Complete Migration & Feature Reference
+
 **Date:** 2026-07-23
 **Topic:** `hf-gradio-5-api-reference` — Comprehensive reference on the Gradio 4→5 migration and all new features in the 5.x series up to 6.20
 
@@ -4987,6 +5225,7 @@ Gradio 5.0 (released in beta from PR #8797 onwards) was a **ground-up rewrite** 
 ### Component Parameter Changes (5.x)
 
 **`gr.ChatInterface` changes:**
+
 - `submit_btn` / `stop_btn` props added to Textbox
 - Built-in submit/stop buttons (no longer requires custom buttons)
 - `examples=` for quick-start example prompts
@@ -4994,6 +5233,7 @@ Gradio 5.0 (released in beta from PR #8797 onwards) was a **ground-up rewrite** 
 - Retry/undo for bot messages (configurable via `likeable`)
 
 **`gr.Chatbot` changes:**
+
 - `type='messages'` is now the default (deprecates `'tuples'`)
 - `allow_tags=True` by default in 6.x
 - Panels layout for code/media
@@ -5001,17 +5241,20 @@ Gradio 5.0 (released in beta from PR #8797 onwards) was a **ground-up rewrite** 
 - `like_user_message=False` by default (configurable)
 
 **`gr.Dataframe` changes:**
+
 - Action popover UI (icons moved into popover)
 - "Select all" checkbox for boolean columns
 - `header` change triggers `change` event
 - `datatype="auto"` for 1D and empty values
 
 **`gr.Image` changes:**
+
 - `source` parameter with `None` option to disable image mirroring
 - SPA mode (Svelte 5 migration in progress across 5.x/6.x)
 - `format=None` default avoids unnecessary preprocessing
 
 **`gr.Textbox` changes:**
+
 - `max_length` parameter added
 - `submit_btn` / `stop_btn` props
 - Disabled state shows gray placeholder
@@ -5064,6 +5307,7 @@ Gradio 5.0 (released in beta from PR #8797 onwards) was a **ground-up rewrite** 
 ### Code Examples
 
 **SSR mode:**
+
 ```python
 import gradio as gr
 
@@ -5074,6 +5318,7 @@ demo.launch(ssr=True)  # Server-side rendering
 ```
 
 **ChatInterface with examples:**
+
 ```python
 import gradio as gr
 
@@ -5088,6 +5333,7 @@ gr.ChatInterface(
 ```
 
 **MCP server mode (5.46+):**
+
 ```python
 import gradio as gr
 
@@ -5106,6 +5352,7 @@ demo.launch(mcp=True)  # Exposes as MCP server
 ```
 
 **Workflow (6.17+):**
+
 ```python
 import gradio as gr
 
@@ -5137,6 +5384,7 @@ demo.launch()
 - **Workflow (6.17+) is a new paradigm** — visual pipeline building moves Gradio beyond simple demos into full workflow orchestration
 
 ### References
+
 - https://github.com/gradio-app/gradio/blob/main/CHANGELOG.md
 - https://www.gradio.app/docs/gradio/changelog
 - https://www.gradio.app/docs/guides/version-5 (migration guide)
@@ -5145,6 +5393,7 @@ demo.launch()
 ---
 
 ## Entry 6: HfFileSystem — fsspec Integration for the Hub
+
 **Date:** 2026-07-24
 **Topic:** `hf-hub-fsspec` — Deep dive on the `HfFileSystem` fsspec implementation for treating HF Hub repos and buckets as a local filesystem
 
@@ -5153,6 +5402,7 @@ demo.launch()
 `HfFileSystem` (in `huggingface_hub`) implements the [fsspec](https://filesystem-spec.readthedocs.io/) protocol so you can read, write, list, and manage files on the Hugging Face Hub as if they were local files. It supports models, datasets, Spaces repos, **and** HF Storage Buckets — all through the same `hf://` URI scheme.
 
 **Performance note:** `HfFileSystem` adds overhead from the fsspec compatibility layer. For direct programmatic access, `HfApi.list_repo_tree()`, `HfApi.hf_hub_download()`, `HfApi.upload_folder()` are generally faster and more reliable. Use `HfFileSystem` when:
+
 - You need to work with a library that speaks fsspec (pandas, dask, zarr, etc.)
 - You want interactive/exploratory file inspection without committing to a full download
 - You're writing generic filesystem-agnostic code
@@ -5175,6 +5425,7 @@ hf://buckets/<bucket-id>/<path>
 ```
 
 Using `HfFileSystem` directly, the `hf://` prefix is optional:
+
 ```python
 from huggingface_hub import HfFileSystem
 fs = HfFileSystem()
@@ -5247,6 +5498,7 @@ fs = HfFileSystem(
 **File mode `"rb"` / `"wb"` only.** The `open()` method wraps `HfFileSystemFile` (block-based) or `HfFileSystemStreamFile` (zero-block streaming). Append mode (`"a"`) is **not supported** — raises `NotImplementedError`.
 
 **Block size behavior:**
+
 - `block_size=None` (default): Each read/write fetches the entire file at once via `requests`.
 - `block_size=0`: Uses `HfFileSystemStreamFile` — streams data in chunks without buffering the whole file.
 - `block_size>0`: Uses `HfFileSystemFile` — fetches fixed-size blocks with local caching via a `BlockCache`.
@@ -5260,6 +5512,7 @@ fs = HfFileSystem(
 ### Caching
 
 `HfFileSystem` caches:
+
 - **Repo existence** (in `_repo_and_revision_exists_cache`): Avoids repeated checks for the same repo+revision pair.
 - **Directory listings** (in `dircache`): Caches `ls()` calls. Pass `refresh=True` to bypass.
 
@@ -5318,6 +5571,7 @@ hf cp <repo-id>/file.txt buckets/my-bucket/
 ### Practical Examples
 
 **1. Explore a model repo without downloading:**
+
 ```python
 from huggingface_hub import hffs
 
@@ -5328,6 +5582,7 @@ for f in files:
 ```
 
 **2. Read a specific file from a dataset:**
+
 ```python
 import json
 from huggingface_hub import hffs
@@ -5337,6 +5592,7 @@ print(content[:500])
 ```
 
 **3. Stream a large model file partially:**
+
 ```python
 from huggingface_hub import hffs
 
@@ -5345,6 +5601,7 @@ header = hffs.head("google-bert/bert-base-uncased/model.safetensors", size=1024)
 ```
 
 **4. Write a file to your own repo:**
+
 ```python
 from huggingface_hub import hffs
 
@@ -5353,6 +5610,7 @@ hffs.write_text("my-org/my-repo/data/results.json", '{"accuracy": 0.95}')
 ```
 
 **5. Copy files between repos:**
+
 ```python
 from huggingface_hub import hffs
 
@@ -5363,6 +5621,7 @@ hffs.copy(
 ```
 
 **6. Upload an entire directory:**
+
 ```python
 from huggingface_hub import hffs
 
@@ -5374,6 +5633,7 @@ hffs.put(
 ```
 
 **7. Use with pandas for data exploration:**
+
 ```python
 import pandas as pd
 from huggingface_hub import hffs
@@ -5428,6 +5688,7 @@ api.get_paths_info("user/repo", paths=["config.json"])
 |---
 
 ## Entry 88: Gradio Workflows — Visual AI Pipeline Builder (6.17+ Deep Dive)
+
 **Date:** 2026-07-24
 **Topic:** `hf-gradio-workflows-deep-dive` — Complete reference on the `gr.Workflow` and `gr.WorkflowCanvas` visual pipeline builder, from the 6.17.0 release through 6.20.0
 
@@ -5653,6 +5914,7 @@ Each workflow **subject** (output of a top-level group of connected nodes) is au
 - The frontend "View API" panel shows these endpoints via `get_workflow_api()`
 
 **Code-level registration:**
+
 ```python
 # Each bound fn gets a named endpoint:
 gr.api(wrapped_fn, api_name="predict_fn_summarize", concurrency_limit="default", api_visibility="undocumented")
@@ -5681,6 +5943,7 @@ Bound Python functions only execute in the server process — the `call_fn` serv
 ### Complete Code Example
 
 **Python app (workflow_app.py):**
+
 ```python
 from gradio import Workflow
 
@@ -5711,6 +5974,7 @@ Workflow(
 ```
 
 **WorkflowCanvas inside Blocks (advanced):**
+
 ```python
 import gradio as gr
 
@@ -5762,6 +6026,7 @@ demo.launch()
 10. **Beta warning** — `gr.Workflow` prints a `UserWarning` at init: the API may change.
 
 ### References
+
 - Gradio source: `gradio/workflow.py` (1853 lines) — the complete Workflow implementation
 - Gradio source: `gradio/components/workflowcanvas.py` — the WorkflowCanvas component
 - Gradio CHANGELOG (6.17.0 → 6.20.0): https://github.com/gradio-app/gradio/blob/main/CHANGELOG.md
@@ -5771,6 +6036,7 @@ demo.launch()
 ---
 
 ## Entry 89: Hub Upload Strategies — Publishing to Hugging Face Hub (Deep Dive)
+
 **Date:** 2026-07-24
 **Topic:** `hf-hub-upload-strategies` — Complete deep-dive on uploading files, folders, and large models to the Hugging Face Hub
 
@@ -5831,6 +6097,7 @@ hf upload-large-folder user/my-model ./weights/ --num-workers 4
 ```
 
 **How it works:**
+
 1. Scans the folder and computes a manifest (file hashes + sizes)
 2. Uploads files in parallel chunks (configurable via `--num-workers`)
 3. Tracks progress in a local manifest file
@@ -5907,6 +6174,7 @@ api.create_commit(
 ```
 
 **Key properties:**
+
 - **Atomic:** All operations succeed or none — no partial commits
 - **Ordered:** Delete operations must precede copies/adds on the same path
 - **Fileobj support:** Can pass dictionaries (auto-serialized as JSON), bytes, or file objects
@@ -5942,6 +6210,7 @@ api.upload_large_folder(
 | `ignore_patterns` | list | `None` | Glob patterns to exclude |
 
 **Resumability mechanism:**
+
 - On first run, creates a `.hfupload` manifest file alongside the folder
 - Each chunk's upload status is tracked in the manifest
 - On resume, already-uploaded chunks are skipped
@@ -5959,12 +6228,14 @@ export HF_HUB_ENABLE_HF_TRANSFER=1
 ```
 
 **How it works:**
+
 - Replaces Python's HTTP/HTTPS transport with a Rust implementation using `hyper` + `tokio`
 - Provides true multi-threaded I/O: uploads file chunks in parallel
 - Reduces CPU overhead from Python's GIL during large uploads
 - Uses connection pooling for better throughput
 
 **Performance characteristics:**
+
 - **Files < 500 MB:** Marginal improvement (Python overhead is small)
 - **Files 500 MB–5 GB:** 1.5–2× faster uploads
 - **Files > 5 GB:** 2–3× faster with stable throughput (no Python GC pauses)
@@ -5980,6 +6251,7 @@ api.upload_file("large.bin", "large.bin", "user/my-model")
 ```
 
 **Limitations:**
+
 - Less granular progress reporting (no per-chunk progress bars)
 - May be less stable on very slow/unreliable connections (no automatic retry at transport level)
 - Must be set BEFORE importing `huggingface_hub` (env var is read at import time)
@@ -5997,6 +6269,7 @@ export HF_STORAGE_BACKEND=xet
 ```
 
 **Key concepts:**
+
 - **Content-addressed:** Files are stored by hash, not path — identical content across revisions is stored once
 - **Delta-only uploads:** When updating a model, only the changed bytes are uploaded, not entire files
 - **Deduplication across repos:** If two repos share identical files (e.g., a base model), Xet stores them once
@@ -6018,6 +6291,7 @@ api.upload_large_folder(
 ```
 
 **When Xet matters most:**
+
 - Iterative model releases (multiple checkpoints, fine-tune variants)
 - Large base models with small delta changes
 - Repository families sharing common components
@@ -6064,6 +6338,7 @@ Client                              Hub
 ### Upload Strategies by Use Case
 
 #### Publishing a New Model (1–10 files, <1 GB)
+
 ```python
 from huggingface_hub import HfApi, CommitOperationAdd
 
@@ -6081,6 +6356,7 @@ api.create_commit(
 ```
 
 #### Publishing a Large Model (>1 GB, multiple shards)
+
 ```python
 api.upload_large_folder(
     folder_path="./llama-70b-sharded",
@@ -6090,6 +6366,7 @@ api.upload_large_folder(
 ```
 
 #### Iterative Fine-Tuning Checkpoints
+
 ```python
 import os
 os.environ["HF_STORAGE_BACKEND"] = "xet"
@@ -6107,6 +6384,7 @@ for epoch in range(10):
 ```
 
 #### CI/CD Pipeline Publishing
+
 ```bash
 #!/bin/bash
 set -euo pipefail
@@ -6141,6 +6419,7 @@ except Exception as e:
 ```
 
 **Common errors:**
+
 | Error | Cause | Solution |
 |-------|-------|----------|
 | `413 Payload Too Large` | File exceeds LFS limit | Use `upload_large_folder` for large files |
@@ -6163,6 +6442,7 @@ except Exception as e:
 10. **Set `--dry-run` first** — preview what the CLI will upload before committing
 
 ### References
+
 - https://huggingface.co/docs/huggingface_hub/main/en/guides/upload — Upload guide
 - https://huggingface.co/docs/huggingface_hub/main/en/package_reference/hf_api — HfApi reference
 - https://huggingface.co/docs/hub/en/repositories-getting-started#uploading-files — Hub upload docs
@@ -6173,6 +6453,7 @@ except Exception as e:
 ---
 
 ## Entry 90: smolagents v1.26.0 — Complete Deep Dive
+
 **Date:** 2026-07-24
 **Topic:** `hf-smolagents` — Deep dive into Hugging Face's smolagents library v1.26.0
 
@@ -6185,7 +6466,9 @@ except Exception as e:
 smolagents provides two fundamentally different agent paradigms:
 
 #### CodeAgent (Code-Writing Agent)
+
 Generates Python code snippets to perform actions. Tools are exposed as Python functions:
+
 ```python
 from smolagents import CodeAgent, InferenceClientModel
 agent = CodeAgent(tools=[], model=InferenceClientModel())
@@ -6193,18 +6476,22 @@ agent.run("Calculate the sum of numbers from 1 to 10")
 ```
 
 **Strengths:**
+
 - Highly expressive — loops, conditionals, function composition, dynamic tool combination
 - Flexible — no need to predefine every action; agent can synthesize new code
 - Emergent reasoning — ideal for multi-step problems
 - Additional imports via `additional_authorized_imports=['requests', 'bs4']`
 
 **Limitations:**
+
 - Requires secure execution environment (local, E2B, Blaxel, or Docker)
 - Syntax errors and runtime exceptions possible
 - Less predictable output format
 
 #### ToolCallingAgent (JSON Tool-Calling Agent)
+
 Outputs structured JSON tool calls (OpenAI-compatible format):
+
 ```python
 from smolagents import ToolCallingAgent, WebSearchTool
 agent = ToolCallingAgent(tools=[WebSearchTool()], model=model)
@@ -6212,11 +6499,13 @@ agent.run("Search for latest HF news")
 ```
 
 **Strengths:**
+
 - Reliable — structured outputs, strict schema validation
 - Safe — no arbitrary code execution, arguments validated by schema
 - Interoperable — maps directly to external APIs
 
 **Limitations:**
+
 - Low expressivity — can't easily chain or transform results dynamically
 - Must predefine all possible actions
 - No code synthesis
@@ -6235,6 +6524,7 @@ smolagents v1.26.0 supports six model classes, all sharing the same agent interf
 | `MLXModel` | `smolagents[mlx-lm]` | Apple Silicon local inference |
 
 **Key patterns:**
+
 ```python
 # HF Inference (default, free credits)
 model = InferenceClientModel()  # Default model
@@ -6261,6 +6551,7 @@ CodeAgent supports four execution environments:
 | `"docker"` | Docker container | Docker installed |
 
 **Security model:**
+
 - Only tools provided to the agent can be called
 - Only safe builtins (print, math) available by default
 - Imports restricted to a safe list; extend with `additional_authorized_imports`
@@ -6272,6 +6563,7 @@ CodeAgent supports four execution environments:
 #### Creating Tools
 
 **Decorator method (recommended for simple tools):**
+
 ```python
 from smolagents import tool
 
@@ -6288,6 +6580,7 @@ def model_download_tool(task: str) -> str:
 ```
 
 **Subclass method (for complex tools):**
+
 ```python
 from smolagents import Tool
 
@@ -6308,21 +6601,26 @@ class HFModelDownloadsTool(Tool):
 #### Default Toolbox (with `add_base_tools=True`)
 
 When using `smolagents[toolkit]`:
+
 - **DuckDuckGo Web Search**: web search via DuckDuckGo
 - **Python code interpreter**: secure code execution (CodeAgent only)
 - **Transcriber**: speech-to-text via Whisper-Turbo
 
 #### Sharing Tools to the Hub
+
 ```python
 tool.push_to_hub("{username}/hf-model-downloads", token="hf_...")
 ```
+
 Tools pushed to Hub become Gradio Spaces automatically. Load with:
+
 ```python
 from smolagents import load_tool
 tool = load_tool("{username}/hf-model-downloads", trust_remote_code=True)
 ```
 
 #### Importing HF Spaces as Tools
+
 ```python
 image_tool = Tool.from_space(
     "black-forest-labs/FLUX.1-schnell",
@@ -6330,9 +6628,11 @@ image_tool = Tool.from_space(
     description="Generate an image from a prompt"
 )
 ```
+
 Uses `gradio-client` under the hood. Any public Gradio Space becomes an agent tool.
 
 #### Using LangChain Tools
+
 ```python
 from langchain.agents import load_tools
 from smolagents import Tool
@@ -6345,6 +6645,7 @@ search_tool = Tool.from_langchain(load_tools(["serpapi"])[0])
 smolagents v1.26.0 has first-class MCP support, the most advanced integration among HF agent frameworks.
 
 #### Stdio-based MCP servers
+
 ```python
 from smolagents import MCPClient, CodeAgent
 from mcp import StdioServerParameters
@@ -6362,25 +6663,30 @@ with MCPClient(server_params) as tools:
 ```
 
 #### Streamable HTTP-based MCP servers
+
 ```python
 with MCPClient({"url": "http://127.0.0.1:8000/mcp", "transport": "streamable-http"}) as tools:
     agent = CodeAgent(tools=tools, model=model, add_base_tools=True)
 ```
 
 #### Multi-MCP support (connect to multiple servers)
+
 ```python
 with MCPClient([server_params1, server_params2]) as tools:
     agent = CodeAgent(tools=tools, model=model, add_base_tools=True)
 ```
 
 #### Structured Output (MCP 2025-06-18+ spec)
+
 ```python
 with MCPClient(server_params, structured_output=True) as tools:
     agent = CodeAgent(tools=tools, model=model)
 ```
+
 When enabled, tools with `outputSchema` return structured data. The agent's system prompt includes JSON schema info for smarter tool usage. **Will become default in a future release.**
 
 #### ToolCollection.from_mcp() — Alternative API
+
 ```python
 from smolagents import ToolCollection
 
@@ -6393,6 +6699,7 @@ with ToolCollection.from_mcp(server_params, trust_remote_code=True) as tc:
 ### Advanced Agent Configuration
 
 #### Custom Termination Conditions
+
 ```python
 def is_integer(final_answer: str, agent_memory=None) -> bool:
     try:
@@ -6407,9 +6714,11 @@ agent = CodeAgent(
     final_answer_checks=[is_integer]
 )
 ```
+
 The agent will continue running if any check returns `False`, logging the error.
 
 #### Custom Instructions (System Prompt Extension)
+
 ```python
 agent = CodeAgent(
     tools=[],
@@ -6417,24 +6726,29 @@ agent = CodeAgent(
     instructions="Always verify your answer with at least two sources."
 )
 ```
+
 Instructions are appended to the system prompt, not replacing it.
 
 #### Inspecting Agent Runs
+
 ```python
 agent.logs  # Fine-grained step logs (dict per step)
 agent.write_memory_to_messages()  # Chat-format memory for LLM viewing
 ```
 
 #### Passing Additional Arguments
+
 ```python
 agent.run(
     "Transcribe this audio file",
     additional_args={"audio_url": "https://example.com/audio.mp3"}
 )
 ```
+
 These become accessible as Python variables in the agent's code execution.
 
 #### Managing Toolbox at Runtime
+
 ```python
 agent.tools["new_tool"] = my_custom_tool  # Add or replace
 ```
@@ -6442,6 +6756,7 @@ agent.tools["new_tool"] = my_custom_tool  # Add or replace
 ### CLI Tools
 
 smolagents ships with a CLI for quick agent runs:
+
 ```bash
 # Run interactively (prompts for arguments)
 smolagent
@@ -6476,6 +6791,7 @@ smolagent "Plan a trip to Tokyo, Kyoto and Osaka between Mar 28 and Apr 7." \
 7. **smolagents ≠ smol-course** — smolagents is an agent framework; smol-course is a fine-tuning curriculum.
 
 ### References
+
 - Official docs: https://huggingface.co/docs/smolagents/en/index
 - Guided tour: https://huggingface.co/docs/smolagents/en/guided_tour
 - Tools guide: https://huggingface.co/docs/smolagents/en/tutorials/tools
@@ -6487,12 +6803,14 @@ smolagent "Plan a trip to Tokyo, Kyoto and Osaka between Mar 28 and Apr 7." \
 - Collection from Hub: https://huggingface.co/docs/smolagents/en/tutorials/tools#use-a-collection-of-tools
 
 ## Entry 85: HF Hub OAuth and Token Management — Complete Reference
+
 **Date:** 2026-07-24
 **Topic:** `hf-hub-oauth-and-token-management` — Authentication on the HF Hub: token types, OAuth flows, Token Exchange, Trusted Publishers, and Spaces OAuth
 
 ### Overview
 
 The Hugging Face Hub supports multiple authentication mechanisms for different use cases:
+
 - **User Access Tokens** — direct tokens for humans, scripts, and CI
 - **OAuth 2.0 / OpenID Connect** — "Sign in with HF" for web apps, CLIs, and device flows
 - **Token Exchange (RFC 8693)** — Enterprise feature to programmatically issue tokens for org members by email
@@ -6523,17 +6841,21 @@ Best practice: **one token per app/use case**. Fine-grained tokens recommended f
 ### 3. OAuth App Creation
 
 #### Standard OAuth App
+
 Create at `https://huggingface.co/settings/applications/new`:
+
 - Client ID (public)
 - Client Secret (confidential — keep secure)
 - Redirect URIs (for authorization code flow)
 
 #### Public OAuth Apps (No Secret)
+
 - Create an app without a client secret
 - Uses PKCE (Proof Key for Code Exchange) instead
 - Ideal for CLIs, native apps, SPAs
 
 #### Automated OAuth via CIMD
+
 Supports **Client ID Metadata Documents** (CIMD) — add `/.well-known/oauth-cimd` to your domain returning:
 
 ```json
@@ -6552,15 +6874,19 @@ Use the CIMD URL as client ID + PKCE — no manual app registration needed. Usef
 ### 4. OAuth Flows
 
 #### Authorization Code Flow (Web Apps)
+
 ```
 GET https://huggingface.co/oauth/authorize?client_id=ID&redirect_uri=URI&scope=SCOPES&response_type=code&state=STATE
 ```
+
 User authorizes → redirect back with `code` → `POST /oauth/token` with code → get access + ID tokens.
 
 #### Device Code Flow (CLIs, Headless)
+
 ```
 POST https://huggingface.co/oauth/device -d "client_id=$CLIENT_ID"
 ```
+
 Returns `device_code`, `user_code`, `verification_uri`. User opens URL, enters code, authorizes. Then:
 
 ```
@@ -6568,6 +6894,7 @@ POST https://huggingface.co/oauth/token -d "grant_type=urn:ietf:params:oauth:gra
 ```
 
 #### PKCE (Public Apps)
+
 For apps without a client secret. Generate `code_verifier` (random string) → hash to `code_challenge` → send with authorization request → send verifier with token request.
 
 ### 5. OAuth Scopes (Supported)
@@ -6618,6 +6945,7 @@ Programmatic token issuance for organization members — no interactive user con
 **Authentication**: HTTP Basic with Base64-encoded `client_id:client_secret`.
 
 **Request** (issue token by email):
+
 ```bash
 curl -X POST "https://huggingface.co/oauth/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
@@ -6628,6 +6956,7 @@ curl -X POST "https://huggingface.co/oauth/token" \
 ```
 
 **Response**:
+
 ```json
 {
   "access_token": "hf_oauth_...",
@@ -6640,6 +6969,7 @@ curl -X POST "https://huggingface.co/oauth/token" \
 ```
 
 **Security**:
+
 - Organization-scoped only (cannot access user's personal repos)
 - Default 8-hour expiry (org admin can configure up to 30 days)
 - No refresh tokens
@@ -6655,15 +6985,18 @@ Keyless authentication from CI/CD pipelines — no `HF_TOKEN` secret to store.
 **Supported providers**: GitHub Actions, GitLab CI, CircleCI, Bitbucket Pipelines (any OIDC-compliant provider works).
 
 **Two flavors**:
+
 - **Repo publisher** (configured on repo Settings → Trusted Publishers): write access to that one repo
 - **User publisher** (configured in Authentication Settings → CI/CD Access): read-only, `gated-repos` scope
 
 **How it works**:
+
 1. CI provider mints an OIDC ID token describing the job
 2. Client POSTs token to `POST https://huggingface.co/oauth/token` with `resource` (repo or username)
 3. Hub verifies claims against configured publisher → returns short-lived HF token (valid 60 min)
 
 **GitHub Actions example**:
+
 ```yaml
 jobs:
   publish:
@@ -6678,6 +7011,7 @@ jobs:
 ```
 
 **GitLab CI example**:
+
 ```yaml
 publish:
   id_tokens:
@@ -6690,6 +7024,7 @@ publish:
 ```
 
 **API reference**:
+
 ```
 POST https://huggingface.co/oauth/token
 Content-Type: application/json
@@ -6739,7 +7074,9 @@ Users select which orgs to grant access to during authorization.
 || RFC 8628 (Device Code) | https://www.rfc-editor.org/rfc/rfc8628.html |
 
 ---
+
 ## Entry 86: HF Hub Auth Deep-Dive — Device Code OAuth, Trusted Publishers API & Token Exchange in Practice
+
 **Date:** 2026-07-24
 **Topic:** `hf-hub-oauth-and-token-management` — Deep-dive into practical implementation of Device Code OAuth (Python polling loop), Trusted Publishers API (OIDC keyless CI/CD), and Token Exchange (RFC 8693) for organizations
 
@@ -6748,6 +7085,7 @@ Users select which orgs to grant access to during authorization.
 Device Code flow is the primary authentication mechanism for CLIs, headless servers, and Hermes agents that cannot open a browser to redirect back.
 
 #### Step 1: Create a Public OAuth App (PKCE-compatible)
+
 - Visit https://huggingface.co/settings/applications/new
 - Create an app with `token_endpoint_auth_method = none` (no client secret)
 - For CIMD-automated creation: host `/.well-known/oauth-cimd.json` on your domain with `token_endpoint_auth_method: "none"`
@@ -6844,6 +7182,7 @@ models = api.list_models()
 ```
 
 **Key considerations:**
+
 - Tokens expire after 8 hours (28800s). No refresh token is issued — re-authenticate via device flow.
 - The `id_token` is a JWT. Decode its payload (without verification for debugging) using `jwt.decode(id_token, options={"verify_signature": False})`.
 - For headless environments without a browser, print `verification_uri_complete` as a QR code or direct URL.
@@ -6865,12 +7204,14 @@ Trusted Publishers let CI/CD workflows get a short-lived HF token without storin
 #### Two Flavors
 
 **Repo-scoped token:**
+
 - Configure Trusted Publisher on a specific repo (Settings → Trusted Publishers)
 - Token can read/write only that repo
 - Pushes attributed to synthetic `[OIDC]` system user
 - Token prefix: `hf_jwt_...`
 
 **User-scoped token:**
+
 - Configure Trusted Publisher on a user account
 - Token can read gated repos the user has access to, uses user's rate limits
 - Read-only: `gated-repos` scope only. Cannot write or read private repos.
@@ -6904,6 +7245,7 @@ else:
 #### CI Provider Examples
 
 **GitHub Actions:**
+
 ```yaml
 jobs:
   publish:
@@ -6917,6 +7259,7 @@ jobs:
 ```
 
 **GitLab CI:**
+
 ```yaml
 job:
   id_tokens:
@@ -6927,6 +7270,7 @@ job:
 ```
 
 **CircleCI:**
+
 ```yaml
 version: 2.1
 jobs:
@@ -6958,6 +7302,7 @@ The `hf` CLI surfaces `(Request ID: ...)` on failure — include this in support
 Enterprise orgs can programmatically issue tokens for members by email, without requiring each member to create their own token.
 
 #### Prerequisites
+
 - Enterprise plan
 - OAuth app bound to the organization
 - Org admin creates the app at Settings → Applications
@@ -7016,6 +7361,7 @@ resp = httpx.post(
 ```
 
 **Security constraints:**
+
 - Organization-scoped only: tokens access resources within the org only
 - No personal private repos or other orgs
 - Short-lived: 8 hours default (admin-configurable up to 30 days)
@@ -7059,9 +7405,11 @@ Orgs on Team/Enterprise plans can enforce token policies:
 ## 2026-07-27: hf-spaces-oauth-app-integration — Complete Spaces OAuth Guide (Topic #208)
 
 ### Summary
+
 Comprehensive guide to adding a **"Sign-In with HF"** button to Hugging Face Spaces using OAuth 2.0 / OpenID Connect. Covers the automatic OAuth app creation via Space config (`hf_oauth: true`), the full list of scopes, the authorization code flow with PKCE, device code flow for CLIs, CIMD (Client ID Metadata Documents) for ephemeral apps, Gradio's built-in OAuth support, huggingface.js integration, and Python device code examples. Complements the existing OAuth token presets and token exchange content above.
 
 ### Sources
+
 - Official docs: https://huggingface.co/docs/hub/en/spaces-oauth
 - General OAuth page: https://huggingface.co/docs/hub/en/oauth
 - CIMD spec: https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/
@@ -7169,6 +7517,7 @@ redirect_uri = f"https://{os.getenv('SPACE_HOST')}/login/callback"
 #### Authorization Code Flow with PKCE (Spaces)
 
 **Step A — Build the authorize URL:**
+
 ```
 https://huggingface.co/oauth/authorize?
   redirect_uri={REDIRECT_URI}&
@@ -7185,10 +7534,12 @@ https://huggingface.co/oauth/authorize?
 
 **Step B — Handle the callback:**
 User authorizes → HF redirects to `{REDIRECT_URI}?code={AUTH_CODE}&state={STATE}`
+
 - Verify `state` matches what you sent
 - Exchange `code` for tokens
 
 **Step C — Token exchange (POST to `https://huggingface.co/oauth/token`):**
+
 ```
 POST /oauth/token
 Content-Type: application/x-www-form-urlencoded
@@ -7202,6 +7553,7 @@ code_verifier={ORIGINAL_CODE_VERIFIER}
 ```
 
 **Response:**
+
 ```json
 {
   "access_token": "hf_oauth_...",
@@ -7220,6 +7572,7 @@ code_verifier={ORIGINAL_CODE_VERIFIER}
 For CLI tools that can't open a browser redirect:
 
 **Step 1 — Request device code (POST to `/oauth/device`):**
+
 ```
 POST https://huggingface.co/oauth/device
 Content-Type: application/x-www-form-urlencoded
@@ -7231,6 +7584,7 @@ scope=openid profile
 For apps with a secret, add: `Authorization: Basic {base64(client_id:client_secret)}`
 
 **Response:**
+
 ```json
 {
   "device_code": "abc-def-ghi",
@@ -7243,6 +7597,7 @@ For apps with a secret, add: `Authorization: Basic {base64(client_id:client_secr
 ```
 
 **Step 2 — Poll for token (POST to `/oauth/token`):**
+
 ```
 POST https://huggingface.co/oauth/token
 Content-Type: application/x-www-form-urlencoded
@@ -7255,6 +7610,7 @@ grant_type=urn:ietf:params:oauth:grant-type:device_code
 Poll every `interval` seconds until user completes auth in browser.
 
 **Python device code example (public app, no secret):**
+
 ```python
 import httpx, time, webbrowser
 
@@ -7308,6 +7664,7 @@ demo.launch()
 ```
 
 Gradio automatically handles the redirect, token exchange, and user info retrieval. The `request.oauth_user` dict contains:
+
 ```python
 {
   "sub": "user_id",
@@ -7349,6 +7706,7 @@ https://huggingface.co/.well-known/oauth-client-metadata/Spaces_abc123
 ```
 
 This allows:
+
 - Automated app discovery
 - No settings page registration needed
 - Metadata includes redirect URIs, scopes, and app info
@@ -7397,6 +7755,7 @@ Unauthorized users see "You are not authorized to use this Space" on sign-in.
 | Static Spaces | Must use JS library or implement OAuth manually |
 
 ### References
+
 - https://huggingface.co/docs/hub/en/spaces-oauth
 - https://huggingface.co/docs/hub/en/oauth
 - https://huggingface.co/.well-known/openid-configuration
@@ -7411,6 +7770,7 @@ Unauthorized users see "You are not authorized to use this Space" on sign-in.
 ---
 
 ## Entry 146: huggingface_hub Authentication Pipeline — Source-Code Deep Dive (2026-07-25)
+
 **Date:** 2026-07-25
 **Topic:** hf-auth-login-internals-deep-dive — The complete internal implementation of login/logout/token management in huggingface_hub v1.24.0
 
@@ -7442,10 +7802,12 @@ Key design: each step short-circuits. If OIDC is configured, it takes precedence
 Tokens are stored in two files:
 
 **Active token file** (HF_TOKEN_PATH):
+
 - Single raw token value (just the string, no metadata)
 - Created/updated by _write_secret() which sets 0o600 file mode + 0o700 parent dir mode (POSIX only; best-effort on Windows)
 
 **Stored tokens file** (HF_STORED_TOKENS_PATH):
+
 - INI format using configparser (interpolation disabled to preserve % in tokens)
 - Each section is a token name, with fields:
   - hf_token (required) — the actual token value
@@ -7462,6 +7824,7 @@ get_token() -> _get_token_from_file_refreshed(token)
   -> _refresh_oauth_token_if_needed(token)
 
 Key mechanics:
+
 - **In-process cache** (_OAUTH_REFRESH_CACHE): avoids re-reading stored tokens file (and re-hitting the network) on every get_token() call — critical since get_token() runs on every HTTP request
 - **Recheck interval**: _OAUTH_RECHECK_INTERVAL = 300s (5 min) when no metadata or refresh failed
 - **Refresh margin**: _OAUTH_REFRESH_MARGIN = 86400s (24 hours) — refreshes when less than 1 day of validity remains
@@ -7472,12 +7835,14 @@ Key mechanics:
 ### 4. Login Entry Points
 
 **login(token=None)** (default path):
+
 1. If token passed directly -> _validate_and_save_token(token, add_to_git_credential)
 2. If no token -> auto-detect environment:
    - In a notebook: delegates to notebook_login()
    - In a terminal: delegates to interpreter_login()
 
 **notebook_login()**:
+
 1. Checks skip_if_logged_in (default True) — returns early if get_token() is not None
 2. Falls back to interpreter_login() if IPython not available
 3. Calls request_device_code() to get device + user code
@@ -7487,6 +7852,7 @@ Key mechanics:
 7. On failure: displays error in HTML widget
 
 **interpreter_login()**:
+
 1. Checks skip_if_logged_in
 2. Offers a choice via select_choice(): browser-based OAuth vs paste existing token
 3. Browser choice: calls _device_code_login()
@@ -7511,6 +7877,7 @@ When a token is provided (from any login path), the validation chain is:
 ### 6. Logout Pipeline
 
 **logout(token_name=None)**:
+
 - No token_name -> delete ALL stored tokens: unlink both HF_TOKEN_PATH and HF_STORED_TOKENS_PATH
 - Specific token_name -> _logout_from_token():
   1. Remove the token's section from stored_tokens INI
@@ -7521,6 +7888,7 @@ When a token is provided (from any login path), the validation chain is:
 ### 7. Token Switching (auth_switch)
 
 auth_switch(token_name):
+
 1. Looks up token by name in stored_tokens INI via _get_token_by_name()
 2. Writes it to HF_TOKEN_PATH -> becomes active
 3. Optionally sets git credential
@@ -7543,11 +7911,13 @@ The zero-cost, no-secret auth for CI/CD:
 utils/_oauth_device.py contains two functions:
 
 **request_device_code()**:
+
 - POST with client_id (constant)
 - Normalizes response: defaults interval to 5s, expires_in to 900s
 - Returns typed dict DeviceCodeInfo
 
 **poll_device_token()**:
+
 - Polls token endpoint with grant_type=device_code + device_code + client_id
 - Handles OAuth error states per RFC 8628:
   - authorization_pending -> call on_pending callback, keep polling
@@ -7559,6 +7929,7 @@ utils/_oauth_device.py contains two functions:
 - Returns OAuthTokenResponse typed dict
 
 **refresh_access_token()**:
+
 - POST with grant_type=refresh_token + refresh_token + client_id
 - Raises DeviceCodeError with invalid_grant on expiry/revocation
 - Used by utils/_auth.py::_refresh_oauth_token_if_needed()
@@ -7590,6 +7961,7 @@ utils/_oauth_device.py contains two functions:
 | _OIDC_REFRESH_MARGIN (300s) | Refresh margin for OIDC tokens |
 
 ### Sources
+
 - Source code: huggingface_hub/_login.py
 - Source code: huggingface_hub/utils/_auth.py
 - Source code: huggingface_hub/utils/_oauth_device.py
@@ -7598,14 +7970,13 @@ utils/_oauth_device.py contains two functions:
 - Docs: Trusted Publishers
 - RFC 8628 (Device Code OAuth), RFC 8693 (Token Exchange)
 
-
 ---
 
 ## Entry 146: huggingface_hub Authentication Pipeline — Source-Code Deep Dive (2026-07-25)
+
 **Date:** 2026-07-25  
-**Topic:**   
+**Topic:**
 
 ### Modules Involved
 
 ...
-

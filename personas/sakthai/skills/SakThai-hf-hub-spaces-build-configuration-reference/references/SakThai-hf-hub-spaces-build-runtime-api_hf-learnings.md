@@ -92,6 +92,7 @@ results = api.search_spaces(
 ```
 
 Returns `Iterable[SpaceSearchResult]` with fields:
+
 - `id` (str) — `"username/repo-name"`
 - `author`, `title`, `emoji`, `sdk`
 - `likes` (int), `private` (bool), `tags` (list[str])
@@ -180,6 +181,7 @@ api.delete_space_volumes("user/my-space")
 ```
 
 **Volume fields:**
+
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `type` | Literal["bucket","model","dataset","space"] | Yes | Resource type |
@@ -190,6 +192,7 @@ api.delete_space_volumes("user/my-space")
 | `path` | str\|None | No | Subfolder prefix to mount |
 
 **Volume serialization:**
+
 - `to_dict()` — converts to JSON payload for Hub API
 - `to_uri()` — returns HF mount URI string for CLI use
 
@@ -235,12 +238,14 @@ Only available with PRO/Team plan.
 ### 10. Secrets & Variables Deep Dive
 
 **SpaceSecret** (returned by `get_space_secrets`):
+
 - `key` (str) — secret name
 - `description` (str | None)
 - `updated_at` (datetime | None)
 - **Value is write-only** — cannot be read back after creation
 
 **SpaceVariable** (returned by `get_space_variables`):
+
 - `key` (str)
 - `value` (str) — **visible** in UI and API
 - `description` (str | None)
@@ -455,6 +460,7 @@ hf repos create my-space --type space --template Streamlit
 ### 9. Integration with Existing Spaces APIs
 
 Space Templates naturally compose with all other Spaces management APIs:
+
 - `space_hardware`, `space_sleep_time`, `space_secrets` — work alongside `space_template`
 - `wait_for_space()` — use after creation to wait for template-based Space to be ready
 - `add_space_secret()`, `set_space_volumes()` — all post-creation operations work normally

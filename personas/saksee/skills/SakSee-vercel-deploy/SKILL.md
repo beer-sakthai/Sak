@@ -18,6 +18,7 @@ Deploy static sites to Vercel via Composio or git push.
 ### Git Push (Recommended)
 
 For repos with Vercel integration:
+
 1. Push to `main` branch
 2. Vercel auto-detects and deploys
 3. URL: `<project>.vercel.app`

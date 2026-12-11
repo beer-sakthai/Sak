@@ -36,6 +36,7 @@ Operated by **SakKing** (`@sakking_agent_bot`), Deputy 1 and General Assistant/R
 ## 2. Core Execution Patterns
 
 ### Pattern A: Automated One-Shot Coding Task (Print Mode)
+
 ```bash
 claude -p "Refactor database query logic in personas/sakthai/memory/store.py" \
   --output-format json \
@@ -45,11 +46,13 @@ claude -p "Refactor database query logic in personas/sakthai/memory/store.py" \
 ```
 
 ### Pattern B: Piped Code Review / Analysis
+
 ```bash
 git diff HEAD~1 | claude -p "Review these changes for regression risks" --max-turns 1
 ```
 
 ### Pattern C: Structured JSON Output with Schema
+
 ```bash
 claude -p "Extract exported functions in src/" \
   --output-format json \
@@ -62,4 +65,5 @@ claude -p "Extract exported functions in src/" \
 ## 3. Reference Documents
 
 For comprehensive flag tables, tmux REPL scripts, dialog handling, and subagent schemas:
+
 - [Claude Code CLI & Tmux Integration Guide](./references/cli-and-tmux-guide.md)

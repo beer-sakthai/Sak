@@ -67,6 +67,7 @@ Provide these key capabilities:
 Prefer environment variables over hard-coding parameters when creating the client. Initialize the client without parameters to automatically pick up these values.
 
 ### Application Default Credentials (ADC)
+
 Set these variables for standard [Google Cloud authentication](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/start/gcp-auth.md.txt):
 
 ```bash
@@ -79,6 +80,7 @@ export GOOGLE_GENAI_USE_ENTERPRISE=true
 - If a user explicitly asks to use a specific region (e.g., `us-central1`, `europe-west4`), specify that region in the `GOOGLE_CLOUD_LOCATION` parameter instead. Reference the [supported regions documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations.md.txt) if needed.
 
 ### Agent Platform in Express Mode
+
 Set these variables when using [Express Mode](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/api-keys.md.txt) with an API key:
 
 ```bash
@@ -87,6 +89,7 @@ export GOOGLE_GENAI_USE_ENTERPRISE=true
 ```
 
 ### Initialization
+
 Initialize the client without arguments to pick up environment variables:
 
 ```python

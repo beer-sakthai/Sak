@@ -31,6 +31,7 @@ Only `SKILL.md` was modified. All 45 reference files are verbatim copies.
 ## Syncing with upstream
 
 To pull upstream updates:
+
 ```bash
 # Compare versions
 curl -sL https://raw.githubusercontent.com/JimLiu/baoyu-skills/main/skills/baoyu-infographic/SKILL.md | head -5

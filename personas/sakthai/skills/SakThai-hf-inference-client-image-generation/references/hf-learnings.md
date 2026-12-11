@@ -6,6 +6,7 @@
 ## 2026-07-25: hf-inference-client-image-generation-patterns — Image Generation via Serverless Inference API (Topic #374)
 
 ### Summary
+
 Deep dive into image generation through Hugging Face's serverless Inference API using `huggingface_hub`'s `InferenceClient`. Covers all four image generation methods (`text_to_image`, `image_to_image`, `inpaint`, `controlnet`), supported model families (Stable Diffusion 1.5/XL/3, Flux.1-dev, FLUX.1-schnell, Playground v2.5), parameter tuning per model family, streaming limitations, content filter handling, provider routing for image models, and cost/rate-limit considerations unique to image generation.
 
 ---
@@ -71,11 +72,13 @@ def text_to_image(
 | Playground v2.5 | 50 | 1024×1024 | 3.0 | edm-style scheduler |
 
 **SD3/3.5 specific kwargs** (passed as `**kwargs`):
+
 - `cfg_rescale=0.7` — CFG rescaling factor (0–1). Default 0.7 recommended for SD3.
 - `max_sequence_length=256` — T5 context window (77 for CLIP-only, up to 512 for Flux).
 - `prompt_2` / `prompt_3` — separate prompts for each text encoder.
 
 **Flux-specific kwargs:**
+
 - `max_sequence_length=512` — T5 context (default 512, reduce to 256 for speed).
 - `guidance_scale=3.5` — Flux uses guidance, Schnell uses 0.0 (disabled).
 
@@ -100,6 +103,7 @@ def image_to_image(
 ```
 
 **Key parameter — `strength`:**
+
 - `0.0` — no change (returns original image)
 - `0.3` — subtle texture/style change
 - `0.5` — moderate reinterpretation
@@ -107,6 +111,7 @@ def image_to_image(
 - `1.0` — complete regeneration (same as text_to_image with noise)
 
 **Image preparation:**
+
 - The input `image` is converted to bytes internally (PNG format, auto-resized to model's target size if `height`/`width` not specified).
 - Best practice: pre-process to the model's native resolution to avoid unexpected cropping.
 
@@ -132,11 +137,13 @@ def inpaint(
 ```
 
 **Mask requirements:**
+
 - `mask_image` must be a **binary mask** (white = keep, black = inpaint).
 - Automatically resized to match `image` dimensions.
 - For best results with SD inpainting models (e.g., `runwayml/stable-diffusion-inpainting`), use a model fine-tuned specifically for inpainting rather than a base text-to-image model.
 
 **Available inpainting models on serverless:**
+
 - `runwayml/stable-diffusion-inpainting` — SD 1.5 inpaint fine-tune (fast, widely available)
 - `stabilityai/stable-diffusion-xl-inpainting` — SDXL inpaint (higher quality)
 - `black-forest-labs/FLUX.1-dev` — via FluxFillPipeline behind the API (auto-detected when mask provided with Flux model)
@@ -182,11 +189,13 @@ The `controlnet_model` parameter selects which control condition to apply. Commo
 Image generation models have different provider availability than text models.
 
 **Default provider routing** (when `model` is specified):
+
 1. The Hub maps the model ID to its available serverless providers.
 2. Image models are typically NOT routed through text-inference providers (TGI, etc.).
 3. They use dedicated image inference providers: Fal AI, Replicate, Banana, etc.
 
 **Forcing a specific provider:**
+
 ```python
 # Use the InferenceClient with provider hint via headers
 image = client.text_to_image(
@@ -235,6 +244,7 @@ except HfHubHTTPError as e:
 ```
 
 **Content filter behavior by provider:**
+
 - **HF Native:** Returns 422 with `"content_filter"` error message. Image may be a black placeholder.
 - **Fal:** Returns success but with a safety check warning in response headers.
 - **Replicate:** Returns a black image by default (configurable via `disable_safety_checker` param where supported).
@@ -262,6 +272,7 @@ def validate_size(model_hint: str, width: int, height: int) -> bool:
 #### 4.3 Rate Limiting and Cost
 
 Image generation is significantly more expensive than text:
+
 - **HF Free tier:** ~3–5 image generations per hour (varies by model, GPU availability)
 - **Paid tier:** Pay-per-image (Fal: ~$0.002–0.05/image depending on model and steps)
 - **Rate limit errors:** 429 status → retry with exponential backoff (same as text)
@@ -289,6 +300,7 @@ def generate_with_retry(client, prompt, model, max_retries=3):
 ### 5. Output Formats and Optimization
 
 **Output byte format negotiation:**
+
 - Default output is PNG (lossless, large).
 - JPEG yields smaller payloads (2–5× smaller) with quality loss.
 - Not all models support format selection — falls back to PNG when unsupported.
@@ -305,6 +317,7 @@ image = client.text_to_image(
 ```
 
 **In-memory optimization:**
+
 ```python
 from io import BytesIO
 
@@ -327,6 +340,7 @@ img = Image.open(BytesIO(raw_bytes))
 Unlike text generation where `stream=True` yields token-by-token output, **image generation does NOT support streaming** in the Inference API. The entire image is returned as a complete binary payload.
 
 **Workaround for progress feedback:**
+
 ```python
 import threading
 import time
@@ -383,15 +397,18 @@ def ensemble_generate(prompt: str, models: list[str], n_images: int = 4):
 ### 8. Model Selection Strategy
 
 **Fastest (cheapest):**
+
 - `stabilityai/stable-diffusion-2-1` — ~2s on T4, widely available
 - `black-forest-labs/FLUX.1-schnell` — 4 steps, ~3s, excellent quality-to-speed ratio
 
 **Best quality:**
+
 - `black-forest-labs/FLUX.1-dev` — 50 steps, best overall quality, ~15–30s
 - `stabilityai/stable-diffusion-3.5-large` — good quality, ~10–15s
 - `playgroundai/playground-v2.5-1024px-aesthetic` — excellent aesthetics, ~10s
 
 **Free tier optimized:**
+
 - Stick to models ≤ 2GB (SD 1.5, SDXL-turbo, FLUX.1-schnell)
 - Reduce steps: SD 1.5 at 15 steps, SDXL at 20 steps, Schnell at 4 steps
 

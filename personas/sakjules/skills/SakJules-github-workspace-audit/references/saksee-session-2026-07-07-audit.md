@@ -53,6 +53,7 @@ ls -la /opt/data/Sak/dashboard/
 ## Memory Updates
 
 The following facts were confirmed and should be stored in memory:
+
 - Dashboard is running from Sak repository, not sakthai-agent-v2
 - Dashboard directory is at `/opt/data/Sak/dashboard/`
 - Repository is cloned from `https://github.com/beer-sakthai/Sak.git`

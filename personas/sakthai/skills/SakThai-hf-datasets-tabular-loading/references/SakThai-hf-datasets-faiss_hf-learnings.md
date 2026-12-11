@@ -43,6 +43,7 @@ Adds a FAISS index to a column. Operates **in-place** on the dataset.
 | `"HNSW32,PQ8"` | HNSW + PQ | Memory-efficient graph search |
 
 **GPU Considerations:**
+
 - Single GPU: `device=0`
 - All GPUs: `device=-1`
 - Specific GPUs: `device=[0, 1, 2]`
@@ -55,7 +56,7 @@ Adds a FAISS index to a column. Operates **in-place** on the dataset.
 
 Retrieves the `k` closest examples to the query vector.
 
-- **Returns:** `(scores, retrieved_examples)` 
+- **Returns:** `(scores, retrieved_examples)`
   - `scores`: list of distances/similarities
   - `retrieved_examples`: dict of column_name → list of values (like a dataset slice)
 
@@ -66,6 +67,7 @@ Returns indices and scores only (no full examples).
 - **Returns:** `(scores, indices)`
 
 **Example:**
+
 ```python
 from datasets import load_dataset
 from transformers import DPRQuestionEncoder, DPRQuestionEncoderTokenizer
@@ -100,6 +102,7 @@ Serializes the FAISS index to disk. The index file contains the raw FAISS index 
 Loads a previously saved FAISS index and attaches it to the dataset.
 
 **Remote URI support** (since datasets v2.11.0):
+
 ```python
 # Load from S3
 ds.load_faiss_index('embeddings', 's3://my-bucket/index.faiss',
@@ -110,6 +113,7 @@ ds.load_faiss_index('embeddings', 'https://example.com/index.faiss')
 ```
 
 **Workflow:**
+
 ```python
 # Save
 ds.save_faiss_index('embeddings', 'my_index.faiss')

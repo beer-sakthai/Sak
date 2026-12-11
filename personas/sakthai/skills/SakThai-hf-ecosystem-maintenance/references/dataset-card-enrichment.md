@@ -5,6 +5,7 @@ Documented 2026-07-29 — patterns for enriching dataset cards with badges, cros
 ## Why Enrich Dataset Cards?
 
 Dataset cards drive discoverability differently than model cards:
+
 - **Models** attract users via pipeline tags and search widgets
 - **Datasets** attract users via card metadata search and ecosystem cross-references
 - A dataset with no badges or cross-links is invisible even when it's essential (e.g., irrelevance-supplement, bench-v1)

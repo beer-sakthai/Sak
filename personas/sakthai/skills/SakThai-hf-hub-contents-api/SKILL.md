@@ -21,9 +21,11 @@ created: 2026-07-24
 # HF Hub Contents API
 
 ## Description
+
 Deep knowledge of the Hugging Face Hub's Repository Contents API — listing, inspecting, and navigating repo file trees, getting path metadata with security scan results and last-commit info, enumerating branches/tags/refs, and querying commit history. Covers `list_repo_tree`, `get_paths_info`, `list_repo_files`, `list_repo_refs`, `list_repo_commits`, and the underlying dataclasses (`RepoFile`, `RepoFolder`, `GitRefs`, `GitRefInfo`, `GitCommitInfo`).
 
 ## When to Use
+
 - Need to list all files in a repo without cloning it
 - Need detailed metadata about specific files (size, LFS info, security scan results, last commit)
 - Need to enumerate branches, tags, and pull request refs
@@ -31,6 +33,7 @@ Deep knowledge of the Hugging Face Hub's Repository Contents API — listing, in
 - Need to navigate repo directory trees programmatically
 
 ## Key APIs
+
 | Method | Use Case |
 |--------|----------|
 | `list_repo_tree()` | Navigate repo file tree (folder listing) |
@@ -43,6 +46,7 @@ Deep knowledge of the Hugging Face Hub's Repository Contents API — listing, in
 | `super_squash_history()` | Squash entire git history |
 
 ## Core Dataclasses
+
 - `RepoFile` — file entry (path, size, blob_id, lfs, security, last_commit)
 - `RepoFolder` — folder entry (path, tree_id, last_commit)
 - `GitRefs` — container (branches, converts, tags, pull_requests)
@@ -53,4 +57,5 @@ Deep knowledge of the Hugging Face Hub's Repository Contents API — listing, in
 - `BlobSecurityInfo` — security scan (safe, status, av_scan, pickle_import_scan)
 
 ## Reference
+
 See `references/hf-learnings.md` for the complete deep-dive.

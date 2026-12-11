@@ -99,6 +99,7 @@ Content-addressed storage. Each file is stored once by its SHA-256 hash. Identic
 ### Snapshots
 
 Symlink forests. Each revision gets its own snapshot folder; files inside are symlinks pointing to `../../blobs/<hash>`. This lets you:
+
 - See a coherent file tree for any revision
 - Share identical files across revisions (same hash = same blob)
 - Keep old revisions indefinitely without extra storage
@@ -199,10 +200,12 @@ hf cache prune --dry-run
 ```
 
 **What `prune` removes:**
+
 - Revisions not referenced by any branch or tag (detached commits)
 - `.incomplete` files — partial blobs from interrupted downloads
 
 **What `prune` does NOT remove:**
+
 - Revisions still referenced by a branch, tag, or PR ref
 - Entire repos (use `rm` for that)
 

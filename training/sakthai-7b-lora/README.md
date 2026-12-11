@@ -20,6 +20,7 @@ HF_TOKEN=... uv run python submit_job.py
 ```
 
 ### Failure log
+
 | # | Root cause | Fix |
 |---|-----------|:----|
 | 1 | No `~/.cache/huggingface/token` in container | Pass `HF_TOKEN` as secret |

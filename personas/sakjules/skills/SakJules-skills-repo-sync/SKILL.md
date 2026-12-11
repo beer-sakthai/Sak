@@ -36,6 +36,7 @@ python3 personas/sakjules/skills/SakJules-skills-repo-sync/scripts/sync-skills.p
 ```
 
 **What it does:**
+
 1. Resolves GitHub PAT from `GH_TOKEN`, `GITHUB_TOKEN`, `gh auth token`, or local credentials.
 2. Scans all `SKILL.md` files under SakJules's skills directory.
 3. Compares base64 content against GitHub remote via `GET /contents/<path>`.

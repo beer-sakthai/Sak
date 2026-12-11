@@ -3,6 +3,7 @@
 ## Topic: hf-spaces-lifecycle — Hugging Face Spaces Sleep, Pause, Billing & Duration Management (Topic #268)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face Spaces lifecycle management — covering
 the complete sleep/pause/billing lifecycle for free (cpu-basic) and paid (GPU
 upgraded) hardware tiers. Key findings:
@@ -27,6 +28,7 @@ upgraded) hardware tiers. Key findings:
   unused Spaces = completely free operation.
 
 ### Source
+
 - HF Spaces Overview: https://huggingface.co/docs/hub/en/spaces-overview
 - HF Spaces GPU: https://huggingface.co/docs/hub/en/spaces-gpus
 - HF Spaces ZeroGPU: https://huggingface.co/docs/hub/en/spaces-zerogpu
@@ -35,6 +37,7 @@ upgraded) hardware tiers. Key findings:
 - ZeroGPU AOT Blog: https://huggingface.co/blog/zerogpu-aoti
 
 ### Skill
+
 mlops/hf-spaces-lifecycle — Complete reference for HF Spaces lifecycle:
 auto-sleep (free 48h vs paid custom), manual pause/resume, per-minute billing
 model, ZeroGPU dynamic allocation with daily quotas, programmatic hardware

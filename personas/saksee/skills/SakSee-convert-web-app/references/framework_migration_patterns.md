@@ -154,6 +154,7 @@ main().catch(console.error);
 When running as an MCP App, integrate with host styling for theme consistency. Use CSS variable fallbacks so the app looks correct in both modes.
 
 **Vanilla JS** — use helper functions:
+
 ```typescript
 import { applyDocumentTheme, applyHostStyleVariables, applyHostFonts } from "@modelcontextprotocol/ext-apps";
 
@@ -165,6 +166,7 @@ app.onhostcontextchanged = (ctx) => {
 ```
 
 **React** — use hooks:
+
 ```typescript
 import { useApp, useHostStyles } from "@modelcontextprotocol/ext-apps/react";
 

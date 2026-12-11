@@ -5,6 +5,7 @@ Extracted from https://huggingface.co/docs/hub/en/enterprise-sso (accessed 2026-
 ## Two Models
 
 ### Basic SSO
+
 - Part of Team & Enterprise plans
 - Adds access-control layer on top of standard HF login
 - Does NOT replace HF login — members keep existing credentials
@@ -13,6 +14,7 @@ Extracted from https://huggingface.co/docs/hub/en/enterprise-sso (accessed 2026-
 - SCIM on Enterprise: automates invitation of existing HF users (users must accept)
 
 ### Managed SSO
+
 - Enterprise Plus plan
 - Replaces HF login entirely — IdP becomes sole auth method across entire platform
 - Org controls full user lifecycle (creation to deactivation)
@@ -23,6 +25,7 @@ Extracted from https://huggingface.co/docs/hub/en/enterprise-sso (accessed 2026-
 - Setup requires coordination with HF team
 
 ## Protocols
+
 - Both models: SAML 2.0 and OIDC
 - Popular IdPs: Okta, Microsoft Entra ID (Azure AD), Google Workspace
 - Role mapping: Yes (both)
@@ -47,6 +50,7 @@ Extracted from https://huggingface.co/docs/hub/en/enterprise-sso (accessed 2026-
 ## Enterprise Feature Family (discovered from HF docs sidebar)
 
 Under Team & Enterprise Plans:
+
 - Single Sign-On (SSO)
 - Audit Logs
 - Storage Regions

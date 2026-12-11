@@ -7,6 +7,7 @@ Complete guide to creating domain-specific evaluation tasks in lm-evaluation-har
 Custom tasks allow you to evaluate models on your own datasets and metrics. Tasks are defined using YAML configuration files with optional Python utilities for complex logic.
 
 **Why create custom tasks**:
+
 - Evaluate on proprietary/domain-specific data
 - Test specific capabilities not covered by existing benchmarks
 - Create evaluation pipelines for internal models
@@ -31,6 +32,7 @@ metric_list:
 ```
 
 **Run it**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -80,6 +82,7 @@ metadata:
 ### Output Types
 
 **`generate_until`**: Free-form generation
+
 ```yaml
 output_type: generate_until
 generation_kwargs:
@@ -91,12 +94,14 @@ generation_kwargs:
 ```
 
 **`loglikelihood`**: Compute log probability of targets
+
 ```yaml
 output_type: loglikelihood
 # Used for perplexity, classification
 ```
 
 **`multiple_choice`**: Choose from options
+
 ```yaml
 output_type: multiple_choice
 doc_to_choice: "{{choices}}"  # List of choices
@@ -107,12 +112,14 @@ doc_to_choice: "{{choices}}"  # List of choices
 ### Local JSONL File
 
 `data/my_data.jsonl`:
+
 ```json
 {"question": "What is 2+2?", "answer": "4"}
 {"question": "Capital of France?", "answer": "Paris"}
 ```
 
 **Task config**:
+
 ```yaml
 dataset_path: data/my_data.jsonl
 dataset_kwargs:
@@ -131,6 +138,7 @@ test_split: validation
 ### CSV File
 
 `data/my_data.csv`:
+
 ```csv
 question,answer,category
 What is 2+2?,4,math
@@ -138,6 +146,7 @@ Capital of France?,Paris,geography
 ```
 
 **Task config**:
+
 ```yaml
 dataset_path: data/my_data.csv
 dataset_kwargs:
@@ -249,6 +258,7 @@ metric_list:
 **Goal**: Evaluate medical question answering.
 
 `medical_qa/medical_qa.yaml`:
+
 ```yaml
 task: medical_qa
 dataset_path: data/medical_qa.jsonl
@@ -288,6 +298,7 @@ metadata:
 ```
 
 `medical_qa/utils.py`:
+
 ```python
 from sklearn.metrics import f1_score
 import re
@@ -320,6 +331,7 @@ def extract_medical_terms(text):
 ### Example 2: Code Evaluation
 
 `code_eval/python_challenges.yaml`:
+
 ```yaml
 task: python_challenges
 dataset_path: data/python_problems.jsonl
@@ -354,6 +366,7 @@ metadata:
 ```
 
 `code_eval/utils.py`:
+
 ```python
 import subprocess
 import json
@@ -389,6 +402,7 @@ def process_code_results(doc, results):
 ### Example 3: Instruction Following
 
 `instruction_eval/instruction_eval.yaml`:
+
 ```yaml
 task: instruction_following
 dataset_path: data/instructions.jsonl
@@ -420,6 +434,7 @@ process_docs: !function utils.add_constraint_checkers
 ```
 
 `instruction_eval/utils.py`:
+
 ```python
 from sentence_transformers import SentenceTransformer, util
 
@@ -496,6 +511,7 @@ metric_list:
 ### Task Groups
 
 Create `my_tasks/_default.yaml`:
+
 ```yaml
 group: my_eval_suite
 task:
@@ -505,6 +521,7 @@ task:
 ```
 
 **Run entire suite**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \

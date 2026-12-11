@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-inference-endpoints-deep-dive-v2 — Inference Endpoints Complete Architecture Deep-Dive (Topic #259)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face Inference Endpoints — the managed production-grade deployment service. Covers the full architecture (container lifecycle, inference engines, orchestration), vLLM parallelism strategies (TP×DP=total GPUs), dual autoscaling strategies with scale-to-zero (`X-Scale-Up-Timeout` header), observability (HTTP metrics, latency distributions p50/p95/p99, OpenMetrics for Prometheus/Grafana), analytics dashboard (pending requests, hardware utilization, running replicas), configuration options (hardware selection across AWS/Azure/GCP, authentication modes, AWS PrivateLink, secrets, tags), logs interface (real-time filtering, per-replica, pagination), custom containers with FastAPI + ModelManager pattern, quota management, audit logs, the model catalog system, and enterprise features (SSO, resource groups, contract billing). Includes the REST API (OpenAPI v2 on `api.endpoints.huggingface.cloud`) and Python SDK (`huggingface_hub` `HfApi` methods) references.
 
 ### Source
+
 - Inference Endpoints Documentation: https://huggingface.co/docs/inference-endpoints/en/index
 - Quick Start: https://huggingface.co/docs/inference-endpoints/en/quick_start
 - How It Works: https://huggingface.co/docs/inference-endpoints/en/about
@@ -23,6 +25,7 @@ Comprehensive deep-dive on Hugging Face Inference Endpoints — the managed prod
 - OpenAPI Specification: https://api.endpoints.huggingface.cloud
 
 ### Skill
+
 mlops/hf-inference-endpoints — Hugging Face Inference Endpoints comprehensive reference: full architecture, 7 supported inference engines, vLLM TP/DP parallelism strategy, dual autoscaling strategies (hardware utilization + pending requests), scale-to-zero with X-Scale-Up-Timeout, observability (HTTP/latency/hardware metrics, OpenMetrics Prometheus integration), configuration (hardware across AWS/Azure/GCP, authentication, PrivateLink, secrets, tags), custom containers with FastAPI+ModelManager pattern, quota management, audit logs, and enterprise features
 
 ---
@@ -36,6 +39,7 @@ Inference Endpoints is a managed container orchestration service specifically de
 3. **Production Infrastructure** — Fully managed by Inference Endpoints: provisioning, scaling, monitoring, security
 
 Under the hood, each endpoint is a **prebuilt Docker container** that includes:
+
 - The selected inference engine software
 - Model weights downloaded from `/repository` (the Hub mount point)
 - Configuration and environment variables
@@ -62,6 +66,7 @@ vLLM supports two parallelism strategies for distributed inference, and understa
 **Fundamental formula:** `tensor_parallel_size × data_parallel_size = total GPUs on instance`
 
 #### Tensor Parallelism (TP)
+
 Splits model weights across multiple GPUs **within each layer**. Each GPU holds a slice and computes its portion, then synchronizes. Use TP when the model is too large for a single GPU.
 
 - Llama 3 8B (FP16, ~16GB) → `tensor_parallel_size=1` (fits on 1 GPU)
@@ -69,6 +74,7 @@ Splits model weights across multiple GPUs **within each layer**. Each GPU holds 
 - Llama 3.1 405B (FP16, ~810GB) → `tensor_parallel_size=8` (needs 8×80GB GPUs)
 
 #### Data Parallelism (DP)
+
 Runs **independent copies** of the model on different GPUs. Each copy handles different requests. Use DP when the model fits on fewer GPUs than the instance provides — maximizes throughput.
 
 #### Combined TP + DP Strategy
@@ -84,11 +90,13 @@ Example: Serving Llama 3 8B on 4×A100 80GB
 **Trade-off:** Higher DP → higher throughput but less KV cache memory per copy (shorter context). Higher TP → more memory per copy for KV cache (longer context) but lower throughput.
 
 **Recommended configuration workflow:**
+
 1. Calculate minimum TP: how many GPUs to fit the model in memory
 2. Set TP to that minimum
 3. Set DP = total instance GPUs ÷ TP
 
 **Common mistakes:**
+
 - TP=1, DP=1 for 7B on 4×A10G → 3 GPUs idle. Fix: `data_parallel_size=4`
 - TP=2, DP=4 on 4×A10G → fails (2×4=8 ≠ 4). Fix: TP=2, DP=2 or TP=1, DP=4
 - TP=3, DP=1 on 4×A10G → 1 GPU idle. Fix: TP=4 or TP=2 with DP=2
@@ -104,23 +112,27 @@ Example: Serving Llama 3 8B on 4×A100 80GB
 ### 4. Autoscaling — Two Strategies
 
 #### Strategy A: Hardware Utilization-Based
+
 - **CPU**: Scale up when average CPU utilization exceeds threshold (default 80%)
 - **GPU**: Scale up when average GPU utilization over 1-minute window exceeds threshold (default 80%)
 - Scale-up check: every **1 minute**
 - Scale-down check: every **2 minutes** with **300-second stabilization** period
 
 #### Strategy B: Pending Requests-Based
+
 - **Pending requests** = requests that haven't received an HTTP status (in-flight + processing)
 - Default threshold: >1.5 pending requests per replica over past 20 seconds triggers scale-up
 - This is a **leading indicator** — responds faster than hardware metrics
 
 #### Scale-to-Zero
+
 - Default: endpoint scales to zero after **1 hour** of inactivity
 - **`X-Scale-Up-Timeout` header**: prevents 503 responses during cold start. Set to max wait in seconds (e.g., `X-Scale-Up-Timeout: 600`). The proxy holds the request until a replica is ready or the timeout expires.
 - Cold start takes **20-60 seconds** (depends on model size)
 - Tip: If your app needs responsiveness, don't rely on scale-to-zero. Keep `min_replica >= 1`.
 
 #### Replica Configuration
+
 - `min_replica=0` required for scale-to-zero
 - `max_replica` sets the cost ceiling
 - Default: scale-to-zero timeout = 60 minutes
@@ -145,6 +157,7 @@ Example: Serving Llama 3 8B on 4×A100 80GB
 Endpoint: `GET https://api.endpoints.huggingface.cloud/v2/endpoint/{namespace}/{name}/open-metrics`
 
 Returns Prometheus-compatible format:
+
 ```bash
 # HELP latency_distribution Latency distribution
 # TYPE latency_distribution summary
@@ -165,6 +178,7 @@ http_requests{replica_id="fqwg7eri-hskoj",status_code="200"} 1152
 Integrates with **Datadog OpenMetrics**, **Grafana Prometheus datasource**, and standard observability stacks.
 
 #### Logs Interface
+
 - Real-time streaming per replica
 - Filters: Timestamp, Log Level, Content, Replica ID
 - Default: 50 lines with "Load More" pagination
@@ -174,15 +188,18 @@ Integrates with **Datadog OpenMetrics**, **Grafana Prometheus datasource**, and 
 ### 6. Configuration Options
 
 #### Hardware Selection
+
 Three cloud providers: **AWS**, **Azure**, **Google Cloud Platform**
 Three accelerator types: **CPU**, **GPU**, **INF2 (AWS Inferentia)**
 Region selection per provider
 
 **Available GPU types:**
+
 - Nvidia T4, A10G, A100, H100 (vary by provider/region)
 - Each tile shows: GPU type+count, memory (GB), vCPUs, RAM, hourly pricing
 
 #### Authentication Modes
+
 | Mode | Access |
 |------|--------|
 | **Private** (default) | You + org members only, using personal HF access token |
@@ -192,6 +209,7 @@ Region selection per provider
 **AWS PrivateLink** (for AWS deployments): Intra-region VPC-only access, no internet exposure.
 
 #### Advanced Settings
+
 - **Commit Revision**: Pin a specific commit hash for model artifacts
 - **Task**: Model task (auto-detected from Hub metadata)
 - **Container Arguments**: CLI-style args to container entrypoint
@@ -206,11 +224,13 @@ Region selection per provider
 When no built-in engine fits your needs, deploy a custom Docker container.
 
 **Critical rules:**
+
 1. Always load model from **`/repository`** — the Hub mounts the model there
 2. Expose a **`/health`** route for container health checks
 3. Use FastAPI's **`lifespan`** for clean model lifecycle (load on startup, unload on shutdown)
 
 **ModelManager pattern** (recommended):
+
 ```python
 class ModelManager:
     def __init__(self, model_id, device, dtype): ...
@@ -220,6 +240,7 @@ class ModelManager:
 ```
 
 The custom container image is specified via `custom_image` dict in the API:
+
 ```python
 custom_image={
     "url": "ghcr.io/my-org/my-engine:latest",
@@ -238,6 +259,7 @@ custom_image={
 ### 9. Audit Logs
 
 Team/Enterprise feature providing a chronological record of all actions:
+
 - **Action Type**: resumed, updated, paused, deleted, etc.
 - **User**: Avatar + name of who performed the action
 - **Timestamp**
@@ -280,6 +302,7 @@ Base URL: `https://api.endpoints.huggingface.cloud/v2`
 Full interactive spec: https://api.endpoints.huggingface.cloud
 
 Key endpoints:
+
 - `GET /endpoint/{namespace}` — list endpoints
 - `POST /endpoint/{namespace}` — create endpoint
 - `GET /endpoint/{namespace}/{name}` — get endpoint details
@@ -293,6 +316,7 @@ Key endpoints:
 ### 13. Python SDK (huggingface_hub)
 
 Key methods on `HfApi`:
+
 - `create_inference_endpoint(name, repository, ...)` → `InferenceEndpoint`
 - `create_inference_endpoint_from_catalog(repo_id, ...)` → simplified creation
 - `get_inference_endpoint(name, namespace=...)` → `InferenceEndpoint`
@@ -301,6 +325,7 @@ Key methods on `HfApi`:
 - `delete_inference_endpoint(name, ...)`
 
 On `InferenceEndpoint` object:
+
 - `.client` → synchronous `InferenceClient` pointing at endpoint URL
 - `.async_client` → async variant
 - `.wait(timeout=...)` → blocks until running
@@ -310,6 +335,7 @@ On `InferenceEndpoint` object:
 ### 14. Zero-Cost Notice
 
 Inference Endpoints is a **paid service** requiring an active subscription and payment method. The free alternatives are:
+
 - **ZeroGPU Spaces** — free GPU-powered Spaces with queue-based access
 - **Inference Providers** — serverless inference with 17+ providers, free tier available
 - **Gradio Lite** — fully client-side browser inference (no server costs)

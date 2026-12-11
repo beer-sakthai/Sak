@@ -23,6 +23,7 @@ the project they informed.
 ## When This Skill Activates
 
 Use this skill when the user says:
+
 - "Save/fetch these papers"
 - "Add references to [project]"
 - "Download these arXiv IDs"

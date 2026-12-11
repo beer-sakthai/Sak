@@ -32,26 +32,33 @@ While this ecosystem delivers extraordinary automation capabilities, our exhaust
 ## 2. The 5 Major CI/CD Bottlenecks
 
 ### 🚨 Bottleneck 1: Pull Request Queue Contention
+
 Currently, **49 separate workflows** spin up concurrently whenever a pull request is opened or synchronized. On standard GitHub-hosted runners with concurrent runner limits, this creates:
+
 - Massive job queue starvation where essential fast-feedback checks (e.g. `ci.yml` linting) must wait for lower-priority bots.
 - GitHub API token rate limiting (`HTTP 403 / 429`) as dozens of workflows simultaneously query PR metadata.
 - Redundant matrix evaluations across unimpacted subsystems.
 
 ### 🎯 Bottleneck 2: Missing Path Filters on Heavy Pipelines
+
 - `ci.yml` previously lacked `paths-ignore` for documentation and markdown assets, forcing a 5-minute multi-version Python test matrix run for simple typo fixes.
 - `apps.yml` lacked strict `paths` filtering, building the Next.js frontend even when changes were confined purely to `personas/sakthai/` or `tests/`.
 
 ### 🔄 Bottleneck 3: Duplicate & Overlapping Bot Operations
+
 Multiple workflows perform identical or overlapping tasks:
+
 - **Branch Updating:** `auto-update-branch.yml` vs `autoupdate-branches.yml` vs `update-pr-branches-from-main.yml`.
 - **Reviewer Assignment:** `add-reviewers.yml` vs `auto-reviewer-assign.yml` vs `auto-assign.yml`.
 - **Linting:** `pylint.yml`, `multi-lint-action.yml`, `pr-lint.yml`, and `misspell-review.yml` redundantly checking files already covered by `make lint` in `ci.yml`.
 
 ### 🛡️ Bottleneck 4: Auto-Merge Policy Reconciliation
+
 Repository rules explicitly state: **"Never merge pull requests automatically — even if all GitHub Actions workflows pass. All pull requests must remain open for Beer's review and manual merge."**
 Nine workflows contained legacy auto-merge logic (`gh pr merge`, `fastify/github-action-merge-dependabot`, `casassg/auto-merge-bot`, etc.). These must be refactored into **Ready for Beer Review** verifiers that validate changes and apply labels without executing merges.
 
 ### 🔒 Bottleneck 5: Supply Chain Egress Gaps
+
 78 workflows lacked StepSecurity Harden-Runner, leaving outbound network calls unmonitored and vulnerable to supply-chain tampering.
 
 ---

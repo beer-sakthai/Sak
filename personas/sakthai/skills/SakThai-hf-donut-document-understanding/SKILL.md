@@ -29,9 +29,11 @@ platforms:
 # HF Donut: Document Understanding Transformer
 
 ## Purpose
+
 Deep knowledge of Hugging Face Donut — an end-to-end OCR-free document understanding model. Covers architecture (Swin encoder + BART decoder), available checkpoints, inference patterns (document parsing, VQA, classification), fine-tuning, quantization, and deployment.
 
 ## Paper & Background
+
 - **Paper**: [Donut: Document Understanding Transformer](https://huggingface.co/papers/2111.15664) (2021-11-30, arXiv:2111.15664)
 - **Authors**: Geewook Kim, Teakgyu Hong, Moonbin Yim, et al. (NAVER Clova AI / Clova Information Extraction)
 - **Key Innovation**: First end-to-end Transformer-based document understanding model that **eliminates OCR** entirely
@@ -42,6 +44,7 @@ Deep knowledge of Hugging Face Donut — an end-to-end OCR-free document underst
 Donut uses a **Vision Encoder + Text Decoder** architecture:
 
 ### Encoder: Swin Transformer (DonutSwinModel)
+
 - Hierarchical vision transformer with shifted window attention
 - Processes document images (no OCR pre-processing needed)
 - Configurable via `DonutSwinConfig`:
@@ -52,11 +55,13 @@ Donut uses a **Vision Encoder + Text Decoder** architecture:
 - Outputs image patch embeddings
 
 ### Decoder: BART (mBART-like)
+
 - Standard Transformer decoder with cross-attention to encoder outputs
 - Generates token sequences conditioned on the visual features
 - Task-specific prompt tokens guide the decoder (e.g., `<s_cord-v2>`)
 
 ### Processor: DonutProcessor
+
 - Combines `DonutImageProcessor` (image preprocessing) + `BartTokenizerFast` (text tokenization)
 - Handles: image resizing, normalization, tensor conversion + text tokenization, decoding
 - `token2json()` method converts generated token sequences to structured JSON
@@ -82,6 +87,7 @@ Community variants include `philschmid/donut-base-finetuned-cord-v2` and various
 ## Inference Patterns
 
 ### 0. Installation
+
 ```bash
 pip install transformers datasets torch
 # For quantization:
@@ -89,6 +95,7 @@ pip install torchao
 ```
 
 ### 1. Document Visual Question Answering (DocVQA)
+
 ```python
 from transformers import pipeline
 from datasets import load_dataset
@@ -105,6 +112,7 @@ print(pipe(image=image, question="What time is the coffee break?"))
 ```
 
 ### 2. Document Classification
+
 ```python
 import re
 import torch
@@ -151,6 +159,7 @@ print(processor.token2json(sequence))
 ```
 
 ### 3. Document Parsing (Receipt Understanding)
+
 ```python
 import re
 import torch
@@ -196,6 +205,7 @@ print(result)
 ```
 
 ### 4. AutoModel API (Transformers v5)
+
 ```python
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
@@ -266,6 +276,7 @@ Each fine-tuned variant uses a special task prompt token that tells the model wh
 ## Zero-Cost Inference Strategies
 
 Donut runs well on CPU with reasonable speed for single documents:
+
 ```python
 # CPU inference — no GPU needed
 processor = DonutProcessor.from_pretrained("naver-clova-ix/donut-base-finetuned-cord-v2")
@@ -282,6 +293,7 @@ client = InferenceClient("naver-clova-ix/donut-base-finetuned-cord-v2")
 ## Fine-Tuning Donut
 
 Fine-tuning requires a dataset with document images and structured JSON targets. Steps:
+
 1. Prepare dataset: images + JSON annotations (e.g., CORD format)
 2. Load pre-trained `donut-base` (not fine-tuned variant)
 3. Use `VisionEncoderDecoderModel.from_pretrained()` with the base model
@@ -313,6 +325,7 @@ for m in models:
 ## Ecosystems & Related Models
 
 Donut is part of the broader Hugging Face Document AI ecosystem:
+
 - **LayoutLMv3** — OCR-based document understanding (layout + text + image)
 - **Nougat** — Neural Optical Understanding for Academic Documents (LaTeX/PDF → Markdown)
 - **TrOCR** — Transformer-based OCR (printed/handwritten text recognition)
@@ -325,6 +338,7 @@ Donut is part of the broader Hugging Face Document AI ecosystem:
 ## Demo Spaces
 
 Notable Donut Spaces on HF Hub:
+
 - `naver-clova-ix/Donut-Base-Finetuned-Cord-V2` — official receipt parsing demo
 - `nielsr/Donut-DocVQA` — DocVQA interactive demo
 - `nielsr/Donut-RVLCDIP` — Document classification demo

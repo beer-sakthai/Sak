@@ -92,6 +92,7 @@ print('downloads:', d.get('downloads'))
 ```
 
 Common status codes:
+
 - **200 OK** — public repo, metadata loads
 - **401 Unauthorized** — private repo (exists but needs auth token)
 - **404 Not Found** — repo doesn't exist (different name or never uploaded)

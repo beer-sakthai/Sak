@@ -113,6 +113,7 @@ curl -s "https://export.arxiv.org/api/query?id_list=2402.03300,2401.12345,2403.0
 After fetching metadata for a paper, generate a BibTeX entry:
 
 {% raw %}
+
 ```bash
 curl -s "https://export.arxiv.org/api/query?id_list=1706.03762" | python3 -c "
 import sys, defusedxml.ElementTree as ET
@@ -138,6 +139,7 @@ print(f'  url       = {{https://arxiv.org/abs/{raw_id}}}')
 print('}')
 "
 ```
+
 {% endraw %}
 
 ## Reading Paper Content
@@ -274,6 +276,7 @@ curl -s "https://api.semanticscholar.org/graph/v1/author/search?query=Yann+LeCun
 ## Withdrawn Papers
 
 Papers can be withdrawn after submission. When this happens:
+
 - The `<summary>` field contains a withdrawal notice (look for "withdrawn" or "retracted")
 - Metadata fields may be incomplete
 - Always check the summary before treating a result as a valid paper

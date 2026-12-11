@@ -24,6 +24,7 @@ Each run picks ONE concrete improvement:
 5. **Record** — log to LEARNING_JOURNAL.md
 
 ## Priority order
+
 - Model cards missing YAML metadata
 - Models with single-digit downloads (vision-7b, tts-model, embedding-multilingual)
 - Dataset cards without proper metadata

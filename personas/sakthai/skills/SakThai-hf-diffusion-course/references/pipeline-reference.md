@@ -56,6 +56,7 @@ Order from least to most aggressive:
 5. `pipe.enable_sequential_cpu_offload()` — most aggressive, submodule-by-submodule
 
 Performance (GPU-rich):
+
 - `pipe.unet = torch.compile(pipe.unet, mode="reduce-overhead", fullgraph=True)` — 30-50% speedup
 - `pipe.enable_xformers_memory_efficient_attention()` — requires xformers installed
 

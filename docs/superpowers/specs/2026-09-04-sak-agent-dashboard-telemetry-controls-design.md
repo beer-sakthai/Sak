@@ -5,6 +5,7 @@
 **Status:** Approved for Implementation Planning
 **Target Repository:** `Sak-Family-Agent`
 **Subsystems Affected:**
+
 - Backend API Contracts: `personas/sakthai/sakthai/web/contracts.py`
 - Contract Type Generator: `scripts/gen_dashboard_types.py`
 - Backend API Builders & Server: `personas/sakthai/sakthai/web/api.py`, `personas/sakthai/sakthai/web/server.py`
@@ -16,6 +17,7 @@
 ## 1. Overview & Objectives
 
 The Sak-Family-Agent dashboard (`apps/sak_agent_dashboard`) provides a read-only analytics view over the SakThai agent family's runtime state. While it accurately renders historical session statistics, latency averages, and fact counts, operators currently lack:
+
 1. **Hermes Charge Telemetry**: Visualizing each persona's operational charge (v6 Charge System: Optimal, Active, Low, Critical) and charge history from memory.
 2. **Household Growth Cycle Visibility & Controls**: Seeing the current stage of the 6-stage lifecycle (`Dream → Hope → Care → Joy → Trust → Growth`), viewing stage guidance and suggested commands, and advancing the stage.
 3. **Workflow Dispatch**: Initiating workflow runs with custom parameters and monitoring status directly from the web interface.
@@ -139,6 +141,7 @@ class PersonaSummary(TypedDict):
 ## 3. Backend Implementation (`web/api.py` & `web/server.py`)
 
 ### 3.1 Builders in `web/api.py`
+
 - `build_cycle_payload(store: MemoryStore) -> CycleStatusPayload`: Reads `current_stage` fact from `store` (fallback to `Stage.DREAM`). Loads static metadata from `sakthai.cycle.stages.STAGES`.
 - `advance_cycle_stage(store: MemoryStore) -> CycleStatusPayload`: Calls `sakthai.cycle.state.advance_stage(store)` and returns the fresh `CycleStatusPayload`.
 - `build_charge_reports(store: MemoryStore) -> ChargePayload`: Queries facts tagged `charge-report` for each persona in `config.PERSONA_NAMES`. Calculates `household_average` and returns reports list.
@@ -147,6 +150,7 @@ class PersonaSummary(TypedDict):
 - `ping_agent(persona: str, message: str) -> AgentPingResponse`: Performs health check, verifies provider availability, measures roundtrip latency, and returns reply.
 
 ### 3.2 Routing & Security in `web/server.py`
+
 - Endpoints:
   - `GET /api/cycle` -> Open read
   - `POST /api/cycle/advance` -> Requires Bearer token
@@ -162,6 +166,7 @@ class PersonaSummary(TypedDict):
 ## 4. Frontend Implementation (`apps/sak_agent_dashboard`)
 
 ### 4.1 UI Components
+
 1. **`AgentCard.tsx` & `PersonaDrawer.tsx`**:
    - Renders Hermes Charge v6 meter with role-based colors:
      - Optimal: `bg-hue-emerald-tint text-hue-emerald border-hue-emerald-line`

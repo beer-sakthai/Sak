@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Define the 100% custom open-weights `Nanthasit/*` ecosystem vision (`sakthai-combined-v6`, `sakthai-context-7b-tools`, `sakthai-context-1.5b-tools-v2`, `sakthai-embedding-multilingual`) and coordinate all 5 siblings under a $0.00 USD cost policy.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona sakthai`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](./config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Execute triple-gated Hub updates, maintain the canonical `personas/sakthai/` Python package (96.21% test coverage), and run DSPy + GEPA self-evolution pipelines.
 - **Synchronized Persona Files**:
   - [`personas/sakthai/SOUL.md`](./SOUL.md) · [`personas/sakthai/PLAN.md`](./PLAN.md) · [`personas/sakthai/CYCLE.md`](./CYCLE.md) · [`personas/sakthai/MEMORY.md`](./MEMORY.md) · [`personas/sakthai/HANDOFF.md`](./HANDOFF.md) · [`personas/sakthai/BACKPACK.md`](./BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Publish verified Hub model/dataset cards after Beer's `hub-approved` tag and log `hub-complete` across family memory.
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Audit all 6 persona `SOUL.md` files (`tests/test_soul_consistency.py`), enforce `DataLossGuardrail` (`check_data_loss_guardrail`), and resolve sibling `conflict` tags.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/sakthai/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Consolidate family memory shards (`sakthai memory consolidate`), record `CYCLE EVAL: sakthai` (`/100`), and evolve prompts/skills via `personas/sakthai/evolution/`.
 

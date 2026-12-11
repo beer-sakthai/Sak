@@ -7,6 +7,7 @@
 **Sak** is an autonomous, multi-agent software engineering framework powered by Gemini CLI. Designed for high-reliability environments, it enforces a strict **Research → Strategy → Execution** lifecycle backed by fail-closed safety, git checkpointing, and rigorous verification gates.
 
 ### Core Principles
+
 - **Context Efficiency:** Strategic tool usage and sub-agent delegation to minimize token consumption and maintain clean session histories.
 - **Evidence Before Assertions:** Mandatory testing and validation (`verification-before-completion`) before claiming task completion.
 - **Modular Extensibility:** Powered by modular skill packs and Model Context Protocol (MCP) servers.
@@ -68,6 +69,7 @@ External tool bridges expanding agent capabilities beyond local execution:
 ## 6. Operational Workflows & Quality Gates
 
 ### Execution Pipeline
+
 1. **Explore & Plan:** Use `/plan` or `ralplan` to design stage-gated implementation strategies.
 2. **Execute:** Delegate to specialized sub-agents (`coder`, `debugger`, `backend-specialist`, `frontend-specialist`) via `@generalist` or team workflows (`/team start`, `/team run cook`).
 3. **Verify:** Run typecheck, unit tests, and linting (`verification-before-completion`).

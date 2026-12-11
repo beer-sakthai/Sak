@@ -33,12 +33,14 @@ SetFit models have two components:
 ### Two-phase training
 
 **Phase 1 — Embedding finetuning** (contrastive learning):
+
 - Creates positive pairs (same class) and negative pairs (different class) from few labeled samples
 - Contrastive loss pulls same-class embeddings closer and pushes different-class apart
 - With 8 positives + 8 negatives → 28 positive + 64 negative = 92 unique training pairs
 - Nudges the embedding model to align with classification task without forgetting pretrained knowledge
 
 **Phase 2 — Classifier training**:
+
 - Feeds all training sentences through the finetuned embedding model
 - Fits a logistic regression classifier (from scikit-learn) on the resulting embeddings and labels
 - Fast, efficient, works on CPU
@@ -87,18 +89,23 @@ preds = model.predict([
 ## Key Features
 
 ### Zero-shot classification
+
 SetFit supports zero-shot via candidate labels — no training data needed. Uses the embedding model's similarity between text and label descriptions.
 
 ### Multilabel classification
+
 Use `MultiLabelClassificationHead` for tasks where a sample can belong to multiple classes simultaneously.
 
 ### Hyperparameter optimization
+
 SetFit integrates with Optuna for automated hyperparameter search across both training phases.
 
 ### Knowledge distillation
+
 Train a smaller student SetFit model from a larger teacher SetFit model, retaining most of the accuracy with faster inference.
 
 ### ONNX export
+
 Convert trained SetFit models to ONNX for accelerated CPU inference with `~setfit.SetFitModel.to_onnx()`.
 
 ## Model Selection Tips

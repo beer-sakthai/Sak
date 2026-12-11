@@ -99,11 +99,13 @@ Notebooks in dataset repos serve different purposes than model repos:
 - **Preprocessing demos**: Demonstrate the data cleaning/augmentation pipeline
 
 Upload to a dataset repo:
+
 ```bash
 hf upload username/my-dataset ./eda.ipynb notebooks/eda.ipynb
 ```
 
 Accessed at:
+
 ```
 https://huggingface.co/datasets/username/my-dataset/blob/main/notebooks/eda.ipynb
 ```

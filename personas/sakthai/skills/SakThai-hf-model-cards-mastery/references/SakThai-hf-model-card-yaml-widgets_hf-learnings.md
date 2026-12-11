@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-model-card-yaml-widgets — ModelCard Python API Deep Dive (Topic #29 — Deepened)
 
 ### Summary
+
 Deep-dive into the `huggingface_hub` **ModelCard** Python API — the programmatic interface for creating, loading, validating, and pushing model cards to the Hub. Covers the `ModelCard` and `ModelCardData` classes, `EvalResult` for evaluation metadata, template-based card generation, the YAML validation endpoint, multi-repo card types (DatasetCard, SpaceCard), and practical zero-cost patterns for automating card creation in CI/CD pipelines. Source analysis based on `huggingface_hub` v1.x source at `src/huggingface_hub/repocard.py` and `repocard_data.py`.
 
 ### Core Class Hierarchy
@@ -51,6 +52,7 @@ print(card.text)
 The parser splits the content at the YAML `---` delimiters. If no YAML block is found, it logs a warning and creates an empty `ModelCardData`.
 
 **Constructor params:**
+
 - `content` (`str`) — Raw markdown with optional YAML front-matter
 - `ignore_metadata_errors` (`bool`, default `False`) — If True, silently skip malformed YAML
 
@@ -72,11 +74,13 @@ ds_card = DatasetCard.load("beans", repo_type="dataset")
 ```
 
 **How it works internally:**
+
 - If `repo_id_or_path` is a local path → reads the file directly
 - If it's a repo ID → calls `hf_hub_download(repo_id, "README.md", repo_type=...)` to download from Hub
 - Supports token-based auth for gated repos
 
 **Params:**
+
 - `repo_id_or_path` (`str | Path`) — Hub repo ID or local file path
 - `repo_type` (`str | None`) — `"model"`, `"dataset"`, `"space"`, or `None` (uses class default)
 - `token` (`str | None`) — HF token for gated/private repos
@@ -163,11 +167,13 @@ card = ModelCard.from_template(
 ```
 
 **How it works:**
+
 1. Loads the template (default from `huggingface_hub/templates/modelcard_template.md`, or custom)
 2. Renders it with Jinja2, passing `card_data` as the `card_data` variable
 3. The `card_data` variable auto-renders the YAML block via its `__str__` method (which calls `to_yaml()`)
 
 **Template variables available:**
+
 - `card_data` — The `ModelCardData` instance (auto-converts to YAML via `str()`)
 - Any `**template_kwargs` you pass (e.g., `model_description`, `model_name`)
 
@@ -310,12 +316,14 @@ card.validate(repo_type="model")
 ```
 
 The validation endpoint checks:
+
 - YAML syntax correctness
 - Valid pipeline_tag values
 - Valid license identifiers
 - Allowed tags and metadata structure
 
 **What happens on failure:**
+
 ```python
 try:
     card.validate()
@@ -343,8 +351,9 @@ card.data   # ModelCardData instance
 ```
 
 The content setter:
-1. Searches for the YAML block via regex (`^---\n(.*?)\n---`) 
-2. Parses YAML with `yaml.safe_load()` 
+
+1. Searches for the YAML block via regex (`^---\n(.*?)\n---`)
+2. Parses YAML with `yaml.safe_load()`
 3. If YAML is not a dict, raises `ValueError`
 4. If no YAML block found, creates empty `ModelCardData` with a warning
 5. Preserves original key order for round-trip fidelity
@@ -646,6 +655,7 @@ if response.status_code == 200:
 | `src/huggingface_hub/templates/datasetcard_template.md` | Default dataset card template |
 
 **Parsing pipeline:**
+
 1. Regex `REGEX_YAML_BLOCK = re.compile(r"^---\n(.*?\n)---\n?", re.DOTALL)` matches YAML block
 2. Group 2 (`match.group(2)`) is parsed by `yaml.safe_load()`
 3. If valid dict → instantiate `card_data_class` with the dict as `**kwargs`
@@ -653,6 +663,7 @@ if response.status_code == 200:
 5. Text part = everything after the closing `---`
 
 **Push pipeline:**
+
 1. Validate (calls API)
 2. Call `api.upload_file()` with path = `"README.md"` and content = `str(self)`
 3. Returns the commit URL
@@ -683,6 +694,7 @@ if response.status_code == 200:
 - **Tasks taxonomy:** https://huggingface.co/api/tasks
 
 ### Skill
+
 mlops/hf-model-card-yaml-widgets — references/hf-learnings.md
 
 ---

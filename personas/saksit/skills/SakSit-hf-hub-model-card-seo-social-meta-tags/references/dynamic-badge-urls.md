@@ -6,6 +6,7 @@
 ## Why `dynamic/json` not `endpoint`
 
 The `endpoint` badge format (`img.shields.io/endpoint?url=...`) requires the target URL to return JSON in shields.io's custom schema:
+
 ```json
 {"schemaVersion": 1, "label": "Downloads", "message": "89", "color": "blue"}
 ```

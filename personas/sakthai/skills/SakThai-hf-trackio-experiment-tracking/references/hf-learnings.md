@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-trackio-experiment-tracking — Hugging Face Trackio: Free Experiment Tracking with Buckets and Spaces (Topic #367)
 
 ### Summary
+
 Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Face's lightweight, free experiment tracking Python library built on top of Storage Buckets and Spaces. Trackio is a drop-in replacement for WandB/MLflow with a core codebase of <3,000 lines, designed for zero-cost experiment tracking. Key differentiator: everything including hosting on Hugging Face is **free**. Integrates with Transformers (via `TrackioCallback`), TRL (via `TrackioTRL`), and general Python training loops. Features a Gradio dashboard that can run locally, on Hugging Face Spaces (free), or on a self-hosted server. Agent-friendly CLI and Python APIs designed for autonomous ML experiments.
 
 ### Key Findings
@@ -48,6 +49,7 @@ Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Fac
 ### Integration Quickstart
 
 **Basic usage (WandB-compatible):**
+
 ```python
 import trackio as wandb  # drop-in replacement
 
@@ -59,6 +61,7 @@ wandb.finish()
 ```
 
 **With Transformers:**
+
 ```python
 from trackio.integrations.transformers import TrackioCallback
 from transformers import Trainer, TrainingArguments
@@ -72,6 +75,7 @@ trainer.train()
 ```
 
 **With TRL (GRPO/DAPO/GSPO):**
+
 ```python
 from trackio.integrations.trl import TrackioTRL
 
@@ -80,6 +84,7 @@ trainer.train()
 ```
 
 ### Zero-Cost Patterns
+
 - Dashboard on HF Spaces: zero hosting cost, persistent storage via free Bucket tier
 - `import trackio as wandb`: instant migration from paid WandB to free tracking
 - Local dashboard for personal use: no infrastructure required
@@ -102,9 +107,11 @@ trainer.train()
 | `TRACKIO_VERBOSE` | True | Enable verbose logging |
 
 ### Skill Created
+
 `hf-trackio-experiment-tracking/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md covering Trackio architecture, API reference (10+ functions), dashboard deployment modes (local/space/server), integrations (Transformers, TRL), CLI commands, environment variables (11 vars), zero-cost patterns, and WandB migration guide.
 
 ### Sources
+
 - https://huggingface.co/docs/trackio/en/index
 - https://huggingface.co/docs/trackio/en/quickstart
 - https://huggingface.co/docs/trackio/en/dashboard

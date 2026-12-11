@@ -58,4 +58,5 @@ Operated by **SakKing** (`@sakking_agent_bot`), Deputy 1 and General Assistant/R
 ## 3. Reference Documents
 
 For complete implementer, reviewer, and fixer prompt templates and ledger formats:
+
 - [Subagent Workflow Templates & Prompts](./references/subagent-workflow-templates.md)

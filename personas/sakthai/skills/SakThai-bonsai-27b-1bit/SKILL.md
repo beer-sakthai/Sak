@@ -54,10 +54,12 @@ Averages across 15 thinking-mode benchmarks (compared to FP16 baseline):
 ## Deployment
 
 ### WebGPU (Browser)
+
 The Space at [webml-community/bonsai-webgpu-kernels](https://huggingface.co/spaces/webml-community/bonsai-webgpu-kernels)
 runs the full 27B model in-browser via WebGPU — a static Space, no GPU backend required.
 
 ### Local via llama.cpp
+
 ```bash
 # Prism ML fork with 1-bit kernels
 git clone https://github.com/PrismML-Eng/llama.cpp
@@ -67,6 +69,7 @@ hf download prism-ml/Bonsai-27B-gguf Bonsai-27B-Q1_0.gguf --local-dir .
 ```
 
 ### MLX (Apple Silicon)
+
 Available as [Bonsai-27B-mlx-1bit](https://huggingface.co/prism-ml/Bonsai-27B-mlx-1bit) including
 iPhone via MLX Swift (~11 tok/s on iPhone 17 Pro Max).
 

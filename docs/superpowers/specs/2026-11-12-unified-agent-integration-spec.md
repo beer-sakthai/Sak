@@ -1,7 +1,9 @@
 # Unified Agentic Integration Platform Specification
 
 ## 1. Overview
+
 This specification defines the architecture for the **Unified Agentic Integration Platform** (`app/agent_platform`), consolidating all systems, tools, and protocols explored in this session:
+
 1. **Superpowers Discipline & TDD** (`superpowers:using-superpowers`, `writing-plans`)
 2. **Antigravity Customization Architecture** (`agy-customizations`)
 3. **Google Antigravity Python SDK** (`google-antigravity-sdk`)
@@ -14,6 +16,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
 ---
 
 ## 2. Global Constraints
+
 - Python version floor: Python 3.11+.
 - Zero global `pip install` commands. All Python environments must use explicit virtual environment binaries (`.venv/bin/python`, `.venv/bin/pip`) or package manager commands (`uv`, `poetry`, `pipenv`, `conda`).
 - Mandatory pre-execution halt on destructive commands (`rm -rf`, `DROP TABLE`, `DELETE FROM`, `TRUNCATE`, `gsutil rm`, `bq rm`) unless accompanied by explicit approval token.
@@ -26,6 +29,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
 ## 3. Subsystem Architecture
 
 ### 3.1. Safety & Data Loss Prevention (`app/agent_platform/safety.py`)
+
 - **Class**: `DataLossGuardrail`
 - **Responsibilities**:
   - Analyze shell command strings and SQL statements against destructive AST patterns and keywords.
@@ -33,6 +37,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
   - Block execution if destructive unless an `approval_token` matching the operation is provided.
 
 ### 3.2. Reactive Dependency Manager (`app/agent_platform/dep_manager.py`)
+
 - **Class**: `DependencyManagerDetector`
 - **Responsibilities**:
   - Reactively detect package managers in order: `uv` (`uv.lock` or `pyproject.toml[tool.uv]`) -> `poetry` (`pyproject.toml[tool.poetry]`) -> `pipenv` (`Pipfile`) -> `conda` (`environment.yml`) -> `venv+pip` (`requirements.txt`) -> default `venv+pip`.
@@ -40,6 +45,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
   - Prohibit global installs; enforce explicit virtual environment paths.
 
 ### 3.3. Antigravity Customizations Registry (`app/agent_platform/customizations.py`)
+
 - **Class**: `CustomizationRegistry`
 - **Responsibilities**:
   - Hierarchically discover rules (`AGENTS.md`, `GEMINI.md`) walking up from a target file to the workspace root.
@@ -47,6 +53,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
   - Execute lifecycle hooks (`pre_tool`, `post_tool`, `stop`).
 
 ### 3.4. Jules Asynchronous Delegated Worker (`app/agent_platform/jules_worker.py`)
+
 - **Class**: `JulesWorker`
 - **Responsibilities**:
   - Parse git remote URLs into GitHub `owner/repo` format.
@@ -55,6 +62,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
   - Generate branch-and-apply commands (`git checkout -b <branch>`, `git apply --index`, `git commit`).
 
 ### 3.5. Dual Agent Core Runtime (`app/agent_platform/agent_engine.py`)
+
 - **Class**: `UnifiedAgentRuntime`
 - **Responsibilities**:
   - Support configuration for hosted Gemini (`LocalAgentConfig`), on-device LiteRT (`LiteRTAgentConfig`), and Google ADK `Agent`.
@@ -62,6 +70,7 @@ This specification defines the architecture for the **Unified Agentic Integratio
   - Track conversation state, token counts, and tool outcomes.
 
 ### 3.6. Harness Custom AI Agent Exporter (`app/agent_platform/harness_exporter.py`)
+
 - **Class**: `HarnessAgentExporter`
 - **Responsibilities**:
   - Format agent display names into canonical `ca_<slug>` UIDs.

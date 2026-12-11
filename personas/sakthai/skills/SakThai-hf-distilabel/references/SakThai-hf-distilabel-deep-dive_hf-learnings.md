@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-distilabel — Complete Synthetic Data Pipeline Framework (v1.5.3 Deep Dive)
 
 ### Summary
+
 Comprehensive deep dive into **distilabel v1.5.3**, Argilla's framework for building synthetic data generation and AI feedback pipelines. Covers pipeline DAG architecture, step types, column-based data flow, all LLM integrations (16+ providers), 40+ built-in tasks, Distiset output management, caching, Ray distribution, custom step authoring, and real-world patterns for SFT/DPO/RLHF training data generation.
 
 Researched directly from source code and live API exploration on 2026-07-25.
@@ -12,6 +13,7 @@ Researched directly from source code and live API exploration on 2026-07-25.
 ### Architecture Overview
 
 distilabel uses a **DAG (Directed Acyclic Graph)** pipeline model where:
+
 - **Steps** are nodes connected by the `>>` operator
 - **Data flows** as batches of dicts through the DAG, with columns mapped between steps
 - **Pipeline** orchestrates execution with multiprocessing (local) or Ray (distributed)
@@ -26,6 +28,7 @@ distilabel uses a **DAG (Directed Acyclic Graph)** pipeline model where:
 | **Task** | `Task` (extends `Step`) | LLM-powered generation with structured output | `TextGeneration`, `UltraFeedback`, `SelfInstruct` |
 
 **Pipeline lifecycle:**
+
 ```
 1. Build DAG in `with Pipeline(...) as pipeline:` context
 2. pipeline.run(parameters={...}, dataset=..., use_cache=True)
@@ -83,12 +86,14 @@ with Pipeline(
 **The `>>` operator** connects steps. Left step's output columns feed into right step's input columns.
 
 **Column flow:**
+
 - Each step declares `input_mappings` and `output_mappings`
 - `input_mappings`: `{"step_input_col": "llm_input_col"}` — rename before processing
 - `output_mappings`: `{"step_output_col": "pipeline_output_col"}` — rename after
 - Mappings are defined at step creation time
 
 **Branching & merging:**
+
 ```python
 # Multiple generators feed into one task
 gen1 >> combiner
@@ -101,6 +106,7 @@ splitter >> branch_b
 ```
 
 **Built-in data flow steps:**
+
 - `KeepColumns(columns=[...])` — keep only specified columns
 - `MergeColumns(columns=[...], output_column="merged")` — combine columns
 - `ExpandColumns(columns=[...])` — expand nested JSON/dict columns
@@ -138,12 +144,14 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 | Mixture of Agents | `MixtureOfAgentsLLM` | MoA pattern for improved quality |
 
 **Key LLM runtime parameters:**
+
 - `generation_kwargs` — dict of generation parameters (temperature, max_new_tokens, top_p, etc.)
 - `structured_output` — pydantic model or JSON schema for constrained generation
 - `cuda_devices` — GPU device placement string
 - `use_magpie_template` — for magpie pre-query templates
 
 **Zero-cost LLM strategies:**
+
 1. `TransformersLLM` with small local models (0.5B–3B): free, private, no API costs
 2. `InferenceEndpointsLLM` with HF free Inference API tier: free, rate-limited
 3. `OllamaLLM` with local ollama: free with GGUF models
@@ -154,6 +162,7 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 ### Task Types (40+ Built-in)
 
 #### SFT Data Generation
+
 | Task | Description |
 |------|------------|
 | `TextGeneration` | Generate assistant responses from instructions — the most basic SFT task |
@@ -167,6 +176,7 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 | `InstructionBacktranslation` | Generate instructions from unlabelled text |
 
 #### DPO/RLHF Preference Data
+
 | Task | Description |
 |------|------------|
 | `UltraFeedback` | Multi-aspect LLM-as-judge feedback (helpfulness, honesty, safety, etc.) |
@@ -179,6 +189,7 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 | `PreferenceToArgilla` | Convert preferences to Argilla feedback format |
 
 #### Evaluation & Scoring
+
 | Task | Description |
 |------|------------|
 | `ComplexityScorer` | Score response complexity |
@@ -189,6 +200,7 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 | `APIGenSemanticChecker` | Semantic validation of API calls |
 
 #### Specialized Generation
+
 | Task | Description |
 |------|------------|
 | `ChatGeneration` | Multi-turn chat generation |
@@ -211,12 +223,14 @@ distilabel provides a uniform interface via `LLM` base class with `generate()` m
 ### Data Flow Architecture
 
 **Batch-based processing:**
+
 - Steps process data in batches (default `input_batch_size=50`)
 - Generator steps produce batches (default `batch_size=50`)
 - Each batch is a `List[Dict[str, Any]]`
 - Batches flow through the DAG via multiprocessing queues
 
 **Step signature:**
+
 ```python
 class MyStep(Step):
     @property
@@ -236,6 +250,7 @@ class MyStep(Step):
 ```
 
 **Column mappings:**
+
 ```python
 # Rename columns before they enter the step
 task = TextGeneration(
@@ -250,6 +265,7 @@ task = TextGeneration(
 ### Distiset Output
 
 `Pipeline.run()` returns a `Distiset` — a dict-like object where:
+
 - Keys are leaf step names (usually the last step's name)
 - Values are Hugging Face `datasets.Dataset` objects
 
@@ -266,6 +282,7 @@ task = TextGeneration(
 | `pipeline_path / log_filename_path / artifacts_path` | Path attributes |
 
 **Training data preparation flow:**
+
 ```
 pipeline.run() → Distiset → .train_test_split() → .push_to_hub()
 ```
@@ -275,6 +292,7 @@ pipeline.run() → Distiset → .train_test_split() → .push_to_hub()
 ### Caching System
 
 distilabel caches pipeline runs by default (`use_cache=True` in `pipeline.run()`):
+
 - **Cache key:** Computed from step configuration + input data hash
 - **Cache location:** `~/.cache/distilabel/` (or custom `cache_dir`)
 - **Invalidation:** Any change to step parameters or input data invalidates the cache
@@ -301,6 +319,7 @@ pipeline.run(parameters={
 ```
 
 This allows reusing the same pipeline with different:
+
 - Input data
 - Generation parameters
 - Batch sizes
@@ -343,6 +362,7 @@ ray_pipeline.run(...)
 ```
 
 Or build directly with RayPipeline:
+
 ```python
 from distilabel.pipeline import RayPipeline
 
@@ -379,6 +399,7 @@ class TextFilterStep(Step):
 ```
 
 For custom LLM-powered tasks:
+
 ```python
 from distilabel.steps.tasks import Task
 from distilabel.steps.tasks.base import RuntimeParameters
@@ -407,6 +428,7 @@ class CustomGrader(Task):
 ### Real-World Patterns
 
 #### Pattern 1: Self-Instruct for SFT Data
+
 ```python
 with Pipeline(name="self-instruct-sft") as pipeline:
     # Seed topics from a small set
@@ -429,6 +451,7 @@ with Pipeline(name="self-instruct-sft") as pipeline:
 ```
 
 #### Pattern 2: UltraFeedback for DPO Preference Data
+
 ```python
 with Pipeline(name="ultrafeedback-dpo") as pipeline:
     loader = LoadDataFromHub(repo_id="my-dataset")
@@ -450,6 +473,7 @@ with Pipeline(name="ultrafeedback-dpo") as pipeline:
 ```
 
 #### Pattern 3: Magpie for Multi-turn Chat
+
 ```python
 with Pipeline(name="magpie-chat") as pipeline:
     magpie = MagpieGenerator(
@@ -466,6 +490,7 @@ with Pipeline(name="magpie-chat") as pipeline:
 ```
 
 #### Pattern 4: Evaluation Pipeline
+
 ```python
 with Pipeline(name="eval-pipeline") as pipeline:
     loader = LoadDataFromHub(repo_id="test-set")
@@ -520,10 +545,12 @@ train_ds, test_ds = distiset.train_test_split(train_size=0.9, shuffle=True, seed
 ---
 
 ### Source
+
 - distilabel v1.5.3 installed and introspected live on 2026-07-25
 - API explored via Python introspection of all 16+ LLM providers
 - All 40+ task types documented from `distilabel.steps.tasks`
 - Pipeline DAG, Distiset, Step, and caching verified via live API calls
 
 ### Skill Created
+
 `hf-distilabel-deep-dive/` — complete reference with SKILL.md (author: SakThai, license: MIT), pipeline architecture, full task catalog, LLM integration matrix, custom step authoring, and real-world patterns for SFT/DPO/RLHF data generation.

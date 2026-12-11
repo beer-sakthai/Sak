@@ -54,6 +54,7 @@ developer/creator communities; Circle when monetization is a primary goal.
 
 Do NOT open the doors to a cold community. Seed with 20-50 founding members
 recruited via:
+
 - Existing power users and NPS promoters
 - LinkedIn outreach to industry peers (not just customers)
 - Exclusive beta or early-access invitations
@@ -94,6 +95,7 @@ Adopt a proven operating model:
 Community ROI comes from two buckets:
 
 ### Direct Monetization
+
 - **Tiered memberships:** Free tier (lurking + limited threads) → Paid tier
   (expert Q&A, templates, job board)
 - **Exclusive events:** Virtual summits, AMAs with industry leaders
@@ -101,6 +103,7 @@ Community ROI comes from two buckets:
 - **Talent marketplace:** Match community members with job opportunities
 
 ### Indirect Monetization (typically 3-5x the direct ROI)
+
 - **Support deflection:** Community answers reduce ticket volume by 20-40%
 - **Organic pipeline:** Mature communities influence 15-25% of new pipeline
 - **Faster product adoption:** Power users in community adopt features 2x faster
@@ -123,18 +126,21 @@ Community ROI comes from two buckets:
 ## Step 7: Activation Playbook — First 90 Days
 
 **Weeks 1-4: Foundation**
+
 - Recruit 20-50 founding members
 - Set up platform (channels, guidelines, onboarding flow)
 - Populate with 10 evergreen resource threads
 - Establish weekly cadence (e.g., "Member Spotlight Mondays")
 
 **Weeks 5-8: Growth**
+
 - Open to第二批 (next 100-200 invitees)
 - Launch first virtual event (AMA, workshop)
 - Assign channel champions from founding members
 - Begin tracking WAM and peer response ratio
 
 **Weeks 9-12: Measurement**
+
 - Run first member survey (NPS + feature requests)
 - Identify top 10% most engaged members for ambassador program
 - Document first 3 community-sourced case studies

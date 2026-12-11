@@ -62,11 +62,13 @@ HTTPServer(("0.0.0.0", 3002), Handler).serve_forever()
 ### POST /chat
 
 **Request body:**
+
 ```json
 {"model": "0.5B", "prompt": "What is the weather in Paris?"}
 ```
 
 **Response:**
+
 ```json
 {"response": "...model output...", "time": "1.12s"}
 ```

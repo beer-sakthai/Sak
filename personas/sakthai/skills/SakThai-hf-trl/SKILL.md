@@ -50,6 +50,7 @@ Requires Python >= 3.10 and PyTorch >= 2.4.
 ## Trainer Taxonomy
 
 ### Online methods (RL / RLHF)
+
 - `GRPOTrainer` ⚡️ — Group Relative Policy Optimization; supports `vLLM` and `Harbor` sandboxed environments via `environment_factory`.
 - `RLOOTrainer` ⚡️ — Reward-based Leave-One-Out.
 - `OnlineDPOTrainer` 🧪 ⚡️ — Online Direct Preference Optimization.
@@ -58,10 +59,12 @@ Requires Python >= 3.10 and PyTorch >= 2.4.
 - `XPOTrainer` 🧪 ⚡️ — Expert-based Policy Optimization.
 
 ### Reward modeling
+
 - `RewardTrainer` — train a scalar reward model from pairwise preference data.
 - `PRMTrainer` 🧪 — Process Reward Modeling.
 
 ### Offline methods
+
 - `SFTTrainer` — Supervised Fine-Tuning; the standard supervised baseline.
 - `DPOTrainer` — Direct Preference Optimization (no reward model needed).
 - `BCOTrainer` 🧪 — Behavioral Cloning from Observation.
@@ -70,6 +73,7 @@ Requires Python >= 3.10 and PyTorch >= 2.4.
 - `ORPOTrainer` 🧪 — Odds Ratio Preference Optimization.
 
 ### Knowledge distillation
+
 - `GKDTrainer` 🧪 — Generalized Knowledge Distillation.
 - `MiniLLMTrainer` 🧪 — Distillation into smaller models.
 
@@ -79,6 +83,7 @@ Requires Python >= 3.10 and PyTorch >= 2.4.
 ## Integrations
 
 TRL is tightly integrated with the HF ecosystem:
+
 - **transformers** — models and tokenizers are passed directly.
 - **PEFT** — LoRA / QLoRA / adapters via `peft` configs.
 - **Accelerate** — distributed training (`accelerate launch`).
@@ -108,6 +113,7 @@ trainer = GRPOTrainer(
 ## Agent Training via Harbor / OpenEnv
 
 `GRPOTrainer` supports an `environment_factory` that lets you train agents against sandboxed task suites:
+
 - Instruction + sandbox image + in-sandbox verifier.
 - Built on the **OpenEnv** ecosystem (announced Oct 2025).
 - Reward is computed inside the sandbox; the policy is updated with standard GRPO.

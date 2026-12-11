@@ -211,12 +211,14 @@ hf jobs uv run --flavor t4-small -v hf://sakthai/my-model:/model inference.py
 ## Pro Tips
 
 ### ⚡ Cost Optimization
+
 - **CPU-basic is essentially free** ($0.01/hr) — use for data processing, evals, and scripting
 - **Use `--timeout`** to prevent runaway costs (e.g., `--timeout 30m`)
 - **Use `--detach`** for long jobs, then `hf jobs logs <id>` to check results
 - **Scripts are cached** — re-running the same script reuses the cached environment
 
 ### 🔧 Best Practices
+
 - **Declare ALL dependencies** in the UV header — missing deps cause runtime failures
 - **Use `--with` for one-off packages** you don't want in the script header
 - **Mount models with `-v`** instead of downloading inside the script for speed
@@ -224,6 +226,7 @@ hf jobs uv run --flavor t4-small -v hf://sakthai/my-model:/model inference.py
 - **Keep scripts small** — the script + deps must fit in the container
 
 ### 🚫 Known Limitations
+
 - Max job lifetime: 24 hours (hard limit)
 - Script + dependencies must install within `--timeout`
 - No persistent storage between runs (use HF Hub to save results)

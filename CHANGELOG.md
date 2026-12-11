@@ -35,6 +35,7 @@ carried forward here.
   with SSE streaming, per-persona routing, and constant-time bearer auth.
 
 ### Changed
+
 - License posture is now **all rights reserved** (© 2026 beer-sakthai). The MIT
   terms were replaced: `LICENSE` now carries the House of Sak Intellectual
   Property License (source-available, no redistribution), and README,
@@ -42,6 +43,7 @@ carried forward here.
   `pyproject.toml` currently declares no `license` field at all.
 
 ### Added
+
 - Machine-readable `sakthai doctor --json` and `sakthai status --json` reports
   with deterministic, secret-free diagnostics and readiness exit codes.
 - Built-in tools beyond the original set: `ingest_document`, `capture_lead`,
@@ -70,6 +72,7 @@ carried forward here.
   - Added 27 unit tests in `tests/test_agent_platform_protips.py` achieving 98.5% branch coverage across the platform suite.
 
 ### Removed
+
 - **Cloud runtime skeleton** — the lazy `sakthai/cloud/` Google ADK / Vertex AI
   scaffolding, the `cloud` install extra, the `sakthai cloud` commands, the
   `GOOGLE_CLOUD_*` / `GOOGLE_GENAI_USE_VERTEXAI` config helpers, and `docs/cloud.md`.
@@ -78,21 +81,25 @@ carried forward here.
 ## [2.34.6] - 2026-11-20
 
 ### Security
+
 - **OpenSSF Scorecard Dangerous-Workflow Remediation (#21815)**: Remediated critical `DangerousWorkflowID` alert by converting `.github/workflows/dependabot-lockfile-fixer.yml` from `pull_request_target` to safe `pull_request` and eliminating untrusted branch checkouts, elevating Scorecard `Dangerous-Workflow` score from 0/10 to a perfect 10/10.
 - **Workflow Security & Anti-Injection**: Resolved Zizmor template-injection risks in lockfile fixer, hardened PR auto-close workflow expressions, and integrated `.github/renovate.json5`.
 
 ### Added
+
 - **Visual Concept Artwork**: Created and integrated high-definition 16:9 concept art banners:
   - Command Center hero photo (`docs/images/house-of-sak-hero.jpg`) featuring the six robotic personas, floating HUDs, and twilight metropolis.
   - Model Training & Evaluation Laboratory photo (`docs/images/training-eval-lab.jpg`) visualizing the offline Ollama cluster, LoRA adapter weights, synthetic tool-calling datasets, and 5-pillar evaluation dials.
 - **Whole-Repository README.md Alignment**: Expanded System Status Bar with live workflow badges (Multi-Linter, StepSecurity Harden-Runner), release v2.34.6 telemetry, 3,142 passing tests metric, comprehensive 13 top-level trees repository layout, and essential CLI command reference.
 
 ### Changed
+
 - **Pull Request & Governance Protocol**: Codified maintainer review policy across `AGENTS.md`, `README.md`, and `CONTRIBUTING.md`, strictly prohibiting automated agent merges (`gh pr merge` / `--auto`) and keeping all pull requests open for manual review and merge by Beer.
 
 ## [2.34.0] - 2026-11-19
 
 ### Added
+
 - **Model Training & Offline Serving Subsystem (`training/`, `sakthai train`)**:
   - Fine-tuning recipes for LoRA/QLoRA on SakThai 7B and coder models.
   - Synthetic tool-calling dataset generators (`build_toolcalling_dataset.py`) and adapter evaluation probes (`eval_toolcalling.py`).
@@ -105,6 +112,7 @@ carried forward here.
 ## [2.33.0] - 2026-11-18
 
 ### Added
+
 - **Unified Agent Integration Platform (`sakthai.agent_platform`)**:
   - `DataLossGuardrail`: Intercepts destructive shell commands (`git reset --hard`, `mkfs`, `dd`, `terraform destroy`) requiring HMAC approval tokens.
   - `wrap_with_isolated_runner`: Automatic environment package manager detection and command isolation (`uv`, `pipenv`, `poetry`).
@@ -119,6 +127,7 @@ durable SQLite memory exposed three ways — the `sakthai` CLI, the `sakthai run
 agent loop, and the `sakthai mcp` stdio server — all sharing `~/.sakthai/memory.db`.
 
 ### Added
+
 - **Persistent memory** — `MemoryStore` over SQLite (WAL mode, `BEGIN IMMEDIATE`
   writes) holding facts and observations with search, tagging, dedupe,
   consolidation, stats, and snapshot import/export. Additive-only schema
@@ -163,7 +172,9 @@ All notable changes to the `sakthai-agent-v2` project will be documented in this
 ---
 
 ## [2.2.0] — 2026-06-17
+
 ### Added
+
 - **Unified Extension Paths**: Integrated automatic discovery of skills and MCP servers installed under the user's `~/.gemini/extensions/` path.
 - **Namespaced Slash Commands**: Support for parsing and routing namespaced extension commands (e.g. `/plugin:command`) natively within the agent loop.
 - **Caveman Mode Toggle**: Added `--caveman [lite|full|ultra]` flag to `sakthai run` to dynamically compress assistant output and save tokens.
@@ -172,7 +183,9 @@ All notable changes to the `sakthai-agent-v2` project will be documented in this
 ---
 
 ## [2.1.0] — 2026-06-16
+
 ### Added
+
 - **Fast-Track Mode**: `--fast` flag to bypass the 6-stage verification cycle.
 - **Memory Sync**: Remote memory backup and sync (`sakthai memory sync`) via Git and zero-dependency HTTP fallbacks.
 - **Incremental Exports**: Transitioned snapshot generation to `facts.jsonl` and `observations.jsonl`.
@@ -181,7 +194,9 @@ All notable changes to the `sakthai-agent-v2` project will be documented in this
 ---
 
 ## [2.0.0] — 2026-06-15
+
 ### Added
+
 - **Stdio MCP Client**: Dynamic integration with external stdio-based MCP servers.
 - **Provider Refactoring**: Split loops and moved Anthropic, OpenAI, Gemini, and Ollama providers to isolated package modules.
 - **Streaming Output**: Native `--stream` token display.

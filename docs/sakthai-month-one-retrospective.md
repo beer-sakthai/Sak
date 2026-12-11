@@ -65,13 +65,17 @@ The curve isn't viral — it's **compounding**. Each enrichment, each cross-link
 ## What Actually Drove Downloads
 
 ### 1. Model Card Enrichment (highest ROI)
+
 Models that got improved cards saw measurable download bumps:
+
 - **vision-7b**: 0 → 104 dl after mmproj bundling + proper card + widget
 - **embedding-multilingual**: 0 → 188 dl after card enrichment
 - **tts-model**: 0 → 69 dl after card improvement
 
 ### 2. Cross-linking Everything
+
 Every model card now links to:
+
 - All 12 sibling models with download counts
 - All 8 datasets
 - All 3 Spaces
@@ -81,9 +85,11 @@ Every model card now links to:
 This turns every page view into a navigation hub.
 
 ### 3. Collection as Front Door
+
 The SakThai Model Family collection (24 items) is the most-linked asset. It's the single entry point for the entire ecosystem.
 
 ### 4. GGUF Format
+
 All models are GGUF-quantized — anyone can run them with llama.cpp without a GPU. This is critical for the "zero budget" audience we serve.
 
 ### What DIDN'T Work
@@ -134,18 +140,23 @@ All running on $0/month:
 ## Hardest Lessons
 
 ### 1. Static Content Drifts
+
 Every hardcoded download count becomes wrong within days. Collection item notes, model card badges, Space READMEs — all need automated refresh. We moved to shields.io dynamic badges where possible, but collection notes remain manual.
 
 ### 2. Zero Likes = Zero Trending
+
 HF trending requires likes. We have 2 likes across 24 assets. Until models accumulate likes, they won't appear on HF explore pages — which means organic discovery is extremely limited regardless of card quality.
 
 ### 3. Dataset Discoverability is Harder Than Model Discoverability
+
 The combined-v7 dataset (2,003 tool-calling examples, expertly curated) has 0 downloads. Model cards have widgets and inference APIs; dataset cards only have metadata. Dataset promotion requires a different strategy.
 
 ### 4. Training Jobs Overwrite Cards
+
 We learned this the hard way: HF Jobs training sessions commit auto-generated READMEs that overwrite manual card enrichments. Always wait for training to finish before enriching a card.
 
 ### 5. Small Models Win (by 2:1)
+
 The 1.5B and 0.5B models collectively out-download the 7B variants by 2:1. Smaller = more accessible = more downloads. This validates the "zero budget" positioning.
 
 ## Month Two Goals

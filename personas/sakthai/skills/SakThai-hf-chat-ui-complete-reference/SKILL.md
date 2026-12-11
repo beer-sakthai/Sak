@@ -26,16 +26,6 @@ tags:
 3. [Configuration Overview](#configuration-overview)
 4. [Model Configuration](#model-configuration)
 5. [LLM Router](#llm-router)
-6. [MCP Tools](#mcp-tools)
-7. [Authentication (OpenID Connect)](#authentication-openid-connect)
-8. [Theming & UI Customization](#theming--ui-customization)
-9. [Voice Transcription](#voice-transcription)
-10. [Rate Limits & Usage Controls](#rate-limits--usage-controls)
-11. [Metrics & Monitoring](#metrics--monitoring)
-12. [Feature Flags](#feature-flags)
-13. [Architecture](#architecture)
-14. [Deployment](#deployment)
-15. [Common Issues & Pitfalls](#common-issues--pitfalls)
 
 ---
 

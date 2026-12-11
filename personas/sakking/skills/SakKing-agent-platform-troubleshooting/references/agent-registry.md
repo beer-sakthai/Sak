@@ -9,23 +9,23 @@ use `gcloud alpha agent-registry`.
 
 ## Table of Contents
 
--   [TL;DR for Debugging](#tldr-for-debugging) (Lines 33-108)
--   [1. The Data Model in One Picture](#1-the-data-model-in-one-picture) (Lines
+- [TL;DR for Debugging](#tldr-for-debugging) (Lines 33-108)
+- [1. The Data Model in One Picture](#1-the-data-model-in-one-picture) (Lines
     109-153)
--   [2. Default-Deny + Hostname Matching](#2-default-deny-hostname-matching)
+- [2. Default-Deny + Hostname Matching](#2-default-deny--hostname-matching)
     (Lines 154-261)
--   [3. Resource Type — Agents](#resource-type-agents) (Lines 262-400)
--   [4. Resource Type — MCP Servers](#resource-type-mcp-servers) (Lines 401-521)
--   [5. Resource Type — Endpoints](#resource-type-endpoints) (Lines 522-663)
--   [6. IAM Scope: Registry-Wide vs Per-Resource](#6-iam-scope-registry-wide-vs-per-resource)
+- [3. Resource Type — Agents](#resource-type-agents) (Lines 262-400)
+- [4. Resource Type — MCP Servers](#resource-type-mcp-servers) (Lines 401-521)
+- [5. Resource Type — Endpoints](#resource-type-endpoints) (Lines 522-663)
+- [6. IAM Scope: Registry-Wide vs Per-Resource](#6-iam-scope-registry-wide-vs-per-resource)
     (Lines 664-752)
--   [7. Common Registration Errors and Where to Look](#7-common-registration-errors-and-where-to-look)
+- [7. Common Registration Errors and Where to Look](#7-common-registration-errors-and-where-to-look)
     (Lines 753-772)
--   [8. Discovery via the Agent Registry MCP Server](#8-discovery-via-the-agent-registry-mcp-server)
+- [8. Discovery via the Agent Registry MCP Server](#8-discovery-via-the-agent-registry-mcp-server)
     (Lines 773-801)
--   [9. Quick Reference — Every gcloud Subcommand](#quick-reference-gcloud)
+- [9. Quick Reference — Every gcloud Subcommand](#quick-reference-gcloud)
     (Lines 802-860)
--   [Source Index](#source-index) (Lines 861-887)
+- [Source Index](#source-index) (Lines 861-887)
 
 --------------------------------------------------------------------------------
 
@@ -33,40 +33,40 @@ use `gcloud alpha agent-registry`.
 
 Read these first when something is broken.
 
-1.  **Agent Registry is default-deny at the gateway.** Agent Gateway uses
+1. **Agent Registry is default-deny at the gateway.** Agent Gateway uses
     Identity-Aware Proxy (IAP) to enforce IAM allow/deny policies bound to Agent
     Registry resources. If a target hostname is not registered as a `Service`
     (and a matching `roles/iap.egressor` binding does not exist for the calling
     agent's principal), egress is blocked. Source:
     `docs.cloud.google.com/iap/docs/agent-overview`.
 
-2.  **There are exactly three discoverable resource types**, and they are
+2. **There are exactly three discoverable resource types**, and they are
     *projections* of the same writable `Service`:
 
-    -   **Agent** (read-only `Agent`)
-    -   **MCP server** (read-only `McpServer`)
-    -   **Endpoint** (read-only `Endpoint`) You always create/update/delete via
+    - **Agent** (read-only `Agent`)
+    - **MCP server** (read-only `McpServer`)
+    - **Endpoint** (read-only `Endpoint`) You always create/update/delete via
         `services`. You list/describe via `agents`, `mcp-servers`, `endpoints`,
         or `services`. Source: `docs.cloud.google.com/agent-registry/concepts`.
 
-3.  **Hostname matching is exact.** A single Google API can be reached at five+
+3. **Hostname matching is exact.** A single Google API can be reached at five+
     distinct hostnames (base, mTLS, locational, locational-mTLS, REP regional).
     Each hostname is a *separate* `Service` registration. If your agent calls
     `bigquery.us-central1.rep.googleapis.com` but you only registered
     `bigquery.googleapis.com`, the call is denied. See the "Hostname Matrix"
     section.
 
-4.  **Manual registration is not supported in `us` or `eu` multi-region
+4. **Manual registration is not supported in `us` or `eu` multi-region
     locations.** Use a real region (e.g. `us-central1`) or `global`. Source:
     `docs.cloud.google.com/agent-registry/register-endpoints`.
 
-5.  **Two predefined IAM roles control the registry itself**:
+5. **Two predefined IAM roles control the registry itself**:
 
-    -   `roles/agentregistry.viewer` — discover (list/describe).
-    -   `roles/agentregistry.editor` — register/update/delete. These are
+    - `roles/agentregistry.viewer` — discover (list/describe).
+    - `roles/agentregistry.editor` — register/update/delete. These are
         project-scoped registry permissions, not traffic permissions.
 
-6.  **Traffic permissions live on IAP, bound to registry resources.** The role
+6. **Traffic permissions live on IAP, bound to registry resources.** The role
     that actually permits an agent to *use* a registered service is
     `roles/iap.egressor` (`iap.webServiceVersions.egressViaIAP`), bound via
     `gcloud beta iap web set-iam-policy` with one of:
@@ -75,21 +75,21 @@ Read these first when something is broken.
     `docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/assign-identity-iam`,
     `docs.cloud.google.com/iam/docs/roles-permissions/iap`.
 
-7.  **Identifiers matter:**
+7. **Identifiers matter:**
 
-    -   `SERVICE_NAME` / `SERVICE_ID` — your chosen short ID for the registry
+    - `SERVICE_NAME` / `SERVICE_ID` — your chosen short ID for the registry
         entry.
-    -   **Agent identifier (URN)** and **MCP server identifier (URN)** —
+    - **Agent identifier (URN)** and **MCP server identifier (URN)** —
         globally unique, immutable. Used by discovery tools and policy bindings.
-    -   **Resource URI** — the actual runtime location (Cloud Run URL, Agent
+    - **Resource URI** — the actual runtime location (Cloud Run URL, Agent
         Runtime endpoint, GKE deployment). Different from the URN. Embedded in
         the agent principal for IAM.
 
-8.  **Specs have a hard 10 KB cap.** `--mcp-server-spec-content` and
+8. **Specs have a hard 10 KB cap.** `--mcp-server-spec-content` and
     `--agent-spec-content` files must be <= 10 KB. Larger specs silently fail
     validation.
 
-9.  **Automatic registration vs manual:** Agent Runtime, Google Workspace,
+9. **Automatic registration vs manual:** Agent Runtime, Google Workspace,
     Gemini Enterprise, and annotated GKE deployments register *automatically*.
     Official Google/Google Cloud remote MCP servers register automatically when
     the API is enabled. Everything else (Cloud Run, on-prem, custom REST agents,
@@ -121,11 +121,11 @@ Read these first when something is broken.
                                                    agents subcommand)
 ```
 
--   The `Service` resource is the only thing you write.
--   Agent Registry **automatically generates** the corresponding `Agent`,
+- The `Service` resource is the only thing you write.
+- Agent Registry **automatically generates** the corresponding `Agent`,
     `McpServer`, or `Endpoint` projection based on the `*-spec-type` you passed
     at create time.
--   The `*-spec-type` parameter you use at creation determines which projection
+- The `*-spec-type` parameter you use at creation determines which projection
     appears:
 
     Flag                               | Projection becomes
@@ -139,9 +139,9 @@ Source: `docs.cloud.google.com/agent-registry/overview`,
 
 ### URN formats (memorize these)
 
--   **Manually registered MCP server URN:**
+- **Manually registered MCP server URN:**
     `urn:mcp:projects-PROJECT_NUMBER:projects:PROJECT_NUMBER:locations:REGION:agentregistry:SERVICE_ID`
--   **Google Cloud remote MCP server URN:**
+- **Google Cloud remote MCP server URN:**
     `urn:mcp:googleapis.com:projects:PROJECT_NUMBER:locations:global:SERVICE_NAME`
 
 If a discovery query returns no results for what you think is a registered
@@ -180,14 +180,14 @@ Locational mTLS   | `LOCATION-SERVICE.mtls.googleapis.com`  | `us-central1-bigqu
 REP (public)      | `SERVICE.LOCATION.rep.googleapis.com`   | `bigquery.us-central1.rep.googleapis.com`
 REP (private/PSC) | `SERVICE.LOCATION.p.rep.googleapis.com` | `bigquery.us-central1.p.rep.googleapis.com`
 
--   **Locational endpoints** specify the region/multi-region in the URL prefix.
+- **Locational endpoints** specify the region/multi-region in the URL prefix.
     Format: `LOCATION-SERVICE.googleapis.com`. Locational endpoints don't
     support data-residency-compliant connections from on-premises and don't
     support failure-domain isolation; **REP is replacing them**.
--   **REP (Regional Endpoint)** confines TLS termination and traffic to the
+- **REP (Regional Endpoint)** confines TLS termination and traffic to the
     specified region. Format: `SERVICE.REGION.rep.googleapis.com`. Private REP
     via PSC adds `.p.`.
--   The base/global hostname terminates TLS at the nearest edge and provides no
+- The base/global hostname terminates TLS at the nearest edge and provides no
     regional isolation.
 
 Source:
@@ -217,15 +217,15 @@ limits.
 For a standard agent deployment, the consolidated `googleapis` service should
 define at least the following interfaces:
 
--   `https://agentregistry.googleapis.com`
--   `https://aiplatform.mtls.googleapis.com`
--   `https://cloudresourcemanager.mtls.googleapis.com`
--   `https://iamcredentials.mtls.googleapis.com`
--   `https://telemetry.mtls.googleapis.com`
--   `https://{region}-aiplatform.mtls.googleapis.com` (replace `{region}` with
+- `https://agentregistry.googleapis.com`
+- `https://aiplatform.mtls.googleapis.com`
+- `https://cloudresourcemanager.mtls.googleapis.com`
+- `https://iamcredentials.mtls.googleapis.com`
+- `https://telemetry.mtls.googleapis.com`
+- `https://{region}-aiplatform.mtls.googleapis.com` (replace `{region}` with
     your deployment region, e.g., `us-central1`)
--   `https://{region}-aiplatform.googleapis.com`
--   `https://aiplatform.{region}.rep.googleapis.com`
+- `https://{region}-aiplatform.googleapis.com`
+- `https://aiplatform.{region}.rep.googleapis.com`
 
 When debugging "agent can call X but not Y", first check that the hostname Y is
 using matches one of the registered URLs **exactly**. A trailing slash, port,
@@ -361,9 +361,9 @@ gcloud alpha agent-registry services delete AGENT_NAME \
 
 ### IAM model for agents
 
--   **Registry permission to manage**: `roles/agentregistry.editor` on the
+- **Registry permission to manage**: `roles/agentregistry.editor` on the
     project.
--   **Traffic permission for an agent to talk to *this* agent (agent-to-agent
+- **Traffic permission for an agent to talk to *this* agent (agent-to-agent
     egress)**: bind `roles/iap.egressor` to the *source* agent's principal on
     the *target* agent resource:
 
@@ -376,28 +376,28 @@ gcloud alpha agent-registry services delete AGENT_NAME \
 
     The policy file's `members` is the source agent's principal:
 
-    -   Agent Runtime / Gemini Enterprise:
+  - Agent Runtime / Gemini Enterprise:
         `principal://TRUST_DOMAIN/AGENT_UNIQUE_IDENTIFIER` (e.g.
         `principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/9876543210/locations/us-central1/reasoningEngines/my-test-agent`)
-    -   DIY agents:
+  - DIY agents:
         `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/AGENT_SERVICE_ACCOUNT_IDENTIFIER`
 
 ### Common pitfalls
 
--   **Agent registered but not discoverable**:
-    *   Check you're querying the right project + location. Manual registration
+- **Agent registered but not discoverable**:
+  * Check you're querying the right project + location. Manual registration
         is rejected in `us`/`eu` multi-regions.
-    *   Verify the agent's hosting project is within the **Agent Management
+  * Verify the agent's hosting project is within the **Agent Management
         Boundary** of the Management Project. If it is outside the boundary, the
         registry will not expose it. Check/update via `gcloud agent-registry
         boundary update`.
--   **Agent appears in `services list` but not `agents list`**: wrong
+- **Agent appears in `services list` but not `agents list`**: wrong
     `*-spec-type` at creation time. The projection only appears for the matching
     spec type.
--   **Agent "registered" in Agent Runtime but missing from registry**: automatic
+- **Agent "registered" in Agent Runtime but missing from registry**: automatic
     registration only happens for Agent Runtime SDK-deployed agents. A custom
     Cloud Run agent does **not** auto-register.
--   **A2A agent missing skills**: registry couldn't reach the agent's
+- **A2A agent missing skills**: registry couldn't reach the agent's
     `agent-card.json` endpoint. Check the agent's published Agent Card URL is
     publicly reachable from Google's registration crawler.
 
@@ -431,8 +431,8 @@ gcloud alpha agent-registry services create SERVER_NAME \
   --interfaces=url=SERVER_URL,protocolBinding=PROTOCOL
 ```
 
--   `PROTOCOL` for MCP is typically `JSONRPC`.
--   `toolspec.json` must be <= **10 KB**, conform to the MCP tool schema (name,
+- `PROTOCOL` for MCP is typically `JSONRPC`.
+- `toolspec.json` must be <= **10 KB**, conform to the MCP tool schema (name,
     description, optional annotations).
 
 ### List
@@ -479,11 +479,11 @@ gcloud alpha agent-registry services delete SERVER_NAME \
 
 ### IAM model for MCP servers
 
--   **Discover MCP servers/tools**: `roles/agentregistry.viewer`.
--   **Update tool definitions / register**: `roles/agentregistry.editor`.
--   **Use the Agent Registry remote MCP server itself**: `roles/mcp.toolUser`
+- **Discover MCP servers/tools**: `roles/agentregistry.viewer`.
+- **Update tool definitions / register**: `roles/agentregistry.editor`.
+- **Use the Agent Registry remote MCP server itself**: `roles/mcp.toolUser`
     for `mcp.tools.call`, plus the viewer role for discovery.
--   **Agent-to-MCP egress** (the actual traffic permission): bind
+- **Agent-to-MCP egress** (the actual traffic permission): bind
     `roles/iap.egressor` to the source agent's principal on the MCP server
     resource:
 
@@ -497,9 +497,9 @@ gcloud alpha agent-registry services delete SERVER_NAME \
     CEL conditions can scope the binding to specific tools and to read-only or
     non-destructive calls. Documented condition attributes include:
 
-    -   `iap.googleapis.com/mcp.toolName`
-    -   `iap.googleapis.com/mcp.tool.isReadOnly`
-    -   `iap.googleapis.com/request.auth.type` (e.g. `'MCP'`)
+  - `iap.googleapis.com/mcp.toolName`
+  - `iap.googleapis.com/mcp.tool.isReadOnly`
+  - `iap.googleapis.com/request.auth.type` (e.g. `'MCP'`)
 
     Example condition expression:
     `api.getAttribute('iap.googleapis.com/mcp.toolName', '') == 'GitHubTool' &&
@@ -508,16 +508,16 @@ gcloud alpha agent-registry services delete SERVER_NAME \
 
 ### Common pitfalls
 
--   **Agent calls a tool, gets denied**: the IAP policy condition may restrict
+- **Agent calls a tool, gets denied**: the IAP policy condition may restrict
     to `isReadOnly == true` while the tool is destructive, or `mcp.toolName`
     doesn't match.
--   **Tool added to MCP server but agents can't see it**: tool spec wasn't
+- **Tool added to MCP server but agents can't see it**: tool spec wasn't
     re-uploaded. `services update --mcp-server-spec-content` is mandatory after
     every server-side change.
--   **Spec upload silently rejected**: file > 10 KB.
--   **Manual registration error in `us` / `eu`**: not supported. Use a region or
+- **Spec upload silently rejected**: file > 10 KB.
+- **Manual registration error in `us` / `eu`**: not supported. Use a region or
     `global`.
--   **MCP server registered but appears under `services list` only, not
+- **MCP server registered but appears under `services list` only, not
     `mcp-servers list`**: wrong spec type -- must be
     `--mcp-server-spec-type=tool-spec`.
 
@@ -552,9 +552,9 @@ gcloud alpha agent-registry services create SERVICE_NAME \
   --interfaces=url=ENDPOINT_URL,protocolBinding=PROTOCOL
 ```
 
--   `--endpoint-spec-type=no-spec` is mandatory -- this is what causes the
+- `--endpoint-spec-type=no-spec` is mandatory -- this is what causes the
     read-only `Endpoint` projection to appear.
--   After creation, Agent Registry auto-generates the read-only `Endpoint`
+- After creation, Agent Registry auto-generates the read-only `Endpoint`
     resource that agents discover.
 
 > **Hostname registration is exact-match.** You must register *every* hostname
@@ -620,9 +620,9 @@ gcloud alpha agent-registry services delete SERVICE_NAME \
 
 ### IAM model for endpoints
 
--   **Discover endpoints**: `roles/agentregistry.viewer`.
--   **Register / update / delete**: `roles/agentregistry.editor`.
--   **Agent-to-endpoint traffic**: bind `roles/iap.egressor` to the source
+- **Discover endpoints**: `roles/agentregistry.viewer`.
+- **Register / update / delete**: `roles/agentregistry.editor`.
+- **Agent-to-endpoint traffic**: bind `roles/iap.egressor` to the source
     agent's principal on the endpoint resource:
 
     ```bash
@@ -649,19 +649,19 @@ role -- confirm against `docs.cloud.google.com/iam/docs/roles-permissions/iap`.
 
 ### Common pitfalls
 
--   **`Test connection` fails in Google Cloud console for a private URL**:
+- **`Test connection` fails in Google Cloud console for a private URL**:
     expected. The Google Cloud console connection test only validates *public*
     URLs; it does not support private endpoints (Agent Runtime, internal HTTPS,
     etc.).
--   **Agent gets denied on a Google API call**: the API has a hostname variant
+- **Agent gets denied on a Google API call**: the API has a hostname variant
     you didn't register (commonly the REP regional form
     `${id}.${LOCATION}.rep.googleapis.com`).
--   **Endpoint registered in `global` but agent calls a regional URL**: registry
+- **Endpoint registered in `global` but agent calls a regional URL**: registry
     location doesn't have to match the destination URL location, but the IAM
     binding's `--region` must match where the resource is registered. Check that
     `--region=` on `gcloud beta iap web set-iam-policy` equals the location used
     at creation.
--   **Endpoint not appearing in `endpoints list`**: created with the wrong spec
+- **Endpoint not appearing in `endpoints list`**: created with the wrong spec
     type. Must use `--endpoint-spec-type=no-spec`.
 
 Sources: `docs.cloud.google.com/agent-registry/register-endpoints`,
@@ -730,16 +730,16 @@ Source:
 
 ### Agent principal formats (the `members` value)
 
--   **Agent Runtime / Gemini Enterprise**:
+- **Agent Runtime / Gemini Enterprise**:
     `principal://TRUST_DOMAIN/AGENT_UNIQUE_IDENTIFIER` Example:
     `principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/9876543210/locations/us-central1/reasoningEngines/my-test-agent`
 
--   **DIY agents (Cloud Run, GKE, on-prem)**:
+- **DIY agents (Cloud Run, GKE, on-prem)**:
     `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/AGENT_SERVICE_ACCOUNT_IDENTIFIER`
     Example:
     `principal://iam.googleapis.com/projects/1234567890/locations/global/workloadIdentityPools/my-agent-identity/subject/ns/default/sa/my-agent`
 
--   **Agent hierarchy (whole platform container)**:
+- **Agent hierarchy (whole platform container)**:
     `principalSet://agents.global.org-ORGANIZATION_ID.system.id.goog/attribute.platformContainer/aiplatform/projects/1234`
 
 When debugging "wrong principal" errors: the principal is built from the agent's
@@ -870,28 +870,28 @@ Manual registration locations: any region or `global`. **Not** `us` or `eu`.
 
 ## Source Index
 
--   Agent Registry overview:
+- Agent Registry overview:
     https://docs.cloud.google.com/agent-registry/overview
--   Agent Registry concepts:
+- Agent Registry concepts:
     https://docs.cloud.google.com/agent-registry/concepts
--   Register agents (manual):
+- Register agents (manual):
     https://docs.cloud.google.com/agent-registry/register-agents
--   Manage agents: https://docs.cloud.google.com/agent-registry/manage-agents
--   Register MCP servers:
+- Manage agents: https://docs.cloud.google.com/agent-registry/manage-agents
+- Register MCP servers:
     https://docs.cloud.google.com/agent-registry/register-mcp-servers
--   Manage MCP servers/tools:
+- Manage MCP servers/tools:
     https://docs.cloud.google.com/agent-registry/manage-mcp-tools
--   Register endpoints:
+- Register endpoints:
     https://docs.cloud.google.com/agent-registry/register-endpoints
--   Manage endpoints:
+- Manage endpoints:
     https://docs.cloud.google.com/agent-registry/manage-endpoints
--   Agent Registry MCP server:
+- Agent Registry MCP server:
     https://docs.cloud.google.com/agent-registry/use-agentregistry-mcp
--   Govern (Gemini Enterprise Agent Platform):
+- Govern (Gemini Enterprise Agent Platform):
     https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-registry
--   IAP for agents: https://docs.cloud.google.com/iap/docs/agent-overview
--   IAP IAM roles: https://docs.cloud.google.com/iam/docs/roles-permissions/iap
--   Assign identity / IAP egress policies:
+- IAP for agents: https://docs.cloud.google.com/iap/docs/agent-overview
+- IAP IAM roles: https://docs.cloud.google.com/iam/docs/roles-permissions/iap
+- Assign identity / IAP egress policies:
     https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/assign-identity-iam
--   Regional service endpoint hostname formats:
+- Regional service endpoint hostname formats:
     https://docs.cloud.google.com/docs/security/compliance/restrict-endpoint-usage

@@ -3,6 +3,7 @@
 A reusable dark-themed stat card for announcing download milestones, metrics, or any numbers-heavy post on Instagram.
 
 ## Visual style
+
 - Background: deep navy (#0a0e27) to warm amber (#8a3e3a) vertical gradient
 - Brand: "⚡ HOUSE OF SAK" in muted purple (#7c7caa)
 - Hero number: golden (#ffdd77), 200pt DejaVuSans-Bold
@@ -12,6 +13,7 @@ A reusable dark-themed stat card for announcing download milestones, metrics, or
 - MH resources: very dim (#303050) at very bottom
 
 ## Minimum font sizes (Beer is visually impaired)
+
 | Element | Font | Size |
 |---------|------|------|
 | Hero number | DejaVuSans-Bold.ttf | 200pt |
@@ -89,6 +91,7 @@ img.save('ig-stat-card.png', 'PNG')
 ## Upload for Instagram API
 
 Run the generation INSIDE the Composio workbench sandbox, then:
+
 ```python
 result, err = upload_local_file('/home/user/ig-stat-card.png')
 s3key = result.get('s3key', '')

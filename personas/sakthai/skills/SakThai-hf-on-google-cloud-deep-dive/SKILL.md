@@ -35,6 +35,7 @@ author: SakThai
 Hugging Face collaborates with Google Cloud to provide **Deep Learning Containers (DLCs)** — ready-to-use Docker images pre-installed with Transformers, Datasets, Tokenizers, and optimized serving stacks — for training and deploying models on Google Cloud infrastructure.
 
 **Key integration points:**
+
 - **DLCs** hosted in Google Cloud Artifact Registry (no build step needed)
 - **Vertex AI** — managed ML platform for training, evaluation, and inference
 - **GKE** — fully-managed Kubernetes for containerized deployments at scale
@@ -72,6 +73,7 @@ Hugging Face collaborates with Google Cloud to provide **Deep Learning Container
 | `us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-pytorch-training-tpu.2-4.ubuntu2204.py311` | pytorch-training-tpu.2.4.0 | TPU |
 
 > **List all available containers:**
+>
 > ```bash
 > gcloud container images list --repository="us-docker.pkg.dev/deeplearning-platform-release/gcr.io" | grep "huggingface-"
 > ```

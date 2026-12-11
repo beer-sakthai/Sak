@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-sentence-transformers-training-deep-dive — Training API, Models Hub, Prompt Templates, Efficiency Backends & Advanced Patterns
 
 ### Summary
+
 Deep-dive into the `sentence-transformers` v5.x training ecosystem — covering the full `SentenceTransformerTrainer` API (30+ loss functions, 10+ evaluators, training arguments, multi-dataset training, callbacks), prompt template system (`config_sentence_transformers.json`, `prompts` dict, `default_prompt_name`), model hub integration (`push_to_hub`, `save_pretrained`, model card metadata), efficiency backends (PyTorch, ONNX, OpenVINO with benchmarks), and advanced topics (Matryoshka embeddings, distillation, PEFT adapters, embedding quantization, distributed training with FSDP). Source: SBERT.net official docs, GitHub examples, HF package reference (July 2026).
 
 ### Key Concepts
@@ -24,6 +25,7 @@ Training Components:
 **Key difference from old API:** The Trainer handles batching, logging, checkpointing, evaluation, and push-to-hub automatically. Datasets use `datasets.Dataset` format — not raw lists of tuples.
 
 **Basic training workflow:**
+
 ```python
 from datasets import load_dataset
 from sentence_transformers import (
@@ -200,6 +202,7 @@ The `sentence_transformers.sentence_transformer.losses` module includes:
 | `ReciprocalRankFusionEvaluator` | (query, results, scores) | RRF fusion eval |
 
 **Using evaluators with auto-loading data from HF Hub:**
+
 ```python
 # These evaluators automatically load benchmark data from HF Hub:
 from sentence_transformers.sentence_transformer.evaluation import (
@@ -269,12 +272,14 @@ trainer.train()
 ```
 
 **MultiDatasetBatchSamplers options:**
+
 - `PROPORTIONAL` (default): sample in proportion to each dataset's size — all samples used, larger datasets seen more
 - `ROUND_ROBIN`: fair sampling across datasets — some samples may be skipped, but each dataset is sampled equally
 
 #### 7. Push to Hub & Model Card Metadata
 
 **`SentenceTransformerModelCardData`** — controls metadata in the model card:
+
 ```python
 from sentence_transformers import SentenceTransformerModelCardData
 
@@ -287,6 +292,7 @@ model_card_data = SentenceTransformerModelCardData(
 ```
 
 **`push_to_hub()` method:**
+
 ```python
 # After training
 model.push_to_hub(
@@ -299,6 +305,7 @@ model.push_to_hub(
 ```
 
 The `push_to_hub` training argument pushes checkpoints during training:
+
 ```python
 args = SentenceTransformerTrainingArguments(
     output_dir="./output",
@@ -310,6 +317,7 @@ args = SentenceTransformerTrainingArguments(
 ```
 
 **Saved artifacts include:**
+
 - `model.safetensors` — model weights (Safetensors format)
 - `config.json` — transformer model config
 - `modules.json` — ST module composition (Transformer → Pooling → Normalize)
@@ -349,6 +357,7 @@ embeddings = model.encode(sentences, prompt="Represent this sentence: ")
 ```
 
 **Storage in config_sentence_transformers.json:**
+
 ```json
 {
   "prompts": {
@@ -372,12 +381,14 @@ Three backends with different performance characteristics:
 | **OpenVINO** | `sentence-transformers[openvino]` | Intel CPU optimization | 3-5× on Intel CPU |
 
 **Benchmarks (RTX 3090 GPU, i7-17300K CPU):**
+
 - ONNX on GPU: ~1.2× faster than PyTorch fp32
 - ONNX on CPU: ~3× faster than PyTorch fp32
 - OpenVINO on Intel CPU: ~4× faster than PyTorch fp32
 - PyTorch fp16: ~1.8× faster than PyTorch fp32 on GPU
 
 **ONNX Export & Quantization:**
+
 ```python
 # Load with ONNX backend (auto-converts if needed)
 model = SentenceTransformer("all-MiniLM-L6-v2", backend="onnx")
@@ -394,6 +405,7 @@ export_dynamic_quantized_onnx_model(
 ```
 
 **OpenVINO Export:**
+
 ```python
 model = SentenceTransformer("all-MiniLM-L6-v2", backend="openvino")
 # Auto-converts to OpenVINO IR format on first use
@@ -487,6 +499,7 @@ Binary and int8 quantization of output embeddings for cheaper storage and faster
 - **Scalar int8 quantization:** Compress to 8-bit → 4× smaller, with minimal accuracy loss
 
 Available via `model.encode(..., precision="ubinary")` or by using the `embedding_quantization` package:
+
 ```python
 pip install "sentence-transformers[dev]"  # includes embedding_quantization extras
 ```

@@ -3,6 +3,7 @@
 ## 2026-07-25: HF Inference Router — OpenAI-Compatible Endpoint Architecture and Integration (Topic #361)
 
 ### Summary
+
 Comprehensive deep dive into Hugging Face's Inference Router — the OpenAI-compatible proxy endpoint (`https://router.huggingface.co/v1`) that provides server-side provider selection, automatic failover, and unified access to hundreds of open models across 16+ inference providers through a single OpenAI SDK-compatible API. Unlike the `InferenceClient` which handles provider routing on the client side, the Router processes provider selection server-side using model ID suffixes and returns provider-optimized responses. The Router is currently **chat completions only** — other tasks (text-to-image, embeddings, speech) still require the native InferenceClient.
 
 ---
@@ -27,6 +28,7 @@ router.huggingface.co/v1/chat/completions
 ```
 
 **Key design points:**
+
 - The Router is a **thin proxy** — it translates OpenAI-format requests into each provider's native format and normalizes responses back to OpenAI format
 - Provider selection happens **server-side** — the client only specifies a model ID with optional policy suffix
 - **Auto-failover**: When `auto` or `:fastest` policies are used, the Router monitors provider health and automatically routes around unavailable providers
@@ -46,6 +48,7 @@ Policy suffixes are appended to the model ID with a colon separator:
 | `:provider-name` | Explicit provider | Routes directly to specified provider (e.g., `:groq`, `:together`) |
 
 **Examples:**
+
 - `Qwen/QwQ-32B` — auto (equivalent to `:fastest`)
 - `Qwen/QwQ-32B:fastest` — explicit fastest policy
 - `Qwen/QwQ-32B:cheapest` — lowest cost provider
@@ -53,6 +56,7 @@ Policy suffixes are appended to the model ID with a colon separator:
 - `Qwen/QwQ-32B:groq` — force Groq as provider
 
 **Resolution order:**
+
 1. If model ID contains `:provider-name` → route directly (skip policies)
 2. If model ID contains `:fastest` → sort providers by `throughput` descending, pick first
 3. If model ID contains `:cheapest` → sort providers by `pricing.output` ascending, pick first
@@ -103,6 +107,7 @@ Returns all chat-completion models served by at least one inference provider, wi
 ```
 
 **Key fields:**
+
 - `architecture.input_modalities` / `architecture.output_modalities` — model modality (text, image, audio)
 - `providers[].pricing` — per-million-token pricing in USD (`input` / `output`)
 - `providers[].first_token_latency_ms` — average time to first token
@@ -144,6 +149,7 @@ curl https://router.huggingface.co/v1/chat/completions \
 ### Integration Patterns
 
 #### 1. Python with OpenAI SDK
+
 ```python
 from openai import OpenAI
 import os
@@ -162,6 +168,7 @@ print(completion.choices[0].message.content)
 ```
 
 #### 2. JavaScript with OpenAI SDK
+
 ```javascript
 import OpenAI from "openai";
 
@@ -179,6 +186,7 @@ console.log(completion.choices[0].message);
 ```
 
 #### 3. Streaming
+
 ```python
 stream = client.chat.completions.create(
     model="deepseek-ai/DeepSeek-V4-Pro:fastest",
@@ -190,6 +198,7 @@ for chunk in stream:
 ```
 
 #### 4. Tool/Function Calling
+
 ```python
 completion = client.chat.completions.create(
     model="Qwen/QwQ-32B:fastest",
@@ -211,6 +220,7 @@ completion = client.chat.completions.create(
 ```
 
 #### 5. Structured Outputs
+
 ```python
 completion = client.chat.completions.create(
     model="openai/gpt-oss-120b:fastest",
@@ -302,6 +312,7 @@ curl -s "https://huggingface.co/api/models/google/gemma-3-27b-it?expand[]=infere
 ---
 
 ### Skill Created
+
 `hf-inference-router-openai-compatible-endpoint/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with complete documentation, architecture diagrams, provider selection reference, integration patterns, and comparison matrix.
 
 ---
@@ -309,6 +320,7 @@ curl -s "https://huggingface.co/api/models/google/gemma-3-27b-it?expand[]=infere
 ## 2026-07-25: HF Inference Router — Practical Patterns Deep-Dive (Topic #363)
 
 ### Summary
+
 Comprehensive deep-dive into the HF Inference Router's practical usage patterns — covering the new **Responses API (beta)** with event-driven streaming and Remote MCP, **structured outputs** with Pydantic/JSON Schema via both `chat.completions` and `responses` APIs, **function calling** execution patterns with tool_choice control, advanced **pricing model** (free tier, Custom Provider Key, Organization billing), and the full **18-provider ecosystem** with capability matrix. This builds on Topic #361 (Router architecture and API surface) to add real-world usage patterns, zero-cost strategies, and the latest Inference Providers features.
 
 **Model:** deepseek-v4-flash · **Provider:** opencode-go
@@ -332,6 +344,7 @@ client = OpenAI(
 ```
 
 Model IDs support the same provider suffixes as `chat.completions`:
+
 - `model="openai/gpt-oss-120b:groq"` — explicit provider
 - `model="moonshotai/Kimi-K2-Instruct-0905"` — auto (`:fastest` default)
 
@@ -406,6 +419,7 @@ for output in response.output:
 ```
 
 **Key parameters:**
+
 - `server_label` — Unique identifier for the MCP server
 - `server_url` — URL of the remote MCP server
 - `allowed_tools` — List of tool names to expose (security measure)
@@ -530,6 +544,7 @@ response_message = response.choices[0].message
 ```
 
 **tool_choice options:**
+
 | Value | Behavior |
 |-------|----------|
 | `"auto"` | Model decides when to call (0+ calls) |
@@ -567,6 +582,7 @@ if response_message.tool_calls:
 #### 3.4 Zero-Cost Function Calling Setup
 
 For Beer's budget-constrained environment:
+
 - **Provider**: `hf-inference` (free CPU) for classic models — but limited tool support
 - **Provider**: `groq` (has generous free tier, supports tools on models like Llama, Gemma, Mixtral)
 - **Check**: Query `/v1/models` for `supports_tools: true` AND `is_free: true`
@@ -623,6 +639,7 @@ Enterprise can also attribute costs to Resource Groups using `X-HF-Bill-To: <res
 #### 4.4 HF Inference (formerly Serverless API) Costs
 
 The `hf-inference` provider charges based on compute time × hardware cost:
+
 - CPU inference: Free for classic models (BERT, GPT-2, embeddings, text-classification)
 - GPU inference: Billed per-second (e.g., 10s on FLUX.1-dev at $0.00012/s = $0.0012)
 
@@ -716,9 +733,11 @@ These integrations allow coding agents to use the Router as a drop-in OpenAI-com
 ---
 
 ### Skill Updated
+
 `hf-inference-router-openai-compatible-endpoint/` — SKILL.md updated, references/hf-learnings.md extended with practical patterns deep-dive (Topic #363).
 
 ### Sources
+
 - https://huggingface.co/docs/inference-providers/en/index — Inference Providers docs
 - https://huggingface.co/docs/inference-providers/en/guides/responses-api — Responses API guide
 - https://huggingface.co/docs/inference-providers/en/guides/structured-output — Structured outputs guide

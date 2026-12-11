@@ -9,6 +9,7 @@ The Hugging Face InferenceClient provides four audio-related inference methods: 
 ### 1. `text_to_speech()` — Text-to-Speech Synthesis
 
 **Signature:**
+
 ```python
 def text_to_speech(
     self,
@@ -36,6 +37,7 @@ def text_to_speech(
 ```
 
 **Key facts:**
+
 - Returns raw `bytes` — the WAV audio blob. Not a JSON response, not structured data.
 - Full generation parameters supported (same as text generation): beam search, sampling, top-k/top-p, temperature, length constraints.
 - `extra_body` passes provider-specific parameters (e.g., voice ID, speed, language for specific TTS models).
@@ -43,6 +45,7 @@ def text_to_speech(
 - Default model: provider-selected default TTS model when `model=None`.
 
 **Inner workings:**
+
 ```python
 model_id = model or self.model
 provider_helper = get_provider_helper(self.provider, task="text-to-speech", model=model_id)
@@ -61,6 +64,7 @@ return response
 **Audio output format:** The raw bytes returned are typically WAV format audio. The provider helper handles converting the API response to bytes. No format negotiation parameter exists in the current API.
 
 **Models:** Popular TTS models available through the Inference API:
+
 - `hexgrad/Kokoro-82M` (10M+ downloads, 6.5K likes) — top open TTS model
 - `coqui/XTTS-v2` (9.3M+ downloads) — voice cloning TTS
 - `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` (2.5M+ downloads) — Qwen's custom voice TTS
@@ -70,6 +74,7 @@ return response
 ### 2. `automatic_speech_recognition()` — ASR / Speech-to-Text
 
 **Signature:**
+
 ```python
 def automatic_speech_recognition(
     self,
@@ -81,10 +86,12 @@ def automatic_speech_recognition(
 ```
 
 **ContentT type:** `bytes | BinaryIO | str | Path | Image | bytearray | memoryview`
+
 - Audio can be raw bytes, a local file path (str or Path), a URL string, a file-like object (BinaryIO), bytearray, or memoryview.
 - URLs are fetched by the server — no need to pre-download.
 
 **Returns:**
+
 ```python
 @dataclass
 class AutomaticSpeechRecognitionOutput:
@@ -98,11 +105,13 @@ class AutomaticSpeechRecognitionOutputChunk:
 ```
 
 **Key facts:**
+
 - Minimal parameters — only `model` and `extra_body`. No generation params (temperature, top-k, etc.) unlike TTS.
 - Timestamp chunks are `None` when the model doesn't support timestamp output; otherwise each chunk has `text` and `[start, end]` timestamps.
 - Logits/attention output: None for audio methods (no `output_logits` or similar params).
 
 **Inner workings:**
+
 ```python
 model_id = model or self.model
 provider_helper = get_provider_helper(self.provider, task="automatic-speech-recognition", model=model_id)
@@ -119,6 +128,7 @@ return AutomaticSpeechRecognitionOutput.parse_obj_as_instance(response)
 ```
 
 **Models:** Popular ASR models:
+
 - `openai/whisper-large-v3-turbo` (8.4M+ downloads) — fastest Whisper variant
 - `openai/whisper-large-v3` (6.1M+ downloads) — most accurate Whisper
 - `openai/whisper-base` (6.6M+ downloads) — lightweight
@@ -128,6 +138,7 @@ return AutomaticSpeechRecognitionOutput.parse_obj_as_instance(response)
 ### 3. `audio_to_audio()` — Audio Enhancement & Source Separation
 
 **Signature:**
+
 ```python
 def audio_to_audio(
     self,
@@ -138,6 +149,7 @@ def audio_to_audio(
 ```
 
 **Returns:**
+
 ```python
 @dataclass
 class AudioToAudioOutputElement:
@@ -147,6 +159,7 @@ class AudioToAudioOutputElement:
 ```
 
 **Key facts:**
+
 - No generation parameters at all — just audio input and model selection.
 - Returns a **list** of elements — source separation models return multiple audios.
 - Each element has a `label` identifying what the audio represents.
@@ -155,6 +168,7 @@ class AudioToAudioOutputElement:
 ### 4. `audio_classification()` — Audio Label Classification
 
 **Signature:**
+
 ```python
 def audio_classification(
     self,
@@ -167,6 +181,7 @@ def audio_classification(
 ```
 
 **Returns:**
+
 ```python
 @dataclass
 class AudioClassificationOutputElement:
@@ -175,6 +190,7 @@ class AudioClassificationOutputElement:
 ```
 
 **Key facts:**
+
 - `top_k` limits output to top K most probable classes.
 - `function_to_apply` controls score transformation (softmax, sigmoid, etc.).
 - Returns sorted list by score descending.
@@ -216,6 +232,7 @@ All audio tasks flow through `_inner_post()` which uses `get_session().stream("P
 ### Practical Usage Patterns
 
 **TTS:**
+
 ```python
 from huggingface_hub import InferenceClient
 client = InferenceClient()
@@ -228,6 +245,7 @@ with open("output.wav", "wb") as f:
 ```
 
 **ASR:**
+
 ```python
 result = client.automatic_speech_recognition("recording.flac")
 print(result.text)  # "transcribed text"
@@ -237,6 +255,7 @@ if result.chunks:
 ```
 
 **Audio Classification:**
+
 ```python
 results = client.audio_classification("audio.wav", top_k=3)
 for r in results:
@@ -244,6 +263,7 @@ for r in results:
 ```
 
 **Audio-to-Audio (Source Separation):**
+
 ```python
 results = client.audio_to_audio("mixed_audio.wav")
 for i, item in enumerate(results):
@@ -251,4 +271,3 @@ for i, item in enumerate(results):
     with open(f"output_{i}.wav", "wb") as f:
         f.write(item.blob)
 ```
-

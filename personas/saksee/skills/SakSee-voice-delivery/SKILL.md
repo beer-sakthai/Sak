@@ -36,6 +36,7 @@ uv pip install --python ~/.hermes/.venv-edges/bin/python edge-tts
 ```
 
 Verify:
+
 ```bash
 ~/.hermes/.venv-edges/bin/edge-tts --voice en-US-BrianMultilingualNeural \
   --text "Hello" --write-media /tmp/smoke.mp3
@@ -68,6 +69,7 @@ with sync_playwright() as p:
 ```
 
 Invoke from the Hermes edge venv:
+
 ```bash
 source /home/sakthai/.hermes/.venv-edges/bin/activate
 python3 your_script.py
@@ -81,12 +83,14 @@ See `references/playwright-system-chrome.md` for the verified Ubuntu 26.04 worka
 2. **Generate the voice note**:
    - Preferred: use Hermes `text_to_speech` with `provider: edge` and the configured BrianMultilingual voice.
    - Fallback: call the Edge TTS CLI directly:
+
      ```bash
      ~/.hermes/.venv-edges/bin/edge-tts \
        --voice en-US-BrianMultilingualNeural \
        --text "<short text>" \
        --write-media /home/sakthai/.hermes/audio_cache/<name>.mp3
      ```
+
 3. **Send via MEDIA:** in the Telegram message, then call `send_message` with `MEDIA:<absolute_path>`.
 
 ## Repo/user conventions
@@ -118,6 +122,7 @@ Permanent default for Hermes: `en-US-BrianMultilingualNeural` (multilingual, Tha
 ## Shortcut: send generic greeting to another recipient
 
 When the user asks to "say hello" to named recipients they haven't registered:
+
 1. Generate the voice note for that recipient's name.
 2. Clarify recipient delivery destination in one short line.
 3. If the user confirms delivery to an existing contact, send immediately.

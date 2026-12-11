@@ -19,6 +19,7 @@ tags:
 The Stack v3 = Hugging Face's biggest, most current open dataset of source code, crawled directly from GitHub, purpose-built for pre-training code LLMs with **full-repository context**. Successor to The Stack v2 (bigcode/the-stack-v2). Released 2026-07-29 by HuggingFaceCode. License: **ODC-By 1.0** (plus original repo licenses still apply to the code itself).
 
 Key differences vs v2:
+
 1. **File contents inline** — decoded UTF-8 embedded in the dataset (self-contained, no join step).
 2. **Crawl cutoff 2025-08-07** — ~2 extra years of code vs v2.
 3. **Language-agnostic near-dedup** with Jaccard verification (v2 was per-language, unverified).
@@ -47,6 +48,7 @@ Key differences vs v2:
 ## Schema (train)
 
 Row = repository: `repo_path`, `repo_id`, `commit_id`, `github_metadata` (branch, commit_count, repo_created_at, is_fork, is_org_owned, forked_from, stars, forks, issues, pull_requests), `num_files`, `files[]`:
+
 - `content_id` — SHA-1 of content
 - `content` — inline UTF-8, PII-redacted
 - `size_bytes`, `file_path`, `file_timestamp`

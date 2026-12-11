@@ -115,6 +115,7 @@ Apply a YAML template to generate consistent API docs:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: api-doc
@@ -132,6 +133,7 @@ Use the template in [openapi-template.yaml](openapi-template.yaml) as the struct
 ```
 
 **openapi-template.yaml:**
+
 ```yaml
 paths:
   /{path}:
@@ -165,6 +167,7 @@ Generate and validate migrations using a bundled script:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: create-migration
@@ -182,6 +185,7 @@ Create a migration for: $ARGUMENTS
 ```
 
 **scripts/validate-migration.sh:**
+
 ```bash
 #!/bin/bash
 # Validate migration syntax
@@ -203,6 +207,7 @@ Generate tests following project patterns:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: gen-test
@@ -238,6 +243,7 @@ Scaffold new components from a template:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: new-component
@@ -269,6 +275,7 @@ Review PRs against a project-specific checklist:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: pr-check
@@ -287,6 +294,7 @@ For each item, mark ✅ or ❌ with explanation.
 ```
 
 **checklist.md:**
+
 ```markdown
 ## PR Checklist
 
@@ -304,6 +312,7 @@ For each item, mark ✅ or ❌ with explanation.
 Generate release notes from git history:
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: release-notes
@@ -329,6 +338,7 @@ Generate release notes:
 Background knowledge Claude applies automatically:
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: project-conventions
@@ -367,6 +377,7 @@ Onboard new developers with setup script:
 ```
 
 **SKILL.md:**
+
 ```yaml
 ---
 name: setup-dev

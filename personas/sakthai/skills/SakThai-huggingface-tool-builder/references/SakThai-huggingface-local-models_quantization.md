@@ -87,15 +87,18 @@ done
 ## K-Quantization Methods
 
 **K-quants** use mixed precision for better quality:
+
 - Attention weights: Higher precision
 - Feed-forward weights: Lower precision
 
 **Variants**:
+
 - `_S` (Small): Faster, lower quality
 - `_M` (Medium): Balanced (recommended)
 - `_L` (Large): Better quality, larger size
 
 **Example**: `Q4_K_M`
+
 - `Q4`: 4-bit quantization
 - `K`: Mixed precision method
 - `M`: Medium quality
@@ -118,28 +121,33 @@ done
 ## Use Case Guide
 
 ### General purpose (chatbots, assistants)
+
 ```
 Q4_K_M - Best balance
 Q5_K_M - If you have extra RAM
 ```
 
 ### Code generation
+
 ```
 Q5_K_M or Q6_K - Higher precision helps with code
 ```
 
 ### Creative writing
+
 ```
 Q4_K_M - Sufficient quality
 Q3_K_M - Acceptable for draft generation
 ```
 
 ### Technical/medical
+
 ```
 Q6_K or Q8_0 - Maximum accuracy
 ```
 
 ### Edge devices (Raspberry Pi)
+
 ```
 Q2_K or Q3_K_S - Fit in limited RAM
 ```
@@ -214,10 +222,12 @@ llama-server --hf-repo <repo> --hf-file <filename.gguf>
 **What**: Calibration data to improve quantization quality.
 
 **Benefits**:
+
 - 10-20% perplexity improvement with Q4
 - Essential for Q3 and below
 
 **Usage**:
+
 ```bash
 # 1. Generate importance matrix
 ./llama-imatrix \
@@ -234,6 +244,7 @@ llama-server --hf-repo <repo> --hf-file <filename.gguf>
 ```
 
 **Calibration data**:
+
 - Use domain-specific text (e.g., code for code models)
 - ~100MB of representative text
 - Higher quality data = better quantization
@@ -241,16 +252,19 @@ llama-server --hf-repo <repo> --hf-file <filename.gguf>
 ## Troubleshooting
 
 **Model outputs gibberish**:
+
 - Quantization too aggressive (Q2_K)
 - Try Q4_K_M or Q5_K_M
 - Verify model converted correctly
 
 **Out of memory**:
+
 - Use lower quantization (Q4_K_S instead of Q5_K_M)
 - Offload fewer layers to GPU (`-ngl`)
 - Use smaller context (`-c 2048`)
 
 **Slow inference**:
+
 - Higher quantization uses more compute
 - Q8_0 much slower than Q4_K_M
 - Consider speed vs quality trade-off

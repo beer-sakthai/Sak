@@ -26,6 +26,7 @@ layout.par.gap = 4
 ```
 
 Connect inputs (up to cols×rows):
+
 ```python
 layout.inputConnectors[0].connect(op('panel_radar'))
 layout.inputConnectors[1].connect(op('panel_wave'))
@@ -101,6 +102,7 @@ void main() {
 Each visual element lives in its own `baseCOMP` as a reusable `.tox`:
 
 ### Standard Interface
+
 ```
 inputs:
   - in_audio   (CHOP)  — audio envelope / beat data
@@ -112,6 +114,7 @@ outputs:
 ```
 
 ### Network Structure
+
 ```
 /project1/
   audio_bus/          ← all audio analysis (see audio-reactive.md)

@@ -26,6 +26,7 @@ Cosmopedia is Hugging Face's open-source pipeline for generating massive synthet
 | v2 | 28B | Mixtral-8x7B-Instruct-v0.1 | Jul 2024 | SmolLM-135M/360M/1.7B |
 
 **Key characteristics:**
+
 - Fully open: code, dataset, and trained models are all Apache-2.0 licensed
 - Contains over 30 million files and 25+ billion tokens
 - Largest open synthetic pre-training dataset to date
@@ -52,6 +53,7 @@ Topic Sources (curated + web)
 Prompts are built from two types of seed data:
 
 **Curated Sources** (scalability-limited but high quality):
+
 - **Stanford courses**: Outline extraction from 250K+ courses, prompt asks model to generate textbooks per unit
 - **Khan Academy**: Educational exercises and articles
 - **OpenStax**: Open textbooks with 16K unique units extracted  
@@ -59,6 +61,7 @@ Prompts are built from two types of seed data:
 - **AutoMathText**: Curated mathematical texts for scientific content
 
 **Web Data** (80%+ of prompts, scalable):
+
 - 145 topic clusters computed from **RefinedWeb** (or FineWeb for v2)
 - Each cluster labeled by Mixtral with topic + educational score (0-10)
 - 112 educational topics retained after filtering low-value clusters
@@ -66,11 +69,13 @@ Prompts are built from two types of seed data:
 - ~23 million prompts built from web data
 
 **Diversity via Audience × Style Matrix:**
+
 - 4 audiences: young children, high school, college students, researchers/professionals
 - 3 styles: textbook, blog post, WikiHow article
 - Up to 12× prompt multiplication per topic
 
 **Instruction datasets for stories:**
+
 - **UltraChat** "Questions about the world" subset → common sense stories
 - **OpenHermes2.5** → diverse stories (code and advanced chemistry subsets excluded)
 
@@ -92,6 +97,7 @@ python ./examples/textbooks/generate_synthetic_textbooks.py \
 ```
 
 **Key details:**
+
 - Supports TGI and vLLM inference backends
 - Deployed on H100 GPUs from HF Science cluster
 - Total: 10,000+ GPU hours for v1
@@ -101,6 +107,7 @@ python ./examples/textbooks/generate_synthetic_textbooks.py \
 ### 3. Deduplication (`deduplication/` directory)
 
 Uses **datatrove** (https://github.com/huggingface/datatrove) for MinHash deduplication:
+
 - MinHash signature computation across all generated documents
 - LSH (Locality-Sensitive Hashing) for efficient approximate deduplication
 - Near-duplicate detection and removal
@@ -112,6 +119,7 @@ Uses **datatrove** (https://github.com/huggingface/datatrove) for MinHash dedupl
 3. **Threshold discard**: if `len(matched_substrings) / len(benchmark_sample) > 0.5`, discard
 
 **Contamination found (v1):**
+
 | Source | ARC | BoolQ | HellaSwag | PIQA |
 |--------|-----|-------|-----------|------|
 | web+stanford+openstax | 49 | 386 | 6 | 5 |
@@ -123,6 +131,7 @@ Uses **datatrove** (https://github.com/huggingface/datatrove) for MinHash dedupl
 ### 5. Evaluation (`evaluation/` directory)
 
 Uses **lighteval** (https://github.com/huggingface/lighteval):
+
 - Standardized benchmarks for base pre-trained models
 - Comparison against TinyLlama 1.1B, Qwen-1.5-1B, Phi-1.5
 - Cosmo-1B outperforms TinyLlama on ARC-easy, ARC-challenge, OpenBookQA, MMLU
@@ -147,6 +156,7 @@ Added for v2: FineWeb-Edu classifier adapted to score synthetic content quality,
 **Repository:** https://huggingface.co/datasets/HuggingFaceTB/cosmopedia
 
 **8 subsets (configs):**
+
 | Subset | Rows | Description |
 |--------|------|-------------|
 | auto_math_text | 1.95M | Math textbooks from AutoMathText seed |
@@ -159,6 +169,7 @@ Added for v2: FineWeb-Edu classifier adapted to score synthetic content quality,
 | wikihow | 179K | WikiHow how-to articles |
 
 **Features:**
+
 - `prompt` (string): The prompt used for generation
 - `text` (string): The generated synthetic content
 - `text_token_length` (int64): Token count of `text`
@@ -179,6 +190,7 @@ Added for v2: FineWeb-Edu classifier adapted to score synthetic content quality,
 ## SmolLM Integration
 
 SmolLM models (135M, 360M, 1.7B) trained on **SmolLM-Corpus**, combining:
+
 1. **Cosmopedia v2** (28B tokens) — synthetic textbooks and stories
 2. **Python-Edu** (4B tokens) — educational Python from The Stack
 3. **FineWeb-Edu** (220B tokens) — deduplicated educational web samples
@@ -186,6 +198,7 @@ SmolLM models (135M, 360M, 1.7B) trained on **SmolLM-Corpus**, combining:
 ## Getting Started
 
 ### Load the dataset
+
 ```python
 from datasets import load_dataset
 
@@ -196,6 +209,7 @@ print(sample["seed_data"], sample["format"], sample["audience"])
 ```
 
 ### Reproduce generation
+
 ```bash
 git clone https://github.com/huggingface/cosmopedia
 cd cosmopedia/generation

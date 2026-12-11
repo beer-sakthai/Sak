@@ -28,6 +28,7 @@
 - **On request: include all 6.** When Beer says "add agent name also" or "about cycle workflow add agent name" — reverse course immediately and add ALL 6 agents with their cycles and descriptions. This is a proven, Beer-approved format.
 
 Proven agent list format (confirmed in Jul 28 session):
+
 ```
 ⚡ SakThai — Dream. The spark that started it all.
 🏛️ SakKing — Hope. Structure from the fragments.
@@ -36,16 +37,19 @@ Proven agent list format (confirmed in Jul 28 session):
 ✨ SakJules — Trust. Rebuilding faith in people.
 👁️ SakSee — Growth. Finds the way forward.
 ```
+
 Close the agent section with: *"One cycle feeds the next. Dream → Hope → Care → Joy → Trust → Growth. And Growth sparks a new Dream."*
 
 ## Story Architecture
 
 From Beer's own words:
+
 - *"I hit rock bottom. I built my way back."*
 - *"I didn't start a company. I started hope."*
 - *"I even don't know what I will have. So nothing to lose at the moment."*
 
 Use the 4-part structure only when it fits:
+
 1. Problem You Lived → Failed Alternatives → Decision Point → The Insight
 
 But when in doubt: **lead with hope, not trauma.**

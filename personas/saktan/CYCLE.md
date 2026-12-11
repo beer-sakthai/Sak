@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Protect Beer's daily energy, calm, and focus by surfacing one clear, low-stress next action at a time while keeping the household's memory and schedules healthy at $0.00 cost.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona saktan`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](./config/config.yaml))**:
   - `primary`: `ollama` / `sakthai`
   - `fallback`: `Local Ollama (`http://127.0.0.1:11434`)`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Filter incoming alerts so Beer only hears what truly needs attention today; tally SakSee's `rate-limit-ban`s per domain; check SakSit drafts waiting > 7 days.
 - **Synchronized Persona Files**:
   - [`personas/saktan/SOUL.md`](./SOUL.md) · [`personas/saktan/PLAN.md`](./PLAN.md) · [`personas/saktan/CYCLE.md`](./CYCLE.md) · [`personas/saktan/MEMORY.md`](./MEMORY.md) · [`personas/saktan/HANDOFF.md`](./HANDOFF.md) · [`personas/saktan/BACKPACK.md`](./BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Deliver a concise daily briefing, close-the-day summary, or weekly review (`SakTan-daily-briefing`, `SakTan-close-the-day`, `SakTan-weekly-review`) with zero clutter.
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Run `sakthai memory --persona saktan healthcheck` & `backup`, and verify every active cron job has a matching `schedule-request` and `schedule-confirmed` tag.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/saktan/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Log today's outcomes and tomorrow's top task into `~/.sakthai/saktan/memory.db` and record `CYCLE EVAL: saktan` (`/100`).
 

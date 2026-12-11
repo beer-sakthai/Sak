@@ -3,6 +3,7 @@
 Append to EVERY post on LinkedIn AND Instagram.
 
 ## Standard Block
+
 ```
 🏆 Google Skills Diamond League (top 1% globally)
 👨‍💻 Google Developer Program — Premium Tier
@@ -11,12 +12,14 @@ Append to EVERY post on LinkedIn AND Instagram.
 ```
 
 ## URLs
+
 - Google Skills: skills.google/public_profiles/cb765479-712a-418b-9a52-50e8c758c4b6
 - Google Dev Program: me.developers.google.com/u/Nanthasit
 - Microsoft Learn: learn.microsoft.com/en-us/users/nanthasith
 - Hugging Face: huggingface.co/Nanthasit
 
 ## Rules
+
 - Goes at the VERY END of the caption body, before hardtags/hashtags
 - Applicable to BOTH LinkedIn and Instagram posts
 - NEVER skip these — they're Beer's core credibility anchors

@@ -7,31 +7,38 @@ Used in cron mode when `HfApi` SDK and `execute_code` are blocked by Tirith.
 All return JSON arrays sorted by the specified field.
 
 ### Models
+
 ```
 GET https://huggingface.co/api/models?author=Nanthasit&sort=downloads&direction=-1&limit=N
 ```
+
 - Primary key field: **`modelId`** (e.g. `"modelId": "Nanthasit/sakthai-context-1.5b-merged"`)
 - Key fields: `downloads`, `likes`, `pipeline_tag`, `lastModified`, `private`
 - Public repos only — private repos invisible without auth token
 
 ### Datasets
+
 ```
 GET https://huggingface.co/api/datasets?author=Nanthasit&sort=downloads&direction=-1&limit=N
 ```
+
 - Primary key field: **`id`** (e.g. `"id": "Nanthasit/sakthai-combined-v6"`) — NOT `modelId`
 - Key fields: `downloads`, `likes`, `lastModified`, `private`
 - Response shape differs from models: no `pipeline_tag`, uses `id` instead of `modelId`
 
 ### Spaces
+
 ```
 GET https://huggingface.co/api/spaces?author=Nanthasit&sort=likes&direction=-1&limit=N
 ```
+
 - Primary key field: **`id`** (e.g. `"id": "Nanthasit/sakthai-tts"`)
 - Key fields: `likes`, `sdk`, `lastModified`, `private`
 
 ## Cron-Mode Data Gathering Pattern
 
 Step 1 — Fetch to file (curl with `-o` avoids pipe-security blocks):
+
 ```bash
 curl -s --connect-timeout 10 -o /tmp/hf_models.json \
   'https://huggingface.co/api/models?author=Nanthasit&sort=downloads&direction=-1&limit=30'
@@ -42,6 +49,7 @@ curl -s --connect-timeout 10 -o /tmp/hf_spaces.json \
 ```
 
 Step 2 — Parse in separate terminal calls (file-based to avoid pipe blocks):
+
 ```bash
 python3 -c "
 import json
@@ -75,6 +83,7 @@ Step 3 — Clean up (⚠️ only 1–2 files per terminal call — mass-deletion
 ```
 GET https://huggingface.co/api/collections/{user}/{slug}
 ```
+
 - Returns full collection metadata with `.items` array
 - Each item has: `type` (model/dataset/space), `id` (repo ID)
 - Example: `https://huggingface.co/api/collections/Nanthasit/sakthai-model-family`

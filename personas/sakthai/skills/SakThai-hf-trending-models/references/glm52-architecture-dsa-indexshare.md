@@ -30,7 +30,9 @@ Discovered during HF trending deep dive (2026-07-23 tick). Zhipu AI's flagship 7
 ## Key Innovations
 
 ### IndexShare (arXiv:2603.12201)
+
 Reuses the same sparse-attention indexer across every 4 layers (`index_topk_freq=4`), reducing per-token FLOPs by 2.9× at 1M context.
+
 - 32 index heads, each with `index_head_dim=128`
 - `index_topk=2048` — selects top-k KV positions per query
 - `index_skip_topk_offset=3` — skip first N KV positions from top-k selection
@@ -38,6 +40,7 @@ Reuses the same sparse-attention indexer across every 4 layers (`index_topk_freq
 - The `indexer_types` array (78 entries) maps each layer to its indexer type (shared group)
 
 ### DSA (DeepSeek Sparse Attention)
+
 Uses grouped sparse attention where each group of 4 layers shares one indexer, drastically reducing the cost of the attention mechanism at long contexts.
 
 ### Architecture Config Mapping (from config.json)
@@ -76,6 +79,7 @@ When reverse-engineering MoE configs from HF `config.json`, look for these DSA-s
 | Tool-Decathlon | 48.2 |
 
 ## Deployment Frameworks
+
 - SGLang v0.5.13.post1+
 - vLLM v0.23.0+
 - Transformers v5.12+

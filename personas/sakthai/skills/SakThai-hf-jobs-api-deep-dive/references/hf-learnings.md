@@ -106,6 +106,7 @@ TERMINAL_JOB_STAGES = (JobStage.COMPLETED, JobStage.CANCELED, JobStage.ERROR, Jo
 | `initiator` | `JobInitiator\|None` | `{type, id, name}` |
 
 **Inferred fields** (computed, not from API):
+
 - `endpoint: str` — defaults to `constants.ENDPOINT`
 - `url: str` — `f"{endpoint}/jobs/{owner.name}/{id}"`
 
@@ -303,6 +304,7 @@ def _create_job_spec(*, image, command, env, secrets, flavor, timeout, name, lab
 ```
 
 Key behaviors:
+
 - **Name conflict guard**: raises `ValueError` if both `name` and `labels["name"]` are provided
 - **Timeout parsing**: supports string time units (`"5m"`, `"2h"`, `"3d"`, `"30s"`) via factor lookup
 - **Image prefix detection**: detects Space images by checking 4 prefix variants and sets `spaceId` instead of `dockerImage`
@@ -320,6 +322,7 @@ def _derive_job_volume_name(source: str | Path) -> str:
 ```
 
 This produces a stable remote folder name for local directory syncing:
+
 - Hash fingerprints `hostname:absolute_path` — same dir from same machine = same name (delta-sync)
 - Same-named dirs from different machines = different hash (no collision)
 - Same dir from different path on same machine = different hash (safe)

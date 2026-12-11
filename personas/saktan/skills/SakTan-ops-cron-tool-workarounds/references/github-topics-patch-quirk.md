@@ -18,6 +18,7 @@ Accept: application/vnd.github.mercy-preview+json
 ### Two-step pattern (description + homepage + topics all set in one session)
 
 **Step 1 — PATCH repo metadata:**
+
 ```bash
 curl -s -X PATCH "https://api.github.com/repos/owner/repo" \
   -H "Authorization: Bearer $GH_TOKEN" \
@@ -28,6 +29,7 @@ curl -s -X PATCH "https://api.github.com/repos/owner/repo" \
 ```
 
 **Step 2 — PUT topics separately:**
+
 ```bash
 curl -s -X PUT "https://api.github.com/repos/owner/repo/topics" \
   -H "Authorization: Bearer $GH_TOKEN" \
@@ -37,6 +39,7 @@ curl -s -X PUT "https://api.github.com/repos/owner/repo/topics" \
 ```
 
 Or both in Python:
+
 ```python
 import urllib.request, json
 

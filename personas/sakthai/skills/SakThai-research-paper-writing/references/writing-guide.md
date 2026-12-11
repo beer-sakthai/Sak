@@ -47,6 +47,7 @@ This applies whether you're presenting a new architecture, a theoretical result,
 ### From Neel Nanda
 
 Spend approximately **the same amount of time** on each of:
+
 1. The abstract
 2. The introduction
 3. The figures
@@ -57,6 +58,7 @@ This isn't hyperbole—most reviewers form preliminary judgments before reaching
 ### Reviewer Reading Patterns
 
 Studies of reviewer behavior show:
+
 - Abstract is read 100% of the time
 - Introduction is skimmed by 90%+ of reviewers
 - Figures are examined before methods by most reviewers
@@ -97,6 +99,7 @@ networks with practical depth and width. [Remarkable result]
 From Zachary Lipton: "If the first sentence can be pre-pended to any ML paper, delete it."
 
 **Delete these openings**:
+
 - "Large language models have achieved remarkable success..."
 - "Deep learning has revolutionized..."
 - "In recent years, neural networks have..."
@@ -143,11 +146,13 @@ From Zachary Lipton: "If the first sentence can be pre-pended to any ML paper, d
 ### Contribution Bullets: Good vs Bad
 
 **Good:**
+
 - We prove that X converges in O(n log n) time under assumption Y
 - We introduce Z, a 3-layer architecture that reduces memory by 40%
 - We demonstrate that A outperforms B by 15% on benchmark C
 
 **Bad:**
+
 - We study the problem of X (not a contribution)
 - We provide extensive experiments (too vague)
 - We make several contributions to the field (says nothing)
@@ -262,6 +267,7 @@ This isn't always better, but when sentences feel awkward, try unfolding.
 #### Words to Eliminate
 
 Delete these filler words in almost all cases:
+
 - "actually"
 - "a bit"
 - "fortunately" / "unfortunately"
@@ -294,11 +300,13 @@ Don't bury key information in the middle of paragraphs.
 ### From Zachary Lipton
 
 **Eliminate hedging** unless genuine uncertainty exists:
+
 - Delete "may" and "can" unless necessary
 - "provides *very* tight approximation" drips with insecurity
 - "provides tight approximation" is confident
 
 **Avoid vacuous intensifiers**:
+
 - Delete: very, extremely, highly, significantly (unless statistical)
 - These words signal insecurity, not strength
 
@@ -317,6 +325,7 @@ Don't bury key information in the middle of paragraphs.
 **Consistent terminology**: Referring to the same concept with different terms creates confusion.
 
 **Choose one and stick with it**:
+
 - "model" vs "network" vs "architecture"
 - "training" vs "learning" vs "optimization"
 - "sample" vs "example" vs "instance"
@@ -324,6 +333,7 @@ Don't bury key information in the middle of paragraphs.
 ### Vocabulary Signaling
 
 **Avoid words signaling incremental work**:
+
 - Never: "combine," "modify," "expand," "extend"
 - Instead: "develop," "propose," "introduce"
 
@@ -336,6 +346,7 @@ Don't bury key information in the middle of paragraphs.
 ### From Ethan Perez
 
 **Unfold apostrophes** for clarity:
+
 - Weak: "X's Y"
 - Strong: "The Y of X"
 
@@ -387,6 +398,7 @@ Figures should tell a coherent story even if the reader skips the text. Many rea
 8% of men have color vision deficiency. Your figures must work for them.
 
 **Solutions**:
+
 - Use colorblind-safe palettes: Okabe-Ito or Paul Tol
 - Avoid red-green combinations
 - Verify figures work in grayscale
@@ -450,11 +462,13 @@ plt.style.use(['science', 'nature'])
 Before submitting, verify:
 
 **Narrative**:
+
 - [ ] Can state contribution in one sentence
 - [ ] Three pillars (What/Why/So What) clear in intro
 - [ ] Every experiment supports a specific claim
 
 **Structure**:
+
 - [ ] Abstract follows 5-sentence formula
 - [ ] Introduction ≤1.5 pages
 - [ ] Methods start by page 2-3
@@ -462,12 +476,14 @@ Before submitting, verify:
 - [ ] Limitations section present
 
 **Writing**:
+
 - [ ] Consistent terminology throughout
 - [ ] No generic opening sentences
 - [ ] Hedging removed unless necessary
 - [ ] All figures have self-contained captions
 
 **Technical**:
+
 - [ ] All citations verified via API
 - [ ] Error bars included with methodology
 - [ ] Compute resources documented

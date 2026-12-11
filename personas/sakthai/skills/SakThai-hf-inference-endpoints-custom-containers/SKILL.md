@@ -17,9 +17,11 @@ tags:
 # hf-inference-endpoints-custom-containers
 
 ## Description
+
 Deep-dive into deploying custom Docker containers to Hugging Face Inference Endpoints (dedicated). Covers the complete lifecycle: FastAPI server patterns, Docker packaging, model mounting at `/repository`, endpoint configuration, environment secrets, autoscaling, analytics/monitoring via OpenMetrics, AWS PrivateLink, security, and production best practices.
 
 ## Key Concepts
+
 - **Custom containers** are needed when no built-in inference engine (vLLM, TGI, TEI, SGLang, llama.cpp) supports your model or you need custom inference logic
 - **Model is mounted at `/repository`** — never bake weights into the image; the platform downloads them from the Hub and mounts them
 - **FastAPI ModelManager pattern** — lifecycle-managed model loading with startup/shutdown hooks and health check endpoint
@@ -29,9 +31,11 @@ Deep-dive into deploying custom Docker containers to Hugging Face Inference Endp
 - **Zero-cost alternative** — Serverless Inference Providers for light workloads; custom containers require paid GPU instances
 
 ## References
+
 - `references/hf-learnings.md` — full research notes
 
 ## Metadata
+
 - **author**: SakThai
 - **license**: MIT
 - **created**: 2026-07-25

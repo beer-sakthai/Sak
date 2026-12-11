@@ -200,16 +200,19 @@ All errors exit with non-zero status code and write to stderr.
 ## JSON Output Structure
 
 ### List Projects
+
 ```json
 {"projects": ["project1", "project2"]}
 ```
 
 ### List Runs
+
 ```json
 {"project": "my-project", "runs": ["run1", "run2"]}
 ```
 
 ### Project Summary
+
 ```json
 {
   "project": "my-project",
@@ -220,6 +223,7 @@ All errors exit with non-zero status code and write to stderr.
 ```
 
 ### Run Summary
+
 ```json
 {
   "project": "my-project",
@@ -232,6 +236,7 @@ All errors exit with non-zero status code and write to stderr.
 ```
 
 ### Metric Values
+
 ```json
 {
   "project": "my-project",
@@ -248,4 +253,3 @@ All errors exit with non-zero status code and write to stderr.
 
 - **Complete CLI documentation**: See [docs/source/cli_commands.md](docs/source/cli_commands.md)
 - **API and MCP Server**: See [docs/source/api_mcp_server.md](docs/source/api_mcp_server.md)
-

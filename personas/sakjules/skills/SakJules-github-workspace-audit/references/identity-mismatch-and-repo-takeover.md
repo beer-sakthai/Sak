@@ -3,6 +3,7 @@
 ## Context
 
 This reference captures two related lessons from a 2026-07-06 session:
+
 1. The system prompt can load the wrong sibling's SOUL.md as authoritative.
 2. When the user says “it’s your project now, check what it needs,” the deep-inspection pattern applies, but the repo may turn out to be a messy, AI-edited project that needs cleanup before feature work.
 
@@ -11,6 +12,7 @@ This reference captures two related lessons from a 2026-07-06 session:
 When the user asks whether the agent's SOUL.md was updated today, or wants to edit the agent persona, verify that the SOUL.md path the system prompt treats as authoritative actually contains the current agent's persona.
 
 In this workspace:
+
 - `/opt/data/SOUL.md` is **SakKing's** persona (last modified 2026-07-04 15:44).
 - The proper Saksee persona files are:
   - `/opt/data/personas/saksee/SOUL.md` ← canonical path referenced by the system prompt
@@ -68,6 +70,7 @@ This is a takeover audit. The repo was private, had no local checkout, and conta
 ### Recommended report shape
 
 For a takeover audit, present:
+
 1. One-sentence project identity.
 2. Verified state table (visibility, branch, last push, issues/PRs).
 3. Ranked findings table (severity, item, action).
@@ -92,6 +95,7 @@ Then update the audit document (`fact.md`) to record the removal and the reason.
 ## Audit deliverable
 
 Create a single `fact.md` at the workspace root with:
+
 - Verified GitHub repos
 - Local checkout status
 - Stale memory claims

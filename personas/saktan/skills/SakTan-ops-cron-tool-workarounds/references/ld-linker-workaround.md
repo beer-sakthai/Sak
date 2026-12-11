@@ -33,6 +33,7 @@ uname -m     # x86_64 → ld-linux-x86-64.so.2
 ```
 
 Common paths:
+
 - `/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2` (x86_64 Debian/Ubuntu)
 - `/usr/lib64/ld-linux-x86-64.so.2` (x86_64 RHEL/Fedora)
 - `/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1` (ARM64)

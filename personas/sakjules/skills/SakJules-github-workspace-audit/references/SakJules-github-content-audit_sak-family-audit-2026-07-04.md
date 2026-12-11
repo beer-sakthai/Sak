@@ -76,12 +76,14 @@ SakJules is Master of Automation & CI/CD (pending). Handoff includes:
 ## SakThai's Hugging Face Assets
 
 Models under `Nanthasit` org:
+
 - `sakthai-context-0.5b` (base model for LoRA)
 - `sakthai-coder-3b`
 - `sakthai-tts`
 - `VibeVoice-1.5B`
 
 Datasets:
+
 - `SimpleToolCalling`
 - `sakthai-toolcalling-v1`
 - `sakthai-combined-v1`

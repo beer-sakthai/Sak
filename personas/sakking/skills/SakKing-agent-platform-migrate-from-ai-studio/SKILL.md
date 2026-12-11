@@ -27,14 +27,14 @@ Platform (`aiplatform.googleapis.com`).
 
 ## When to Invoke This Skill
 
-*   You want to migrate an application from Google AI Studio to Agent Platform
+* You want to migrate an application from Google AI Studio to Agent Platform
     (formerly Vertex AI).
-*   You have **Google Cloud credits** (e.g., the $300 Welcome Free Trial) that
+* You have **Google Cloud credits** (e.g., the $300 Welcome Free Trial) that
     you want to apply toward Gemini API inferencing costs.
-*   You need to unify your inferencing pipelines, IAM permissions, telemetry,
+* You need to unify your inferencing pipelines, IAM permissions, telemetry,
     and billing with existing Google Cloud infrastructure (Compute Engine, Cloud
     SQL, BigQuery).
-*   You are deploying open-source orchestration engines (like OpenClaw or ADK
+* You are deploying open-source orchestration engines (like OpenClaw or ADK
     agents) on Google Cloud VMs, and want the entire system to run under a
     unified Google Cloud billing structure.
 
@@ -69,15 +69,15 @@ Google Cloud Free Trial credits
 To use your credits for Gemini models, you must route calls through the Agent
 Platform.
 
-1.  Create a Google Cloud billing account. You must provide a valid payment
+1. Create a Google Cloud billing account. You must provide a valid payment
     method during setup to verify identity.
-2.  If you are a new customer, ensure your $300 Welcome credit is active in the
+2. If you are a new customer, ensure your $300 Welcome credit is active in the
     Billing Console.
-3.  **Avoid Billing Surprises:** To prevent automatic fallback to your standard
+3. **Avoid Billing Surprises:** To prevent automatic fallback to your standard
     form of payment when credits are exhausted, you should establish a budget
     alert:
-    *   Go to **Billing** -> **Budgets & Alerts** -> **Create Budget**.
-    *   Set the threshold to map to your credit limit or maximum comfortable
+    * Go to **Billing** -> **Budgets & Alerts** -> **Create Budget**.
+    * Set the threshold to map to your credit limit or maximum comfortable
         spend.
 
 ### Enable the Agent Platform API
@@ -125,7 +125,7 @@ Engine VM, authenticate using the machine's attached Service Account. For
 example, the
 [Compute Engine Default Service Account](https://docs.cloud.google.com/compute/docs/access/service-accounts#default_service_account.md.txt).
 
-1.  Grant the virtual machine's underlying Service Account the user role:
+1. Grant the virtual machine's underlying Service Account the user role:
 
 ```bash
 gcloud projects add-iam-policy-binding "{project_id}" \
@@ -133,7 +133,7 @@ gcloud projects add-iam-policy-binding "{project_id}" \
     --role="roles/aiplatform.user"
 ```
 
-2.  **[Compute Engine Access Scopes](https://docs.cloud.google.com/compute/docs/access/service-accounts.md.txt):**
+2. **[Compute Engine Access Scopes](https://docs.cloud.google.com/compute/docs/access/service-accounts.md.txt):**
     Legacy access scopes can override IAM bindings. When provisioning or
     modifying your Compute Engine instance, you must verify that the VM access scope is
     configured to either **Allow full access to all Cloud APIs**
@@ -181,7 +181,7 @@ print(response.text)
 To call Gemini models in Agent Platform from an Agent Development Kit agent,
 follow these steps.
 
-1.  Authenticate to Google Cloud.
+1. Authenticate to Google Cloud.
 
 If running an ADK agent in Google Cloud (e.g. Agent Platform Runtime), use the
 agent's assigned service account. Alternatively, if running ADK locally, run:
@@ -190,7 +190,7 @@ agent's assigned service account. Alternatively, if running ADK locally, run:
 gcloud auth application-default login
 ```
 
-1.  Set env variables. Ensure these are set no matter if your ADK agent is
+1. Set env variables. Ensure these are set no matter if your ADK agent is
     running in Google Cloud or locally:
 
 ```bash
@@ -199,7 +199,7 @@ export GOOGLE_CLOUD_LOCATION="global"
 export GOOGLE_GENAI_USE_ENTERPRISE=TRUE
 ```
 
-2.  Initialize the ADK agent. You can use the same model string you used with AI
+2. Initialize the ADK agent. You can use the same model string you used with AI
     Studio (e.g. `gemini-3-flash-preview`).
 
 ```python
@@ -227,26 +227,26 @@ Google Cloud users [can now access](https://antigravity.google/pricing)
 Antigravity 2.0, including the Antigravity CLI, with Gemini Enterprise Agent
 Platform.
 
-1.  [Install the Antigravity CLI](https://antigravity.google/docs/cli-install)
+1. [Install the Antigravity CLI](https://antigravity.google/docs/cli-install)
     to your local environment.
-2.  Start the Antigravity CLI.
+2. Start the Antigravity CLI.
 
     ```bash
     agy
     ```
 
-3.  Follow the CLI setup prompts - select **Use a Google Cloud Project**.
+3. Follow the CLI setup prompts - select **Use a Google Cloud Project**.
 
-4.  Complete the OAuth flow in the opened browser window using your
+4. Complete the OAuth flow in the opened browser window using your
     authenticated Google Cloud Workspace or user identity.
 
-5.  Copy the confirmation token, and paste it directly back into your terminal.
+5. Copy the confirmation token, and paste it directly back into your terminal.
 
-6.  Follow the prompts to enter your Google Cloud Project ID.
+6. Follow the prompts to enter your Google Cloud Project ID.
 
-7.  Select your Google Cloud location (e.g. `global`).
+7. Select your Google Cloud location (e.g. `global`).
 
-8.  Optionally, run the `/model` command to select a different Gemini model in
+8. Optionally, run the `/model` command to select a different Gemini model in
     Agent Platform.
 
 ### OpenClaw
@@ -254,16 +254,16 @@ Platform.
 To configure an OpenClaw agent to use Gemini models in Agent Platform, Follow
 these steps.
 
-1.  [Install OpenClaw using OpenClaw's official instructions](https://docs.openclaw.ai/install).
+1. [Install OpenClaw using OpenClaw's official instructions](https://docs.openclaw.ai/install).
 
 ⚠️ Important: OpenClaw 2026.5.28 currently has a `google-vertex` bug. Please use
 2026.5.20 for now.
 
-2.  Ensure that the runtime where OpenClaw is running (e.g. GCE VM with Service
+2. Ensure that the runtime where OpenClaw is running (e.g. GCE VM with Service
     Account) has the `aiplatform.user` IAM role - see Authentication and
     Authorization section above.
 
-3.  Get the project number from the user's project ID. Outside of GCE, run:
+3. Get the project number from the user's project ID. Outside of GCE, run:
 
 ```bash
 export PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
@@ -278,7 +278,7 @@ export PROJECT_NUMBER=$(curl "http://metadata.google.internal/computeMetadata/v1
 echo "Project number: $PROJECT_NUMBER"
 ```
 
-4.  From outside the GCE instance, generate `GOOGLE_APPLICATION_CREDENTIALS`
+4. From outside the GCE instance, generate `GOOGLE_APPLICATION_CREDENTIALS`
     using the Google Cloud project number. Then, `scp` these credentials to the
     GCE VM.
 
@@ -289,13 +289,12 @@ gcloud iam service-accounts keys create ~/.config/gcloud/application_default_cre
 
 > ⚠️ **Troubleshooting Policy Constraints on New Orgs**: New Google
 > Cloud organizations (created on or after May 4th, 2024) enforce a [legacy Organization Policy, restricting Service Account Key Creation](https://docs.cloud.google.com/organization-policy/restrict-service-accounts.md.txt). To complete this step, this Org Policy must be temporarily disabled.
-> An Organization Policy Admin must set this policy to Inactive. 
-> To the agent: Check if this policy is enforced, and if it is: pause, and 
-> prompt the user to disable it at this Console link: 
+> An Organization Policy Admin must set this policy to Inactive.
+> To the agent: Check if this policy is enforced, and if it is: pause, and
+> prompt the user to disable it at this Console link:
 > https://console.cloud.google.com/iam-admin/orgpolicies
 
-
-5.  Edit the configuration file that's usually located at:
+5. Edit the configuration file that's usually located at:
     `~/.openclaw/openclaw.json`. Ensure you prefix the Gemini model with
     `google-vertex/`.
 
@@ -345,14 +344,14 @@ gcloud iam service-accounts keys create ~/.config/gcloud/application_default_cre
 
 ```
 
-6.  Restart OpenClaw.
+6. Restart OpenClaw.
 
 ```bash
 openclaw gateway restart
 
 ```
 
-7.  Verify the OpenClaw connection to Agent Platform:
+7. Verify the OpenClaw connection to Agent Platform:
 
 ```bash
 openclaw models status
@@ -364,9 +363,9 @@ openclaw agent --agent main --message "Hello world!"
 
 ## Additional Resources
 
-*   [Google Cloud Free Trial Features & Limits](https://docs.cloud.google.com/free/docs/free-cloud-features.md.txt)
-*   [Migrate from Google AI Studio to Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/migrate/migrate-google-ai.md.txt)
-*   [Gemini Enterprise Agent Platform - Models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models.md.txt)
-*   [Agent Development Kit Documentation - Connect to Models in Agent Platform](https://adk.dev/agents/models/agent-platform/#agent-platform-setup)
-*   [OpenClaw Documentation - Connect to Google models](https://docs.openclaw.ai/providers/google)
-*   [Google Cloud Budget Alerts - Setup Guide](https://docs.cloud.google.com/billing/docs/how-to/budgets#steps-to-create-budget.md.txt)
+* [Google Cloud Free Trial Features & Limits](https://docs.cloud.google.com/free/docs/free-cloud-features.md.txt)
+* [Migrate from Google AI Studio to Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/migrate/migrate-google-ai.md.txt)
+* [Gemini Enterprise Agent Platform - Models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models.md.txt)
+* [Agent Development Kit Documentation - Connect to Models in Agent Platform](https://adk.dev/agents/models/agent-platform/#agent-platform-setup)
+* [OpenClaw Documentation - Connect to Google models](https://docs.openclaw.ai/providers/google)
+* [Google Cloud Budget Alerts - Setup Guide](https://docs.cloud.google.com/billing/docs/how-to/budgets#steps-to-create-budget.md.txt)

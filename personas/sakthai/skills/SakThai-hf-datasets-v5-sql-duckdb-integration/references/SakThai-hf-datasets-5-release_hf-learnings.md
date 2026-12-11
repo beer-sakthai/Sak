@@ -15,6 +15,7 @@ Key insight: Datasets 5.0.0 is a **capability expansion** release — it doesn't
 **What it is:** Native support for loading, parsing, and training on agent traces — the output of coding agents like Claude Code, Codex, Pi, and others — using the `teich` library (new optional dependency).
 
 **The `teich` library** (PyPI: `teich`) is a standalone agent data infrastructure package that:
+
 - Normalizes raw agent traces into OpenAI-style `messages` and `tools` format
 - Preserves tool schemas, reasoning traces, metadata, and provenance
 - Renders through any target tokenizer's chat template
@@ -134,6 +135,7 @@ ds = load_dataset("mesh_folder", data_dir="/path/to/meshes")
 ```
 
 Features:
+
 - Multi-format support (OBJ, STL, PLY, GLB, GLTF)
 - `embed_external_files=True` for self-contained dataset packaging
 - Integration with 3D ML workflows (mesh classification, generation, reconstruction)
@@ -147,6 +149,7 @@ ds = load_dataset("conllu", data_files="myfile.conllu")
 ```
 
 Supports:
+
 - CoNLL-2003 / CoNLL-2000 formats (token-level NER/chunking)
 - CoNLL-U format (universal dependencies with morphological features)
 - Standard column mappings (WORD, POS, CHUNK, NER tags)
@@ -210,6 +213,7 @@ Extended deep-dive into Datasets v5.0.0 with live-verified testing of the agent 
 #### 1. Agent Trace Dataset Schema (lhoestq/agent-traces-example)
 
 Schema verified by loading 100+ rows from HF:
+
 - 11 fields: `harness`, `session_id`, `prompt`, `messages`, `tools`, `metadata`, `sent_at`, `num_user_messages`, `num_tool_calls`, `trace`, `file_path`
 - Average 28 messages per session, 17 tools defined, 35 trace entries
 - Prompt length: 277-572 chars (avg 416)
@@ -221,6 +225,7 @@ Schema verified by loading 100+ rows from HF:
 The `teich` library provides a rich API surface for processing agent trace data:
 
 **Conversion functions:**
+
 - `convert_traces_to_training_data(directory)` — batch converts trace file directories into SFT training data (expects file paths, not parsed rows)
 - `convert_trace_to_training_example(file)` — single file conversion (expects Path, not dict)
 - `load_traces(directory)` — loads trace files from a directory
@@ -228,11 +233,13 @@ The `teich` library provides a rich API surface for processing agent trace data:
 - `preview_sft_example(trace)` — shows formatted SFT preview
 
 **Validation functions:**
+
 - `validate_tool_calls(row, row_id)` — validates tool call structure within a trace row
 - `trace_is_complete(trace)` — checks all required fields present
 - `row_fits_context(row, config)` — checks if trace fits within token limits
 
 **Built-in tool definitions for 5 agent frameworks:**
+
 | Agent | Tools Count | Key Tools |
 |-------|-------------|-----------|
 | Pi Agent | 6 | bash, read, read_file, write, edit, search |
@@ -276,6 +283,7 @@ Also supports: `batch_size` (limit batch size), `drop_last_batch` (discard incom
 #### 5. Note on teich File-Based API
 
 The teich library's `convert_traces_to_training_data` and `convert_trace_to_training_example` functions expect **file paths** (directory or Path objects), not pre-parsed dicts. This means the typical workflow is:
+
 1. Collect raw trace files on disk (from ~/.claude, ~/.codex/sessions, etc.)
 2. Pass the directory to teich for conversion
 3. Upload the converted SFT dataset to HF Hub
@@ -283,10 +291,12 @@ The teich library's `convert_traces_to_training_data` and `convert_trace_to_trai
 The datasets v5 integration adds the ability to load these pre-converted datasets as proper Dataset objects, not as direct teich ↔ datasets processing.
 
 ### Files Updated
+
 - `hf-datasets-5-release/SKILL.md` — Updated to v2.0.0 with verified findings and teich API reference
 - `references/hf-learnings.md` — This entry (v2 findings appended)
 
 ### Sources
+
 - Live tests with datasets v5.0.0, teich v0.2.9
 - Hugging Face Datasets v5 release notes
 - teich library source inspection

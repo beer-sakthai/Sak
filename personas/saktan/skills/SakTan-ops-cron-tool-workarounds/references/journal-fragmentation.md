@@ -31,6 +31,7 @@ The journal fragmentation is far worse than previously documented. The two large
 Use if fragmentation recurs. Tested against tirith mass-deletion scanner.
 
 ### Prerequisites
+
 - `~/.sakthai/append_journal.py` exists (canonical journal appender)
 - **Before starting:** Decide which path is truly canonical. If changing from `/opt/data/` to `~/.sakthai/`, update `append_journal.py` line 23 first.
 

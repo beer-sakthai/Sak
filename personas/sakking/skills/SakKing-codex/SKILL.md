@@ -42,6 +42,7 @@ terminal(command="codex exec 'Add dark mode toggle to settings'", workdir="~/pro
 ```
 
 For scratch work (Codex needs a git repo):
+
 ```
 terminal(command="cd $(mktemp -d) && git init && codex exec 'Build a snake game in Python'", pty=true)
 ```

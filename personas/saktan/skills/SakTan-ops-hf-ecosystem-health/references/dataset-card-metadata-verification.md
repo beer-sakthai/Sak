@@ -77,6 +77,7 @@ print(f'Rows with missing roles: {len(missing_roles)}')
 ### 3. Compare against the card YAML
 
 Fetch the card via API:
+
 ```python
 import json, urllib.request
 req = urllib.request.Request(
@@ -95,6 +96,7 @@ print(f'Card says num_examples: {dinfo.get("splits", {}).get("train", {}).get("n
 Update `dataset_info` in YAML, fix body text percentages, remove phantom claims.
 
 Upload:
+
 ```bash
 hf upload {owner}/{dataset} /path/to/corrected-readme.md README.md \
   --type dataset \

@@ -3,6 +3,7 @@
 Complete guide to integrating W&B with popular ML frameworks.
 
 ## Table of Contents
+
 - HuggingFace Transformers
 - PyTorch Lightning
 - Keras/TensorFlow

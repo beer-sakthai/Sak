@@ -11,6 +11,7 @@ uv pip install audiocraft torch torchaudio
 ```
 
 ### Basic Text-to-Music (MusicGen)
+
 ```python
 import torchaudio
 from audiocraft.models import MusicGen

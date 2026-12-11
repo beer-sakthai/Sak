@@ -15,6 +15,7 @@ Use this skill when the user wants a plan instead of execution.
 ## When to Use
 
 Use this skill when you need to:
+
 - Design an implementation plan for a multi-step feature before writing code
 - Break down complex requirements into manageable, bite-sized tasks
 - Document the approach, architecture, and file structure before delegating to subagents
@@ -22,6 +23,7 @@ Use this skill when you need to:
 - Create a detailed spec that can be handed off to another developer or agent
 
 **Don't use for:**
+
 - Simple one-file changes (just implement directly)
 - Bug fixes that need immediate investigation (use `systematic-debugging`)
 - Code review tasks (use `github-code-review`)
@@ -50,6 +52,7 @@ For this turn, you are planning only.
 Write a markdown plan that is concrete and actionable.
 
 Include, when relevant:
+
 - Goal
 - Current context / assumptions
 - Proposed approach
@@ -63,6 +66,7 @@ If the task is code-related, include exact file paths, likely test targets, and 
 ## Save location
 
 Save the plan with `write_file` under:
+
 - `.hermes/plans/YYYY-MM-DD_HHMMSS-<slug>.md`
 
 Treat that as relative to the active working directory / backend workspace. Hermes file tools are backend-aware, so using this relative path keeps the plan with the workspace on local, docker, ssh, modal, and daytona backends.
@@ -94,11 +98,13 @@ Assume the implementer is a skilled developer but knows almost nothing about the
 ## When a Full Implementation Plan Helps
 
 **Always use before:**
+
 - Implementing multi-step features
 - Breaking down complex requirements
 - Delegating to subagents via subagent-driven-development
 
 **Don't skip when:**
+
 - Feature seems simple (assumptions cause bugs)
 - You plan to implement it yourself (future you needs guidance)
 - Working alone (documentation matters)
@@ -108,6 +114,7 @@ Assume the implementer is a skilled developer but knows almost nothing about the
 **Each task = 2-5 minutes of focused work.**
 
 Every step is one action:
+
 - "Write the failing test" — step
 - "Run it to make sure it fails" — step
 - "Implement the minimal code to make the test pass" — step
@@ -115,12 +122,14 @@ Every step is one action:
 - "Commit" — step
 
 **Too big:**
+
 ```markdown
 ### Task 1: Build authentication system
 [50 lines of code across 5 files]
 ```
 
 **Right size:**
+
 ```markdown
 ### Task 1: Create User model with email field
 [10 lines, 1 file]
@@ -204,6 +213,7 @@ git commit -m "feat: add specific feature"
 ### Step 1: Understand Requirements
 
 Read and understand:
+
 - Feature requirements
 - Design documents or user description
 - Acceptance criteria
@@ -230,6 +240,7 @@ read_file("src/app.py")
 ### Step 3: Design Approach
 
 Decide:
+
 - Architecture pattern
 - File organization
 - Dependencies needed
@@ -238,6 +249,7 @@ Decide:
 ### Step 4: Write Tasks
 
 Create tasks in order:
+
 1. Setup/infrastructure
 2. Core functionality (TDD for each)
 3. Edge cases
@@ -247,6 +259,7 @@ Create tasks in order:
 ### Step 5: Add Complete Details
 
 For each task, include:
+
 - **Exact file paths** (not "the config file" but `src/config/settings.py`)
 - **Complete code examples** (not "add validation" but the actual code)
 - **Exact commands** with expected output
@@ -255,6 +268,7 @@ For each task, include:
 ### Step 6: Review the Plan
 
 Check:
+
 - [ ] Tasks are sequential and logical
 - [ ] Each task is bite-sized (2-5 min)
 - [ ] File paths are exact
@@ -294,6 +308,7 @@ class User:
 ### TDD (Test-Driven Development)
 
 Every task that produces code should include the full TDD cycle:
+
 1. Write failing test
 2. Run to verify failure
 3. Write minimal code
@@ -306,6 +321,7 @@ See `test-driven-development` skill for details.
 Every step that produces output for the next step must verify that output before the next step starts. This is the single most cost-effective debugging practice: a 2-second read-back after a mutating tool call (write_file, patch, terminal that writes a file) prevents a cascade of rework if that output is wrong. Never chain Step N+1 on unverified state from Step N.
 
 **For multi-platform content workflows:**
+
 - After posting to a platform → verify the API response status and post URL before cross-posting elsewhere
 - After writing a file → read it back before the terminal command that consumes it
 - After patching a file → re-read the surrounding context before the next dependent edit
@@ -315,6 +331,7 @@ A failure caught at the producing step is trivial. One caught three steps downst
 ### Frequent Commits
 
 Commit after every task:
+
 ```bash
 git add [files]
 git commit -m "type: description"
@@ -349,6 +366,7 @@ After saving the plan, offer the execution approach:
 **"Plan complete and saved. Ready to execute using subagent-driven-development — I'll dispatch a fresh subagent per task with two-stage review (spec compliance then code quality). Shall I proceed?"**
 
 When executing, use the `subagent-driven-development` skill:
+
 - Fresh `delegate_task` per task with full context
 - Spec compliance review after each task
 - Code quality review after spec passes

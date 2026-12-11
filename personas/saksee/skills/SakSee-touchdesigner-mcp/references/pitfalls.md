@@ -11,6 +11,7 @@ Parameter names change between TD versions. What works in one build may not work
 The agent's LLM training data contains WRONG parameter names. Do not trust them.
 
 Known historical differences (may vary further — always verify):
+
 | What docs/training say | Actual in some versions | Notes |
 |---------------|---------------|-------|
 | `dat` | `pixeldat` | GLSL TOP pixel shader DAT |
@@ -43,6 +44,7 @@ def safe_par(node, name, value):
 ### 5. `td.tdAttributeError` crashes the whole script — use defensive access
 
 If you do `node.par.nonexistent = value`, TD raises `tdAttributeError` and stops the entire script. Prevention is better than catching:
+
 - Use `op()` instead of `opex()` — `op()` returns None on failure, `opex()` raises
 - Use `hasattr(node.par, 'name')` before accessing any parameter
 - Use `getattr(node.par, 'name', None)` with a default
@@ -62,11 +64,14 @@ if hasattr(node.par, 'nonexistent'):
 ```
 menuNames: ['useinput','eighth','quarter','half','2x','4x','8x','fit','limit','custom','parpanel']
 ```
+
 Always use the string form. Setting `outputresolution = 9` may silently fail.
+
 ```python
 node.par.outputresolution = 'custom'  # correct
 node.par.resolutionw = 1280; node.par.resolutionh = 720
 ```
+
 Discover valid values: `list(node.par.outputresolution.menuNames)`
 
 ## GLSL Shaders
@@ -76,6 +81,7 @@ Discover valid values: `list(node.par.outputresolution.menuNames)`
 There is NO built-in time uniform for GLSL TOPs. GLSL MAT has `uTDGeneral.seconds` but that's NOT available in GLSL TOP context.
 
 **PRIMARY — GLSL TOP Vectors/Values page:**
+
 ```python
 gl.par.value0name = 'uTime'
 gl.par.value0.expr = "absTime.seconds"
@@ -85,6 +91,7 @@ gl.par.value0.expr = "absTime.seconds"
 **FALLBACK — Constant TOP texture (for complex time data):**
 
 CRITICAL: set format to `rgba32float` — default 8-bit clamps to 0-1:
+
 ```python
 t = root.create(constantTOP, 'time_driver')
 t.par.format = 'rgba32float'
@@ -101,20 +108,24 @@ The GLSL TOP shows a yellow warning triangle in the UI but `node.errors()` may r
 ### 9. TD GLSL uses `vUV.st` not `gl_FragCoord` — and REQUIRES `TDOutputSwizzle()` on macOS
 
 Standard GLSL patterns don't work. TD provides:
+
 - `vUV.st` — UV coordinates (0-1)
 - `uTDOutputInfo.res.zw` — resolution
 - `sTD2DInputs[0]` — input textures
 - `layout(location = 0) out vec4 fragColor` — output
 
 CRITICAL on macOS: Always wrap output with `TDOutputSwizzle()`:
+
 ```glsl
 fragColor = TDOutputSwizzle(color);
 ```
+
 TD uses GLSL 4.60 (Vulkan backend). GLSL 3.30 and earlier removed.
 
 ### 10. Large GLSL shaders — write to temp file
 
 GLSL code with special characters can corrupt JSON payloads. Write the shader to a temp file and load it in TD:
+
 ```python
 # Agent side: write shader to /tmp/shader.glsl via write_file
 # TD side:
@@ -128,6 +139,7 @@ with open('/tmp/shader.glsl', 'r') as f:
 ### 11. Destroying nodes while iterating `root.children` causes `tdError`
 
 The iterator is invalidated when a child is destroyed. Always snapshot first:
+
 ```python
 kids = list(root.children)  # snapshot
 for child in kids:
@@ -140,6 +152,7 @@ for child in kids:
 Creating nodes with the same names you just destroyed in the SAME script causes "Invalid OP object" errors — even with `list()` snapshot. TD's internal references can go stale within one execution context.
 
 **WRONG (single call):**
+
 ```python
 # td_execute_python:
 for c in list(root.children):
@@ -149,6 +162,7 @@ for c in list(root.children):
 ```
 
 **CORRECT (two separate calls):**
+
 ```python
 # Call 1: td_execute_python — clean only
 for c in list(root.children):
@@ -165,6 +179,7 @@ audio = root.create(audiofileinCHOP, 'my_audio')
 The feedbackTOP's `top` parameter references which TOP to delay. Do NOT also wire that TOP directly into the feedback's input — this creates a real cook dependency loop.
 
 Correct setup:
+
 ```python
 fb = root.create(feedbackTOP, 'fb_delay')
 fb.par.top = comp.path          # reference only — no wire to fb input
@@ -184,6 +199,7 @@ New TD files start with `/project1` as the main container. System nodes live at 
 ### 15. Non-Commercial license caps resolution at 1280x1280
 
 Setting `resolutionw=1920` silently clamps to 1280. Always check effective resolution after creation:
+
 ```python
 n.cook(force=True)
 actual = str(n.width) + 'x' + str(n.height)
@@ -194,6 +210,7 @@ actual = str(n.width) + 'x' + str(n.height)
 ### 16. MovieFileOut TOP: H.264/H.265/AV1 requires Commercial license
 
 In Non-Commercial TD, these codecs produce an error. Recommended alternatives:
+
 - `prores` — Apple ProRes, **best on macOS**, HW accelerated, NOT license-restricted. ~55MB/s at 1280x720 but lossless quality. **Use this as default on macOS.**
 - `cineform` — GoPro Cineform, supports alpha
 - `hap` — GPU-accelerated playback, large files
@@ -205,12 +222,14 @@ For image sequences: `rec.par.type = 'imagesequence'`, `rec.par.imagefiletype = 
 ### 17. MovieFileOut `.record()` method may not exist
 
 Use the toggle parameter instead:
+
 ```python
 rec.par.record = True   # start recording
 rec.par.record = False  # stop recording
 ```
 
 When setting file path and starting recording in the same script, use delayFrames:
+
 ```python
 rec.par.file = '/tmp/new_output.mov'
 run("op('/project1/recorder').par.record = True", delayFrames=2)
@@ -247,6 +266,7 @@ run("op('/project1/recorder').par.record = True", delayFrames=3)
 ```
 
 **Why each step matters:**
+
 - `rec.par.record = False` first — if a previous recording is active, setting `par.file` may fail silently
 - `audio.par.cue = True` + `cuepoint = 0` — guarantees audio starts from the beginning, otherwise the spectrum may be silent for the first few seconds
 - `delayFrames=3` on the record start — setting `par.file` and `par.record = True` in the same script can race; the file path needs a frame to register before recording starts
@@ -257,9 +277,11 @@ run("op('/project1/recorder').par.record = True", delayFrames=3)
 ### 20. COMP extension setup: ext0object format is CRITICAL
 
 `ext0object` expects a CONSTANT string (NOT expression mode):
+
 ```python
 comp.par.ext0object = "op('./myExtensionDat').module.MyClassName(me)"
 ```
+
 NEVER set as just the DAT name. NEVER use ParMode.EXPRESSION. ALWAYS ensure the DAT has `par.language='python'`.
 
 ### 21. td.Panel is NOT subscriptable — use attribute access
@@ -272,15 +294,18 @@ comp.panel['select']   # WRONG — 'td.Panel' object is not subscriptable
 ### 22. ALWAYS use relative paths in script callbacks
 
 In scriptTOP/CHOP/SOP/DAT callbacks, use paths relative to `scriptOp` or `me`:
+
 ```python
 root = scriptOp.parent().parent()
 dat = root.op('pixel_data')
 ```
+
 NEVER hardcode absolute paths like `op('/project1/myComp/child')` — they break when containers are renamed or copied.
 
 ### 23. keyboardinCHOP channel names have 'k' prefix
 
 Channel names are `kup`, `kdown`, `kleft`, `kright`, `ka`, `kb`, etc. — NOT `up`, `down`, `a`, `b`. Always verify with:
+
 ```python
 channels = [c.name for c in op('/project1/keyboard1').chans()]
 ```
@@ -292,6 +317,7 @@ channels = [c.name for c in op('/project1/keyboard1').chans()]
 ### 25. td.Vertex attributes — use index access not named attributes
 
 In TD 2025.32, `td.Vertex` objects do NOT have `.x`, `.y`, `.z` attributes:
+
 ```python
 # WRONG — crashes:
 vertex.x, vertex.y, vertex.z
@@ -340,6 +366,7 @@ spec_tex.par.chop = resample  # correct: parameter reference
 ### 29. Always verify after building — errors are silent
 
 Node errors and broken connections produce no output. Always check:
+
 ```python
 for c in list(root.children):
     e = c.errors()
@@ -370,6 +397,7 @@ For audio-synced visuals: AudioFileIn → AudioSpectrum(timeslice=True, fftsize=
 ### 33. twozero MCP: prefer native tools
 
 **Always prefer native MCP tools over td_execute_python:**
+
 - `td_create_operator` over `root.create()` scripts (handles viewport positioning)
 - `td_set_operator_pars` over `node.par.X = Y` scripts (validates param names)
 - `td_get_par_info` over temp-node discovery dance (instant, no cleanup)
@@ -391,6 +419,7 @@ What happens: Lag CHOP operates in timeslice mode. A 256-sample spectrum input g
 **The correct chain is: Spectrum(outlength=256) → Math(gain=10) → CHOPtoTOP → GLSL.** No CHOP smoothing at all. If you need smoothing, do it in the GLSL shader via temporal lerp with a feedback texture.
 
 Verified values with audio playing:
+
 - Without Lag CHOP: bass bins = 5.0-5.4, mid bins = 1.0-1.7 (strong, usable)
 - With Lag CHOP: ALL bins = 0.000001-0.00004 (dead, zero audio reactivity)
 
@@ -422,6 +451,7 @@ TD can show `fps:0` in `td_get_perf` while ops still cook and `TOP.save()` still
 Verified April 2026: disabling `audiodeviceoutCHOP` (`active=False`) restored FPS from 0 to 60 instantly, recovering from 2348% budget usage to 0.1%.
 
 Diagnostic sequence when FPS=0:
+
 1. `td_get_perf` — check if any op has extreme CPU/s (audiodeviceoutCHOP is the usual suspect)
 2. If audiodeviceoutCHOP shows >100ms/s: set `par.active = False` immediately
 3. `TOP.save()` on the output — if it produces a valid image, the pipeline works, just not at real-time rate
@@ -433,6 +463,7 @@ Diagnostic sequence when FPS=0:
 This is the #1 cause of "I recorded for 30 seconds but got a 2-frame video." If TD's cook loop is stalled (FPS=0 or very low), MovieFileOut has nothing to record. Unlike `TOP.save()` which captures the last cooked frame regardless, MovieFileOut only writes frames that actually cook.
 
 **Always verify FPS before starting a recording:**
+
 ```python
 # Check via td_get_perf first
 # If FPS < 30, do NOT start recording — fix the performance issue first
@@ -440,6 +471,7 @@ This is the #1 cause of "I recorded for 30 seconds but got a 2-frame video." If 
 ```
 
 Common causes of recording empty video:
+
 - Playbar paused (FPS=0) — see pitfall #37
 - Audio device CHOP blocking the main thread — see pitfall #37b
 - Recording started before audio was cued — audio is silent, GLSL outputs black, MovieFileOut records black frames that look empty
@@ -450,6 +482,7 @@ Common causes of recording empty video:
 New GLSL shaders can fail silently (see pitfall #7). Before recording a long take, always:
 
 1. **Write a minimal test shader first** that just outputs a solid color or pass-through:
+
 ```glsl
 void main() {
     vec2 uv = vUV.st;
@@ -464,6 +497,7 @@ void main() {
 4. **Only then start recording.** A 90-second ProRes recording is ~5GB. Recording black frames wastes disk and time.
 
 Common causes of black GLSL output:
+
 - Missing `TDOutputSwizzle()` on macOS (pitfall #8)
 - Time uniform not connected — shader uses default 0.0, fractal stays at origin
 - Spectrum texture not connected — audio values all 0.0, driving everything to black
@@ -475,6 +509,7 @@ Common causes of black GLSL output:
 The MCP tool `td_write_dat` expects a `text` parameter for full replacement. Passing `content` returns an error: `"Provide either 'text' for full replace, or 'old_text'+'new_text' for patching"`.
 
 If `td_write_dat` fails, fall back to `td_execute_python`:
+
 ```python
 op("/project1/shader_code").text = shader_string
 ```
@@ -484,6 +519,7 @@ op("/project1/shader_code").text = shader_string
 `print()` statements in `td_execute_python` scripts appear in the MCP response text. This is the correct way to read values back from scripts. The response format is: printed output first, then `[fps X.X/X] [N err/N warn]` on a separate line.
 
 However, the `result` variable (if you set one) does NOT appear verbatim — use `print()` for anything you need to read back:
+
 ```python
 # CORRECT — appears in response:
 print('value:', some_value)
@@ -497,6 +533,7 @@ For structured data, use dedicated inspection tools (`td_get_operator_info`, `td
 ### 43. td_get_operator_info JSON is appended with `[fps X.X/X]` — breaks json.loads()
 
 The response text from `td_get_operator_info` has `[fps 60.0/60]` appended after the JSON object. This causes `json.loads()` to fail with "Extra data" errors. Strip it before parsing:
+
 ```python
 clean = response_text.rsplit('[fps', 1)[0]
 data = json.loads(clean)
@@ -507,6 +544,7 @@ data = json.loads(clean)
 Screenshots don't complete instantly. The tool returns `{"status": "pending", "requestId": "..."}` and the actual file may appear later — or may NEVER appear at all. In testing (April 2026), screenshots stayed "pending" indefinitely with no file written to disk, even though the shader was cooking at 8-30fps.
 
 **Do NOT rely on `td_get_screenshot` for frame capture.** For reliable frame capture, use MovieFileOut recording + ffmpeg frame extraction:
+
 ```bash
 # Record in TD first, then extract frames:
 ffmpeg -y -i /tmp/td_output.mov -t 25 -vf 'fps=24' /tmp/td_frames/frame_%06d.png
@@ -517,15 +555,18 @@ If you need a quick visual check, `td_get_screenshot` is worth trying (it someti
 ### 45. Heavy shaders cook below record FPS — many duplicate frames in output
 
 A raymarched GLSL shader may only cook at 8-15fps even though MovieFileOut records at 60fps. The recording still works (TD writes the last-cooked frame each time), but the resulting file has many duplicate frames. When extracting frames for post-processing, use a lower fps filter to avoid redundant frames:
+
 ```bash
 # Extract at 24fps from a 60fps recording of an 8fps shader:
 ffmpeg -y -i /tmp/td_output.mov -t 25 -vf 'fps=24' /tmp/td_frames/frame_%06d.png
 ```
+
 Check actual cook FPS with `td_get_perf` before committing to a long recording. If FPS < 15, the output will be a slideshow regardless of the recording codec.
 
 ### 46. Recording duration is manual — no auto-stop at audio end
 
 MovieFileOut records until `par.record = False` is set. If audio ends before you stop recording, the file keeps growing with repeated frames. Always stop recording promptly after the audio duration. For precision: set a timer on the agent side matching the audio length, then send `par.record = False`. Trim excess with ffmpeg as a safety net:
+
 ```bash
 ffmpeg -i raw.mov -t 25 -c copy trimmed.mov
 ```
@@ -535,6 +576,7 @@ ffmpeg -i raw.mov -t 25 -c copy trimmed.mov
 When `audiofileinCHOP` is in `playmode=2` (sequential), `par.index.eval()` returns 0.0 even while audio IS actively playing and the spectrum IS receiving data. Do NOT use `par.index` to check playback progress in sequential mode.
 
 **How to verify audio is actually playing:**
+
 - Read the spectrum CHOP values via `td_read_chop` — if values are non-zero and CHANGE between reads 1-2s apart, audio is flowing
 - Read the audio CHOP itself: non-zero waveform samples confirm the file is loaded and playing
 - `par.play.eval()` returning True is necessary but NOT sufficient — it can be True with no audio flowing if cue is stuck
@@ -575,6 +617,7 @@ src.outputs[0].connect(dst.inputs[0])
 ```
 
 For feedback TOP, BOTH are required:
+
 ```python
 fb.par.top = target.path
 target.outputConnectors[0].connect(fb.inputConnectors[0])
@@ -585,6 +628,7 @@ target.outputConnectors[0].connect(fb.inputConnectors[0])
 Setting `moviefileoutTOP.par.input` programmatically does NOT work. All forms fail silently with "Not enough sources specified."
 
 **Workaround — frame capture + ffmpeg:**
+
 ```python
 out = op('/project1/out')
 for i in range(300):
@@ -602,6 +646,7 @@ for i in range(60):
     op('/project1/out').save(f'/tmp/frames/frame_{str(frame).zfill(4)}.png')
 me.store('cap_frame', start + 60)
 ```
+
 Call 5 times for 300 frames. Each picks up where the last left off.
 
 ### 54. GLSL TOP pixel shader requirements in TD 2025
@@ -615,12 +660,14 @@ void main() {
     fragColor = TDOutputSwizzle(vec4(col, 1.0));
 }
 ```
+
 **Built-in uniforms available:** `uTDOutputInfo.res` (vec4), `uTDTimeInfo.seconds`, `sTD2DInputs[N]`.
 **Auto-created DATs:** `name_pixel`, `name_vertex`, `name_compute` textDATs with example code.
 
 ### 55. TOP.save() doesn't advance time — identical frames in tight loops
 
 `.save()` captures the current cooked frame without advancing TD's timeline:
+
 ```python
 # WRONG — all frames identical
 for i in range(300):
@@ -631,6 +678,7 @@ for i in range(300):
     delay = i * 5
     run(f"op('/project1/out').save('frames/f_{i:04d}.png')", delayFrames=delay)
 ```
+
 **NEVER use `time.sleep()` in TD** — it blocks the main thread and freezes the UI.
 
 ### 56. Feedback loop masks input changes — force switch during capture
@@ -638,6 +686,7 @@ for i in range(300):
 With feedback TOP opacity 0.7+, the buffer dominates output. Switching input produces nearly identical frames.
 
 **Fix — force switch index per capture:**
+
 ```python
 for i in range(300):
     idx = (i // 8) % num_inputs
@@ -682,6 +731,7 @@ proj.create('glsl', 'render')
 ### 62. Reparenting COMPs — use copyOPs, not connect()
 
 Moving COMPs with `inputCOMPConnectors[0].connect()` fails. Use copy + destroy:
+
 ```python
 copied = target.copyOPs([source])  # preserves internal wiring
 source.destroy()

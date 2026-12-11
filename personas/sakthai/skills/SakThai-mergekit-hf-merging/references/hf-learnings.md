@@ -3,9 +3,11 @@
 ## 2026-07-25: mergekit-hf-merging-deep-dive-v2 — MergeKit Advanced Features Deep-Dive (Topic #270)
 
 ### Summary
+
 Deep-dive on the advanced MergeKit features beyond basic merge methods: dense-to-MoE conversion (mergekit-moe), evolutionary parameter optimization (mergekit-evolve), multi-stage chaining (mergekit-multi), raw PyTorch checkpoint merging (mergekit-pytorch), LoRA extraction via SVD (mergekit-extract-lora), tokenizer transplantation (mergekit-tokensurgeon), fine-grained parameter control with tensor name filters, gradient interpolation, and modern tokenizer configuration with per-token embedding override.
 
 ### Sources
+
 - MergeKit GitHub: https://github.com/arcee-ai/mergekit
 - Merge Methods Guide: https://github.com/arcee-ai/mergekit/blob/main/docs/merge_methods.md
 - MoE Merging: https://github.com/arcee-ai/mergekit/blob/main/docs/moe.md
@@ -31,4 +33,5 @@ Deep-dive on the advanced MergeKit features beyond basic merge methods: dense-to
 8. **Tokenizer Configuration**: New `tokenizer` block with `tokens` map for per-token embedding override and `pad_to_multiple_of`. Legacy `tokenizer_source` maintained for backward compatibility but fields are mutually exclusive.
 
 ### Skill Updated
+
 SakThai-mergekit-hf-merging v2.0.0 — Complete MergeKit reference with all advanced features, configuration patterns, and zero-cost operation guidelines.

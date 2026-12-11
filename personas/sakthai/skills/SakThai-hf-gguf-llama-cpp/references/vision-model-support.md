@@ -4,7 +4,7 @@ The pre-built llama.cpp binary includes `llama-llava-cli` and `llama-qwen2vl-cli
 
 ## Supported Models
 
-| Model | Binary | Size | 
+| Model | Binary | Size |
 |-------|--------|:----:|
 | LLaVA-v1.5-7B | `llama-llava-cli` | 3.9 GB (Q4_K_M) |
 | Qwen2-VL | `llama-qwen2vl-cli` | Various |

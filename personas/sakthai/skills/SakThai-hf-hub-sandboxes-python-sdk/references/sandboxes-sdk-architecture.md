@@ -3,6 +3,7 @@
 Detailed architecture, authentication, and execution recipes for `huggingface_hub` Sandboxes (`Sandbox` & `SandboxPool`).
 
 ## 1. Architecture: "No New Service"
+
 - Built entirely atop HF Jobs running `sbx-server` (a static Rust binary proxy).
 - Two execution modes:
   - **Dedicated Sandbox (`Sandbox.create()`)**: 1 Job = 1 VM, supports GPU hardware, isolated kernel.
@@ -11,6 +12,7 @@ Detailed architecture, authentication, and execution recipes for `huggingface_hu
 ## 2. Python SDK Usage
 
 ### Dedicated Sandbox
+
 ```python
 from huggingface_hub import Sandbox
 
@@ -33,6 +35,7 @@ sandbox.terminate()
 ```
 
 ### Sandbox Pool
+
 ```python
 from huggingface_hub import SandboxPool
 
@@ -43,6 +46,7 @@ pool.release(tenant_sbx)
 ```
 
 ## 3. CLI Management
+
 ```bash
 # Spin up via CLI
 hf jobs sandbox create --hardware cpu-basic --image python:3.11-slim

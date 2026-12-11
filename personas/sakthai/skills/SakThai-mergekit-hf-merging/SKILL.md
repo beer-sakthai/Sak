@@ -49,12 +49,14 @@ All operations are zero-cost (CPU-only) or GPU-accelerated with ≥8 GB VRAM.
 ## 2. Merge Methods — Complete Taxonomy (17+)
 
 ### Basic
+
 | Method | Inputs | Base? | Core Idea |
 |--------|--------|-------|-----------|
 | **Linear** | ≥2 | - | Weighted average of parameters (model soups) |
 | **Passthrough** | 1 | - | Direct tensor copy (frankenmerging/layer stacking) |
 
 ### Spherical Interpolation
+
 | Method | Inputs | Base? | Core Idea |
 |--------|--------|-------|-----------|
 | **SLERP** | 2 | ✓ | Spherical linear interpolation on hypersphere (`t` param) |
@@ -63,6 +65,7 @@ All operations are zero-cost (CPU-only) or GPU-accelerated with ≥8 GB VRAM.
 | **Karcher Mean** | ≥2 | - | Riemannian barycenter on manifolds (geometric averaging) |
 
 ### Task Vector Methods
+
 | Method | Inputs | Base? | Core Idea |
 |--------|--------|-------|-----------|
 | **Task Arithmetic** | ≥2 | ✓ | Linear combination of task vectors (deltas from base) |
@@ -74,6 +77,7 @@ All operations are zero-cost (CPU-only) or GPU-accelerated with ≥8 GB VRAM.
 | **RAM** | ≥2 | ✓ | Per-parameter classification: inactive/unique/shared (RL agents) |
 
 ### Specialized
+
 | Method | Inputs | Base? | Core Idea |
 |--------|--------|-------|-----------|
 | **Model Stock** | ≥3 | ✓ | Geometric weight calculation for linear interpolation |
@@ -83,6 +87,7 @@ All operations are zero-cost (CPU-only) or GPU-accelerated with ≥8 GB VRAM.
 ## 3. YAML Configuration
 
 ### Slices Mode — piecewise layer assembly:
+
 ```yaml
 merge_method: slerp
 slices:
@@ -95,6 +100,7 @@ parameters:
 ```
 
 ### Models Mode — entire models as inputs:
+
 ```yaml
 merge_method: ties
 base_model: mistralai/Mistral-7B-v0.1
@@ -134,10 +140,12 @@ parameters:
 ```
 
 **Gradient interpolation** for per-layer-varying weights:
+
 ```yaml
 parameters:
   weight: [1.0, 0.8, 0.6, 0.4, 0.2, 0.0]
 ```
+
 A gradient with N values automatically interpolates across N equally-sized groups of layers.
 
 ### Tokenizer Configuration
@@ -157,11 +165,13 @@ tokenizer:
 ```
 
 **Embedding fallback rules**: When a model lacks a token from the merged vocabulary:
+
 1. Use base model's embedding if it has the token
 2. If only one model has it, use that model's
 3. Otherwise, average all available embeddings
 
 **Legacy `tokenizer_source`** (deprecated but maintained):
+
 ```yaml
 tokenizer_source: "union"  # union|base|<path>
 ```
@@ -190,6 +200,7 @@ Key flags: `--lazy-unpickle` (low memory), `--allow-crimes` (relax strict checks
 Converts dense models into Mixtral/DeepSeek/Qwen MoE architectures.
 
 ### YAML Configuration
+
 ```yaml
 base_model: path/to/self_attn_donor
 gate_mode: hidden          # hidden|cheap_embed|random
@@ -211,11 +222,13 @@ shared_experts:
 ```
 
 ### Gate Modes
+
 - **`hidden`** (default, best): Uses hidden state representations of prompts for gate params. Use `--load-in-8bit`/`--load-in-4bit` for constrained VRAM.
 - **`cheap_embed`**: Uses raw token embeddings only — same gate params for every layer. Lower quality but runs on minimal hardware.
 - **`random`**: Random initialization — for sparse upcycling or further training.
 
 ### Execution
+
 ```bash
 mergekit-moe ./config.yml ./my-moe-model
 ```
@@ -223,6 +236,7 @@ mergekit-moe ./config.yml ./my-moe-model
 Architecture auto-inferred from input models, or explicitly set with `architecture: qwen|mixtral|deepseek`.
 
 ### Sparse Upcycling Example (8x same model):
+
 ```yaml
 base_model: BEE-spoke-data/smol_llama-220M-GQA
 gate_mode: random
@@ -237,11 +251,13 @@ experts:
 Uses CMA-ES (Covariance Matrix Adaptation Evolution Strategy) to optimize merge parameters against evaluation benchmarks.
 
 ### Installation
+
 ```bash
 pip install -e .[evolve,vllm]
 ```
 
 ### YAML Configuration
+
 ```yaml
 genome:
     models:
@@ -266,16 +282,19 @@ tasks:
 ```
 
 ### Running
+
 ```bash
 mergekit-evolve --strategy pool --storage-path /path/to/storage ./config.yml
 ```
 
 **Scheduling Strategies:**
+
 - `pool` (default): One actor per GPU, safe for all configs
 - `buffered`: Concurrent merge+evaluate on same GPU (single-node + fast FS)
 - `serial`: Ray placement groups
 
 **Key Options:**
+
 - `--vllm`: Use vLLM backend instead of Hugging Face
 - `--in-memory`: Keep model resident (faster, more RAM)
 - `--max-fevals 100`: Max merges to evaluate
@@ -289,6 +308,7 @@ mergekit-evolve --strategy pool --storage-path /path/to/storage ./config.yml
 Chains multiple merge operations where later stages consume earlier outputs.
 
 ### Configuration (YAML with `---` separators)
+
 ```yaml
 name: first-merge
 merge_method: linear
@@ -317,6 +337,7 @@ models:
 ```
 
 ### Execution
+
 ```bash
 mergekit-multi ./multimerge.yaml \
   --intermediate-dir ./intermediates \
@@ -330,6 +351,7 @@ Key options: `--lazy`/`--no-lazy` (skip cached intermediates), `--cuda`, `--out-
 For merging **non-Transformers** PyTorch models (arbitrary `.pt`/`.safetensors` checkpoints). Same algorithms but no layer slicing or tokenizer support.
 
 ### Example Config
+
 ```yaml
 merge_method: slerp
 models:
@@ -341,6 +363,7 @@ parameters:
 ```
 
 ### Usage
+
 ```bash
 mergekit-pytorch ./raw_config.yml ./output_dir [options]
 ```
@@ -350,6 +373,7 @@ mergekit-pytorch ./raw_config.yml ./output_dir [options]
 Extracts PEFT-compatible low-rank approximations from fine-tuned models via SVD decomposition of the delta (fine-tuned − base).
 
 ### Usage
+
 ```bash
 mergekit-extract-lora \
   --model ./fine-tuned-model \
@@ -360,6 +384,7 @@ mergekit-extract-lora \
 ```
 
 **Options:**
+
 - `--max-rank 128`: Maximum rank for LoRA decomposition
 - `--distribute-scale/--no-distribute-scale`: Scale distribution between A and B
 - `--embed-lora/--no-embed-lora`: LoRA for embeddings vs. modules_to_save
@@ -372,11 +397,13 @@ mergekit-extract-lora \
 Aligns vocabulary between models for speculative decoding or cross-tokenizer distillation.
 
 ### Usage
+
 ```bash
 mergekit-tokensurgeon --base-model ./model_A --target-model ./model_B --output ./model_B_with_A_vocab
 ```
 
 Use cases:
+
 - Produce draft models for **speculative decoding** (same tokenizer as target)
 - **Cross-tokenizer knowledge distillation**
 - Migrate fine-tuned weights to a different tokenizer
@@ -391,6 +418,7 @@ Use cases:
 ## 12. Hub Upload & Model Card
 
 MergeKit auto-generates a `README.md` with merge metadata. Edit before uploading:
+
 ```bash
 huggingface-cli login
 huggingface-cli upload your_ns/merged-model ./merged-model .
@@ -399,6 +427,7 @@ huggingface-cli upload your_ns/merged-model ./merged-model .
 *See [docs/merge_methods.md](https://github.com/arcee-ai/mergekit/blob/main/docs/merge_methods.md) for complete method specifications.*
 
 ## References
+
 - MergeKit GitHub: https://github.com/arcee-ai/mergekit
 - MergeKit README: https://github.com/arcee-ai/mergekit/blob/main/README.md
 - Merge Methods Guide: https://github.com/arcee-ai/mergekit/blob/main/docs/merge_methods.md

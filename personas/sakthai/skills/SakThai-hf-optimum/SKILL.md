@@ -56,6 +56,7 @@ Use `--upgrade --upgrade-strategy eager` with pip to ensure all dependency packa
 ## Open-Source Integrations
 
 ### ONNX Runtime (`optimum-onnx`)
+
 - Export Transformers/Diffusers/TIMM models to ONNX format
 - `optimum-cli export onnx --model <model> <output_dir>`
 - Use `ORTModelForXXX` classes for inference (replaces `AutoModelForXXX`)
@@ -63,22 +64,26 @@ Use `--upgrade --upgrade-strategy eager` with pip to ensure all dependency packa
 - Supports CPU and GPU (CUDA) execution providers
 
 ### Intel OpenVINO (`optimum-intel`)
+
 - Optimize, quantize, and deploy on Intel hardware
 - Post-training quantization via NNCF
 - `OVModelForXXX` classes for inference
 - Supports weight-only and weight+activation quantization
 
 ### ExecuTorch (`optimum-executorch`)
+
 - PyTorch's native solution for on-device inference
 - Export Transformers models to ExecuTorch format
 - Deploy on mobile and edge devices
 
 ### Exporters (`optimum.exporters`)
+
 - Export PyTorch models to ONNX and other formats
 - `optimum-cli export onnx --model <model> <path>`
 - Supports tasks: text-generation, text-classification, image-classification, etc.
 
 ### Torch FX (`optimum.torch_fx`)
+
 - Create and compose custom graph transformations
 - Optimize PyTorch Transformer models via FX graph manipulation
 
@@ -204,10 +209,13 @@ Biases are intentionally never quantized — they'd need ~int12 to avoid clippin
 ### Architecture & design
 
 Quanto uses a `torch.Tensor` subclass that:
+
 1. Projects source tensor into optimal range for the destination type
 2. Maps projected values to destination type
-  - Float destinations: native `Tensor.to()` cast
-  - Integer destinations: `torch.round()`
+
+- Float destinations: native `Tensor.to()` cast
+- Integer destinations: `torch.round()`
+
 3. Projection is symmetric per-tensor or per-channel (int8/float8), or group-wise affine (lower bitwidths)
 
 ### Pitfalls

@@ -35,11 +35,13 @@ Evaluates LLMs across 60+ academic benchmarks (MMLU, HumanEval, GSM8K, TruthfulQ
 lm-evaluation-harness evaluates LLMs across 60+ academic benchmarks using standardized prompts and metrics.
 
 **Installation**:
+
 ```bash
 pip install lm-eval
 ```
 
 **Evaluate any HuggingFace model**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -49,6 +51,7 @@ lm_eval --model hf \
 ```
 
 **View available tasks**:
+
 ```bash
 lm_eval --tasks list
 ```
@@ -72,6 +75,7 @@ Benchmark Evaluation:
 **Step 1: Choose benchmark suite**
 
 **Core reasoning benchmarks**:
+
 - **MMLU** (Massive Multitask Language Understanding) - 57 subjects, multiple choice
 - **GSM8K** - Grade school math word problems
 - **HellaSwag** - Common sense reasoning
@@ -79,10 +83,12 @@ Benchmark Evaluation:
 - **ARC** (AI2 Reasoning Challenge) - Science questions
 
 **Code benchmarks**:
+
 - **HumanEval** - Python code generation (164 problems)
 - **MBPP** (Mostly Basic Python Problems) - Python coding
 
 **Standard suite** (recommended for model releases):
+
 ```bash
 --tasks mmlu,gsm8k,hellaswag,truthfulqa,arc_challenge
 ```
@@ -90,6 +96,7 @@ Benchmark Evaluation:
 **Step 2: Configure model**
 
 **HuggingFace model**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf,dtype=bfloat16 \
@@ -99,6 +106,7 @@ lm_eval --model hf \
 ```
 
 **Quantized model (4-bit/8-bit)**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf,load_in_4bit=True \
@@ -107,6 +115,7 @@ lm_eval --model hf \
 ```
 
 **Custom checkpoint**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=/path/to/my-model,tokenizer=/path/to/tokenizer \
@@ -197,11 +206,13 @@ lm_eval --model hf \
 **Step 2: Choose quick benchmarks**
 
 Fast benchmarks for frequent evaluation:
+
 - **HellaSwag**: ~10 minutes on 1 GPU
 - **GSM8K**: ~5 minutes
 - **PIQA**: ~2 minutes
 
 Avoid for frequent eval (too slow):
+
 - **MMLU**: ~2 hours (57 subjects)
 - **HumanEval**: Requires code execution
 
@@ -339,6 +350,7 @@ print(df.to_markdown(index=False))
 ```
 
 Output:
+
 ```
 | Model                  | MMLU  | GSM8K | HELLASWAG | TRUTHFULQA |
 |------------------------|-------|-------|-----------|------------|
@@ -395,6 +407,7 @@ lm_eval --model vllm \
 ## When to use vs alternatives
 
 **Use lm-evaluation-harness when:**
+
 - Benchmarking models for academic papers
 - Comparing model quality across standard tasks
 - Tracking training progress
@@ -402,6 +415,7 @@ lm_eval --model vllm \
 - Need reproducible evaluation
 
 **Use alternatives instead:**
+
 - **HELM** (Stanford): Broader evaluation (fairness, efficiency, calibration)
 - **AlpacaEval**: Instruction-following evaluation with LLM judges
 - **MT-Bench**: Conversational multi-turn evaluation
@@ -412,17 +426,20 @@ lm_eval --model vllm \
 **Issue: Evaluation too slow**
 
 Use vLLM backend:
+
 ```bash
 lm_eval --model vllm \
   --model_args pretrained=model-name,tensor_parallel_size=2
 ```
 
 Or reduce fewshot examples:
+
 ```bash
 --num_fewshot 0  # Instead of 5
 ```
 
 Or evaluate subset of MMLU:
+
 ```bash
 --tasks mmlu_stem  # Only STEM subjects
 ```
@@ -430,16 +447,19 @@ Or evaluate subset of MMLU:
 **Issue: Out of memory**
 
 Reduce batch size:
+
 ```bash
 --batch_size 1  # Or --batch_size auto
 ```
 
 Use quantization:
+
 ```bash
 --model_args pretrained=model-name,load_in_8bit=True
 ```
 
 Enable CPU offloading:
+
 ```bash
 --model_args pretrained=model-name,device_map=auto,offload_folder=offload
 ```
@@ -447,16 +467,19 @@ Enable CPU offloading:
 **Issue: Different results than reported**
 
 Check fewshot count:
+
 ```bash
 --num_fewshot 5  # Most papers use 5-shot
 ```
 
 Check exact task name:
+
 ```bash
 --tasks mmlu  # Not mmlu_direct or mmlu_fewshot
 ```
 
 Verify model and tokenizer match:
+
 ```bash
 --model_args pretrained=model-name,tokenizer=same-model-name
 ```
@@ -464,11 +487,13 @@ Verify model and tokenizer match:
 **Issue: HumanEval not executing code**
 
 Install execution dependencies:
+
 ```bash
 pip install human-eval
 ```
 
 Enable code execution:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=model-name \

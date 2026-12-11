@@ -142,6 +142,7 @@ tasks:
 ```
 
 Key observations from GSM8K:
+
 - Uses `epochs: 4` with `epoch_reducer: pass_at_1` — runs 4 trials, takes best score
 - `prompt_template` solver with detailed instruction prompt
 - `model_graded_fact` as scorer (LLM-as-judge, not exact match)
@@ -174,8 +175,9 @@ tasks:
 ```
 
 Key observations from HLE:
+
 - Multi-modal: has `input_image` field_spec entry
-- Uses `system_message` solver (not `prompt_template`) 
+- Uses `system_message` solver (not `prompt_template`)
 - `model_graded_fact` with `openai/o3-mini` as judge
 
 **MathArena AIME** (non inspect-ai, minimal config):
@@ -246,6 +248,7 @@ Results files go in `.eval_results/*.yaml` in the model repo. Each file contains
 ### Leaderboard Data Integration
 
 The eval results system feeds into HF's leaderboard data infrastructure:
+
 - Leaderboard data is defined in `leaderboard_data.yaml` files (separate from eval.yaml)
 - Leaderboard configs can define custom display columns, metrics, aggregation functions
 - Migration path: existing benchmarks can adopt eval.yaml to get automatic model page integration
@@ -256,6 +259,7 @@ The eval results system feeds into HF's leaderboard data infrastructure:
 ### Practical Patterns
 
 **1. Registering a new benchmark:**
+
 1. Create dataset repo with evaluation data
 2. Add `eval.yaml` at root (minimal: `name`, `description`, `evaluation_framework`, `tasks[].id`)
 3. For inspect-ai: add `field_spec`, `solvers`, `scorers`
@@ -263,6 +267,7 @@ The eval results system feeds into HF's leaderboard data infrastructure:
 5. Contact HF (beta) for allow-list addition
 
 **2. Submitting model results:**
+
 1. Evaluate your model using any supported framework
 2. Create `.eval_results/benchmark-name.yaml` in your model repo
 3. Format: YAML list with `dataset.id`, `dataset.task_id`, `value`
@@ -270,6 +275,7 @@ The eval results system feeds into HF's leaderboard data infrastructure:
 5. For community submissions: open a PR via the model page's "Community" tab
 
 **3. Multi-task results in one file:**
+
 ```yaml
 - dataset:
     id: Idavidrein/gpqa
@@ -285,8 +291,9 @@ The eval results system feeds into HF's leaderboard data infrastructure:
 ```
 
 **4. Verified evaluation workflow:**
+
 1. Run evaluation in HF Jobs using inspect-ai or lighteval
-2. Evaluation produces a `verifyToken` 
+2. Evaluation produces a `verifyToken`
 3. Include `verifyToken` in `.eval_results/*.yaml`
 4. Score shows as "verified" on the model page
 5. Evaluation logs can be written directly to HF Storage Buckets

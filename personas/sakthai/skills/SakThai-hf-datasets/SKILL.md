@@ -49,6 +49,7 @@ dataset = load_dataset("HuggingFaceFW/fineweb", split="train", streaming=True)
 ```
 
 `load_dataset()` accepts:
+
 - `path` — Hub repo ID (e.g., `"glue"`, `"user/my-dataset"`) or local module.
 - `name` — dataset configuration/builder name (when a repo has multiple subsets).
 - `split` — `"train"`, `"test"`, `"validation"`, or `"train[:10%]"` slicing.
@@ -76,6 +77,7 @@ print(next(iter(ds)))
 ```
 
 Key features:
+
 - **Instant use** — no need to wait for TB-scale downloads; data is fetched as needed.
 - **Sharding** — `ds = ds.to_iterable_dataset(num_shards=64)` splits a dataset into parallel-friendly shards.
 - **Shuffling** — `ds.shuffle(seed=42, buffer_size=10_000)` uses an in-memory buffer.
@@ -84,12 +86,14 @@ Key features:
 - **Filtering** — `ds = load_dataset(..., streaming=True, filters=[("language_score", ">=", 0.99)])` pushes predicates down where supported (Parquet).
 
 **When to use IterableDataset:**
+
 - Dataset > available disk space.
 - Quick exploratory sampling (`next(iter(ds))`).
 - Continuous training on evolving streams.
 - Training with PyTorch `DataLoader(num_workers=...)` — shards automatically distribute across workers.
 
 **When NOT to use:**
+
 - Jobs requiring random access (no `dataset[5]`).
 - Need to call `dataset.train_test_split()` — converts to `Dataset`.
 - Small, static datasets where caching is preferable.
@@ -151,6 +155,7 @@ from datasets import get_dataset_config_names, get_dataset_split_names
 ```
 
 Command-line tool:
+
 ```bash
 datasets-cli env                         # show cache and env info
 datasets-cli test --dataset_config_name glue --dataset_name mrpc
@@ -196,7 +201,9 @@ api.upload_file(
 
 - When `web_search` / `web_extract` (Firecrawl) returns a billing error, fall back to `curl -sL <url>` via the terminal tool. For Hugging Face docs, raw markdown sources are available at `https://raw.githubusercontent.com/huggingface/<repo>/main/docs/source/<page>.md[x]`.
 - Example fetch pattern used when researching HF topics:
+
   ```bash
   curl -sL --max-time 30 "https://raw.githubusercontent.com/huggingface/datasets/main/docs/source/loading.mdx" | sed -n '1,200p'
   ```
+
 - This bypasses SaaS scrapers while still pulling the canonical source text.

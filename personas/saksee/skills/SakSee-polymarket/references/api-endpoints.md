@@ -11,6 +11,7 @@ GET /public-search?q=QUERY
 ```
 
 Response structure:
+
 ```json
 {
   "events": [
@@ -42,6 +43,7 @@ GET /events?limit=N&active=true&closed=false&order=volume&ascending=false
 ```
 
 Parameters:
+
 - `limit` — max results (default varies)
 - `offset` — pagination offset
 - `active` — true/false
@@ -64,6 +66,7 @@ GET /markets?limit=N&active=true&closed=false&order=volume&ascending=false
 ```
 
 Same filter parameters as events, plus:
+
 - `slug` — get specific market by slug
 
 Market fields: `id`, `question`, `conditionId`, `slug`, `description`,
@@ -122,6 +125,7 @@ GET /book?token_id=TOKEN_ID
 ```
 
 Response:
+
 ```json
 {
   "market": "condition_id",
@@ -143,11 +147,13 @@ GET /prices-history?market=CONDITION_ID&interval=INTERVAL&fidelity=N
 ```
 
 Parameters:
+
 - `market` — the conditionId (hex string with 0x prefix)
 - `interval` — time range: `all`, `1d`, `1w`, `1m`, `3m`, `6m`, `1y`
 - `fidelity` — number of data points to return
 
 Response:
+
 ```json
 {
   "history": [
@@ -168,6 +174,7 @@ GET /markets?limit=N
 ```
 
 Response:
+
 ```json
 {
   "data": [

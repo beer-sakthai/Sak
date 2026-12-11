@@ -24,6 +24,7 @@ Beer's explicit directive (Jul 20, 2026): **Everything** goes to both Supermemor
 ## Trigger Conditions
 
 Run this when:
+
 - User says "save everything", "backup", "persist", "store this"
 - End of a multi-session project phase
 - Before agent profile changes (SOUL.md edits, skill deletions)
@@ -131,6 +132,7 @@ Use the right tool per format:
 ### Step 4: Consolidate Memory
 
 If Hermes memory is near capacity (>90%), consolidate before saving new entries:
+
 - Remove or shorten stale entries (outdated token info, completed tasks)
 - Merge overlapping entries
 - Add the new auto-save/backup instruction
@@ -141,6 +143,7 @@ Always add to **both** memory and Supermemory so either can serve as the fallbac
 ### Step 5: Log & Report
 
 Save a session log file with:
+
 - Date and purpose of backup
 - What was saved and where (file IDs/links)
 - Any changes made (memory consolidation, new entries)

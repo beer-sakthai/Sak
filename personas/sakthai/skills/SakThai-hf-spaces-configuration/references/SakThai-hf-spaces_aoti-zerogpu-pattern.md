@@ -17,6 +17,7 @@ Scan `app.py` for these signals:
 | Companion repo | e.g. `cbensimon/WanTransformer3DModel-sm120-cu130-raa` | Contains the `.so` / `.pt2` compiled exports |
 
 **Full example from `zerogpu-aoti/wan2-2-fp8da-aoti-faster`:**
+
 ```python
 import aoti
 
@@ -56,6 +57,7 @@ When you see `import aoti` without finding `aoti.py` in the repo's root (i.e. th
 ## How to Build Something Similar
 
 Pre-requisites:
+
 1. Export the model graph via PyTorch's `torch.export()` + `torch._inductor` or `torch.compile()` with `mode="reduce-overhead"`
 2. Upload the serialized exports to a companion HF repo alongside the Space
 3. Use `spaces.aoti_load()` in the Space's `app.py` at startup
@@ -65,6 +67,7 @@ The companion repo structure from `cbensimon/WanTransformer3DModel` shows the co
 ## Reporting
 
 When you detect AOTI in a Space, mention in the deep-dive report:
+
 - Which model submodules are AOTI-compiled
 - The companion repo ID
 - Whether FP8 quantization runs before or after compilation

@@ -6,6 +6,7 @@
 ## 2026-07-25: hf-inference-client-streaming-patterns — InferenceClient Streaming Chat Completion Patterns Deep Dive (Topic #328)
 
 ### Summary
+
 Source-code-level deep dive into the complete streaming chat completion system in `huggingface_hub v1.24.0`. Covers the SSE event stream wire format, `_stream_chat_completion_response()` and `_format_chat_completion_stream_output()` internals, the sync vs async streaming interface, combining streaming with tools/function calling and structured outputs (`response_format`), provider-specific streaming behavior, stream lifecycle management (error handling, timeout, cancellation), `stream_options` for usage tracking, and practical patterns for real-time agent and chatbot applications.
 
 ### Source Files Analyzed
@@ -36,6 +37,7 @@ from huggingface_hub.inference._generated.types import (
 The streaming protocol uses **Server-Sent Events (SSE)** over HTTP POST, transmitted line-by-line via `httpx.Client.stream()`. Each line carries a JSON payload prefixed with `data:`.
 
 **Wire format:**
+
 ```
 data: {"choices":[{"delta":{"content":"Hello","role":"assistant"},"index":0,"finish_reason":null}],"created":1710498504,"id":"","model":"meta-llama/Meta-Llama-3-8B-Instruct","system_fingerprint":"","usage":null}
 
@@ -60,6 +62,7 @@ HTTP SSE stream (Iterable[str])
 ```
 
 **Key code (`_format_chat_completion_stream_output`):**
+
 ```python
 def _format_chat_completion_stream_output(line: str) -> ChatCompletionStreamOutput | None:
     if not line.startswith("data:"):
@@ -77,6 +80,7 @@ def _format_chat_completion_stream_output(line: str) -> ChatCompletionStreamOutp
 ```
 
 **Key properties:**
+
 - **Keepalive pings**: Empty lines (no `data:` prefix) are silently filtered — they return `None` and are skipped at the caller level.
 - **[DONE] sentinel**: Uses `StopIteration` exception to break the generator loop cleanly — this is a Python idiom for signaling end-of-iteration from within a function.
 - **Error in stream**: If the server encounters an error mid-stream, it sends a JSON payload with an `error` field, which triggers a `TextGenerationError` exception.
@@ -107,6 +111,7 @@ for chunk in stream:
 ```
 
 **Each `ChatCompletionStreamOutput` chunk has:**
+
 ```python
 @dataclass
 class ChatCompletionStreamOutput:
@@ -154,6 +159,7 @@ for chunk in stream:
 ```
 
 **Usage behavior:**
+
 - `include_usage=True`: Server sends a final chunk with `usage` populated and `choices[0].delta.content = None`
 - `include_usage=False` (default): No usage data in stream chunks
 - Usage chunk is guaranteed to be the **last** chunk in the stream (after the `[DONE]` sentinel equivalents)
@@ -225,12 +231,14 @@ async for chunk in stream:
 ```
 
 **Implementation differences:**
+
 - `AsyncInferenceClient` uses `httpx.AsyncClient` instead of `httpx.Client`
 - `_inner_post` uses `await ` for all HTTP operations
 - The async streaming response uses `response.aiter_lines()` instead of `response.iter_lines()`
 - The async stream generator is an `AsyncGenerator` yielding `ChatCompletionStreamOutput`
 
 **Key difference — async `_inner_post`:**
+
 ```python
 # Sync
 response = self.exit_stack.enter_context(
@@ -289,6 +297,7 @@ async def agent_loop(messages, tools):
 When streaming with `tools`, the stream may contain **both** text content and tool call data, potentially interleaved across chunks.
 
 **Tool call streaming format:**
+
 ```python
 # Chunk 1: text + partial tool call start
 chunk.choices[0].delta.content = "I'll look that up for you."
@@ -358,6 +367,7 @@ def accumulate_tool_calls(stream):
 ```
 
 **Key observations:**
+
 1. **Tool call data is split across chunks**: `id` and `name` only appear in the first chunk for each tool call index. Subsequent chunks only carry `arguments`.
 2. **Arguments arrive character-by-character**: The `arguments` field is streamed as it's generated (JSON string), so concatenation is required.
 3. **`finish_reason="tool_calls"`**: Indicates the model decided to call a tool rather than produce final text.
@@ -400,6 +410,7 @@ result = json.loads(full_json)
 ```
 
 **Important considerations:**
+
 - JSON Schema grammar is enforced server-side — each token satisfies the schema constraint
 - Partial JSON in mid-stream may not be parseable (invalid JSON until the final token)
 - This is different from regular streaming where content is free-form text
@@ -435,12 +446,14 @@ result = json.loads(full_json)
 | **Fal AI** | Image/video generation only, no chat streaming |
 
 **Key insight:** The `_format_chat_completion_stream_output` function normalizes all providers into the same `ChatCompletionStreamOutput` format. Any provider-specific differences are abstracted away at the SSE parsing layer. However, some providers may:
+
 - Send fewer fields per chunk (e.g., missing `system_fingerprint`)
 - Use different keepalive timing
 - Not support `stream_options.include_usage=True`
 - Handle tool calls differently in the chunk structure
 
 **Provider detection per event:**
+
 ```python
 # Check which model/provider generated the stream
 for chunk in stream:
@@ -455,6 +468,7 @@ for chunk in stream:
 Errors can occur at three layers during streaming:
 
 #### Layer 1: HTTP Error (before stream starts)
+
 ```python
 from huggingface_hub import HfHubHTTPError, InferenceTimeoutError
 
@@ -467,6 +481,7 @@ except InferenceTimeoutError as e:
 ```
 
 #### Layer 2: Error mid-stream (server-side error)
+
 ```python
 from huggingface_hub.errors import TextGenerationError
 
@@ -478,12 +493,14 @@ except TextGenerationError as e:
 ```
 
 The server may send an error mid-stream for reasons like:
+
 - Rate limiting hit mid-generation
 - Model unloaded from memory
 - Provider routing failure
 - Content filter triggered
 
 #### Layer 3: Network error (connection dropped)
+
 ```python
 try:
     for chunk in stream:
@@ -494,6 +511,7 @@ except httpx.ReadError as e:
 ```
 
 **Stateless reconnection pattern:**
+
 ```python
 def stream_with_retry(client, messages, max_retries=3):
     accumulated = ""
@@ -547,6 +565,7 @@ for chunk in stream:
 ```
 
 **Only two lines need to change when migrating from OpenAI:**
+
 ```python
 # Before
 from openai import OpenAI

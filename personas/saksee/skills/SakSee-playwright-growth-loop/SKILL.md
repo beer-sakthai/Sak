@@ -47,6 +47,7 @@ Skills dir: `~/.hermes/skills/playwright-growth/`
 ### Output Contract
 
 Each new skill must include:
+
 - `purpose` — what the skill automates or verifies
 - `3+ tool calls` — concrete tool exemplars
 - `prerequisites` — runtime deps, env vars, config
@@ -73,6 +74,7 @@ If memory persistence matters more than token economy, prefer Pattern B.
 ## Generalized Mapping to Other Domains
 
 To clone this for a new domain:
+
 1. Create `<domain>-growth-loop` with the same prompt structure.
 2. Set the discovery bucket list for the new domain.
 3. Create the domain skills dir, e.g. `~/.hermes/skills/<domain>-growth/`.
@@ -114,6 +116,7 @@ If the growth-loop skill reports `supermemory_store tool not available in sessio
 Use existing `dogfood/playwright-*` skills as a seed/category map so the loop doesn’t duplicate coverage.
 
 <=
+
 ## Related Skills
 
 - `hf-learn-skill-loop` — same pattern applied to Hugging Face

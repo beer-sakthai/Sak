@@ -7,11 +7,13 @@
 Email **beernanthasit@gmail.com** with subject `[SECURITY] sakthai-agent-v2`.
 
 Include:
+
 - A clear description of the issue
 - Steps to reproduce or a minimal proof of concept
 - The potential impact you see
 
 Response timeline:
+
 - **Acknowledgement**: within 3 business days
 - **Initial assessment**: within 7 days
 - **Fix or mitigation**: coordinated with the reporter; disclosed publicly after a patch is available

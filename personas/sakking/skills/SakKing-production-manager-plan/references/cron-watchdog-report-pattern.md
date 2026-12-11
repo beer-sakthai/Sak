@@ -87,6 +87,7 @@ Design the script to stay silent when metrics are stable, deliver only when ther
 ## State Persistence
 
 The script tracks state across runs via a JSON file (stdlib only, no external deps):
+
 - `state.json` stores last-known metric values
 - Each run compares current vs previous, computes deltas
 - Saves updated state for next week's comparison

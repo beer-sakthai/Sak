@@ -3,6 +3,7 @@
 ### 1. Complete ASR Pipeline (Whisper)
 
 #### Basic Transcription
+
 ```python
 from transformers import pipeline
 import torch
@@ -32,6 +33,7 @@ result = pipe("french_speech.mp3", generate_kwargs={"language": "fr", "task": "t
 ```
 
 #### Batch Transcription
+
 ```python
 import glob
 
@@ -42,6 +44,7 @@ for file, res in zip(files, results):
 ```
 
 #### Streaming ASR (real-time)
+
 ```python
 # Uses the Transformers pipeline with chunk_length_s for streaming
 pipe = pipeline(
@@ -61,6 +64,7 @@ for i in range(0, len(audio), sr * 5):
 ```
 
 #### Forced Decoding with Language/Task Prompt
+
 ```python
 # For multilingual ASR, use the generate_kwargs
 result = pipe(
@@ -407,6 +411,7 @@ demo.launch()
 ## Audio Processing Fundamentals
 
 ### Key Concepts
+
 - **Sampling Rate**: CD quality = 44100Hz, speech = 16000Hz. Whisper expects 16000Hz.
 - **Bit Depth**: 16-bit PCM is standard. 24-bit gives more dynamic range.
 - **Spectrogram**: Time-frequency representation. X-axis = time, Y-axis = frequency, color = amplitude.
@@ -415,6 +420,7 @@ demo.launch()
 - **Log-Mel Spectrogram**: Standard input for modern audio models (Whisper, Wav2Vec2).
 
 ### Audio Preprocessing Checklist
+
 1. Resample to target SR (16kHz for speech models)
 2. Convert to mono if stereo
 3. Normalize amplitude (avoid clipping)

@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-cli-agent-mode-deep-dive — hf CLI Agent-Optimized Mode (Topic #314)
 
 ### Summary
+
 Deep dive into the `hf` CLI v1.9.0+ agent-optimized mode. Auto-detects coding agents (CLAUDECODE, CODEX_SANDBOX, AI_AGENT, CURSOR env vars), switches to TSV output with no truncation, full tags, ISO timestamps. Ships auto-generated skill (~30% fewer tool calls). Benchmarked: 94% success on Sonnet (vs 84% curl/SDK), 1.3–6× fewer tokens on multi-step tasks.
 
 ### Key Points
+
 - **Dual rendering**: Same command → human (table/ANSI) or agent (TSV/full) output
 - **Skill**: `hf skills add` installs; `hf skills preview` shows; ~30% fewer tool calls
 - **Safe retry**: `--exist-ok`, `--yes`, `--dry-run` for idempotent ops
@@ -19,6 +21,7 @@ See skill `mlops/hf-cli-agent-mode/` for full SKILL.md and deeper reference.
 ## 2026-07-24: hf-hub-exception-reference — Complete Exception Hierarchy (Topic #130)
 
 ### Summary
+
 Comprehensive reference of all custom exceptions in the `huggingface_hub` library (v1.24.0+). Covers the full exception hierarchy (50+ classes), inheritance relationships, attributes, when each error is raised, and error-handling patterns for production use. Source: `huggingface_hub/errors.py` on GitHub.
 
 ### Exception Hierarchy Overview
@@ -130,6 +133,7 @@ with Sandbox.create() as sbx:
 ```
 
 **Pooled sandbox note:** Can't bind TCP (Landlock), so listen on unix socket at `$SBX_PROXY_DIR/<port>.sock`:
+
 ```python
 # Inside sandbox: uvicorn app:app --uds $SBX_PROXY_DIR/8000.sock
 # Client side (proxy_url_for / proxy_headers) is identical
@@ -157,6 +161,7 @@ with SandboxPool(image="python:3.12", flavor="cpu-basic", warm_up=4) as pool:
 ```
 
 Key pooling parameters:
+
 - `sandboxes_per_host`: default 50 sandboxes per host VM
 - `warm_up`: pre-provision N hosts (avoids cold start on first calls)
 - `max_hosts`: cap on concurrent host VMs
@@ -167,8 +172,10 @@ Pool reconnection: `SandboxPool.connect("pool-ae9f7efe0bc7")` from any machine.
 ### Security & Authentication (Stateless HMAC)
 
 Two-layer auth:
+
 1. **Jobs proxy gate:** requires HF token with read access to the job's namespace
 2. **Application gate (`X-Sandbox-Token`):** per-sandbox token derived as:
+
    ```
    nonce = random 128-bit hex  (stored in job label "hf-sandbox-nonce")
    token = HMAC-SHA256(key=your_hf_token, msg="hf-sandbox:" + nonce)
@@ -218,6 +225,7 @@ hf sandbox pool delete <pool-id>
 **Cost example:** 1000 sandboxes (20 hosts × 50 each) ≈ $0.0009 total vs ~$0.06 for one Job per sandbox (1000 VMs).
 
 ### Source
+
 - https://huggingface.co/docs/huggingface_hub/en/guides/sandbox
 - https://huggingface.co/docs/huggingface_hub/en/concepts/sandbox
 - https://huggingface.co/docs/huggingface_hub/en/package_reference/sandbox
@@ -269,6 +277,7 @@ ValueError
 
 FileNotFoundError
 └── LocalEntryNotFoundError (also EntryNotFoundError)
+
 ```
 
 ### HTTP Errors (Most Commonly Used)
@@ -293,6 +302,7 @@ except HfHubHTTPError as e:
 ```
 
 **Error selection logic** in `hf_raise_for_status()`:
+
 - HTTP 400 → `BadRequestError`
 - HTTP 401/404 + "Not Found" in body → `RepositoryNotFoundError`
 - HTTP 403 + "gated" in body or headers → `GatedRepoError`
@@ -303,6 +313,7 @@ except HfHubHTTPError as e:
 - All other 4xx/5xx → plain `HfHubHTTPError`
 
 #### RepositoryNotFoundError
+
 ```python
 try:
     model_info("nonexistent/repo")
@@ -313,6 +324,7 @@ except RepositoryNotFoundError as e:
 ```
 
 #### GatedRepoError (subclass of RepositoryNotFoundError)
+
 ```python
 try:
     model_info("meta-llama/Llama-2-7b")
@@ -322,6 +334,7 @@ except GatedRepoError:
 ```
 
 #### RevisionNotFoundError
+
 ```python
 try:
     hf_hub_download("bert-base-cased", "config.json", revision="nonexistent-branch")
@@ -331,6 +344,7 @@ except RevisionNotFoundError as e:
 ```
 
 #### RemoteEntryNotFoundError
+
 ```python
 try:
     hf_hub_download("bert-base-cased", "nonexistent-file.bin")
@@ -340,6 +354,7 @@ except (RemoteEntryNotFoundError, LocalEntryNotFoundError) as e:
 ```
 
 #### BadRequestError
+
 ```python
 try:
     create_repo("invalid///name")
@@ -351,7 +366,9 @@ except BadRequestError as e:
 ### Cache & Local File Errors
 
 #### LocalEntryNotFoundError
+
 Raised in `local_files_only=True` mode when a file isn't cached:
+
 ```python
 try:
     hf_hub_download("bert-base-cased", "config.json", local_files_only=True)
@@ -361,7 +378,9 @@ except LocalEntryNotFoundError:
 ```
 
 #### IncompleteSnapshotError
+
 Raised by `snapshot_download` when cached snapshot is incomplete and network is unavailable:
+
 ```python
 try:
     snapshot_download("bert-base-cased", local_files_only=True)
@@ -371,17 +390,20 @@ except IncompleteSnapshotError as e:
 ```
 
 #### CacheNotFound / CorruptedCacheException
+
 ```python
 from huggingface_hub.errors import CacheNotFound
 # Raised when ~/.cache/huggingface/ doesn't exist or is corrupted
 ```
 
 #### CachedRepoTreeNotFoundError
+
 Raised when `get_cached_repo_tree()` is called but no tree listing was cached by `snapshot_download`.
 
 ### Inference & TGI Errors
 
 #### InferenceTimeoutError
+
 ```python
 from huggingface_hub import InferenceClient
 
@@ -395,6 +417,7 @@ except InferenceTimeoutError:
 ```
 
 #### Text Generation Error Family (TGI)
+
 ```python
 from huggingface_hub import InferenceClient
 from huggingface_hub.errors import (
@@ -425,6 +448,7 @@ except UnknownError:
 ### Auth & Token Errors
 
 #### LocalTokenNotFoundError
+
 ```python
 from huggingface_hub.errors import LocalTokenNotFoundError
 
@@ -436,7 +460,9 @@ except LocalTokenNotFoundError:
 ```
 
 #### DeviceCodeError
+
 Raised during OAuth device code flow:
+
 ```python
 from huggingface_hub.errors import DeviceCodeError, OAuthErrorCode
 
@@ -452,7 +478,9 @@ except DeviceCodeError as e:
 The `OAuthErrorCode` enum provides known error codes: `AUTHORIZATION_PENDING`, `SLOW_DOWN`, `EXPIRED_TOKEN`, `ACCESS_DENIED`, `INVALID_GRANT`.
 
 #### OIDCError
+
 Raised when Trusted Publishers / OIDC token exchange fails:
+
 ```python
 from huggingface_hub.errors import OIDCError
 
@@ -466,6 +494,7 @@ except OIDCError:
 ### Offline Mode
 
 #### OfflineModeIsEnabled
+
 ```python
 from huggingface_hub.errors import OfflineModeIsEnabled
 import os
@@ -480,7 +509,9 @@ except OfflineModeIsEnabled:
 ### Validation Errors
 
 #### HFValidationError
+
 Generic validation for repo IDs, token formats, etc.:
+
 ```python
 from huggingface_hub.utils import HFValidationError
 
@@ -491,7 +522,9 @@ except HFValidationError as e:
 ```
 
 #### HfUriError
+
 Raised for malformed `hf://...` URIs:
+
 ```python
 from huggingface_hub.errors import HfUriError
 
@@ -505,6 +538,7 @@ except HfUriError as e:
 ### Resource-Specific Errors
 
 #### BucketNotFoundError
+
 ```python
 from huggingface_hub import bucket_info
 from huggingface_hub.errors import BucketNotFoundError
@@ -517,6 +551,7 @@ except BucketNotFoundError as e:
 ```
 
 #### JobNotFoundError
+
 ```python
 from huggingface_hub.errors import JobNotFoundError
 
@@ -570,6 +605,7 @@ from huggingface_hub.errors import (
 ### Error Handling Best Practices
 
 **1. Broad catch with HfHubHTTPError**
+
 ```python
 from huggingface_hub.utils import HfHubHTTPError
 
@@ -590,6 +626,7 @@ except HfHubHTTPError as e:
 ```
 
 **2. Distinguish network vs Hub errors**
+
 ```python
 import httpx
 
@@ -607,6 +644,7 @@ except httpx.TimeoutException:
 ```
 
 **3. Offline-aware fallback**
+
 ```python
 from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import OfflineModeIsEnabled, LocalEntryNotFoundError
@@ -619,6 +657,7 @@ except (OfflineModeIsEnabled, LocalEntryNotFoundError):
 ```
 
 **4. Gated repo detection**
+
 ```python
 try:
     info = model_info("meta-llama/Llama-2-7b")
@@ -647,6 +686,7 @@ except HfHubHTTPError:
 ```
 
 Internal dispatch logic:
+
 1. Extracts `X-Request-Id`, `X-Amzn-Trace-Id`, or `x-amz-cf-id` → `request_id`
 2. Reads `X-Error-Message` header → `server_message`
 3. Falls back to parsing response body for error context
@@ -721,6 +761,7 @@ Internal dispatch logic:
 5. **Request ID tracing**: Every `HfHubHTTPError` carries a `request_id` from Hub response headers, enabling correlation with server-side logs.
 
 ### Resources
+
 - Source: `huggingface_hub/errors.py` — all 50+ exception classes
 - `huggingface_hub/utils/_errors.py` — `hf_raise_for_status()` dispatch
 - `huggingface_hub/utils/_validators.py` — validation error triggers
@@ -731,6 +772,7 @@ Internal dispatch logic:
 ## 2026-07-24: hf-hub-buckets-api-deep-dive — Bucket Object Storage (Topic #105)
 
 ### Summary
+
 Comprehensive deep-dive into the **Hugging Face Hub Buckets API** — a full S3-compatible object storage system built into `huggingface_hub` v1.24.0+. Buckets provide file storage outside the Git/LFS model, accessible via `hf://buckets/...` URIs with batch operations, bidirectional sync, file filtering, and plan/apply workflows.
 
 This is a **major new feature** in huggingface-hub v1.x — not available in the 0.x series.
@@ -738,6 +780,7 @@ This is a **major new feature** in huggingface-hub v1.x — not available in the
 ### Core Concept
 
 Buckets are **object storage containers** on the Hugging Face Hub. Unlike repos (which use Git + LFS), buckets are:
+
 - **Git-free** — no commit history, no branching, no pull requests
 - **Flat-ish** — hierarchical paths but no Git tree overhead
 - **Batch-optimized** — add/delete multiple files in a single API call
@@ -772,23 +815,27 @@ The `hf` CLI (not `huggingface-cli`) provides full bucket management:
 | `sync` | Bidirectional sync local↔bucket | `hf sync /local/data hf://buckets/user/my-bucket` |
 
 **`hf buckets create` options:**
+
 - `--private` — create a private bucket (default: public)
 - `--region` — `us` or `eu` (requires Team plan+)
 - `--exist-ok` — don't error if bucket already exists
 
 **`hf buckets ls`** has two modes:
+
 1. **List buckets** (no argument or namespace only): `hf buckets list`
 2. **List files** (bucket_id given): `hf buckets list user/my-bucket -R --tree`
 
 Flags: `-R` (recursive), `-h` (human-readable sizes), `--tree` (tree format)
 
 **`hf buckets rm`** supports:
+
 - `-R` / `--recursive` — delete files under a prefix
 - `--include "*.safetensors"` / `--exclude "*.tmp"` — filter patterns
 - `--dry-run` — preview without deleting
 - `-y` — skip confirmation
 
 **`hf cp`** (unified copy across repos and buckets):
+
 ```bash
 # Upload to bucket
 hf cp ./model.safetensors hf://buckets/user/my-bucket/models/
@@ -804,6 +851,7 @@ hf cp hf://buckets/user/source/path hf://buckets/user/dest/path
 ```
 
 **`hf buckets sync`** — bidirectional sync:
+
 ```bash
 # Upload local → bucket
 hf sync ./data hf://buckets/user/my-bucket
@@ -922,6 +970,7 @@ api.sync_bucket(apply="plan.jsonl")
 ```
 
 **Sync comparison logic** (determines if a file needs upload/download):
+
 1. If file exists on only one side → upload/download (new file)
 2. If both sides exist → compare size AND mtime (within 1s window)
    - Size differs → upload/download
@@ -973,6 +1022,7 @@ for file_info in api.get_bucket_paths_info("user/my-bucket", ["a.txt", "b.txt"])
 ### `hf cp` Unified Copy
 
 The `hf cp` command is a single, unified command for copying files across:
+
 - Local ↔ Repo (models/datasets/spaces)
 - Local ↔ Bucket
 - Repo ↔ Repo (same region)
@@ -989,11 +1039,13 @@ hf cp hf://buckets/user/my-bucket/log.txt -  # pipe to stdout
 ### Zero-Cost Strategy
 
 **Buckets are free** on Hugging Face Hub with per-user storage limits:
+
 - Public buckets: free, unlimited storage (part of Hub's free tier)
 - Private buckets: free with storage limits (same as private repos)
 - No GPU/compute cost — pure object storage
 
 **Practical uses for zero-cost setup:**
+
 1. Backup model weights to buckets instead of repo LFS (reduces clutter)
 2. Share large datasets as flat buckets (no Git overhead for contributors)
 3. Store cron outputs, logs, and artifacts from scheduled jobs
@@ -1015,6 +1067,7 @@ hf cp hf://buckets/user/my-bucket/log.txt -  # pipe to stdout
 - **`hf buckets sync --plan`** saves a JSONL file; `--apply` replays it — enables CI review gate pattern
 
 ### Resources
+
 - Source: `huggingface_hub/_buckets.py` (1244 lines) — core bucket logic
 - Source: `huggingface_hub/cli/buckets.py` (679 lines) — CLI interface
 - Source: `huggingface_hub/cli/_cp.py` — unified `hf cp` command
@@ -1026,6 +1079,7 @@ hf cp hf://buckets/user/my-bucket/log.txt -  # pipe to stdout
 ## 2026-07-24: hf-hub-python-api-v2 — Complete HfApi v1.x Reference (Topic #6 — Deep Dive v2)
 
 ### Summary
+
 Comprehensive deep-dive into the **`huggingface_hub` Python library (v1.24.0)** — 161 public `HfApi` methods covering the complete Hugging Face Hub API surface. This is a v2 deep dive of Topic #6 (originally covered early in the learning cycle) and focuses on the **v1.x architecture** which introduced major new features: Buckets object storage, Webhooks API, Hub Jobs, Scheduled UV Jobs, Branches/Tags API, Discussion API, Access Request management, LFS management, Safetensors metadata inspection, Daily Papers API, and expanded Space management (25 methods).
 
 ### v1.x vs 0.x — What Changed
@@ -1047,6 +1101,7 @@ Comprehensive deep-dive into the **`huggingface_hub` Python library (v1.24.0)** 
 | **Repo refactoring** | None | `move_repo`, `duplicate_repo`, `super_squash_history` |
 
 ### Full Reference
+
 See the main learnings file at `skills/references/hf-learnings.md` (appended under the same date/topic) for the complete comprehensive reference covering all 161 HfApi methods with code examples across all API categories: Repository CRUD, File Operations, Buckets, Spaces, Jobs, Webhooks, Collections, Discussions, Access Requests, Branches/Tags, LFS/Safetensors, Discovery, User/Org, and Zero-Cost recipes.
 
 ---
@@ -1054,9 +1109,11 @@ See the main learnings file at `skills/references/hf-learnings.md` (appended und
 ## 2026-07-24: hf-inference-client-chat-completion-source-deep-dive — InferenceClient Chat Completion Typed API Internals (Topic #100 — Deep Dive v3)
 
 ### Summary
+
 Source-level analysis of `InferenceClient.chat_completion()` in `huggingface_hub` v1.24.0 — the typed type system, streaming SSE parsing, structured output handling, tool calling mechanics, and the provider routing architecture. This deep-dive goes beyond usage patterns into the actual implementation by examining the installed package source code.
 
 ### Source Files Examined
+
 - `/huggingface_hub/inference/_client.py` (3394 lines) — `InferenceClient` class with all methods
 - `/huggingface_hub/inference/_common.py` (432 lines) — streaming helpers and TGI fallback logic
 - `/huggingface_hub/inference/_generated/types/chat_completion.py` (347 lines) — full type hierarchy auto-generated from `@huggingface/tasks` JSON schema specs
@@ -1077,6 +1134,7 @@ ChatCompletionInputGrammarType = Union[
 ```
 
 **Key insight:** Despite the type hint, the method also accepts **plain dicts** — they pass through directly into the JSON payload. The `@dataclass_with_extra` base class silently converts typed objects to dicts during serialization. So both forms work:
+
 ```python
 # Typed (type-safe, IDE support)
 from huggingface_hub import ChatCompletionInputResponseFormatJSONSchema
@@ -1125,6 +1183,7 @@ class ChatCompletionInputURL(BaseInferenceType):
 ```
 
 **Practical usage — multi-turn with tool calls:**
+
 ```python
 messages = [
     {"role": "system", "content": "You are a helpful assistant."},
@@ -1165,6 +1224,7 @@ ChatCompletionInputToolChoiceEnum = Literal["auto", "none", "required"]
 ```
 
 **`tool_choice`** accepts:
+
 - `"auto"` — model decides whether to call a tool
 - `"none"` — no tool calling
 - `"required"` — must call a tool
@@ -1205,6 +1265,7 @@ class ChatCompletionOutputUsage(BaseInferenceType):
 **`reasoning` field (NEW):** Models like DeepSeek-R1 and Gemini 2.5 Pro return chain-of-thought reasoning tokens. These are separated from `content` in the `output.message.reasoning` field. This is distinct from the model's visible thinking — it's the reasoning/thinking content the model generates before its final answer.
 
 **`finish_reason` values:**
+
 | Value | Meaning |
 |-------|---------|
 | `"eos_token"` | Natural end (model generated end-of-sequence) |
@@ -1266,6 +1327,7 @@ def _format_chat_completion_stream_output(line: str) -> ChatCompletionStreamOutp
 ```
 
 **Key details:**
+
 1. The raw HTTP response is iterated line-by-line (SSE format)
 2. Lines starting with `data:` are parsed as JSON
 3. `data: [DONE]` terminates the stream via `StopIteration`
@@ -1313,6 +1375,7 @@ provider_helper = get_provider_helper(
 ```
 
 The provider helper system:
+
 1. If `provider` is explicitly set (e.g., `provider="together"`), that provider is used
 2. If `provider="auto"` (default), the fastest available provider is selected based on throughput metrics
 3. The `provider` parameter can also be a per-call override: `client.chat_completion(provider="novita", ...)`
@@ -1333,6 +1396,7 @@ parameters = {
 ```
 
 **Common uses:**
+
 - Together AI: `{"safety_model": "Meta-Llama/Llama-Guard-7b"}`
 - Together AI: `{"raw": True}` (return logprobs in raw format)
 - Novita: `{"repetition_penalty": 1.1}` (not in the standard params list)
@@ -1347,6 +1411,7 @@ client.chat.completions.create(...)
 ```
 
 The `client.chat` property returns a `_ChatCompletionProxy` object whose `.completions.create` method is literally `lambda **kwargs: self.chat_completion(**kwargs)` (with model unpacking for positional compat). This means:
+
 - All parameters, types, and behaviors are identical
 - The OpenAI-compatible syntax doesn't lose any HF-specific features
 - The `model` positional arg in OpenAI's `create(model, messages)` works identically
@@ -1385,6 +1450,7 @@ When `base_url` is set, `InferenceClient` bypasses the provider helper entirely 
 7. **`model` is both URL and payload:** The `model` parameter serves double duty — it's used to build the request URL (model ID → provider endpoint) AND passed as a payload value. `self.model` (from `InferenceClient(model=...)`) takes precedence for URL resolution; the explicit `model=` argument takes precedence for the payload.
 
 ### Resources
+
 - Source: `/huggingface_hub/inference/_client.py` (3394 lines)
 - Source: `/huggingface_hub/inference/_common.py` (432 lines)
 - Source: `/huggingface_hub/inference/_generated/types/chat_completion.py` (347 lines)
@@ -1398,6 +1464,7 @@ When `base_url` is set, `InferenceClient` bypasses the provider helper entirely 
 ## 2026-07-24: hf-hub-cache-deep-dive — Cache System Internals (Topic #116)
 
 ### Summary
+
 Deep-dive into the Hugging Face Hub cache system — where downloaded models, datasets, and Spaces are stored locally. Covers the directory structure (`blobs/`, `snapshots/`, `refs/`, `trees/`), the `scan_cache_dir()` programmatic API, the `hf cache` CLI, Xet cache integration, and strategies for managing cache under zero-cost constraints.
 
 ### Cache Directory Layout
@@ -1427,6 +1494,7 @@ The cache root is determined by `HF_HUB_CACHE` (default: `~/.cache/huggingface/h
 ### Blob Storage vs. Symlinks
 
 Each downloaded file is stored once in `blobs/`, named by its SHA-256 hash. Multiple revisions that share the same file content point to the same blob via symlinks. This means:
+
 - **Space-efficient:** Identical files across revisions are stored once
 - **Revision-safe:** Each revision is a complete symlink tree — no sharing corruption
 - **Atomic:** A new download writes to a temp file, then atomically moves to blobs/
@@ -1539,6 +1607,7 @@ else:
 | **Best for** | Model weight reuse | Iterative training with similar data |
 
 ### Resources
+
 - Manage cache guide: https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache
 - Cache-system reference: https://huggingface.co/docs/huggingface_hub/en/package_reference/cache
 |- Env vars: https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables
@@ -1548,9 +1617,11 @@ else:
 ## 2026-07-24: hf-inference-client-image-input-pipeline-deep-dive — Image Input Handling in InferenceClient (Topic #187)
 
 ### Summary
+
 Source-code deep-dive into the `huggingface_hub` InferenceClient's complete image input pipeline. Covers the `ContentT` type union (7 accepted formats), the `_open_as_mime_bytes` normalization engine, encoding utilities (`_b64_encode`, `_as_url`, `_bytes_to_image`), the 8 task-specific image methods, provider-specific binary vs. JSON handling, and the multimodal chat completion pattern via OpenAI-compatible data URLs. All findings verified against `huggingface_hub` source code at `/opt/data/.venv-sakthai/lib/python3.14/site-packages/huggingface_hub/inference/`.
 
 ### Source
+
 - huggingface_hub inference/_common.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_common.py
 - huggingface_hub inference/_client.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_client.py
 - huggingface_hub inference/_providers/hf_inference.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_providers/hf_inference.py
@@ -1634,12 +1705,14 @@ All 8 image methods in `_client.py` accept `image: ContentT`:
 **`HFInferenceTask`** (JSON-based): For text tasks — raises `ValueError` on binary inputs.
 
 **`HFInferenceBinaryInputTask`** (binary-capable, lines 72–101):
+
 - **No parameters** → raw bytes via `_open_as_mime_bytes(inputs)` with auto-detected MIME
 - **With parameters** → base64 in JSON: `{"inputs": _b64_encode(inputs), "parameters": ...}`
 
 ### 6. Chat Completion Multimodal Pattern
 
 `chat_completion()` does NOT accept `ContentT` for images — users provide pre-encoded URLs:
+
 ```python
 messages = [{"role": "user", "content": [
     {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,..."}},
@@ -1676,6 +1749,7 @@ answers = client.visual_question_answering(
 ```
 
 ### References
+
 - `_common.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_common.py
 - `_client.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_client.py
 - `hf_inference.py` provider: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_providers/hf_inference.py
@@ -1693,6 +1767,7 @@ answers = client.visual_question_answering(
 **License:** MIT
 
 ### Summary
+
 Comprehensive deep-dive into `HfFileSystem` — the `fsspec`-compatible filesystem interface to the Hugging Face Hub. Covers the full architecture (path resolution, instance caching, directory caching), every method with source-verified signatures and behavior, the `hf://` URL scheme for all 4 resource types (models, datasets, Spaces, buckets), integration patterns with Pandas/DuckDB/Zarr/Dask/Polars, performance tradeoffs vs `HfApi`, and practical zero-cost workflows. Source: `huggingface_hub/hf_file_system.py` (main branch v1.24.0-dev), official HF docs.
 
 ### Architecture Overview
@@ -1700,6 +1775,7 @@ Comprehensive deep-dive into `HfFileSystem` — the `fsspec`-compatible filesyst
 `HfFileSystem` extends `fsspec.AbstractFileSystem` with a custom metaclass `_Cached` for instance caching. It wraps `HfApi` internally and provides familiar filesystem operations (`ls`, `glob`, `open`, `cp`, `mv`, `rm`, `walk`, `find`, `info`, `exists`, `isdir`, `isfile`, `put`, `get`).
 
 **Key classes:**
+
 - **`HfFileSystem`** — The main filesystem class. Protocol: `"hf"`. Identified by `endpoint`, `token`, `block_size`, `expand_info`.
 - **`HfFileSystemResolvedRepositoryPath`** — Resolved path: `repo_type`, `repo_id`, `revision`, `path_in_repo`, `_raw_revision`.
 - **`HfFileSystemResolvedBucketPath`** — Resolved bucket path: `bucket_id`, `path`.
@@ -1717,6 +1793,7 @@ Four URL patterns, all valid with or without the `hf://` prefix when using `HfFi
 | **Buckets** | `hf://buckets/<bucket-id>/<path>` | `hf://buckets/my-org/my-bucket/data.parquet` |
 
 **Key rules:**
+
 - Models have NO prefix (bare repo_id); datasets and Spaces use explicit prefixes
 - Revision is optional — defaults to `"main"` (or bucket's latest)
 - The `@revision` suffix can be a branch name, tag, or commit hash
@@ -1794,16 +1871,19 @@ All methods from `hf_file_system.py`:
 #### Reading (`_open` with mode `"rb"` or `"r"`)
 
 Two file-like classes are used depending on block_size:
+
 - **`HfFileSystemFile`** — For non-streaming reads (block_size ≥ 0). Fetches the full file content lazily on first read, caches it in `_cache`. Supports `seek()`.
 - **`HfFileSystemStreamFile`** — For streaming reads (block_size is None). Downloads chunks on demand. No `seek()` support.
 
 **Behaviour:**
+
 - Default mode is `"rb"` (binary) — unlike Python's `"rt"` default. Always specify `"r"` for text.
 - `read_text()` / `read_bytes()` are convenience wrappers that open, read, and close.
 
 #### Writing (`_open` with mode `"wb"` or `"w"`)
 
 Uses `HfFileSystemFile` in write mode:
+
 - Writes are buffered locally, then committed on `close()` as a single `CommitOperationAdd`
 - The temp file is created via `tempfile.mkstemp()` in a thread-safe manner
 - Appending (`"a"`, `"ab"`) raises `NotImplementedError`
@@ -1811,6 +1891,7 @@ Uses `HfFileSystemFile` in write mode:
 ### Integration Patterns
 
 #### Pandas
+
 ```python
 import pandas as pd
 
@@ -1823,6 +1904,7 @@ df.to_csv("hf://datasets/my-username/my-dataset/processed.csv")
 `HfFileSystem` is auto-registered as the `hf://` filesystem, so Pandas uses it transparently.
 
 #### DuckDB
+
 ```python
 from huggingface_hub import HfFileSystem
 import duckdb
@@ -1836,6 +1918,7 @@ result = duckdb.query(
 ```
 
 #### Zarr (Array Storage)
+
 ```python
 import zarr
 import numpy as np
@@ -1849,6 +1932,7 @@ with zarr.open_group("hf://my-username/my-model/embeddings", mode="r") as root:
 ```
 
 #### Dask & Polars
+
 ```python
 import dask.dataframe as dd
 df = dd.read_csv("hf://datasets/.../*.csv")
@@ -1871,6 +1955,7 @@ Official HF docs **strongly recommend** using `HfApi` methods over `HfFileSystem
 | File info | `HfApi.get_paths_info()` / `HfApi.repo_info()` | More detailed + cached |
 
 **When to use HfFileSystem anyway:**
+
 - Integrating with libraries that require `fsspec` (Pandas, DuckDB, Zarr, Dask, Polars)
 - Quick ad-hoc browsing of Hub repos from a Python script
 - Globbing and pattern matching across repo directories
@@ -1914,6 +1999,7 @@ fs = HfFileSystem(endpoint="https://huggingface.co", token="hf_...")
 ```
 
 ### Resources
+
 - Guide: https://huggingface.co/docs/huggingface_hub/en/guides/hf_file_system
 - Package reference: https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_file_system
 - Source: `huggingface_hub/hf_file_system.py` (main branch)
@@ -1927,16 +2013,19 @@ fs = HfFileSystem(endpoint="https://huggingface.co", token="hf_...")
 ## 2026-07-24: hf-hub-upload-strategies-deep-dive — Complete Upload Reference (Topic #35 Deep-Dive)
 
 ### Summary
+
 Deep-dive into all upload strategies available in `huggingface_hub` for pushing content to the Hugging Face Hub. Covers the full API surface (`upload_file`, `upload_folder`, `create_commit`, `upload_large_folder`), the Xet-powered streamed pipeline, LFS vs regular file handling, multi-commit large-folder uploads, resumability, patterns, limitations, and best practices for zero-cost model/dataset publishing. Source code: `huggingface_hub/hf_api.py`, `huggingface_hub/_commit_api.py`, `huggingface_hub/_upload_pipeline.py` on GitHub.
 
 ### Key Concepts
 
 **Three core upload methods:**
+
 1. **`upload_file`** — single file upload via HTTP POST (up to 50 GB). No git/lfs required. Wraps `create_commit` with one `CommitOperationAdd`.
 2. **`upload_folder`** — upload an entire local folder. With `hf_xet` installed (default): multi-commit streamed pipeline with adaptive batching, resumability, deduplication. Without: single `create_commit` (legacy, warns >30 files).
 3. **`upload_large_folder`** — DEPRECATED. Multi-worker hash+preupload+commit pipeline. Replaced by `upload_folder` with Xet.
 
 **Low-level API:**
+
 - **`create_commit`** — the foundation. Accepts an iterable of `CommitOperation` objects. Supports up to 25k LFS files and 1 GB regular-file payload per commit.
 
 ### CommitOperation Types
@@ -1954,10 +2043,12 @@ Files are classified into two modes when uploaded:
 **Regular files** — small files stored directly as git blobs. Base64-encoded in the commit payload. Budget: ~100 MB per commit.
 
 **LFS files** — large files tracked by Git LFS. Two-step process:
+
 1. **Pre-upload**: hash the file, register with LFS batch endpoint, upload chunks to blob storage
 2. **Commit**: reference the LFS pointer in the git commit
 
 The Hub automatically determines which mode applies:
+
 - Files matching extensions in `.gitattributes` → LFS
 - Files above a size threshold → automatically LFS-tracked
 - Small files → regular git blobs
@@ -1967,10 +2058,12 @@ The Hub automatically determines which mode applies:
 When `hf_xet` is installed (now default with `huggingface_hub`), `upload_folder` uses a **streamed multi-commit pipeline**:
 
 **Architecture:**
+
 - **Coordinator** (caller thread): walks files, asks Hub (256 at a time) to classify them (regular/xet/ignored). Xet files are registered into a `XetSession` which chunks, deduplicates, and uploads them in background. No Python-side sha256 — `hf_xet` computes it during chunking (single read pass).
 - **Committer** (background thread): joins xet uploads, drops unchanged files (compares remote OIDs), creates git commits for each batch. Runs concurrently with coordinator.
 
 **Key features:**
+
 - **Adaptive batching**: starts at 250 files/commit, scales up (to 1000) for fast first commits, scales down on failures. Forces a commit every 5 min max.
 - **Resumability**: re-running the same call skips already-committed files (no-op by remote OID comparison) and deduplicates already-uploaded Xet chunks (~0 bytes transferred).
 - **No single-read-pass penalty**: files are hashed during the chunking process, not pre-hashed.
@@ -2101,12 +2194,15 @@ except Exception as e:
 ## 2026-07-24: hf-hub-xet-streamed-upload-pipeline-deep-dive — Xet Streamed Multi-Commit Upload Pipeline (Topic #135)
 
 ### Summary
+
 Comprehensive deep-dive into the Xet-backed streamed multi-commit upload pipeline introduced in `huggingface_hub` 1.24.0. See the full entry in `skills/references/hf-learnings.md` (main file). This is a concise reference for the huggingface-hub skill.
 
 ### Quick Architecture
+
 Two-thread pipeline: **Coordinator** scans files 256-at-a-time via `_fetch_upload_modes()`, opens Xet upload-commits, starts uploads in background. **Committer** finalizes Xet uploads, drops unchanged files (dedup), creates git commits with adaptive batch sizes. Backpressure via `batch_queue(maxsize=1)`.
 
 ### Key Constants (from `_upload_pipeline.py`)
+
 | Constant | Value | Purpose |
 |---|---|---|
 | `PREUPLOAD_BATCH_SIZE` | 256 | Files per preupload API call |
@@ -2117,9 +2213,11 @@ Two-thread pipeline: **Coordinator** scans files 256-at-a-time via `_fetch_uploa
 | `REGULAR_CONTENT_BYTES_BUDGET` | 100 MB | Regular file payload limit |
 
 ### Resume Pattern
+
 Re-run `upload_folder()` with same args. Already-committed files are detected via `_remote_oid == _local_oid` and dropped. Partially-uploaded Xet chunks are deduplicated by backend. Resume into existing PR: use `revision="refs/pr/N"` instead of `create_pr=True`.
 
 ### Resources
+
 - Full deep-dive: `skills/references/hf-learnings.md` (Topic #135)
 - huggingface_hub source: https://github.com/huggingface/huggingface_hub
 - `hf_api.py` (upload methods): https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/hf_api.py
@@ -2130,6 +2228,7 @@ Re-run `upload_folder()` with same args. Already-committed files are detected vi
 ## 2026-07-25: hf-hub-repo-lifecycle-management — Repository CRUD & Settings API (Topic #136)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub repository lifecycle management API — creating, reading, updating, deleting, moving, duplicating, and squashing repositories via `huggingface_hub`'s `HfApi` class and the underlying REST API. Covers all six core methods plus settings management, with full parameter documentation, error handling, data models, free-tier constraints, and practical patterns for automated repo management. Source: `huggingface_hub/hf_api.py` on GitHub (v1.24.0+).
 
 ### Core Architecture
@@ -2203,6 +2302,7 @@ url = api.create_repo(
 #### Returns: `RepoUrl`
 
 `RepoUrl` is a subclass of `str` containing the repo URL, plus:
+
 - `endpoint` — the HF endpoint URL
 - `repo_type` — model/dataset/space
 - `repo_id` — full `namespace/name`
@@ -2233,6 +2333,7 @@ url.repo_id           # "user/my-model"
 #### `exist_ok` Behavior (Deep Dive)
 
 When `exist_ok=True` and the repo already exists, `create_repo()` accepts:
+
 - **409 Conflict** — directly returns without raising (fast path, most common)
 - **401 / 402 / 403** — Falls back to calling `repo_info()` to verify existence; if the repo exists, returns its URL; if not, re-raises the original error
 
@@ -2255,6 +2356,7 @@ url = api.create_repo(
 ```
 
 Template resolution logic:
+
 1. First matches against `template.repo_id` (exact)
 2. Then matches against `template.name` (case-insensitive)
 3. If the template recommends private visibility and user hasn't set visibility, defaults to private
@@ -2304,6 +2406,7 @@ DELETE https://huggingface.co/api/repos/{repo_type_prefix}{repo_id}
 ```
 
 Server response on success is 200 OK with `{"message": "ok"}`. On failure:
+
 - 404 → `RepositoryNotFoundError` (if `missing_ok=False`)
 - 403 → insufficient permissions
 
@@ -2374,6 +2477,7 @@ info.inference        # InferenceStatus
 ```
 
 Available expand properties differ by repo type. Common ones:
+
 - `trendingScore` — trending score (model, dataset, space)
 - `inference` — inference status and widget config (model)
 - `cardMetadata` — full card YAML metadata (model, dataset)
@@ -2642,6 +2746,7 @@ All `HfApi` methods map to specific REST endpoints. Here are the direct equivale
 Repo type URL prefixes: `""` (model), `/datasets/`, `/spaces/`.
 
 Example direct API call:
+
 ```bash
 # Create a model repo
 curl -X POST "https://huggingface.co/api/repos/create" \
@@ -2783,12 +2888,14 @@ for repo in repos:
 #### `DatasetInfo` (returned by `repo_info()` for datasets)
 
 Same base fields as ModelInfo, plus:
+
 - `dataset_info` — dataset-specific metadata (features, splits, etc.)
 - `card_data` — includes dataset card YAML
 
 #### `SpaceInfo` (returned by `repo_info()` for spaces)
 
 Same base fields, plus:
+
 - `sdk` — `"gradio"`, `"streamlit"`, `"docker"`, `"static"`
 - `runtime` — `SpaceRuntime` with stage, hardware, etc.
 
@@ -2816,6 +2923,7 @@ Same base fields, plus:
 8. **`delete_repo()` has no undo** — always pair with `repo_info()` for a safety check.
 
 ### Resources
+
 - `hf_api.py` source (Repo CRUD): https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/hf_api.py
   - `create_repo`: line ~4504
   - `delete_repo`: line ~4717
@@ -2828,9 +2936,11 @@ Same base fields, plus:
 - Repo settings docs: https://huggingface.co/docs/hub/en/repositories-settings
 
 ---
+
 ## 2026-07-24: hf-inference-client-provider-fallback-and-routing — Provider Discovery & Fallback Chains (Topic #143)
 
 ### Summary
+
 Deep-dive into building practical provider fallback chains using Hugging Face `InferenceClient`. Covers programmatic provider discovery via `model_info(expand='inferenceProviderMapping')`, the `InferenceProviderMapping` data model, building multi-provider fallback chains with `AsyncInferenceClient`, Router API `/v1/models` for provider comparison, direct provider API key integration, and real provider availability patterns verified against `huggingface_hub` v1.24.0.
 
 ### Core Discovery API — inferenceProviderMapping
@@ -2879,6 +2989,7 @@ Testing against `huggingface_hub` v1.24.0 on 2026-07-24:
 | `mistralai/Mistral-7B-Instruct-v0.3` | _(none live)_ | 0/1 |
 
 **Patterns observed:**
+
 - **featherless-ai** is the most common free provider
 - **deepinfra** and **nscale** are frequent secondary providers
 - **together** covers selective popular models
@@ -2887,12 +2998,14 @@ Testing against `huggingface_hub` v1.24.0 on 2026-07-24:
 ### Provider Selection — Three-Layer System
 
 #### Layer 1: Client-Level Default
+
 ```python
 client = InferenceClient(provider="auto")     # fastest available (default)
 client = InferenceClient(provider="deepinfra") # pin to specific provider
 ```
 
 #### Layer 2: Per-Call Override via Model-ID Suffix
+
 ```python
 result = client.chat_completion(
     model="Qwen/Qwen3-32B:fastest",  # :cheapest, :preferred, :provider-name
@@ -2901,6 +3014,7 @@ result = client.chat_completion(
 ```
 
 #### Layer 3: Runtime Provider Detection
+
 ```python
 def get_live_providers(model_id: str) -> list[str]:
     info = HfApi().model_info(model_id, expand="inferenceProviderMapping")
@@ -2908,6 +3022,7 @@ def get_live_providers(model_id: str) -> list[str]:
 ```
 
 ### Fallback Chain Pattern
+
 ```python
 async def chat_with_fallback(messages, model="microsoft/phi-4", providers=None, timeout=15.0):
     if providers is None:
@@ -2927,11 +3042,13 @@ async def chat_with_fallback(messages, model="microsoft/phi-4", providers=None, 
 ### Full reference in main hf-learnings.md
 
 ### Resources
+
 - [InferenceClient API reference](https://huggingface.co/docs/huggingface_hub/v1.24.0/en/package_reference/inference_client)
 - [Inference Providers docs](https://huggingface.co/docs/inference-providers/en/index)
 - [Router API](https://router.huggingface.co/v1/models)
 
 ### Skill
+
 huggingface-hub — references/hf-learnings.md
 
 ---
@@ -2939,6 +3056,7 @@ huggingface-hub — references/hf-learnings.md
 ## 2026-07-24: hf-huggingface-hub-download-lifecycle — `hf_hub_download()` Internals Deep Dive (Topic #147)
 
 ### Summary
+
 Complete deep-dive into the internal working of `hf_hub_download()` — the primary entry-point for downloading files from the Hugging Face Hub. Covers the full download lifecycle: metadata HEAD call with redirect following, cache lookup via `try_to_load_from_cache()`, the `.no_exist` cache for known-missing files, concurrent download protection via `WeakFileLock`, HTTP streaming with resume/retry, Xet-accelerated downloads via `xet_get()`, atomic temp-file writes with `_download_to_tmp_and_move()`, symlink creation in the cache, the `local_dir` path (metadata + etag matching), and environment variable tuning. Source-verified against `huggingface_hub` v1.24.0 file_download.py (2026 lines).
 
 ### Architecture Overview
@@ -2974,6 +3092,7 @@ result = try_to_load_from_cache("bert-base-uncased", "config.json",
 ```
 
 **Cache lookup algorithm:**
+
 1. Resolve `revision` via `refs/` directory (e.g. `main` → `2439f60ef33a0d46d85da5001d52aeda5b00ce9f`)
 2. Check `.no_exist/{revision}/{filename}` — if file is known to not exist, immediately return `_CACHED_NO_EXIST` (avoids repeated 404 HEAD calls)
 3. Look for `snapshots/{commit_hash}/{filename}` — if the symlink exists, return its resolved path
@@ -3000,6 +3119,7 @@ metadata = get_hf_file_metadata(url, ...)
 ```
 
 **HEAD request flow:**
+
 1. Build the URL: `https://huggingface.co/{repo_id}/resolve/{revision}/{filename}`
 2. Send HEAD with `Accept-Encoding: identity` to get real file size (not compressed)
 3. Follow redirects using `_httpx_follow_relative_redirects_with_backoff()` — handles CDN redirects to CloudFront
@@ -3013,6 +3133,7 @@ metadata = get_hf_file_metadata(url, ...)
 **Tree cache optimization:** When `tree_cache_folder` is set (local_dir mode with a commit_hash), the metadata can be reconstructed from a cached tree listing, **skipping the HEAD call entirely**. This is a significant speedup for repos with many files.
 
 **Error handling in `_get_metadata_or_catch_error()`:**
+
 - `local_files_only=True` → immediately returns `OfflineModeIsEnabled` error
 - Network errors (timeout, connection) → returns exception, triggers cache fallback
 - HTTP 404 → returns exception, might cache as `.no_exist`
@@ -3033,6 +3154,7 @@ with WeakFileLock(lock_path):
 ```
 
 **Lock behavior:**
+
 - Located at `{cache_dir}/.locks/{repo_type}s--{namespace}--{repo_name}/{etag}.lock`
 - Uses `fcntl.flock()` on Linux/Mac, `msvcrt.locking()` on Windows
 - **Best-effort only:** On some filesystems (Lustre, GPFS, NFS), `flock()` silently succeeds for all callers. In that case, the lock is broken but correctness is maintained by the per-process temp file (see §5).
@@ -3067,6 +3189,7 @@ http_get(
 ```
 
 **HTTP download flow:**
+
 1. Set `Range` header if `resume_size > 0` (supports resume)
 2. Files > 50GB (`MAX_HTTP_DOWNLOAD_SIZE`) raise ValueError — must use Xet
 3. Stream with `http_stream_backoff()` (retry on 408, 429 status codes)
@@ -3093,6 +3216,7 @@ xet_get(
 ```
 
 **Xet download flow:**
+
 1. Opens a `new_file_download_group()` session with:
    - `token_refresh_url` from xet_file_data (short-lived tokens)
    - `custom_headers` (without auth: Xet handles auth differently)
@@ -3143,6 +3267,7 @@ _create_symlink(src=blob_path, dst=pointer_path, new_blob=True)
 ```
 
 **Symlink logic:**
+
 1. Remove existing symlink file at dst (if any)
 2. Compute **relative** symlink source (e.g., `../../../blobs/{etag}`) — this is intentional! Relative paths survive cache directory moves and work better on Windows
 3. Check symlink support on the volume (`are_symlinks_supported()`):
@@ -3153,6 +3278,7 @@ _create_symlink(src=blob_path, dst=pointer_path, new_blob=True)
    - `new_blob=False`: Copy the blob (conservative — blob may be referenced elsewhere)
 
 **Windows considerations:**
+
 - If path > 255 chars, prefix with `\\?\`
 - Symlink support requires Developer Mode or admin privileges
 - If different volumes: `os.path.relpath()` raises `ValueError`, fallback to `shutil.copyfile()`
@@ -3181,6 +3307,7 @@ local_path = _hf_hub_download_to_local_dir(
 ```
 
 **local_dir architecture:**
+
 ```
 local_dir/
 ├── config.json                    # actual file
@@ -3191,6 +3318,7 @@ local_dir/
 ```
 
 **Optimization flow:**
+
 1. **Quick return:** If file exists + metadata has matching commit_hash → return immediately (no HEAD call)
 2. **HEAD call:** Get `etag`, `commit_hash`, `expected_size`
 3. **Etag match:** If local file exists + etag matches → update metadata, return (no download)
@@ -3235,6 +3363,7 @@ info = hf_hub_download("bert-base-uncased", "pytorch_model.bin", dry_run=True)
 ```
 
 Dry-run skips the actual download but performs:
+
 1. Cache lookup (`try_to_load_from_cache`)
 2. Metadata HEAD call (unless `local_files_only=True`)
 3. Returns `DryRunFileInfo` with `is_cached` and `will_download` flags
@@ -3279,6 +3408,7 @@ Process B (concurrent, same file):
 This design means: **the first downloader pays the bandwidth cost; all concurrent waiters get the cached file for free.**
 
 ### Resources
+
 - Source: `file_download.py` in `huggingface_hub` (2026 lines) — https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/file_download.py
 - Download guide: https://huggingface.co/docs/huggingface_hub/en/guides/download
 - Cache guide: https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache
@@ -3288,12 +3418,15 @@ This design means: **the first downloader pays the bandwidth cost; all concurren
 - `_CACHED_NO_EXIST`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/file_download.py#L63
 
 ### Skill
+
 huggingface-hub — references/hf-learnings.md
+
 ---
 
 ## 2026-07-24: hf-hub-sandboxes -- Sandboxes: Isolated Cloud VMs via Jobs (Topic #148)
 
 ### Summary
+
 Complete deep-dive into the new **Sandbox** feature in `huggingface_hub` v1.22.0+ -- isolated cloud machines that spin up in seconds for running commands, transferring files, and serving ports. Covers both `Sandbox.create()` (dedicated VMs) and `SandboxPool` (shared CPU pool), the full API surface, CLI commands, background processes, port proxying, and cost-model implications. Plus bonus coverage of the simultaneously released **Space Templates** (v1.23.0), **Tree Cache** (v1.22.0), and **Named Jobs** (v1.24.0).
 
 ### Architecture Overview
@@ -3434,6 +3567,7 @@ with SandboxPool(image="python:3.12", max_size=10) as pool:
 ```
 
 Pool characteristics:
+
 - max_size: max concurrent sandboxes (default 10)
 - CPU-only (cpu-basic flavor)
 - uid + Landlock isolation
@@ -3456,6 +3590,7 @@ hf sandbox logs <id>
 ### Cost & Zero-Cost
 
 **Sandboxes require billing.** Built on Jobs which require HF Pro/billing:
+
 - Free-tier accounts cannot create sandboxes
 - `idle_timeout` (default 10 min) is primary cost control
 - Zero-cost alt: Spaces persistent storage + Gradio/Streamlit; local VMs
@@ -3484,6 +3619,7 @@ create_repo("my-jupyterlab", repo_type="space", space_template="jupyterlab")
 ### Bonus: Tree Cache (v1.22.0)
 
 snapshot_download caches repo file listing in `trees/` folder:
+
 - Cached commit costs 1 network call (branch->hash resolve)
 - Skips per-file HEAD for Xet files
 - Raises `IncompleteSnapshotError` on cache miss + network failure
@@ -3504,6 +3640,7 @@ create_scheduled_job("@hourly", "python:3.12", "python task.py", name="hourly-ta
 Names optional, stored as `name` label, shown in UI.
 
 ### Resources
+
 - Sandbox guide: https://huggingface.co/docs/huggingface_hub/main/en/guides/sandbox
 - Sandbox reference: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/sandbox
 - Jobs reference: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/jobs
@@ -3514,6 +3651,7 @@ Names optional, stored as `name` label, shown in UI.
 - Spaces docs: https://huggingface.co/docs/hub/en/spaces
 
 ### Skill
+
 mlops/huggingface-hub -- references/hf-learnings.md
 
 ---
@@ -3521,11 +3659,13 @@ mlops/huggingface-hub -- references/hf-learnings.md
 ## 2026-07-24: hf-hub-organization-management-api — Managing Organizations, Members, Repos, and Teams (Topic #150)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub Organization Management ecosystem — covering the Python SDK (`huggingface_hub` `HfApi`) methods, REST API endpoints, data models (`Organization`, `User`), repo lifecycle under org namespaces, resource groups (Enterprise), and the web UI management interface. Built entirely from source code analysis of `huggingface_hub` v1.24.0.
 
 ### Core Architecture
 
 Organizations on the Hugging Face Hub are **namespace containers** that own models, datasets, Spaces, and buckets. They provide:
+
 - **Shared ownership** — repos belong to the org, not any individual
 - **Role-based access** — members have reader/writer/admin roles
 - **Resource groups** (Enterprise) — granular access control within an org
@@ -3566,6 +3706,7 @@ API endpoint base: `https://huggingface.co/api/organizations/{organization}`
 **User** fields: username, fullname, avatar_url, details, is_following, is_pro, num_models, num_datasets, num_spaces, num_discussions, num_papers, num_upvotes, orgs
 
 ### Limitations
+
 - No SDK for member invite/remove/role-change
 - No API for creating orgs
 - `num_users` can be stale
@@ -3574,20 +3715,23 @@ API endpoint base: `https://huggingface.co/api/organizations/{organization}`
 - Creating repos under org requires write+ role
 
 ### Source
+
 Direct from `huggingface_hub` v1.24.0 source code analysis:
+
 - `/opt/data/.venv-sakthai/lib/python3.14/site-packages/huggingface_hub/hf_api.py`
 
 ### Resources
+
 - [Hub Organizations Docs](https://huggingface.co/docs/hub/en/organizations)
 - [Hugging Face Account Settings (Orgs)](https://huggingface.co/settings/organizations)
 - [huggingface_hub API Reference: HfApi](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api)
-
 
 ---
 
 ## 2026-07-24: hf-hub-xet-storage-and-hf-xet — Xet Storage & hf_xet Rust Accelerator Deep Dive (Topic #154)
 
 ### Summary
+
 Deep-dive into Xet storage, the Rust-based content-addressable storage system powering the Hugging Face Hub, and its Python client `hf_xet`. Covers the architecture (chunk-level deduplication, XORBs, CAS), the replacement of `hf_transfer` with `hf_xet`, the token refresh system, cache optimization via tree listing, and configuration via env vars. Sources: huggingface_hub v1.24.0 source code analysis and HF Hub Xet docs.
 
 ### Architecture Overview
@@ -3595,6 +3739,7 @@ Deep-dive into Xet storage, the Rust-based content-addressable storage system po
 Xet is a **content-addressable storage (CAS)** system built specifically for AI/ML development on the Hugging Face Hub. It replaces the older Git LFS-based storage backend.
 
 **Key differences from Git LFS:**
+
 - **Chunk-level deduplication** — identical chunks across different files stored only once (not possible with LFS's file-level storage)
 - **Smaller uploads** — only new/changed chunks are transferred
 - **Faster downloads** — parallel chunk retrieval with presigned URLs
@@ -3626,10 +3771,12 @@ Xet is a **content-addressable storage (CAS)** system built specifically for AI/
 **Download flow** - `file_download.py` contains the `xet_get()` function.
 
 **XetFileData dataclass** - `utils/_xet.py`:
+
 - `file_hash` (str): Xet content hash for file identification in CAS
 - `refresh_route` (str): URL to refresh the short-lived Xet access token
 
 **Token refresh URL format:**
+
 ```
 {ENDPOINT}/api/{repo_type}s/{repo_id}/xet-{read|write}-token/{revision}
 ```
@@ -3637,6 +3784,7 @@ Xet is a **content-addressable storage (CAS)** system built specifically for AI/
 **XetTokenType enum:** READ / WRITE
 
 **XetSessionHolder** - thread-safe session management for free-threaded Python (3.14t):
+
 - Uses threading.Lock for thread safety
 - Supports safe re-creation after sigint_abort() or fork
 - Automatically refreshes tokens as needed
@@ -3655,11 +3803,13 @@ When Xet is enabled, the Hub API's /tree listing response includes Xet metadata 
 ### Zero-Cost Relevance
 
 Xet storage and hf_xet are free for all Hub users - no paid tier required. For Beer's zero-cost setup:
+
 - hf_xet is already bundled with huggingface_hub v1.24.0
 - Faster downloads save time on model/dataset downloads without any cost
 - Chunk-level deduplication means the Hub stores less data overall
 
 ### Resources
+
 - HF Hub Download Guide (https://huggingface.co/docs/huggingface_hub/en/guides/download)
 - Xet Hub Documentation (https://huggingface.co/docs/hub/xet/index)
 - huggingface_hub utils/_xet.py on GitHub
@@ -3670,6 +3820,7 @@ Xet storage and hf_xet are free for all Hub users - no paid tier required. For B
 ## 2026-07-24: hf-hub-webhooks-and-notifications-api-deep-dive — Webhooks, Notifications & User Settings API (Topic #163)
 
 ### Summary
+
 Deep-dive into the Hugging Face Hub's user-facing API surface covering three areas: **Webhooks** (event-driven repo notifications to external URLs/Jobs), **Notifications** (in-Hub alerts for discussions, PRs, mentions), and **User Settings** (notification prefs, watch settings, MCP tools config, billing/usage, repository list, webhook CRUD). All accessible via the `huggingface_hub` Python library (v1.24.0) methods and the Hub REST API (documented in OpenAPI spec).
 
 ---
@@ -3733,6 +3884,7 @@ api.delete_webhook("abc123")
 #### Data Models
 
 **`WebhookInfo`** (dataclass):
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `str` | Unique webhook ID |
@@ -3744,12 +3896,14 @@ api.delete_webhook("abc123")
 | `disabled` | `bool` | Whether webhook is inactive |
 
 **`WebhookWatchedItem`** (dataclass):
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `type` | `Literal["dataset", "model", "org", "space", "user"]` | Entity type to watch |
 | `name` | `str` | Entity name (repo ID, org name, username) |
 
 **`WEBHOOK_DOMAIN_T`** = `Literal["repo", "discussions"]`
+
 - `"repo"` — pushes, branch/tag changes, file modifications
 - `"discussions"` — new comments, PR merges, discussion status changes
 
@@ -3766,6 +3920,7 @@ def verify_webhook_signature(body: bytes, secret: str, signature_header: str) ->
 ```
 
 #### Best Practices
+
 - **Use Job-based triggers** for Hub-native workflows (no external server needed).
 - **Set a secret** to verify payload authenticity.
 - **Watch org-level** to cover all repos in an org.
@@ -3984,6 +4139,7 @@ The `whoami-v2` response includes a detailed `auth` object:
 ```
 
 **Token roles:** `read`, `write`, `god`, `fineGrained`
+
 - `fineGrained` tokens have scoped permissions with per-entity type (dataset, model, space, bucket, kernel, collection, org, user, resource-group, oauth app) and per-repo granularity.
 
 ---
@@ -3998,6 +4154,7 @@ The `whoami-v2` response includes a detailed `auth` object:
 - **Resource Groups** are an Enterprise feature (not zero-cost).
 
 ### Resources
+
 - Hub Webhooks Guide: https://huggingface.co/docs/hub/en/webhooks
 - huggingface_hub Webhooks API: `HfApi.list_webhooks()`, `create_webhook()`, etc.
 - Hub OpenAPI spec: `/.well-known/openapi.json` (webhooks, notifications, settings sections)
@@ -4007,6 +4164,7 @@ The `whoami-v2` response includes a detailed `auth` object:
 ## 2026-07-24: hf-hub-api-rate-limiting-deep-dive — Complete Rate Limit System (Topic #167)
 
 ### Summary
+
 Comprehensive guide to Hugging Face Hub rate limits — how the three-bucket system works, the IETF-standard RateLimit HTTP headers, per-plan quotas over 5-minute fixed windows, and best practices for avoiding 429 errors. Source: https://huggingface.co/docs/hub/en/rate-limits and live API response analysis.
 
 ### Three Rate Limit Buckets
@@ -4041,17 +4199,21 @@ The Hub enforces limits on three distinct classes of requests:
 The HF Hub implements `draft-ietf-httpapi-ratelimit-headers` (Version 9). Two headers:
 
 **`RateLimit`** — current status:
+
 ```
 ratelimit: "api";r=499;t=37
 ```
+
 - `"api"` (or `"resolvers"` / `"pages"`) — which bucket
 - `r` — remaining requests in current window
 - `t` — seconds until window reset
 
 **`RateLimit-Policy`** — the policy definition:
+
 ```
 ratelimit-policy: "fixed window";"api";q=500;w=300
 ```
+
 - `"fixed window"` — algorithm type
 - `q` — total allowed per window
 - `w` — window duration in seconds (always 300 / 5 min)
@@ -4069,6 +4231,7 @@ Interpretation: 499 of 500 API calls remaining, 37s until next 5-minute window o
 ### Smart Retry in huggingface_hub (v1.2.0+)
 
 The Python SDK includes automatic rate limit handling:
+
 - On 429 error, SDK parses `RateLimit` header for the `t` (seconds remaining) value
 - Waits exactly that duration before retrying
 - Covers: file downloads (Resolvers) and paginated Hub API calls
@@ -4084,9 +4247,11 @@ models = api.list_models()  # paginated — auto-retried
 ### Billing Dashboard Monitoring
 
 Rate limit status is visible in real-time at:
+
 - https://huggingface.co/settings/billing
 
 Three gauges (one per bucket) show:
+
 - Current request count (last 5 minutes)
 - Allowed request count
 - Red bar when limit is exceeded
@@ -4104,6 +4269,7 @@ Context switcher lets you toggle between user account and orgs.
 ### Granular User Action Limits
 
 Separate from the three main buckets, specific actions have their own undocumented limits:
+
 - Repo creation
 - Repo commits/pushes
 - Discussions and comments
@@ -4132,6 +4298,7 @@ These limits are not documented and change frequently. Contact support or upgrad
 - **Check RateLimit header** on every response to anticipate window resets
 
 ### References
+
 - Hub Rate Limits doc: https://huggingface.co/docs/hub/en/rate-limits
 - Hub API Endpoints: https://huggingface.co/docs/hub/en/api
 - OpenAPI spec: https://huggingface.co/.well-known/openapi.json
@@ -4142,6 +4309,7 @@ These limits are not documented and change frequently. Contact support or upgrad
 ## 2026-07-24: hf-hub-hf_transfer-rust-download-accelerator-deep-dive — Topic #186
 
 ### Summary
+
 Comprehensive deep-dive into `hf_transfer` — Hugging Face's Rust-based download/upload accelerator. Covers Rust implementation (PyO3+reqwest+tokio), parallel HTTP Range chunking, the `download()` and `multipart_upload()` functions, and — critically — its **deprecation** in favor of Xet (`HF_XET_HIGH_PERFORMANCE`). Research from source code at huggingface/hf_transfer and huggingface/huggingface_hub.
 
 ### Key Findings
@@ -4159,6 +4327,7 @@ Comprehensive deep-dive into `hf_transfer` — Hugging Face's Rust-based downloa
 6. **For zero-cost environments**: Standard `hf_hub_download()` handles caching, resumption, and progress bars transparently. The Rust accelerator is only relevant on very high-bandwidth (>500 MB/s) infrastructure.
 
 ### References
+
 - hf_transfer: https://github.com/huggingface/hf_transfer
 - huggingface_hub constants.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/constants.py
 - huggingface_hub Xet utils: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/utils/_xet.py
@@ -4171,9 +4340,11 @@ Comprehensive deep-dive into `hf_transfer` — Hugging Face's Rust-based downloa
 ## 2026-07-24: hf-inference-client-image-input-pipeline-deep-dive — Image Input Handling in InferenceClient (Topic #187)
 
 ### Summary
+
 Source-code deep-dive into the `huggingface_hub` InferenceClient's complete image input pipeline. Covers the `ContentT` type union (7 accepted formats), the `_open_as_mime_bytes` normalization engine, encoding utilities (`_b64_encode`, `_as_url`, `_bytes_to_image`), the 8 task-specific image methods, provider-specific binary vs. JSON handling, and the multimodal chat completion pattern via OpenAI-compatible data URLs. All findings verified against `huggingface_hub` source code at `/opt/data/.venv-sakthai/lib/python3.14/site-packages/huggingface_hub/inference/`.
 
 ### Source
+
 - huggingface_hub inference/_common.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_common.py
 - huggingface_hub inference/_client.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_client.py
 - huggingface_hub inference/_providers/hf_inference.py: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_providers/hf_inference.py
@@ -4257,12 +4428,14 @@ All 8 image methods in `_client.py` accept `image: ContentT`:
 **`HFInferenceTask`** (JSON-based): For text tasks — raises `ValueError` on binary inputs.
 
 **`HFInferenceBinaryInputTask`** (binary-capable, lines 72–101):
+
 - **No parameters** → raw bytes via `_open_as_mime_bytes(inputs)` with auto-detected MIME
 - **With parameters** → base64 in JSON: `{"inputs": _b64_encode(inputs), "parameters": ...}`
 
 ### 6. Chat Completion Multimodal Pattern
 
 `chat_completion()` does NOT accept `ContentT` for images — users provide pre-encoded URLs:
+
 ```python
 messages = [{"role": "user", "content": [
     {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,..."}},
@@ -4299,23 +4472,28 @@ answers = client.visual_question_answering(
 ```
 
 ### References
+
 - `_common.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_common.py
 - `_client.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_client.py
 - `hf_inference.py` provider: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_providers/hf_inference.py
 
 ---
+
 ## 2026-07-24: hf-hub-sandboxes-deep-dive — HF Sandboxes (Topic #148)
 
 ### Summary
+
 Deep-dive into HF Sandboxes — isolated cloud machines built on Jobs for remote code execution, with GPU/CPU options, volume mounts from Hub repos/buckets, secrets injection, and persistent reconnection from any machine. All zero-cost with cpu-basic.
 
 ### Architecture
+
 | Mode | Description | Use Case | Cost |
 |------|-------------|----------|------|
 | Dedicated | One sandbox = one Job VM | GPU, untrusted code | Free cpu-basic |
 | Pool | Shared host, landlock-isolated | Cheap CPU scale | Free tier eligible |
 
 ### CLI
+
 ```bash
 # Create
 hf sandbox create
@@ -4336,6 +4514,7 @@ hf sandbox pool ls
 ```
 
 ### Python SDK
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -4348,6 +4527,7 @@ api.delete_sandbox("<id>")
 ```
 
 ### Key Points
+
 1. Sandboxes outlive the client — create once, reconnect anywhere.
 2. Volume mounts (hf:// URIs) avoid data downloads.
 3. Secrets injection only for dedicated mode.
@@ -4356,6 +4536,7 @@ api.delete_sandbox("<id>")
 ## 2026-07-24: hf-hub-create-commit-atomic-operations-deep-dive — `create_commit` API with CommitOperationAdd/Copy/Delete (Topic #211)
 
 ### Summary
+
 Deep-dive into the `create_commit` API — the core programmatic interface for atomic multi-file operations on the Hugging Face Hub. Covers the three `CommitOperation` types (`Add`, `Copy`, `Delete`), the full commit lifecycle (preupload → LFS batch → commit), no-op detection, cross-repo copies, Xet vs legacy LFS upload, the `preupload_lfs_files` power-user pattern, `CommitInfo` return type, and high-level wrappers (`upload_file`, `upload_folder`, `delete_file`, `delete_folder`). Source: `huggingface_hub/_commit_api.py` and `huggingface_hub/hf_api.py` (v1.24.0).
 
 ### Core Architecture
@@ -4388,10 +4569,12 @@ class CommitOperationAdd:
 - `path_or_fileobj` accepts: `str` (file path), `Path`, `bytes` (in-memory content), or `io.BufferedIOBase` (must support `seek()` + `tell()`)
 - `upload_info` (computed in `__post_init__`): stores SHA256, file size, etc. via `UploadInfo.from_path()`, `UploadInfo.from_bytes()`, or `UploadInfo.from_fileobj()`
 - Use `.as_file()` context manager to read content regardless of input type:
+
   ```python
   with operation.as_file(with_tqdm=True) as f:
       content = f.read()
   ```
+
 - `.b64content()` returns base64-encoded bytes for inline content
 
 #### 2. `CommitOperationCopy` — Server-Side File Copy
@@ -4414,6 +4597,7 @@ class CommitOperationCopy:
 - Regular (non-LFS) files are downloaded and re-uploaded as part of the commit
 - Cross-repo copies require same storage region (cross-region not supported)
 - Combine with `CommitOperationDelete` to rename an LFS file on the Hub:
+
   ```python
   operations = [
       CommitOperationCopy(src_path_in_repo="old_name.bin", path_in_repo="new_name.bin"),
@@ -4502,6 +4686,7 @@ create_commit(repo_id, operations=operations, commit_message="Commit all shards"
 ```
 
 Key details:
+
 - LFS files only (regular files < 5MB are committed inline)
 - `free_memory=True` (default): `path_or_fileobj` replaced with `b""` after upload
 - `gitignore_content`: optionally pass to check `.gitignore` rules before upload
@@ -4558,6 +4743,7 @@ info = create_commit(
 ### PR Creation Flow
 
 When `create_pr=True`:
+
 1. LFS preupload uses `revision=None` (so read-access users can still preupload even without write perms)
 2. Commit is created against the target branch, then a PR discussion is opened
 3. `CommitInfo` returns `pr_url`, `pr_revision` (`refs/pr/N`), and `pr_num`
@@ -4620,11 +4806,13 @@ api.upload_folder(
 ## 2026-07-24: hf-hub-repo-likes-engagement-api — Repo Like/Engagement System (Topic #213)
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's repository "like" engagement system — the social signal system for expressing interest in repos. Unlike GitHub's stars, HF uses a "like" (heart) model with a deliberate anti-spam asymmetry: users can unlike via API but can only like through the web UI. Covers the 3 API methods (`list_liked_repos`, `list_repo_likers`, `unlike`), the REST endpoints behind them, the `UserLikes` and `User` dataclasses, how likes integrate into user profiles, and the relationship between likes, engagement, and the trending/discovery system.
 
 ### Key API Surface
 
 **`list_liked_repos(user=None)`** → `UserLikes`
+
 - REST: `GET /api/users/{user}/likes`
 - Returns all public repos a user has liked, categorized by type (models, datasets, spaces, kernels)
 - If user is None, defaults to the authenticated user (requires token)
@@ -4633,6 +4821,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 - Response shape from API: Array of `{createdAt, repo: {name, type}}` objects
 
 **`list_repo_likers(repo_id, repo_type=None)`** → `Iterable[User]`
+
 - REST: `GET /api/{repo_type}s/{repo_id}/likers`
 - Returns an iterable of `User` objects for all users who liked a given repo
 - Paginated (uses the `paginate` helper internally)
@@ -4640,6 +4829,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 - Each `User` object provides: username, fullname, avatar_url
 
 **`unlike(repo_id, repo_type=None)`** → `None`
+
 - REST: `DELETE /api/{repo_type}s/{repo_id}/like`
 - Removes the authenticated user's like from a repo
 - Requires authentication (token)
@@ -4648,6 +4838,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 ### User Profile Likes Integration
 
 The `User` dataclass (`huggingface_hub.hf_api.User`) exposes engagement metrics:
+
 | Field | Source | Description |
 |-------|--------|-------------|
 | `num_upvotes` | User profile API | Total upvotes the user has received across their repo contributions |
@@ -4660,6 +4851,7 @@ These come from the user profile API and are resolved from camelCase Hub API fie
 ### Anti-Spare Architecture
 
 The like system has a deliberate read-write asymmetry:
+
 - **Read:** Both `list_liked_repos` and `list_repo_likers` are public, no token required for public data
 - **Write (unlike):** `DELETE` endpoint requires auth, but only removes — no ability to add
 - **Write (like):** Only possible through the web UI at huggingface.co (button click on a repo page)
@@ -4668,6 +4860,7 @@ The like system has a deliberate read-write asymmetry:
 ### Like Count in Repo Info
 
 The like count for a repo is visible via the web UI and can be obtained via:
+
 - `api.repo_info(repo_id).likes` — the `RepoInfo` object's `likes` attribute (int)
 - The Hub REST API returns like count in repo metadata: `GET /api/models/{repo_id}` or `/api/datasets/{repo_id}` or `/api/spaces/{repo_id}`
 - Like count is part of `RepoInfo.likes` field (an integer)
@@ -4676,6 +4869,7 @@ The like count for a repo is visible via the web UI and can be obtained via:
 ### Relationship to Discussion Reactions
 
 The Hub's discussion/PR system has a separate emoji reaction system (not the same as repo likes):
+
 - Comments and discussion posts support emoji reactions (👍, ❤️, 🚀, 👀, 🎉, 😕, etc.)
 - These are managed through different API endpoints under `/api/{repo_type}s/{repo_id}/discussions/{num}/reactions`
 - The huggingface_hub library doesn't expose a direct reaction API — reactions are embedded in `DiscussionComment` objects returned by `get_discussion_details()`
@@ -4683,6 +4877,7 @@ The Hub's discussion/PR system has a separate emoji reaction system (not the sam
 - This is a separate system from the repo "like" system
 
 ### Key Insights
+
 - HF uses "likes" (hearts) not "stars" — the REST endpoint paths use `/like` and `/likers`
 - Unlike GitHub stars, HF's system is read-heavy with deliberate write restrictions
 - The `list_liked_repos` API is useful for recommendation/discovery — "users who liked X also liked Y" patterns
@@ -4693,6 +4888,7 @@ The Hub's discussion/PR system has a separate emoji reaction system (not the sam
 - To get likes for your own repos, use `list_repo_likers()` in batches or read from `repo_info().likes`
 
 ### Sources
+
 - Source code: `huggingface_hub/hf_api.py` — `HfApi.list_liked_repos`, `HfApi.list_repo_likers`, `HfApi.unlike`
 - Source code: `huggingface_hub/hf_api.py` — `UserLikes` dataclass, `User` dataclass
 - Hub API docs: https://huggingface.co/docs/hub/en/api
@@ -4731,6 +4927,7 @@ print(f"All-time: {info.downloads_all_time}")  # int | None
 ```
 
 **Key properties:**
+
 - Both fields are integers (`int | None`)
 - `downloads_all_time` is only present when `expand=True` is passed in `list_models()`/`list_datasets()` or when using `model_info()`/`dataset_info()` directly
 - For model info, `downloads` and `downloads_all_time` are always included
@@ -4741,6 +4938,7 @@ print(f"All-time: {info.downloads_all_time}")  # int | None
 Download counting is **server-side only** — no client-side instrumentation or analytics payloads. Every HTTP `GET` and `HEAD` request to designated "query files" increments the counter.
 
 **Default query files** (when no library is specified):
+
 - `config.json`, `config.yaml`, `hyperparams.yaml`, `params.json`, `meta.yaml`
 
 **Library-specific overrides** — the Hub maintains open-source code (`/api/event` endpoint config) that maps libraries to custom download query patterns:
@@ -4754,6 +4952,7 @@ Download counting is **server-side only** — no client-side instrumentation or 
 | Custom libraries | Add via PR to [huggingface/hub-internal-download-stats](https://github.com/huggingface/hub-internal-download-stats) |
 
 **Double-counting rules:**
+
 - **GGUF**: All GGUF files counted — cloning a whole repo double-counts each file, but most users download single GGUF files
 - **Diffusers**: Special filter avoids double-counting nested safetensors/pickle weights loaded via the library vs. direct downloads (Auto1111, LoRA UIs)
 - **General**: The `config.json` query file is the single counter by default to avoid counting one model download as N file downloads
@@ -4763,6 +4962,7 @@ Download counting is **server-side only** — no client-side instrumentation or 
 Organizations that need more detailed download data (distinguish config.json from weights, exclude CI/CD, count unique downloaders) can use **Publisher Analytics** — anonymized request-level access logs.
 
 Features:
+
 - Raw access logs for all models/datasets published by an organization
 - Can distinguish file types, filter out CI/CD traffic
 - Deduplicate by unique IPs for unique downloader counts
@@ -4780,22 +4980,26 @@ print(f"Trending score: {info.trending_score}")  # int | None
 ```
 
 **Availability:**
+
 - Exposed in `ModelInfo.trending_score`, `DatasetInfo.trending_score`, `SpaceInfo.trending_score`
 - Only available when requesting with `expand=True` in list/search APIs or via `model_info()`/`dataset_info()`/`space_info()`
 - The Hub API JSON field is `trendingScore` (camelCase)
 
 **How it's used:**
+
 - Sort parameter in `list_models()`, `list_datasets()`, `list_spaces()` — sort by `"trending_score"`
 - Drives the default "Trending" sort on the Hub web UI
 - Collections can also be sorted by `"trending"` (for `CollectionSort_T`)
 - Daily Papers use `"trending"` as a sort option
 
 **Known behavior:**
+
 - Trending is recency-weighted — repos with spikes in likes/downloads get higher scores
 - The exact formula is proprietary/server-side but correlates with: recent likes + recent downloads + velocity (change over short time window)
 - Not documented publicly; the raw `trendingScore` is an opaque integer
 
 **Type definition:**
+
 ```python
 ModelSort_T = Literal["created_at", "downloads", "last_modified", "likes", "trending_score"]
 DatasetSort_T = Literal["created_at", "downloads", "last_modified", "likes", "trending_score"]
@@ -4861,6 +5065,7 @@ api.list_models(
 **Performance note:** Each expand value adds one sub-query server-side. Only request what you need. Without expand, list endpoints return minimal metadata only.
 
 **Full expand options for models:**
+
 ```python
 ExpandableModelFields = Literal[
     "author", "cardData", "config", "createdAt", "disabled",
@@ -4953,6 +5158,7 @@ for model in api.list_models(sort="likes", expand=["likes", "downloads"], limit=
 |7. **Zero-cost relevance:** All engagement APIs are free and public-readable. No token needed to read likes, downloads, or trending score for public repos. Perfect for Beer's analytics and discovery needs.
 
 ### Sources
+
 - Source code: `huggingface_hub/hf_api.py` — `ModelInfo`, `DatasetInfo`, `SpaceInfo`, `RepoInfo` fields (`likes`, `downloads`, `downloadsAllTime`, `trendingScore`)
 - Source code: `huggingface_hub/hf_api.py` — `list_models()` sort/expand parameters
 - Source code: `huggingface_hub/hf_api.py` — `ModelSort_T`, `DatasetSort_T`, `SpaceSort_T` type definitions
@@ -4965,11 +5171,13 @@ for model in api.list_models(sort="likes", expand=["likes", "downloads"], limit=
 ## 2026-07-25: hf-hub-user-and-org-profile-api — User and Organization Profile API (Topic #231)
 
 ### Summary
+
 Comprehensive reference on the Hugging Face Hub's User and Organization profile API — the REST endpoints and `huggingface_hub` Python methods for reading public user/org profiles, managing repositories, navigating the social graph (followers/following), and understanding profile data models. Profile management (bio, avatar, settings) is web-UI only — there is no public API for updating profiles.
 
 ### REST API Endpoints
 
 #### User Endpoints
+
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
 | `/api/users/{username}/overview` | GET | No | Full public user profile |
@@ -4977,6 +5185,7 @@ Comprehensive reference on the Hugging Face Hub's User and Organization profile 
 | `/api/users/{username}/following` | GET | No | Paginated list of users this user follows |
 
 #### Organization Endpoints
+
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
 | `/api/organizations/{name}/overview` | GET | No | Full public org profile |
@@ -4984,6 +5193,7 @@ Comprehensive reference on the Hugging Face Hub's User and Organization profile 
 | `/api/organizations/{name}/followers` | GET | No | Paginated list of org followers |
 
 #### Authenticated Endpoints
+
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
 | `/api/whoami-v2` | GET | Token | Current user's full profile + orgs + token info |
@@ -4993,6 +5203,7 @@ Comprehensive reference on the Hugging Face Hub's User and Organization profile 
 ### huggingface_hub Python API
 
 #### User/Org Profile Methods
+
 All available as both `HfApi` instance methods and module-level functions:
 
 | Method | Returns | Description |
@@ -5003,6 +5214,7 @@ All available as both `HfApi` instance methods and module-level functions:
 | `list_user_repos(namespace=None)` | `Iterable[RepoStorageInfo]` | List repos with storage (authed); namespace=org name for org repos |
 
 #### Social Graph Methods
+
 | Method | Returns | Description |
 |---|---|---|
 | `list_user_followers(username)` | `Iterable[User]` | Paginated followers |
@@ -5013,6 +5225,7 @@ All available as both `HfApi` instance methods and module-level functions:
 ### Data Models
 
 #### User Object
+
 Returned by `get_user_overview()`, `list_user_followers()`, etc.
 
 | Field | Type | Source Key | Description |
@@ -5039,6 +5252,7 @@ Returned by `get_user_overview()`, `list_user_followers()`, etc.
 | `createdAt` | `str (ISO 8601)` | Account creation date |
 
 #### Organization Object
+
 Returned by `get_organization_overview()`, `list_organization_members()`, etc.
 
 | Field | Type | Source Key | Description |
@@ -5061,6 +5275,7 @@ Returned by `get_organization_overview()`, `list_organization_members()`, etc.
 ### Profile Management (Web UI Only, No API)
 
 The following profile settings have **no public API** — they can only be changed through the web UI:
+
 - **Avatar:** `https://huggingface.co/settings/profile` — upload/replace avatar image
 - **Bio/Details:** Same settings page — text area for user description
 - **Full name:** Same settings page
@@ -5072,6 +5287,7 @@ There is no `follow_user()` or `unfollow_user()` method in `huggingface_hub`. Fo
 ### Practical Code Examples
 
 #### Fetch and display a user profile
+
 ```python
 from huggingface_hub import get_user_overview
 
@@ -5083,6 +5299,7 @@ print(f"Followers: {user.num_followers} | Following: {user.num_following}")
 ```
 
 #### List all followers of a user
+
 ```python
 from huggingface_hub import list_user_followers
 
@@ -5091,6 +5308,7 @@ for follower in list_user_followers("Nanthasit"):
 ```
 
 #### List org members
+
 ```python
 from huggingface_hub import list_organization_members
 
@@ -5099,6 +5317,7 @@ for member in list_organization_members("litert-community"):
 ```
 
 #### Get authenticated user's repos with storage info
+
 ```python
 from huggingface_hub import list_user_repos
 
@@ -5108,6 +5327,7 @@ for repo in list_user_repos():
 ```
 
 #### Check how many users are in an org
+
 ```python
 from huggingface_hub import get_organization_overview
 
@@ -5130,12 +5350,14 @@ print(f"{org.fullname}: {org.num_users} members, {org.num_models} models, {org.n
 6. **whoami is rate-limited:** The `/api/whoami-v2` endpoint is heavily rate-limited for security. Use `whoami(cache=True)` to cache the result for the duration of the Python process.
 
 ### Zero-Cost Relevance
+
 - All public endpoints require no token — 100% free for read-only access
 - `list_user_repos()` with storage info helps Beer track his HF storage usage (16 models, 8 datasets, 2 Spaces, 2 buckets — within free tier)
 - User/org profile data is useful for building analytics dashboards, discovering collaborators, and identifying popular model authors
 - No API costs or rate limits for public reads — usable in cron jobs and automation
 
 ### Sources
+
 - Source code: `huggingface_hub/hf_api.py` — `get_user_overview()`, `get_organization_overview()`, `whoami()`, `list_user_followers()`, `list_user_following()`, `list_organization_members()`, `list_organization_followers()`, `list_user_repos()`
 - Source code: `huggingface_hub/hf_api.py` — `User` dataclass, `Organization` dataclass, `RepoStorageInfo` dataclass
 - Hub API: https://huggingface.co/api/users/{username}/overview
@@ -5148,9 +5370,11 @@ print(f"{org.fullname}: {org.num_users} members, {org.num_models} models, {org.n
 ## 2026-07-25: hf-hub-agent-harnesses-registry — HF Agent Harnesses Registry, MCP Server & Agent Ecosystem (Topic #233)
 
 ### Summary
+
 Deep-dive into the Hugging Face Hub's new **Agent Ecosystem** — a dedicated docs section (Agents Overview, HF MCP Server, HF CLI for AI Agents, Agent Skills, SDK, Local Agents, Session Traces) plus a new **`/api/agent-harnesses`** REST endpoint that returns a registry of AI agents / harnesses known to the Hub. This is how `huggingface_hub` identifies which agent it's running inside (e.g., Claude Code, Codex, Cursor) and reports agent-attributed usage on Hub requests.
 
 ### Sources
+
 - HF Hub Agents docs: https://huggingface.co/docs/hub/en/agents
 - Agents Overview: https://huggingface.co/docs/hub/en/agents-overview
 - HF MCP Server: https://huggingface.co/docs/hub/en/agents-mcp
@@ -5189,6 +5413,7 @@ GET /api/agent-harnesses
 Returns the registry of all AI agents / harnesses known to the Hub, along with the **standard environment variables used to detect them**. This is how the Hub knows what agent is making a request.
 
 **How it works:**
+
 - `huggingface_hub` detects which agent harness it's running inside by checking environment variables
 - When making Hub API calls, it includes the harness name in the user-agent header
 - Registered harnesses get attributed by name in Hub usage analytics and the public agent usage dataset
@@ -5219,6 +5444,7 @@ The `hf` CLI now has first-class agent support:
 ### 5. Agent Skills Platform (agentskills.io)
 
 A new skill marketplace at agentskills.io allows agents to install task-specific capabilities:
+
 - Skills work alongside MCP or standalone
 - Published by Hugging Face as `huggingface/skills` on the plugin marketplace
 - Skills provide guidance for AI/ML workflows (HF CLI, model handling, etc.)
@@ -5236,6 +5462,7 @@ Standardized JSON format for recording agent sessions interacting with the Hub. 
 5. **The registry is open-source** — agent-harnesses.ts in the `@huggingface/tasks` package accepts PRs for new harnesses.
 
 ### Skill
+
 mlops/huggingface-hub — Hub API, MCP Server, CLI, and agent integration
 
 ---
@@ -5243,9 +5470,11 @@ mlops/huggingface-hub — Hub API, MCP Server, CLI, and agent integration
 ## 2026-07-25: hf-agent-skills-complete-reference — HF Agent Skills Platform: Complete Specification & Ecosystem (Deep-Dive of Topic #233)
 
 ### Summary
+
 Complete deep-dive on the **Agent Skills** ecosystem — an open, lightweight format for extending AI agents with specialized knowledge and workflows. Covers the open specification (agentskills.io), the `SKILL.md` format with YAML frontmatter, progressive disclosure loading model, directory structure conventions, the Hugging Face curated skill catalog (11 official skills), the `hf skills add` CLI, installation patterns for all major coding agents, the validation tooling (`skills-ref`), and how this relates to the Sak Family Agents' own skill system.
 
 ### Sources
+
 - Agent Skills Overview: https://agentskills.io/home.md
 - Specification: https://agentskills.io/specification.md
 - Quickstart: https://agentskills.io/skill-creation/quickstart.md
@@ -5271,6 +5500,7 @@ my-skill/
 ```
 
 **Key properties:**
+
 - **Portable** — version-controlled folders, shareable via git
 - **Cross-product** — same skill works in Claude Code, VS Code, Cursor, OpenCode, Gemini CLI, Copilot, Codex, and 30+ more clients
 - **Progressive disclosure** — agents load only metadata at startup, full instructions on activation, resources on demand
@@ -5289,6 +5519,7 @@ my-skill/
 | `allowed-tools` | No | Space-separated pre-approved tools (experimental) |
 
 **Minimal example:**
+
 ```yaml
 ---
 name: skill-name
@@ -5297,6 +5528,7 @@ description: A description of what this skill does and when to use it.
 ```
 
 **Full example with optional fields:**
+
 ```yaml
 ---
 name: pdf-processing
@@ -5311,13 +5543,16 @@ allowed-tools: Bash(git:*) Bash(jq:*) Read
 ```
 
 #### Naming Rules
+
 - Only lowercase letters (`a-z`), digits (`0-9`), and hyphens (`-`)
 - Must not start or end with a hyphen
 - No consecutive hyphens (`--`)
 - Must match the parent directory name
 
 #### Body Content
+
 The Markdown body after frontmatter contains instructions. Recommended sections:
+
 - Step-by-step instructions
 - Examples of inputs and outputs
 - Common edge cases
@@ -5357,6 +5592,7 @@ HF publishes 11 official skills at `huggingface/skills` on the Claude Code plugi
 ### 5. Installation Methods
 
 #### Method 1: `hf skills add` (HF CLI — recommended)
+
 ```bash
 # Global install (works with Codex, Cursor, OpenCode, anything loading from ~/.agents/skills)
 hf skills add --global
@@ -5367,15 +5603,18 @@ hf skills add
 # Project-local for Claude Code
 hf skills add --claude
 ```
+
 The skill is generated from the locally installed CLI version — always up to date.
 
 #### Method 2: Claude Code Plugin Marketplace
+
 ```
 /plugin marketplace add huggingface/skills
 /plugin install hf-cli@huggingface/skills
 ```
 
 #### Method 3: Manual Directory
+
 Create a `.agents/skills/<skill-name>/SKILL.md` file in your project (works with VS Code, Cursor, and other clients that scan `.agents/skills/`).
 
 ### 6. Compatible Clients (30+)
@@ -5444,6 +5683,7 @@ The formats are structurally compatible — a Hermes SKILL.md with `author: SakT
 - **Using scripts**: Bundling executable code — https://agentskills.io/skill-creation/using-scripts.md
 
 ### Skill
+
 mlops/huggingface-hub — Hub API, MCP Server, CLI, Agent Skills, and agent integration
 
 ---
@@ -5518,6 +5758,7 @@ def get_session() -> httpx.Client:
 ```
 
 Default client factory:
+
 ```python
 def default_client_factory() -> httpx.Client:
     return httpx.Client(
@@ -5528,6 +5769,7 @@ def default_client_factory() -> httpx.Client:
 ```
 
 Key implications:
+
 - **Thread-safe creation** via `_CLIENT_LOCK` (threading.Lock)
 - **No timeout** (`timeout=None`) — requests can hang indefinitely
 - Connection pool is shared across all requests
@@ -5551,20 +5793,26 @@ Key implications:
 ### 5. Request Execution: Two Paths
 
 #### 5a. Simple requests (most `HfApi` methods)
+
 Most `HfApi` methods use the pattern:
+
 ```python
 response = get_session().get(url, headers=self._build_hf_headers(token=token))
 hf_raise_for_status(response)
 ```
+
 This uses the shared client directly — no retry logic at this level. Examples: `whoami`, `list_models`, `repo_info`, `list_files`.
 
 #### 5b. Backoff-protected requests (uploads, downloads)
+
 For operations that need retry resilience (uploads, large downloads), `http_backoff()` is used:
+
 ```python
 response = http_backoff("PUT", upload_url, data=data)
 ```
 
 `http_backoff` is used in:
+
 - Upload operations: `upload_file`, `upload_folder`, `create_commit`
 - File downloads: via `hf_hub_download` / `snapshot_download` (through `_httpx_follow_relative_redirects_with_backoff`)
 - Any `put`/`post` that could fail transiently
@@ -5648,6 +5896,7 @@ The `resource_type` field distinguishes between different rate limit scopes (e.g
 ### 9. Debug Facilities
 
 **`HF_DEBUG` environment variable**: When set, every request is logged as a curl command via `_curlify()`, with:
+
 - `authorization` header redacted (→ `<TOKEN>`)
 - Sensitive body fields redacted (OAuth tokens, client secrets, device codes via `_redact_sensitive_body()`)
 - Body truncated to 1000 chars
@@ -5658,12 +5907,14 @@ The `resource_type` field distinguishes between different rate limit scopes (e.g
 ### 10. Offline Mode
 
 `HF_HUB_OFFLINE` environment variable → prevents all outgoing requests:
+
 ```python
 if constants.is_offline_mode():
     raise OfflineModeIsEnabled(
         f"Cannot reach {request.url}: offline mode is enabled."
     )
 ```
+
 This is checked in the request event hook — the earliest possible intercept point — before any connection attempt.
 
 ### 11. File Download Pipeline (`file_download.py`)
@@ -5686,11 +5937,13 @@ For model/dataset file downloads, an additional HTTP layer exists:
 ## 2026-07-25: hf-hub-hfuri-mount-volume-system — HfUri, HfMount, and Volume API for Spaces & Jobs
 
 ### Summary
+
 Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specifications (`hf://...:<MOUNT_PATH>[:ro|:rw]`), and the Volume API for Space/Job resource mounting. Introduced in `huggingface_hub v1.24.0`. The `HfUri` dataclass provides a unified parser for identifying any Hub resource (model, dataset, space, kernel, or bucket) along with an optional revision and sub-path. `HfMount` extends this with a local mount path and read-only flag. The `Volume` dataclass (with `set_space_volumes`/`delete_space_volumes` API) replaces the deprecated `request_space_storage` for Spaces, while `sync_job_volume` enables local-to-bucket syncing for Job volumes.
 
 ### Key Components
 
 **1. HfUri — Canonical Hub Resource Identifier**
+
 - Grammar: `hf://[<TYPE>/]<ID>[@<REVISION>][/<PATH>]`
 - Type prefixes (plural mandated): `models/`, `datasets/`, `spaces/`, `kernels/`, `buckets/`
 - Default type (no prefix): `model`
@@ -5703,6 +5956,7 @@ Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specificatio
 - `.to_url(endpoint)` — renders Hugging Face web URL (e.g. `https://huggingface.co/org/model`)
 
 **2. HfMount — Mount Specification**
+
 - Grammar: `hf://[<TYPE>/]<ID>[@<REVISION>][/<PATH>]:<MOUNT_PATH>[:ro|:rw]`
 - Fields: `source` (HfUri), `mount_path` (absolute, starts with `/`), `read_only` (optional bool)
 - `.to_uri()` — renders mount URI
@@ -5710,6 +5964,7 @@ Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specificatio
 - Mount path always starts with `:/` delimiter; uses rfind to handle edge cases
 
 **3. Volume Class — API-facing mount descriptor**
+
 ```python
 @dataclass
 class Volume:
@@ -5720,16 +5975,19 @@ class Volume:
     read_only: bool | None   # True for repos, default False for buckets
     path: str | None         # subfolder prefix inside resource
 ```
+
 - `.to_dict()` — serializes to Hub API JSON payload (uses camelCase keys)
 - `.to_uri()` — renders as `hf://` mount URI via `HfMount`
 
 **4. set_space_volumes / delete_space_volumes — New Space Volume API**
+
 - `api.set_space_volumes(repo_id, volumes)` — replaces ALL volumes on a Space; raises `BadRequestError` on static Spaces
 - `api.delete_space_volumes(repo_id)` — removes ALL volumes from a Space; raises `BadRequestError` if none attached
 - `api.get_space_runtime(repo_id)` — returns `SpaceRuntime` with `.volumes: list[Volume] | None`
 - `request_space_storage` deprecated in v1.24.0, will be removed in v2.0
 
 **5. sync_job_volume — Job Volume Sync**
+
 - `api.sync_job_volume(source, mount_path, *, remote_name, read_only, namespace)` returns `Volume`
 - Syncs local directory to `{namespace}/jobs-artifacts` bucket (auto-created private)
 - Uses same sync logic as `sync_bucket` — re-syncing only uploads new/modified files
@@ -5739,11 +5997,13 @@ class Volume:
 - Returns a `Volume` ready for `run_job`/`run_uv_job`/`create_scheduled_job`/`create_scheduled_uv_job`
 
 **6. duplicate_repo with space_volumes**
+
 - `api.duplicate_repo(from_id, to_id, *, repo_type, space_volumes=..., ...)` — new unified duplication API
 - `duplicate_space()` deprecated in favor of `duplicate_repo(repo_type="space")`
 - `space_volumes` parameter accepts `list[Volume]` for the duplicate
 
 **7. Web URL to HF URI Parsing**
+
 - `parse_hf_uri()` accepts both `hf://` URIs and Hugging Face web URLs (auto-detected)
 - Supported URL routes: `blob`, `resolve`, `raw`, `tree`, `blame` (repos); `resolve`, `tree` (buckets)
 - User/org pages, listing pages, and non-location routes (commit, discussions, settings, edit) rejected
@@ -5751,6 +6011,7 @@ class Volume:
 - Constants: `HF_PROTOCOL="hf://"`, `HF_URI_TYPE_PREFIXES={models: model, datasets: dataset, spaces: space, kernels: kernel, buckets: bucket}`, `HF_URL_HOSTS={hf.co, huggingface.co, hub-ci.huggingface.co}`
 
 ### Key Design Decisions
+
 - Singular type names rejected with helpful error
 - `HfUri` is frozen/hashable — safe for caching and use as dict keys
 - Mount paths use rfind(`:/`) to avoid splitting on `:` in Windows-style paths
@@ -5759,11 +6020,13 @@ class Volume:
 - Model URLs are at root; others under type prefix
 
 ### API Integration
+
 - SpaceRuntime includes `volumes: list[Volume] | None` field populated from API response
 - `SpaceRuntime` also tracks `dev_mode: bool`, `storage: SpaceStorage | None`, `hot_reloading: SpaceHotReloading | None`
 - Volumes in SpaceRuntime are created via `Volume(**v)` from raw API dict
 
 ### Practical Usage
+
 ```python
 from huggingface_hub import HfApi, Volume, parse_hf_uri, parse_hf_mount
 
@@ -5792,6 +6055,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 ```
 
 ### Zero-Cost Relevance
+
 - Volumes for Spaces are available on free CPU Basic hardware (static Spaces not supported)
 - `sync_job_volume` syncs to free `jobs-artifacts` bucket (public unlimited, private with limits)
 - Mounting models/datasets as volumes costs nothing extra — read-only references to existing resources
@@ -5799,6 +6063,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 - The `hf://` URI system itself is free — a standardized way to reference Hub resources
 
 ### Skill Updated
+
 `mlops/huggingface-hub/` — added HfUri/HfMount/Volume reference to `references/hf-learnings.md`
 
 ---
@@ -5806,6 +6071,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 ## 2026-07-25: hf-spaces-hot-reload-architecture-deep-dive — Hot Reload & Dev Mode for Spaces
 
 ### Summary
+
 Comprehensive source-code deep-dive into the Hugging Face Spaces Hot Reload system (`huggingface_hub._hot_reload`), which enables live code reloading on running Spaces without full container rebuilds. Built on top of **Dev Mode** (a PRO/Team feature that keeps the container alive between restarts), the Hot Reload infrastructure uses Server-Sent Events (SSE) to push incremental code changes to individual replicas. This is the first time the full internal architecture of this system has been documented from source.
 
 ### Architecture Overview
@@ -5859,6 +6125,7 @@ All hot reload source lives under `huggingface_hub/_hot_reload/` (Copyright 2026
 ### ReloadClient (`client.py`)
 
 Key design:
+
 - Each replica is addressed by its `replica_hash` via the `--replicas/+{hash}` URL path segment
 - GET reload returns an SSE stream — events are parsed by the vendored `SSEClient`
 - Non-200/204 status codes raise exceptions; 204 means "reloadId not found" (retryable)
@@ -5867,6 +6134,7 @@ Key design:
 ### Multi-Replica Coordination (`multi_replica_reload_events()`)
 
 This function:
+
 1. Creates one `ReloadClient` per replica hash
 2. For each replica, calls `get_reload(commit_sha)` with up to `max_retries` retries
 3. Tracks all events from the first replica as the reference (`first_client_events`)
@@ -5877,18 +6145,21 @@ This function:
 ### SpaceRuntime Integration
 
 The `SpaceRuntime` dataclass (in `_space_api.py`) exposes hot reload state:
+
 - `dev_mode: bool` — is dev mode enabled?
 - `hot_reloading: SpaceHotReloading | None` — active reload if any
 
 `SpaceHotReloading.status` is `"created"` (reload initiated), `"canceled"` (reload aborted), or `None` (pending). The `replica_statuses` field contains per-replica status tuples.
 
 ### Dev Mode API
+
 ```python
 api.enable_space_dev_mode("user/my-space")   # POST /api/spaces/{id}/dev-mode {"enabled": True}
 api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"enabled": False}
 ```
 
 ### End-to-End Flow
+
 1. Enable Dev Mode → keeps container alive
 2. Commit with `_hot_reload=True` → `POST .../commit/main?hot_reload=1`
 3. Hub notifies running replicas → each replica streams SSE events on port 7887
@@ -5896,6 +6167,7 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 5. Poll `get_space_runtime()` → `hot_reloading.status` to verify completion
 
 ### Key Design Decisions
+
 1. **SSE over WebSocket** — simpler, unidirectional, HTTP-based
 2. **Per-replica port naming** — `--7887` subdomain avoids port conflicts
 3. **First-replica dedup** — first replica's events are canonical; subsequent matching replicas yield `fullMatch`
@@ -5903,11 +6175,13 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 5. **10 retries** — 2s sleep on 204 (reloadId propagation delay)
 
 ### Zero-Cost Relevance
+
 - Dev Mode requires PRO ($9/mo) — not on free tier
 - Understanding the architecture helps with debugging Spaces and contributing to `huggingface_hub` open source
 - The vendored `sse_client.py` (Apache-2.0) is reusable for any SSE integration
 
 ### Files Analyzed
+
 | File | Lines |
 |------|-------|
 | `huggingface_hub/_hot_reload/types.py` | 121 |
@@ -5919,7 +6193,7 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 | **Total code analyzed** | **~565 lines** |
 
 ### Skill Updated
+
 `mlops/huggingface-hub/` — added Hot Reload & Dev Mode reference to `references/hf-learnings.md`
 
 ---
-

@@ -14,11 +14,13 @@ This reference contains the full multi-step setup wizard, existing widget retrie
 6. **Codebase scan**: Detect frontend framework, backend handler location, and any existing CAPTCHA (reCAPTCHA / hCaptcha).
 7. **Insertion plan**: Assign stable actions (`signup`, `login`, `contact`) and map to handlers.
 8. **Widget creation**:
+
    ```bash
    WRANGLER_WRITE_LOGS=false WRANGLER_LOG=log WRANGLER_LOG_SANITIZE=true \
      "$WRANGLER_BIN" turnstile widget create "<name>" \
      --domain <d1> --domain <d2> ... --mode managed --json
    ```
+
 9. **Wire the integration**: Embed frontend widget and insert canonical siteverify in backend handler.
 10. **Validation**: Run validation script with secret piped through stdin (`validate.sh`).
 11. **Persist skill**: Optionally save to `.claude/skills/turnstile-spin/SKILL.md`.
@@ -73,6 +75,7 @@ if (
 ## 3. Existing Widget Retrieval & Guarded Flow
 
 When a user supplies an existing sitekey:
+
 1. Skip widget creation; retain provided sitekey.
 2. Require Wrangler $\ge 4.109.0$ approved outside project root.
 3. Validate widget metadata via JSON query without exposing secrets.

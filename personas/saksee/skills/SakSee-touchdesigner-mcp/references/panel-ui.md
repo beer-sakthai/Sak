@@ -3,6 +3,7 @@
 Interactive control surfaces inside TouchDesigner — buttons, sliders, fields, custom parameter pages, panel callbacks. For HUD overlays (rendered text on visuals) see `layout-compositor.md`.
 
 Use cases:
+
 - VJ control rack (master fader, scene buttons, FX toggles)
 - Installation operator console
 - Self-contained TOX components with their own parameter UIs

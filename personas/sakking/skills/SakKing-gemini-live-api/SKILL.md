@@ -29,20 +29,20 @@ and interrupt handling).
 Before running the generation flow, ensure the following are available on the
 host:
 
--   A Google Cloud project with the Vertex AI / Gemini Enterprise Agent Platform
+- A Google Cloud project with the Vertex AI / Gemini Enterprise Agent Platform
     APIs enabled.
--   Application Default Credentials configured on the host running the generated
+- Application Default Credentials configured on the host running the generated
     client:
 
     ```bash
     gcloud auth application-default login
     ```
 
--   A destination output folder supplied by the user (e.g. `/tmp/liveapi_out`)
+- A destination output folder supplied by the user (e.g. `/tmp/liveapi_out`)
     where the generated code, environment, and demo will be written. **Never**
     mutate the host's system Python environment.
 
--   The user's chosen implementation language (Python is the default and
+- The user's chosen implementation language (Python is the default and
     reference language for this skill).
 
 ## Reference Files
@@ -50,11 +50,11 @@ host:
 Provided files in `references/` (do **not** treat these as standalone skills —
 they are loaded on demand):
 
--   `client_server_messages.md`: Public reference for the `ClientMessage` /
+- `client_server_messages.md`: Public reference for the `ClientMessage` /
     `ServerMessage` schemas used by the Live API.
--   `client_server_messages.proto`: The proto definition generated from
+- `client_server_messages.proto`: The proto definition generated from
     `client_server_messages.md`.
--   `session_manager.md`: Describes how to correctly handle sessions, buffering,
+- `session_manager.md`: Describes how to correctly handle sessions, buffering,
     and resumption on disconnection.
 
 ## Steps
@@ -78,10 +78,10 @@ current server contract.
 
 Implement a class in the user's chosen language that:
 
--   Imports the local `client_server_messages.proto` types (`ClientMessage`,
+- Imports the local `client_server_messages.proto` types (`ClientMessage`,
     `ServerMessage`).
--   Opens a WebSocket connection to the Live API endpoint.
--   Exposes async methods so the user can send and receive data to/from the
+- Opens a WebSocket connection to the Live API endpoint.
+- Exposes async methods so the user can send and receive data to/from the
     model.
 
 For languages that require an isolated runtime (e.g. Python), create an isolated
@@ -94,10 +94,10 @@ site-packages, and never instruct the user to run `sudo pip install`.
 
 The user provides the following at construction time:
 
--   `project_id`
--   `location`
--   `model_id`
--   `config`: a `ClientMessage` with the `setup` field populated.
+- `project_id`
+- `location`
+- `model_id`
+- `config`: a `ClientMessage` with the `setup` field populated.
 
 #### Authentication
 
@@ -112,12 +112,12 @@ long-lived API key as the only auth mechanism.
 The class MUST expose the following async methods, gated on receipt of a
 `setup_complete` `ServerMessage` before sending:
 
--   `send_realtime_data(data)`: send realtime input. `data` is a `ClientMessage`
+- `send_realtime_data(data)`: send realtime input. `data` is a `ClientMessage`
     carrying a `realtime_input` field.
--   `send_client_content(data)`: send non-realtime, turn-based content that
+- `send_client_content(data)`: send non-realtime, turn-based content that
     contributes to history. `data` is a `ClientMessage` carrying a
     `client_content` field.
--   `receive()`: yield `ServerMessage` instances parsed from the WebSocket
+- `receive()`: yield `ServerMessage` instances parsed from the WebSocket
     stream.
 
 Do not expose synchronous blocking variants as the primary API surface.
@@ -143,12 +143,12 @@ UI and a backend service (any language). The service MUST reuse the
 `ClientMessage` / `ServerMessage` protos from Step 1 for wire traffic. Through
 the UI the user should be able to:
 
--   Start a new connection / close the current connection.
--   Select the model to use.
--   Select input sources (audio and/or video from camera or screenshot) and
+- Start a new connection / close the current connection.
+- Select the model to use.
+- Select input sources (audio and/or video from camera or screenshot) and
     stream them to the model.
--   Send a text message to the model.
--   Hear model audio and see the interleaved model and user transcription /
+- Send a text message to the model.
+- Hear model audio and see the interleaved model and user transcription /
     conversation history.
 
 While implementing audio and transcription playback, follow the guidance in
@@ -159,12 +159,12 @@ While implementing audio and transcription playback, follow the guidance in
 When a `ServerMessage`'s `server_content` arrives with `interrupted: true`, the
 UI MUST:
 
--   Ensure played audio and its corresponding transcription remain time-aligned.
--   Immediately stop the currently playing model audio and stop appending to the
+- Ensure played audio and its corresponding transcription remain time-aligned.
+- Immediately stop the currently playing model audio and stop appending to the
     in-progress transcription bubble.
--   Clear the unplayed audio buffer and any pending unrendered transcription so
+- Clear the unplayed audio buffer and any pending unrendered transcription so
     stale content does not bleed into the next turn.
--   Start new chat bubbles for the next user and model turns.
+- Start new chat bubbles for the next user and model turns.
 
 #### Handling the transcription `finished` signal
 
@@ -178,12 +178,12 @@ to user-role bubbles and `output_transcription` text to model-role bubbles.
 Write `how_to_test_with_ui.md` describing how to launch and use the demo
 service. It MUST include:
 
--   The exact shell command(s) or script invocation(s) to start the backend
+- The exact shell command(s) or script invocation(s) to start the backend
     service.
--   The exact shell command(s) or script invocation(s) to start the frontend UI.
--   The host and port (e.g. `http://localhost:PORT`) the user should open in
+- The exact shell command(s) or script invocation(s) to start the frontend UI.
+- The host and port (e.g. `http://localhost:PORT`) the user should open in
     their browser.
--   How to start a session, select a model, choose input sources (mic, camera,
+- How to start a session, select a model, choose input sources (mic, camera,
     screen), send a text message, and observe model audio and transcription in
     the UI.
 
@@ -191,31 +191,31 @@ service. It MUST include:
 
 Before considering the generation complete, verify each item:
 
--   [ ] `client_server_messages.md`, `client_server_messages.proto`, and
+- [ ] `client_server_messages.md`, `client_server_messages.proto`, and
     `session_manager.md` were copied into the destination folder.
--   [ ] The generated client imports the local proto-generated `ClientMessage`
+- [ ] The generated client imports the local proto-generated `ClientMessage`
     and `ServerMessage` types.
--   [ ] The client connects to the Live API WebSocket at
+- [ ] The client connects to the Live API WebSocket at
     `wss://{location}-aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1beta1.LlmBidiService/BidiGenerateContent`
     (or the `wss://aiplatform.googleapis.com/...` global variant), and formats
     the setup `model` field as
     `projects/{project_id}/locations/{location}/publishers/google/models/{model_id}`.
--   [ ] Authentication uses ADC-provided bearer tokens sent as `Authorization:
+- [ ] Authentication uses ADC-provided bearer tokens sent as `Authorization:
     Bearer <token>`, is refreshed before expiry, and reattached on every
     reconnect.
--   [ ] Public async methods `send_realtime_data`, `send_client_content`, and
+- [ ] Public async methods `send_realtime_data`, `send_client_content`, and
     `receive` are present, correctly typed, and gated on `setup_complete`.
--   [ ] Transparent session resumption is enabled
+- [ ] Transparent session resumption is enabled
     (`session_resumption.transparent = true`), the latest `new_handle` is
     tracked, sent-message indexing starts at 1, the buffer is pruned via
     `last_consumed_client_message_index`, and buffered messages are replayed on
     reconnect (including on `go_away` and WebSocket close codes 1000 / 1006).
--   [ ] If using python, an isolated environment (e.g. `venv`) plus a `setup.sh`
+- [ ] If using python, an isolated environment (e.g. `venv`) plus a `setup.sh`
     and `requirements.txt` (or equivalent) exist inside the destination folder;
     no changes were made to system or user-global Python.
--   [ ] `how_to_run.md` and `how_to_test_with_ui.md` are present, and the demo
+- [ ] `how_to_run.md` and `how_to_test_with_ui.md` are present, and the demo
     UI reuses the same `ClientMessage` / `ServerMessage` protos.
--   [ ] Interrupt handling and transcription `finished` handling behave as
+- [ ] Interrupt handling and transcription `finished` handling behave as
     described above.
--   [ ] The client does **not** target `generativelanguage.googleapis.com` and
+- [ ] The client does **not** target `generativelanguage.googleapis.com` and
     does **not** authenticate via API key in a query string.

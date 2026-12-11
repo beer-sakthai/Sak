@@ -11,6 +11,7 @@ read_file(path="/tmp/hf_models.json")
 ```
 
 **Useful params:**
+
 - `search=<term>` — keyword search
 - `sort=downloads|likes|trending|created` — sort order
 - `direction=-1|1` — descending/ascending

@@ -105,6 +105,7 @@ browser_navigate('https://github.com/trending?since=daily')
 ### Option A — browser_snapshot accessibility tree (comprehensive, slower)
 
 The accessibility tree renders trending articles as `<article>` elements with:
+
 - `heading` with repo name (e.g., `"opengeos / GeoLibre"`)
 - `link` accessible via snapshot's `ref=eNN` for the repo URL
 - `StaticText` for description, language, stars count, stars-today count
@@ -113,6 +114,7 @@ The accessibility tree renders trending articles as `<article>` elements with:
 **Extraction pattern:** Scan for heading level=2 entries whose text matches `"owner / repo"` pattern. Below each heading, find the paragraph (description) and the stars/fork counts. The final `StaticText` in each article element is the "X stars today" count.
 
 Example from snapshot:
+
 ```
 - link "star 4,335" [ref=e65]
 - StaticText " 671 stars today"
@@ -127,11 +129,13 @@ The star total is in the link text (e.g. "4,335" from "star 4,335"). The daily v
 After `browser_navigate('https://github.com/trending')`, use `browser_console` with JavaScript expressions to extract structured data directly:
 
 **Get repo names (returns array of "owner / repo" strings):**
+
 ```javascript
 Array.from(document.querySelectorAll('article h2 a')).map(a => a.textContent.trim())
 ```
 
 **Get full details for each repo (name, description, stars, daily velocity):**
+
 ```javascript
 Array.from(document.querySelectorAll('article')).map(article => {
   const title = article.querySelector('h2')?.textContent?.trim()?.replace(/\n\s+/g, ' ') || '?';
@@ -146,6 +150,7 @@ Array.from(document.querySelectorAll('article')).map(article => {
 The `([\d,]+)\s*stars\s*today` regex extracts the daily velocity from each article's textContent. Verify against the total star count from the `[href*="star"]` link to catch stale data.
 
 **Advantages over snapshot parsing:**
+
 - No need to parse deep accessibility tree (25 articles × ~15 elements each)
 - Returns structured data in one expression, not spread across 50+ snapshot lines
 - ~3x faster (one browser_console call vs 3+ browser_snapshot calls)
@@ -168,6 +173,7 @@ The `/api/trending?limit=20` endpoint returns a single JSON object — NOT separ
 ```
 
 **Key facts:**
+
 - The `type` query parameter (e.g., `?type=model`) is **ignored** — the API always returns all types mixed together
 - Each item's `repoType` field distinguishes type (`model` / `dataset` / `space`)
 - Items are ordered by recency + activity blend, not pure download velocity
@@ -175,6 +181,7 @@ The `/api/trending?limit=20` endpoint returns a single JSON object — NOT separ
 - Only outliers (like DavidAU's 736k-download GGUF quantization) break in from small creators
 
 **Extraction in Python:**
+
 ```python
 with open('/tmp/hf_trending.json') as f:
     td = json.load(f)
@@ -193,12 +200,14 @@ for m in models[:10]:
 Both `/trending` and user profile pages render empty React shells (`<div id="root">`) with no server-side content. The title reflects the page (`"Trending | Kaggle"` or `"{Username} | Kaggle"`) but the body has nothing. Tools like Puppeteer/Playwright (not available in cron mode) or the official Kaggle API (`kaggle` CLI with API key) are required for programmatic access.
 
 **Kaggle REST API (`/api/v1/users/{username}`)** — can check profile existence without auth:
+
 - **Existing user** (e.g., `Nanthasit`): returns valid JSON with `displayName`, `userName`, `publicNotebookCount`, `publicDatasetCount`, etc.
 - **Non-existent user** (e.g., `beersakthai`): returns empty/invalid body — `json.load()` raises `JSONDecodeError` ("Expecting value"). Use `<title>` tag check as secondary verification (curl the profile page, grep for `"| Kaggle"`).
 
 **Kaggle dataset listing API fields (verified 2026-07-30):** The `/api/v1/datasets/list` response uses `voteCount` and `downloadCount` (not `totalVotes`/`totalDownloads`). Some fields have `Nullable` variants (`titleNullable`, `subtitleNullable`) — use the non-nullable versions (`title`, `subtitle`) which are `null` when absent. Response also includes `hasTitle`, `hasSubtitle` boolean guards. Example: `d.get('voteCount', 0)` returns the vote count. Top datasets have 50K+ votes and 100K+ downloads.
 
 **Profile existence verification pattern:**
+
 ```bash
 # Method 1 — API (fast, but errors on non-existent users)
 curl -s "https://www.kaggle.com/api/v1/users/{username}" -o /tmp/kaggle_user.json
@@ -235,6 +244,7 @@ Live API data from `GET /api/trending` produced these ranges:
 **`trending_score` column note (2026-07-30):** The `hf models list --sort trending_score` CLI flag exposes a separate numeric column not available via the REST API's `/trending` endpoint. This column appears to measure a different velocity blend than the trending page itself — the top item scores 8,029 (Kimi-K3) vs the API trending's top model (same Kimi-K3 at 8,822 likes). The CLI's score is likely a normalized rank, while the API returns raw metrics. Threshold to break top 50 CLI: ~113.
 
 **Ranking factors (inferred):**
+
 1. **Like velocity** — likes accumulated in the trending window (24h or 7d)
 2. **Download-to-like ratio** — high ratio (many downloads, few likes) suppresses trending score
 3. **Novelty** — newly published or recently-updated repos rank higher than stable older ones

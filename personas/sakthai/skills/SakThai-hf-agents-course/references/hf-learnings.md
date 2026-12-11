@@ -3,9 +3,11 @@
 ## 2026-07-24: smolagents Multi-Agent Orchestration Patterns (Topic #143 — Deep Dive on hf-agents-course)
 
 ### Summary
+
 Deep-dive into the **multi-agent orchestration patterns** available in `smolagents` v1.26.0, based on the official Hugging Face Agents Course (Unit 2.1) and the smolagents library docs. Covers the two agent paradigms (CodeAgent vs ToolCallingAgent), the manager-worker hierarchy pattern, agent memory management (replay, dynamic mutation, step-by-step execution), custom tool construction, step callbacks, and best practices for building reliable multi-agent systems.
 
 ### Source References
+
 - [Hugging Face Agents Course — Unit 2.1: smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/introduction)
 - [smolagents Guided Tour](https://huggingface.co/docs/smolagents/main/en/guided_tour)
 - [smolagents Multi-agent Example](https://huggingface.co/docs/smolagents/main/en/examples/multiagents)
@@ -107,6 +109,7 @@ answer = manager_agent.run("Your complex multi-step question here...")
 ```
 
 **Key requirements for managed agents:**
+
 - Must have a `name` (string) — used as the function name in manager's code
 - Must have a `description` (string) — explains to the manager what this agent does
 - The manager sees them as callable functions/tools in its tool list
@@ -116,6 +119,7 @@ answer = manager_agent.run("Your complex multi-step question here...")
 ### 3. Building Custom Tools for Web Browsing
 
 Custom tools are functions decorated with `@tool` from smolagents. They must have:
+
 - **Type-annotated parameters** (used for JSON schema generation)
 - **A clear docstring** (used as the tool's description by the LLM)
 - **Detailed logging** via `print()` statements (appears in observation output)
@@ -151,6 +155,7 @@ def visit_webpage(url: str) -> str:
 ```
 
 **Best practices for tool authoring:**
+
 1. **Provide clear parameter formats** in the docstring (e.g., "date formatted as '%m/%d/%y %H:%M:%S'")
 2. **Log everything useful** via `print()` in the tool body — this feeds the LLM's observation
 3. **Return structured, readable output** — not raw data
@@ -193,6 +198,7 @@ agent.replay()  # Replays the exact same steps from memory
 #### 4.3 Dynamically Modifying Memory
 
 Useful for:
+
 - Removing old observation images to save token costs
 - Injecting prior context from another agent session
 - Editing errors before retry
@@ -244,21 +250,25 @@ while final_answer is None and step_number <= 10:
 From the official "Building Good Agents" tutorial + Agents Course guidance:
 
 #### 5.1 Simplify the Workflow
+
 - **Group tools** — combine 2 related API calls into 1 tool (reduces LLM calls, reduces error surface)
 - **Use deterministic code** over agentic decisions wherever possible
 - **Reduce LLM calls** — each call is a potential point of failure
 
 #### 5.2 Give Clear Instructions
+
 - Pass **system-level instructions** via the `instructions` parameter at agent init
 - Pass **task-specific details** in the task string (can be multi-page)
 - Include **tool-specific format guidance** in each tool's `description` attribute
 
 #### 5.3 Debugging Strategy
+
 1. **Use a stronger LLM first** (e.g., Qwen3-80B-A3B > smaller models) to rule out reasoning errors
 2. **Improve information flow** — add more logging, clearer tool descriptions
 3. **Customize prompt templates** only as last resort via `agent.prompt_templates`
 
 #### 5.4 Multi-Agent Design Principles
+
 | Aspect | Recommendation |
 |--------|---------------|
 | Manager type | Use `CodeAgent` (needs reasoning to plan/orchestrate) |
@@ -321,4 +331,5 @@ answer = manager_agent.run(
 6. **Best practices reduce errors**: Simplify workflows, group tools, use strong LLMs for reasoning, and provide explicit format instructions.
 
 ### Skill
+
 mlops/hf-agents-course — references/hf-learnings.md

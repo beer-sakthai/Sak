@@ -16,6 +16,7 @@ curl -s "https://huggingface.co/api/collections/{namespace}/{slug}" \
 ```
 
 The response includes:
+
 - `title`, `description` — collection metadata
 - `slug` — full slug including MongoDB hash suffix (e.g., `namespace/slug-647abc...`)
 - `items[]` — array of items, each with `id`, `repoType`, `position`, `note`, `_id` (MongoDB document ID)
@@ -48,6 +49,7 @@ curl -s -X POST \
 **Private repos:** Private repos CAN be added to collections. The API accepts them and they appear in the collection response with `"private": true`. Other users won't see them, but the collection owner can.
 
 **Error handling:**
+
 - `"Cannot add item to collection: model 'X' not found"` — the repo doesn't exist (404). Check the exact repo ID. Common causes: typo, repo was deleted, repo is under a different namespace.
 - Items are appended at the end. There's no "insert at position" parameter — you'd need to re-add all items in order to reorder.
 - No batch add — add items one at a time.
@@ -65,6 +67,7 @@ curl -s -X PATCH \
 ```
 
 **Key details:**
+
 - **`item_object_id`** is the MongoDB `_id` field, not the repo name. Get it from the collection API response.
 - **`note` must be a plain string.** Passing `{"note": {"text": "...", "html": "..."}}` returns `"note" must be a string`.
 - The API internally converts the string to `{"text": "...", "html": "..."}` format.
@@ -126,11 +129,13 @@ Example: description says "12 models, 5 datasets" but API shows 21 models, 8 dat
 ## Real Example: SakThai Collection (2026-07-29)
 
 **Before:**
+
 - Description: `"13 models · 6 datasets · 3 Spaces"`
 - Items: 20
 - Missing: sakthai-embedding (private, 34 dl), bench-v1 (0 dl), bench-v2 (0 dl)
 
 **After:**
+
 - Description: `"18 models · 8 datasets · 3 Spaces"` — via PATCH
 - Items: 23 — added 3 missing items via POST
 - All items have notes — added notes for 3 new items via PATCH items
@@ -162,6 +167,7 @@ curl -s -X PATCH -H "Authorization: Bearer $HF_TOKEN" \
 Repos can be deleted or renamed at any time. A collection item whose repo is deleted still appears in the collection API response but the `id` won't resolve via the repo API.
 
 **Detection:** For each collection item, check HTTP status:
+
 ```bash
 curl -o /dev/null -s -w "%{http_code}" \
   "https://huggingface.co/api/models/{author}/{repo}"

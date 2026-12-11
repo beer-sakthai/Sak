@@ -72,6 +72,7 @@ NF4 Values: [-1.0, -0.696, -0.525, -0.393, -0.277, -0.169, -0.064, 0.039,
 ### New in v0.50.0: Fused 4-bit GEMM Inference
 
 Introduced in [#1949](https://github.com/bitsandbytes-foundation/bitsandbytes/pull/1949):
+
 - **Fused kernels** combine dequantization + GEMM (General Matrix Multiply) into a single CUDA call
 - **Up to 4× faster** at batch sizes 2–64 across Turing through Blackwell
 - **Nested quantization fused** — double quantization sees additional benefit
@@ -95,6 +96,7 @@ Introduced in [#1949](https://github.com/bitsandbytes-foundation/bitsandbytes/pu
 | **Windows ARM64** | ✅ CPU | ✅ | ❌ | ✅ v0.50.0 | ❌ |
 
 **Minimum GPU requirements:**
+
 - **8-bit optimizers:** Pascal (GTX 1080, P100) or newer — sm_52+
 - **LLM.int8():** Turing (RTX 2060, T4) or newer — sm_75+
 - **NF4/FP4 quantization:** Pascal or newer — sm_52+
@@ -122,6 +124,7 @@ Introduced in [#1949](https://github.com/bitsandbytes-foundation/bitsandbytes/pu
 ### Best Practice Configuration
 
 **QLoRA training (recommended):**
+
 ```python
 from transformers import BitsAndBytesConfig
 import torch
@@ -136,6 +139,7 @@ bnb_config = BitsAndBytesConfig(
 ```
 
 **8-bit inference (LLM.int8):**
+
 ```python
 bnb_config = BitsAndBytesConfig(
     load_in_8bit=True,
@@ -272,6 +276,7 @@ Available since bitsandbytes v0.43.0, enables training 70B-scale models on 8× c
 ### FSDP+QLoRA Memory: Llama 3.1 405B on 8×H100
 
 Using bitsandbytes 0.43.3+ with NF4 quant_storage in bf16:
+
 - **Hardware:** Single 8×H100 or 8×A100 node
 - **System RAM:** As low as 256 GB
 - **Technique:** FSDP full sharding with optimizer offload + QLoRA 4-bit base
@@ -283,6 +288,7 @@ Using bitsandbytes 0.43.3+ with NF4 quant_storage in bf16:
 bitsandbytes provides memory-efficient optimizers as drop-in replacements for PyTorch's:
 
 ### 32-bit Optimizers
+
 | Optimizer | 8-bit variant | Paged variant | CPU support | Description |
 |-----------|:-------------:|:-------------:|:-----------:|-------------|
 | Adam | ✅ Adam8bit | ✅ PagedAdam | ✅ v0.49+ | Standard Adam |
@@ -296,6 +302,7 @@ bitsandbytes provides memory-efficient optimizers as drop-in replacements for Py
 **AdEMAMix** (added in v0.44.0) is notable: it tracks **two EMAs** (short + long-term) to better leverage past gradients, achieving faster convergence with less data. Reference: [AdEMAMix paper](https://hf.co/papers/2409.03137).
 
 ### Usage Pattern
+
 ```python
 from bitsandbytes.optim import AdamW8bit
 
@@ -304,6 +311,7 @@ optimizer = AdamW8bit(model.parameters(), lr=2e-5)
 ```
 
 ### 8-bit Blocksize Change (v0.44.0)
+
 - Old: blocksize 2048 (from original 2021 paper)
 - **New: blocksize 256** — improves accuracy with no performance cost
 - Configurable via `block_wise=True` (default, blockwise quantization is now **required** — non-blockwise deprecated and removed in v0.50.0)
@@ -313,6 +321,7 @@ optimizer = AdamW8bit(model.parameters(), lr=2e-5)
 ## 8. Integration with Other HF Libraries
 
 ### With PEFT (LoRA/QLoRA)
+
 ```python
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
@@ -321,6 +330,7 @@ model = get_peft_model(model, LoraConfig(...))  # Add LoRA adapters
 ```
 
 ### With TRL (RLHF/DPO)
+
 ```python
 from trl import DPOTrainer
 
@@ -333,6 +343,7 @@ trainer = DPOTrainer(
 ```
 
 ### With Transformers Pipeline
+
 ```python
 from transformers import pipeline
 
@@ -346,6 +357,7 @@ pipe("Hello, I am", max_new_tokens=50)
 ## 9. v0.50.0 Breaking Changes & Migration Guide
 
 ### Breaking Changes
+
 | Change | Impact | Migration |
 |--------|--------|-----------|
 | **Min PyTorch 2.4** | Need torch >= 2.4 | `pip install --upgrade torch` |
@@ -356,10 +368,12 @@ pipe("Hello, I am", max_new_tokens=50)
 | **PEFT adapter merging** | Need peft >= 0.14.0 | `pip install --upgrade peft` |
 
 ### Windows Users
+
 - **ROCm on Windows:** Now supported! ROCm 7.2.1+ wheels for Windows
 - **Windows ARM64 CPU:** NEON-optimized wheels available
 
 ### Apple Silicon Users
+
 - **macOS 26+:** Install `kernels` package for optimized Metal kernels
 - **torch >= 2.9 required** for MPS path
 - **All 4-bit and LLM.int8() configs work** on MPS
@@ -370,6 +384,7 @@ pipe("Hello, I am", max_new_tokens=50)
 ## 10. Zero-Cost Patterns & Limitations
 
 ### Zero-Cost Patterns
+
 1. **bitsandbytes is free (MIT license)** — no licensing cost
 2. **QLoRA on consumer GPUs:** Train 7B models on 8GB VRAM (RTX 3070)
 3. **Hugging Face Inference API with 4-bit:** Not directly available (serverless runs fp16), but bnb-quantized models can be uploaded to HF Hub and downloaded by anyone
@@ -377,6 +392,7 @@ pipe("Hello, I am", max_new_tokens=50)
 5. **Google Colab (free tier):** 15GB T4 GPU can run Llama-13B with 4-bit + double quant
 
 ### Limitations
+
 | Limitation | Impact | Workaround |
 |------------|--------|------------|
 | No device_map during training | Must manage GPU placement manually | accelerate/FSDP handles this |
@@ -389,6 +405,7 @@ pipe("Hello, I am", max_new_tokens=50)
 ## 11. Security & Reproducibility
 
 ### Model Hash Verification
+
 ```python
 from huggingface_hub import snapshot_download
 import hashlib
@@ -406,7 +423,9 @@ with open(f"{path}/model.safetensors.index.json") as f:
 ```
 
 ### Deterministic Quantization
+
 bitsandbytes quantization is deterministic for the same hardware/config:
+
 ```python
 torch.use_deterministic_algorithms(True)
 model = AutoModelForCausalLM.from_pretrained(..., quantization_config=bnb_config)
@@ -448,7 +467,7 @@ model = AutoModelForCausalLM.from_pretrained(..., quantization_config=bnb_config
 
 | File | Purpose |
 |------|---------|
-| `bitsandbytes/nn/modules.py` | `Linear4bit`, `Linear8bitLt`, `Params4bit` | 
+| `bitsandbytes/nn/modules.py` | `Linear4bit`, `Linear8bitLt`, `Params4bit` |
 | `bitsandbytes/optim/` | All optimizer implementations (Adam8bit, AdEMAMix8bit, etc.) |
 | `bitsandbytes/functional.py` | Low-level quantize/dequantize/matmul ops |
 | `bitsandbytes/cuda_setup/main.py` | CUDA version detection and library loading |

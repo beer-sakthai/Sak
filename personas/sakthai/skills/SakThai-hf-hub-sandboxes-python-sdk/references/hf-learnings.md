@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-sandboxes-python-sdk — Sandboxes in huggingface_hub v1.24.0+ (Topic #386 Deepening: hf-hub-sandboxes-deep-dive)
 
 ### Summary
+
 Deep-dive into the **Hugging Face Hub Sandboxes Python SDK** — the `Sandbox`
 and `SandboxPool` classes and `hf sandbox` CLI commands available in
 `huggingface_hub` v1.24.0+. Sandboxes provide isolated cloud VMs (built on HF
@@ -79,16 +80,19 @@ and the full programmatic interface — which is a distinct and much richer API
 surface.
 
 ### Skill Created
+
 `hf-hub-sandboxes-python-sdk/` — SKILL.md (author: SakThai, license: MIT) +
 references/hf-learnings.md with full Sandbox API, SandboxPool API, CLI
 reference, architecture, auth model, comparison tables, performance benchmarks,
 and zero-cost analysis.
 
 ### Sources
+
 - https://huggingface.co/docs/huggingface_hub/en/guides/sandbox — Sandboxes guide
 - https://huggingface.co/docs/huggingface_hub/en/package_reference/sandbox — Sandbox API reference
 - https://huggingface.co/docs/huggingface_hub/en/concepts/sandbox — Sandboxes under the hood
 - https://github.com/huggingface/sandbox-server — Open source sbx-server repo
 
 ### Tags
+
 `sandbox` `jobs` `python-sdk` `huggingface-hub` `cloud-compute` `isolation` `cli` `proxy` `landlock` `hmac`

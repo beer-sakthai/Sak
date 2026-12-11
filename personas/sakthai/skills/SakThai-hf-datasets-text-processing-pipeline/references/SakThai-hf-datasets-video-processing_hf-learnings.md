@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-datasets-video-processing — Deep Dive (Topic #115)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face `datasets` library's video support — the `Video` feature class, its `torchcodec` backend (FFmpeg-based), the `VideoFolder` dataset builder for zero-code video dataset creation, WebDataset TAR shards for scaling to millions of videos, and Lance native blob storage. Covers the full data flow: encoding, Arrow storage, decoding, streaming, metadata integration, and memory management. All patterns verified against the v5.0.0+ datasets source.
 
 ### Core Architecture — The Video Feature
@@ -51,6 +52,7 @@ def decode_example(self, value, token_per_repo_id=None) -> VideoDecoder:
 ```
 
 **Flow:**
+
 1. If `value` is a string, treat as path; otherwise extract `path` and `bytes` from dict
 2. If `bytes` is not None → `VideoDecoder(bytes_, ...)` (in-memory decode)
 3. If `bytes` is None and path is local → `VideoDecoder(path, ...)`
@@ -167,6 +169,7 @@ folder/
 ```
 
 **metadata.csv format:**
+
 ```csv
 file_name,text
 0001.mp4,"A golden retriever playing with a ball"
@@ -196,6 +199,7 @@ folder/
 ```
 
 Each TAR contains videos plus associated metadata files (JSON, text):
+
 ```
 00000.tar/
 ├── video_000.mp4
@@ -205,6 +209,7 @@ Each TAR contains videos plus associated metadata files (JSON, text):
 ```
 
 **Loading:**
+
 ```python
 dataset = load_dataset("webdataset", data_dir="/path/to/folder", split="train")
 # Each file suffix becomes a column: "mp4", "json", etc.
@@ -217,6 +222,7 @@ dataset = load_dataset("webdataset", data_dir="/path/to/folder", split="train")
 [Lance](https://lancedb.github.io/lance/) is an open multimodal lakehouse table format. Video blobs are stored natively alongside metadata columns.
 
 **Schema definition:**
+
 ```python
 import lance
 import pyarrow as pa
@@ -230,12 +236,14 @@ schema = pa.schema([
 ```
 
 **Key advantages:**
+
 - Single directory artifact — `videos.lance/` contains both metadata and videos
 - Efficient metadata-only scans without loading video blobs
 - On-demand blob fetching when accessing the video column
 - `max_bytes_per_file` for controlling shard sizes (~5GB default)
 
 **Upload to Hub:**
+
 ```python
 api.upload_folder(folder_path="./videos.lance",
                   repo_id="username/my-video-dataset",
@@ -245,6 +253,7 @@ api.upload_folder(folder_path="./videos.lance",
 ### Memory Management Patterns
 
 #### Deferred Decode
+
 ```python
 # Store paths only, no decode until accessed
 ds = ds.cast_column("video", Video(decode=False))
@@ -252,18 +261,21 @@ ds = ds.cast_column("video", Video(decode=False))
 ```
 
 #### embed_storage() — Inline Bytes
+
 ```python
 # Embed all video bytes into Arrow array (memory-hungry, but self-contained)
 ds_embedded = ds.map(...)  # videos embedded automatically
 ```
 
 #### token_per_repo_id — Private Repos
+
 ```python
 token_per_repo_id = {"username/private-video-dataset": True}
 video = ds[0]["video"]  # Uses token for auth via hf_video_reader
 ```
 
 #### Streaming with Video
+
 ```python
 # Stream from Hub without downloading full dataset
 ds = load_dataset("username/video-dataset", split="train", streaming=True)
@@ -315,28 +327,31 @@ pip install lancedb
 **Note on torchcodec FFmpeg compatibility:** TorchCodec supports FFmpeg v4–v8. Linux distributions typically include FFmpeg. For CUDA decode, torchcodec supports `device="cuda"`.
 
 ### Source Code References
+
 - `Video` feature: [`src/datasets/features/video.py`](https://github.com/huggingface/datasets/blob/main/src/datasets/features/video.py)
 - Feature registration: [`src/datasets/features/features.py`](https://github.com/huggingface/datasets/blob/main/src/datasets/features/features.py) (Video import at line 50, registration at lines 1373/1535)
 - TorchCodec: [`github.com/pytorch/torchcodec`](https://github.com/pytorch/torchcodec)
 - VideoFolder builder: [`src/datasets/packaged_modules/videofolder/`](https://github.com/huggingface/datasets/tree/main/src/datasets/packaged_modules/videofolder)
 - Docs: https://huggingface.co/docs/datasets/main/en/video_dataset
 
-
 ---
 
 ## 2026-07-24: Deep Dive v2 — torchcodec 0.15.0 Advanced Features & Practical Patterns
 
 ### Summary
+
 Second deep-dive focusing on **new torchcodec 0.15.0+ features** not covered in the initial deep-dive: in-decoder transforms (`transforms=[]`), `output_dtype` for direct float32/float16 decode, `custom_frame_mappings` for raw FFmpeg filter graphs, the new `samplers` module, `AudioDecoder`/`WavDecoder`, `SimpleVideoDecoder`, enhanced `VideoStreamMetadata` (21+ fields), and `Encoder` improvements. All verified against torchcodec 0.15.0+cu130 and datasets 5.0.0.
 
 ### New in 0.15.0+
 
 **1. VideoDecoder new params:**
+
 - `output_dtype` — decode directly as float32/float16 (range [0.0, 1.0]), eliminating `.float() / 255.0`
 - `transforms` — in-decoder transforms: `Resize`, `CenterCrop`, `RandomCrop`; extensible via `DecoderTransform`
 - `custom_frame_mappings` — raw FFmpeg filter graph expressions (e.g., `"format=gray"` for grayscale)
 
 **2. Samplers module** (`torchcodec.samplers`):
+
 - Index-based: `clips_at_regular_indices`, `clips_at_random_indices`
 - Time-based: `clips_at_regular_timestamps`, `clips_at_random_timestamps`
 - Policies: `repeat_last`, `wrap`, `error`
@@ -353,10 +368,12 @@ Second deep-dive focusing on **new torchcodec 0.15.0+ features** not covered in 
 **7. Encoder** — `Encoder` with `add_video(codec, crf, preset)`, `add_audio()`, `open_file()`, `open_file_like()` for in-memory output
 
 ### Key Takeaways
+
 - In-decoder transforms + typed decode save ~4x memory (no intermediate uint8)
 - Samplers replace manual extraction loops
 - datasets Video (5.0.0) lags torchcodec — new features not exposed through datasets
 - Direct torchcodec use recommended for full capability
 
 ### Full reference
+
 See consolidated `/opt/data/profiles/sakthai/skills/references/hf-learnings.md` for the complete v2 deep-dive with all code examples and parameter tables.

@@ -42,6 +42,7 @@ with open(os.expanduser("~/.hermes/profiles/sakthai/cache/hf_baseline.json"), "w
 Cache stored at: `~/.hermes/profiles/sakthai/cache/hf_baseline.json`
 
 Copies exist at:
+
 - `~/.hermes/profiles/sakthai/cache/hf_baseline.json` (hermes profile path)
 - `/opt/data/profiles/sakthai/cache/hf_baseline.json` (fallback)
 

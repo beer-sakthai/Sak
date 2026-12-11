@@ -14,6 +14,7 @@
 ## Integration Snippets
 
 ### Accelerate (non-Transformers PyTorch)
+
 ```python
 from accelerate import init_empty_weights
 from accelerate.utils import BnbQuantizationConfig, load_and_quantize_model
@@ -37,6 +38,7 @@ quantized_model = load_and_quantize_model(
 ```
 
 ### PEFT + QLoRA
+
 ```python
 from peft import prepare_model_for_kbit_training, LoraConfig, get_peft_model
 
@@ -51,6 +53,7 @@ model = get_peft_model(model_4bit, lora_config)
 ```
 
 ### 8-bit Optimizer via Trainer
+
 ```python
 training_args = TrainingArguments(
     optim="paged_adamw_32bit",  # paged states reduce optimizer memory
@@ -58,12 +61,14 @@ training_args = TrainingArguments(
 ```
 
 ## 4-bit Quantizer Modules
+
 - `bitsandbytes.nn.Linear4bit` — base 4-bit quantized linear (FP4 or NF4)
 - `bitsandbytes.nn.LinearFP4` — explicit FP4 data type
 - `bitsandbytes.nn.LinearNF4` — explicit NF4 data type (normalized bins under N(0,1))
 - `bitsandbytes.nn.Params4bit` — parameter container for 4-bit state
 
 ## Key Facts
+
 - **NF4** is preferred for LLMs because it calibrates quantization bins to a standard normal distribution.
 - **Double quantization** quantizes the quantization constants themselves, saving ~0.37 bits/parameter.
 - **bfloat16** is the optimal compute dtype on Ampere+ GPUs. float16 risks inf/nan; float32 is safe but slow.
@@ -71,6 +76,7 @@ training_args = TrainingArguments(
 - **Jetson L4T** cannot use standard Linux aarch64 wheels — mismatch is in CUDA library/ABI layer, not cubins.
 
 ## Authoritative Sources
+
 - `https://huggingface.co/docs/bitsandbytes/main/en/index`
 - `https://huggingface.co/docs/bitsandbytes/main/en/quickstart`
 - `https://huggingface.co/docs/bitsandbytes/main/en/integrations`

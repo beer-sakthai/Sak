@@ -32,6 +32,7 @@ Use this table when porting prompts or workflows from AUTOMATIC1111 / ComfyUI to
 | `Karras` | `use_karras_sigmas=True` |
 
 ## Pitfalls
+
 - Discrete schedulers expect integer `timestep`; continuous schedulers expect float `sigmas`.
 - Some A1111 names (e.g. `DPM++ 2S a`) have no exact match in Diffusers; use `DPMSolverSinglestepScheduler` as closest equivalent.
 - `DPM adaptive` and `DPM fast` from k-diffusion are not implemented in Diffusers.

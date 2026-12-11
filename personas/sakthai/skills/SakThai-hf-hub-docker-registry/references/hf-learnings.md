@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-hub-docker-registry — Hugging Face Hub Docker Registry Complete Reference (Topic #254)
 
 ### Summary
+
 Comprehensive deep-dive on the Hugging Face Hub Docker Container Registry — the standard Docker V2 registry at `registry.hf.space` that powers Docker-based Spaces, Jobs batch inference, and local development workflows. Covers registry authentication (HF tokens), Docker Spaces build/runtime constraints, Jobs popular images (vLLM, TRL), secrets management, local execution with `docker run`, storage persistence patterns, and zero-cost pathways for development.
 
 ### Source
+
 - HF Docker Spaces SDK: https://huggingface.co/docs/hub/en/spaces-sdks-docker
 - HF Run Spaces with Docker: https://huggingface.co/docs/hub/en/spaces-run-with-docker
 - HF Jobs Popular Images: https://huggingface.co/docs/hub/en/jobs-popular-images
@@ -21,6 +23,7 @@ registry.hf.space
 ```
 
 The registry uses the standard Docker V2 API protocol and supports:
+
 - `docker login` / `docker logout` — authentication
 - `docker pull` — download images
 - `docker push` — upload images (requires authentication)
@@ -37,6 +40,7 @@ docker login registry.hf.space -u <your-hf-username> --password-stdin
 ```
 
 Alternatively:
+
 ```bash
 echo <HF_TOKEN> | docker login registry.hf.space -u <username> --password-stdin
 ```
@@ -48,6 +52,7 @@ The token must have at least `read` scope for pulling public images, and `write`
 Docker Spaces are the primary consumer of the HF Docker registry. When you create a Space with `sdk: docker`, Hugging Face builds your Docker image and stores it in the registry, then deploys it.
 
 **Dockerfile requirements:**
+
 - The container runs as **UID 1000** — you must create a matching user in your Dockerfile:
 
 ```dockerfile
@@ -64,14 +69,17 @@ RUN --mount=type=secret,id=SECRET_EXAMPLE \
 ```
 
 **CPU/GPU base images:**
+
 - Use `nvidia/cuda:12.4.1-runtime-ubuntu22.04` or similar from Docker Hub as base for GPU Spaces
 - Use `python:3.11-slim` or similar for CPU-only Spaces
 
 **Persistence:**
+
 - Data written to disk is **lost on restart** — use Storage Buckets or HF Hub repos for persistence
 - Attach a Storage Bucket via environment variables for checkpoint/log persistence
 
 **SDK choices for Docker Spaces:**
+
 - FastAPI, Go, Phoenix, ML Ops tools, JupyterLab, Streamlit, Gradio (wrapped in Docker), Plotly Dash, Panel, Tabby, Langfuse, etc.
 
 ### 4. Use Case: Jobs — Popular Images
@@ -100,6 +108,7 @@ docker run -p 7860:7860 my-space
 ```
 
 **For Spaces requiring authentication** to the HF Docker registry:
+
 ```bash
 docker login registry.hf.space -u <username>
 ```
@@ -168,9 +177,11 @@ uv run --image vllm/vllm-openai --flavor l4x4 my-script.py
 ## 2026-07-25: hf-hub-docker-registry-deep-dive-v2 — Docker Registry V2 API Architecture & Spaces/Jobs Deep-Dive (Topic #259)
 
 ### Summary
+
 Deep-dive on the Hugging Face Docker Container Registry's V2 API implementation, authentication flow, and how it powers Docker Spaces and Jobs. Covers the full Bearer token auth handshake (WWW-Authenticate challenge → token exchange), Docker V2 API endpoint structure (manifests, blobs, tags, catalog), Docker Spaces configuration (SDK setup, build-time secrets via `--mount=type=secret`, runtime env vars, multi-port internal networking, UID 1000 runtime user, no-GPU-during-build constraint), Jobs popular images (vLLM, TRL) with GPU framework image requirements (CUDA toolkit, nvcc, NCCL), local development workflow, and zero-cost pathways for development and testing.
 
 ### Source
+
 - Docker Spaces Docs: https://huggingface.co/docs/hub/en/spaces-sdks-docker
 - Jobs Popular Images: https://huggingface.co/docs/hub/en/jobs-popular-images
 - Docker Distribution V2 Spec: https://distribution.github.io/distribution/
@@ -179,6 +190,7 @@ Deep-dive on the Hugging Face Docker Container Registry's V2 API implementation,
 - hf CLI for Jobs: `hf jobs uv run --image <image> --flavor <gpu> <script>`
 
 ### Skill
+
 hf-hub-docker-registry — Hugging Face Hub Docker Registry deep-dive: full Docker V2 API implementation, Bearer auth flow, Spaces SDK (docker/app_port/secrets/buildtime-mounts), Jobs popular images (vLLM/TRL), GPU framework image requirements, local development with docker build/run, multi-port networking, and zero-cost pathways
 
 ---
@@ -199,6 +211,7 @@ Registry → Client: 200 {manifests...}
 ```
 
 Key characteristics:
+
 - Short-lived tokens (300 seconds / 5 minutes)
 - HF user access tokens are exchanged for registry-scoped tokens
 - Scopes are per-repository (`repository:<namespace>/<image>:pull,push`)
@@ -228,6 +241,7 @@ Images in the HF registry follow: `registry.hf.space/<hf-username-or-org>/<image
 For **Spaces**, the image name corresponds to the Space name. When you push a Docker Space, your image goes to `registry.hf.space/<your-username>/<space-name>:latest` (or your specific tag).
 
 For **Jobs**, popular prebuilt images are available:
+
 - `vllm/vllm-openai` — vLLM inference engine with CUDA toolkit
 - `huggingface/trl` — TRL training library
 
@@ -263,6 +277,7 @@ app_port: 7860
 | Secrets | `--mount=type=secret` (Docker BuildKit) | Env vars via `os.environ` |
 
 **Build-time Variables:** Passed as Docker `--build-arg`. Declared with `ARG` in the Dockerfile:
+
 ```dockerfile
 ARG MODEL_REPO_NAME
 FROM python:latest
@@ -270,6 +285,7 @@ RUN predict.py $MODEL_REPO_NAME
 ```
 
 **Build-time Secrets:** Use Docker BuildKit `--mount=type=secret`:
+
 ```dockerfile
 # Mount secret and use its value
 RUN --mount=type=secret,id=SECRET_EXAMPLE,mode=0444,required=true \
@@ -293,14 +309,17 @@ Secrets are created in the Space Settings tab. Build-time secrets are NOT availa
 #### 2.4 GPU at Runtime
 
 Docker Spaces **do support GPUs at runtime** (unlike during build):
+
 - **ZeroGPU Spaces** — free GPU runtime (NVIDIA A100) with `spaces-zero-gpu` tag
 - **Paid GPU upgrades** — dedicated GPU (T4, L4, L40S, A100, H100)
 
 For ZeroGPU Spaces specifically:
+
 ```dockerfile
 FROM nvidia/cuda:12.1-runtime-ubuntu22.04
 # ... install your app
 ```
+
 The ZeroGPU system injects `CUDA_VISIBLE_DEVICES` and mounts the GPU device automatically.
 
 #### 2.5 Local Development
@@ -342,6 +361,7 @@ GPU libraries need more than a Python package — they need **system-level CUDA 
 | FlashInfer | Prebuilt JIT kernels for attention |
 
 Without `--image`, `hf jobs uv run` uses a bare Python image (`ghcr.io/astral-sh/uv:python3.12-bookworm`) that has no CUDA toolkit. This causes errors like:
+
 ```
 RuntimeError: Could not find nvcc and default cuda_home='/usr/local/cuda' doesn't exist
 ```

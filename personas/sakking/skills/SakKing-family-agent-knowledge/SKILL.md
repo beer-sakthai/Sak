@@ -24,6 +24,7 @@ Operated by **SakKing** (`@sakking_agent_bot`), Deputy 1 and General Assistant/R
 ## 1. Principles for Answering Model Capability Inquiries
 
 When evaluating what a SakThai or family model can do:
+
 1. **Check HF First**: Inspect live repository metadata on Hugging Face (`huggingface.co/Nanthasit`). Never answer from memory alone.
 2. **Verify `pipeline_tag`**:
    - `text-generation`: Text-only LLM.
@@ -48,5 +49,6 @@ When evaluating what a SakThai or family model can do:
 ## 3. Reference Documents
 
 For detailed command tables, monorepo directory trees, and model discovery logs:
+
 - [Monorepo Architecture & Commands Reference](./references/monorepo_architecture_and_commands.md)
 - [Nano Banana Discovery Log](./references/nano-banana-discovery.md)

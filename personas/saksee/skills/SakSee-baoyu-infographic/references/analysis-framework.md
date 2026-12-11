@@ -5,6 +5,7 @@ Deep analysis framework applying instructional design principles to infographic 
 ## Purpose
 
 Before creating an infographic, thoroughly analyze the source material to:
+
 - Understand the content at a deep level
 - Identify clear learning objectives for the viewer
 - Structure information for maximum clarity and retention
@@ -46,6 +47,7 @@ Approach content analysis as a **world-class instructional designer**:
 Every infographic should have 1-3 clear learning objectives.
 
 **Good Learning Objectives**:
+
 - Specific and measurable
 - Focus on what the viewer will understand, not just see
 - Written from the viewer's perspective
@@ -106,6 +108,7 @@ Identify what can be shown rather than told:
 | **Lists** | Preserve order and wording |
 
 **Never**:
+
 - Round numbers
 - Paraphrase quotes
 - Substitute simpler words

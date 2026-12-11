@@ -19,6 +19,7 @@ tags:
 Transform your existing frontend code (React + Vite, Next.js, Angular, Vue, etc.) into a Stitch Design so you can iterate and improve it using Stitch.
 
 This skill orchestrates three other skills in sequence:
+
 1. `extract-static-html`: Extract a single self-contained HTML file from your build output or running dev server (e.g., Vite dev server or Angular CLI `ng serve`).
 2. `extract-design-md`: Analyze the source code (including Angular `angular.json`, external `.html` templates, theme files, and components) to create a design system (DESIGN.md).
 3. `upload-to-stitch`: Upload that HTML file and the design system to your Stitch project.
@@ -74,6 +75,7 @@ Use the same `upload-to-stitch` skill's script to upload the extracted HTML file
 Read SakSee's `SakSee-stitch-upload-to-stitch` skill for detailed instructions and script usage.
 
 You will need:
+
 - The path to the standalone HTML file generated in Step 1.
 - Your Stitch API Key (same key used in Step 4).
 - The target `projectId`.

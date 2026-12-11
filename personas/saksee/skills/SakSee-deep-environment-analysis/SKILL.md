@@ -16,6 +16,7 @@ tags:
 Perform deep research and systematic analysis of environment files with advanced diagnostic capabilities. This skill combines methodical investigation techniques with diagnostic tools to understand complex system states and file structures.
 
 ## When to Use
+
 - When investigating complex system configurations or environment files
 - When trying to understand why a process is behaving unexpectedly
 - When performing root cause analysis of system issues
@@ -24,6 +25,7 @@ Perform deep research and systematic analysis of environment files with advanced
 - When needing to diagnose file-based issues in complex systems
 
 ## Prerequisites
+
 - Basic understanding of Unix/Linux file systems
 - Familiarity with terminal commands and shell scripting
 - Access to the target environment for investigation
@@ -31,9 +33,11 @@ Perform deep research and systematic analysis of environment files with advanced
 - Git for version control of analysis findings
 
 ## How to Run
+
 Invoke through the `terminal` tool with appropriate commands for file investigation, or use `execute_code` for Python-based analysis. Use `delegate_task` for complex multi-step investigations.
 
 ## Quick Reference
+
 - `find /path -name "*pattern*" -type f` - Find files matching a pattern
 - `ls -la /path` - List directory contents with details
 - `file /path/to/file` - Determine file type
@@ -85,6 +89,7 @@ Invoke through the `terminal` tool with appropriate commands for file investigat
    - Save reports to version control for future reference
 
 ## Pitfalls
+
 - Assuming all repositories are standalone when they may be integrated components
 - Not checking for local modifications to files that may not be committed
 - Missing tools like `lsof` or `netstat` that are needed for process investigation
@@ -95,4 +100,5 @@ Invoke through the `terminal` tool with appropriate commands for file investigat
 - Ignoring git status that may show local changes not yet pushed
 
 ## Verification
+
 Run `find /opt/data -name "*analysis*" -type f` to verify analysis files are properly located, and `python3 -c "import json; print('Python analysis tools available')"` to verify Python environment is ready for analysis scripts.

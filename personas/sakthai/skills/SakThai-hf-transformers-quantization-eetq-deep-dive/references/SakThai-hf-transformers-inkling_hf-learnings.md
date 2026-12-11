@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-transformers-inkling — Inkling by Thinking Machines Lab (Transformers 5.14.0+) (Topic #298 Deepening)
 
 ### Summary
+
 Comprehensive deep-dive into **Inkling** — Thinking Machines Lab's 975B
 sparse MoE multimodal model (41B active) with 1M context window, added in
 Transformers 5.14.0 (2026-07-15). Accepts text, image, audio, and video inputs.
@@ -35,12 +36,14 @@ Inference Providers), and comprehensive evaluation results.
 | **Zero-cost inference** | HF Inference Providers (rate-limited, free), llama.cpp GGUF (needs quantized), token-limited |
 
 ### Files Created
+
 `hf-transformers-inkling/` — SKILL.md (author: SakThai, license: MIT, 13KB) +
 references/hf-learnings.md with complete architecture deep-dive, config
 parameter reference, inference patterns, deployment strategies, evaluation
 benchmarks, and zero-cost analysis.
 
 ### Sources
+
 - https://huggingface.co/thinkingmachines/Inkling — Official model card
 - https://huggingface.co/docs/transformers/main/en/model_doc/inkling — Transformers docs
 - https://huggingface.co/blog/thinkingmachines-inkling — Official blog post
@@ -48,5 +51,6 @@ benchmarks, and zero-cost analysis.
 - https://huggingface.co/thinkingmachines/Inkling/raw/main/config.json — Full config
 
 ### Tags
+
 `inkling` `transformers` `multimodal` `moe` `mtp` `speculative-decoding`
 `hybrid-attention` `relative-position` `sconv` `evaluation` `audio` `vision`

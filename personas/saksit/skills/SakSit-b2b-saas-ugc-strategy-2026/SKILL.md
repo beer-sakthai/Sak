@@ -238,6 +238,7 @@ Review Syndication (G2/Capterra)    Sales Enablement (Outreach/SalesLoft)
 ```
 
 Sync UGC platform with CRM to:
+
 - Tag contacts who provide UGC as advocates
 - Trigger UGC collection workflows based on lifecycle stage
 - Track UGC-attributed pipeline in opportunity records

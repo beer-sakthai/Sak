@@ -68,6 +68,7 @@ python3 /tmp/hermes-verify-<random>.py
 ```
 
 The script itself should:
+
 - Do all checks inline (YAML validity, API verification, file stat)
 - Write `PASS:` / `FAIL:` prefixed lines to stdout
 - `sys.exit(0)` on pass, `sys.exit(1)` on failure
@@ -78,6 +79,7 @@ The script itself should:
 Tirith's mass-deletion guard (3+ non-build files in 20s) will block it.
 
 Either:
+
 - Let the OS clean `/tmp` (temp files are ephemeral)
 - Run `rm` in a **separate subsequent terminal call**, well after the 20s window
 - **Best: delete the verify script with a single targeted `rm`**, one file per call
@@ -94,6 +96,7 @@ turn. This creates an infinite re-verify cycle until the files are actually
 gone.
 
 **Prevention:**
+
 - Never batch 3+ file deletions in one `rm` call
 - One `rm` per file, in separate terminal calls spaced >20s apart
 - Or simply leave temp files in `/tmp/` (ephemeral, cleaned on reboot) and
@@ -148,6 +151,7 @@ prompt echo leaking `search_code` into "generation").
 The cleanup is optional for `/tmp` files — `/tmp` is ephemeral anyway. But
 files in the working directory (`/opt/data/`) persist and WILL keep triggering
 the enforcement loop.
+
 ## Security scan triggers (what to avoid)
 
 | Pattern | Severity | Workaround |

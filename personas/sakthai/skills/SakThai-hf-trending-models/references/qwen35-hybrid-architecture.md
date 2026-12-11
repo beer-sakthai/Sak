@@ -161,6 +161,7 @@ The Qwen3.6-27B model card describes its layer layout explicitly:
 ```
 
 Breaking this down:
+
 - **64 layers total** — 48 Gated DeltaNet (linear-attention/SSM) layers + 16 Gated Attention (full-attention) layers
 - **Gated DeltaNet** is the specific linear-attention variant used — a gated version of DeltaNet that uses a delta rule for state updates, distinct from Mamba or Mamba2. This is a more specific name than the generic `linear_attention` label used in Qwen3.5-9B's config, though both serve the same hybrid role.
 - **Gated Attention** refers to the full-attention layers with `attn_output_gate: true` — a learned gating mechanism on the attention output projection (present in Qwen3.5-9B too).
@@ -187,6 +188,7 @@ Breaking this down:
 ### Implications for Deep-Dive Research
 
 When evaluating a Qwen3.6-27B based fine-tune:
+
 - The 64-layer depth means GGUF files are ~2× larger per-quant than 32-layer models at the same quantization — expect ~16 GB for Q4 vs ~8 GB for a 9B.
 - The 5120 hidden dimension means the KV cache per token is larger: ~2.5 MB per token at full attention vs ~1.6 MB for 4096-dim models (at same bit-width).
 - Fine-tunes that claim "Qwen3.6-27B base" should be compared against the baseline numbers above; the 0.647 ARC-C from the Qwen3.6 official eval is the reference.

@@ -20,16 +20,16 @@ like `AI.FORECAST`, `AI.KEY_DRIVERS`, `AI.DETECT_ANOMALIES`, and `AI.GENERATE`.
 
 ## Reference Directory
 
--   [AI Forecast](references/ai_forecast.md): Leveraging pre-trained
+- [AI Forecast](references/ai_forecast.md): Leveraging pre-trained
     TimesFM model for forecasting without custom training.
 
--   [AI Detect Anomalies](references/ai_detect_anomalies.md): Identify
+- [AI Detect Anomalies](references/ai_detect_anomalies.md): Identify
     deviations in time series data using pre-trained TimesFM model.
 
--   [AI Generate](references/ai_generate.md): General-purpose text and
+- [AI Generate](references/ai_generate.md): General-purpose text and
     content generation using Gemini models.
 
--   [AI Key Drivers](references/ai_key_drivers.md): Automatically identify
+- [AI Key Drivers](references/ai_key_drivers.md): Automatically identify
     dimensional segments most responsible for driving changes in a metric.
 
 ## Related Skills

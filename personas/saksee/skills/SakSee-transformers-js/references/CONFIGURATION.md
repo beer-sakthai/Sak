@@ -122,6 +122,7 @@ env.localModelPath = '/path/to/models/';
 ```
 
 **Default values:**
+
 - Browser: `allowLocalModels = false`, `localModelPath = '/models/'`
 - Node.js: `allowLocalModels = true`, `localModelPath = '/models/'`
 
@@ -197,6 +198,7 @@ env.cacheDir = null;
 ```
 
 For comprehensive caching documentation including:
+
 - Browser Cache API details and storage limits
 - Node.js filesystem cache structure and management
 - Custom cache implementations (Redis, database, S3)
@@ -243,6 +245,7 @@ env.backends.onnx.wasm.wasmPaths = '/static/wasm/';
 ```
 
 **Required files:**
+
 - `ort-wasm.wasm` - Main WASM binary
 - `ort-wasm-simd.wasm` - SIMD-enabled WASM binary
 - `ort-wasm-threaded.wasm` - Multi-threaded WASM binary
@@ -283,6 +286,7 @@ env.logLevel = LogLevel.INFO;
 ```
 
 Common values:
+
 - `LogLevel.DEBUG`
 - `LogLevel.INFO`
 - `LogLevel.WARNING`
@@ -364,8 +368,6 @@ env.allowLocalModels = true;
 env.localModelPath = './test-fixtures/models/';
 env.useFSCache = false;
 ```
-
-
 
 ## Environment Best Practices
 

@@ -154,6 +154,25 @@ def _check_yaml_key(data: Any, doc: dict[str, Any]) -> float:
     return 1.0 if key_to_check in data else 0.0
 
 
+def _check_mcp_tool_use(data: Any, doc: dict[str, Any]) -> float:
+    """Validator: the model picked the expected MCP tool and its arguments.
+
+    1.0 = right tool and every expected argument matches;
+    0.5 = right tool, but an expected argument is missing or wrong;
+    0.0 = wrong tool, or not a tool-call object.
+    """
+    if not isinstance(data, dict) or data.get("tool") != doc.get("expected_tool"):
+        return 0.0
+    args = data.get("arguments")
+    args = args if isinstance(args, dict) else {}
+    expected = doc.get("expected_args") or {}
+    if all(args.get(key) == value for key, value in expected.items()):
+        return 1.0
+    return 0.5
+
+
+process_results_mcp_tool_use = _make_process_results(_parse_prediction_as_json, _check_mcp_tool_use)
+
 process_results_json_validity = _make_process_results(
     _parse_prediction_as_json, _check_json_validity
 )

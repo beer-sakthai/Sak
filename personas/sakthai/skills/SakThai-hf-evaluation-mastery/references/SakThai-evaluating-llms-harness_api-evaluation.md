@@ -5,12 +5,14 @@ Guide to evaluating OpenAI, Anthropic, and other API-based language models.
 ## Overview
 
 The lm-evaluation-harness supports evaluating API-based models through a unified `TemplateAPI` interface. This allows benchmarking of:
+
 - OpenAI models (GPT-4, GPT-3.5, etc.)
 - Anthropic models (Claude 3, Claude 2, etc.)
 - Local OpenAI-compatible APIs
 - Custom API endpoints
 
 **Why evaluate API models**:
+
 - Benchmark closed-source models
 - Compare API models to open models
 - Validate API performance
@@ -48,6 +50,7 @@ lm_eval --model openai-completions \
 ```
 
 **Supports**:
+
 - `generate_until`: ✅
 - `loglikelihood`: ✅
 - `loglikelihood_rolling`: ✅
@@ -65,6 +68,7 @@ lm_eval --model openai-chat-completions \
 ```
 
 **Supports**:
+
 - `generate_until`: ✅
 - `loglikelihood`: ❌ (no logprobs)
 - `loglikelihood_rolling`: ❌
@@ -85,6 +89,7 @@ lm_eval --model openai-chat-completions \
 ```
 
 **Parameters**:
+
 - `model`: Model identifier (required)
 - `base_url`: API endpoint (default: OpenAI)
 - `num_concurrent`: Concurrent requests (default: 5)
@@ -108,6 +113,7 @@ print(f"Estimated cost: ${total_cost:.2f}")
 ```
 
 **Cost-saving tips**:
+
 - Use `--limit N` for testing
 - Start with `gpt-3.5-turbo` before `gpt-4`
 - Set `max_gen_toks` to minimum needed
@@ -159,11 +165,13 @@ lm_eval --model anthropic-chat \
 ### Cost Management
 
 Anthropic pricing (as of 2024):
+
 - Claude 3.5 Sonnet: $3.00 / 1M input, $15.00 / 1M output
 - Claude 3 Opus: $15.00 / 1M input, $75.00 / 1M output
 - Claude 3 Haiku: $0.25 / 1M input, $1.25 / 1M output
 
 **Budget-friendly strategy**:
+
 ```bash
 # Test on small sample first
 lm_eval --model anthropic-chat \
@@ -185,6 +193,7 @@ Many local inference servers expose OpenAI-compatible APIs (vLLM, Text Generatio
 ### vLLM Local Server
 
 **Start server**:
+
 ```bash
 vllm serve meta-llama/Llama-2-7b-hf \
   --host 0.0.0.0 \
@@ -192,6 +201,7 @@ vllm serve meta-llama/Llama-2-7b-hf \
 ```
 
 **Evaluate**:
+
 ```bash
 lm_eval --model local-completions \
   --model_args \
@@ -205,6 +215,7 @@ lm_eval --model local-completions \
 ### Text Generation Inference (TGI)
 
 **Start server**:
+
 ```bash
 docker run --gpus all --shm-size 1g -p 8080:80 \
   ghcr.io/huggingface/text-generation-inference:latest \
@@ -212,6 +223,7 @@ docker run --gpus all --shm-size 1g -p 8080:80 \
 ```
 
 **Evaluate**:
+
 ```bash
 lm_eval --model local-completions \
   --model_args \
@@ -223,12 +235,14 @@ lm_eval --model local-completions \
 ### Ollama
 
 **Start server**:
+
 ```bash
 ollama serve
 ollama pull llama2:7b
 ```
 
 **Evaluate**:
+
 ```bash
 lm_eval --model local-completions \
   --model_args \
@@ -240,11 +254,13 @@ lm_eval --model local-completions \
 ### llama.cpp Server
 
 **Start server**:
+
 ```bash
 ./server -m models/llama-2-7b.gguf --host 0.0.0.0 --port 8080
 ```
 
 **Evaluate**:
+
 ```bash
 lm_eval --model local-completions \
   --model_args \
@@ -350,6 +366,7 @@ python scripts/compare_results.py \
 ### Rate Limiting
 
 Respect API rate limits:
+
 ```bash
 lm_eval --model openai-chat-completions \
   --model_args \
@@ -362,6 +379,7 @@ lm_eval --model openai-chat-completions \
 ### Reproducibility
 
 Set temperature to 0 for deterministic results:
+
 ```bash
 lm_eval --model openai-chat-completions \
   --model_args model=gpt-4-turbo \
@@ -370,6 +388,7 @@ lm_eval --model openai-chat-completions \
 ```
 
 Or use `seed` for sampling:
+
 ```bash
 lm_eval --model anthropic-chat \
   --model_args model=claude-3-5-sonnet-20241022 \
@@ -380,6 +399,7 @@ lm_eval --model anthropic-chat \
 ### Caching
 
 API models automatically cache responses to avoid redundant calls:
+
 ```bash
 # First run: makes API calls
 lm_eval --model openai-chat-completions \
@@ -399,6 +419,7 @@ Cache location: `~/.cache/lm_eval/`
 ### Error Handling
 
 APIs can fail. Use retries:
+
 ```bash
 lm_eval --model openai-chat-completions \
   --model_args \
@@ -413,6 +434,7 @@ lm_eval --model openai-chat-completions \
 ### "Authentication failed"
 
 Check API key:
+
 ```bash
 echo $OPENAI_API_KEY  # Should print sk-...
 echo $ANTHROPIC_API_KEY  # Should print sk-ant-...
@@ -421,6 +443,7 @@ echo $ANTHROPIC_API_KEY  # Should print sk-ant-...
 ### "Rate limit exceeded"
 
 Reduce concurrency:
+
 ```bash
 --model_args num_concurrent=1
 ```
@@ -430,6 +453,7 @@ Or add delays between requests.
 ### "Timeout error"
 
 Increase timeout:
+
 ```bash
 --model_args timeout=180
 ```
@@ -437,6 +461,7 @@ Increase timeout:
 ### "Model not found"
 
 For local APIs, verify server is running:
+
 ```bash
 curl http://localhost:8000/v1/models
 ```
@@ -444,6 +469,7 @@ curl http://localhost:8000/v1/models
 ### Cost Runaway
 
 Use `--limit` for testing:
+
 ```bash
 lm_eval --model openai-chat-completions \
   --model_args model=gpt-4-turbo \

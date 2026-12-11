@@ -15,10 +15,12 @@ Format string: Q = quantised, 1 = 1 bit, 0 = unsigned, g128 = group size 128
 ```
 
 Each weight is stored as a single bit:
+
 - `0` → decode as `−scale`
 - `1` → decode as `+scale`
 
 Every group of 128 weights shares one FP16 scale factor. On decode:
+
 ```
 weight_i = (bit_i ? 1.0 : -1.0) * scale_group
 ```
@@ -57,12 +59,14 @@ The 1-bit Bonsai delivers ~2.7× the density of IQ2_XXS and over 10× FP16. Use 
 ## Hybrid Attention at 1-bit
 
 Bonsai inherits Qwen3.6-27B's hybrid-attention backbone:
+
 - **64 layers total**, split as `16 × (3× Gated DeltaNet → 1× Gated Attention → FFN)`
 - **Gated DeltaNet** — linear-attention / SSM variant using a delta rule for state updates. Sub-quadratic in context length; ~75% of layers use this
 - **Gated Attention** — standard full causal attention with learned gating on the output projection (`attn_output_gate: true`). ~25% of layers
 - This 75/25 split keeps the KV cache manageable: only 16 of 64 layers grow a full `O(L²)` cache (~4.3 GB at the full 262K window in FP16)
 
 Key dimensions:
+
 - `hidden_size`: 5120
 - `intermediate_size`: 15360 (3× hidden)
 - `num_attention_heads`: 20 (full-attention GQA heads)
@@ -106,6 +110,7 @@ The drafter shares embeddings and output head with the target — its unique wei
 ### Why It Matters
 
 Conventional sub-4-bit quantisation collapses on reasoning-heavy benchmarks but preserves surface-level metrics. Example with Qwen3.6-27B IQ2_XXS (2.8 bpw):
+
 - MMLU-Redux: **88.93** (looks fine!)
 - AIME26: **57.50** (catastrophic!)
 - LiveCodeBench: **56.40** (catastrophic!)

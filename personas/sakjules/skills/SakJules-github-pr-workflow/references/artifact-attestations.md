@@ -11,6 +11,7 @@
 `actions/attest` is GitHub's unified, first-party GitHub Action for generating cryptographically signed attestations for workflow artifacts. It replaces and unifies the earlier `actions/attest-build-provenance` and `actions/attest-sbom` actions into a single high-performance engine powered internally by `@actions/attest`.
 
 In the House of Sak automation and DevSecOps ecosystem, this action establishes:
+
 1. **SLSA Build Provenance (Level 3)** — Non-forgeable cryptographic evidence documenting the source repository, commit SHA, workflow file, builder environment, and input materials used to produce distribution artifacts.
 2. **Software Bill of Materials (SBOM) Integrity** — Cryptographic binding connecting the built binary packages (`dist/*.whl`, `dist/*.tar.gz`) to their SPDX or CycloneDX dependency manifests.
 3. **Keyless Signing via Sigstore** — Uses GitHub's native OpenID Connect (OIDC) identity provider and Sigstore root Certificate Authority (Fulcio) to sign attestations without managing long-lived cryptographic keys or secrets.
@@ -42,6 +43,7 @@ permissions:
 ## 3. Attestation Types & Workflows
 
 ### 3.1 SLSA Build Provenance Attestation (Default)
+
 When invoked with `subject-path` (or discovered subjects) and no `sbom-path` or `predicate`, the action automatically produces a SLSA build provenance predicate (`https://slsa.dev/provenance/v1.0`):
 
 ```yaml
@@ -52,6 +54,7 @@ When invoked with `subject-path` (or discovered subjects) and no `sbom-path` or 
 ```
 
 ### 3.2 SBOM Attestation
+
 Binds a software bill of materials (SPDX or CycloneDX JSON) to the build artifacts:
 
 ```yaml
@@ -63,6 +66,7 @@ Binds a software bill of materials (SPDX or CycloneDX JSON) to the build artifac
 ```
 
 ### 3.3 Custom In-Toto Predicate Attestation
+
 Allows domain-specific security, evaluation, or benchmark claims:
 
 ```yaml
@@ -75,6 +79,7 @@ Allows domain-specific security, evaluation, or benchmark claims:
 ```
 
 ### 3.4 Container Image Attestation
+
 Attests OCI container images with registry push:
 
 ```yaml

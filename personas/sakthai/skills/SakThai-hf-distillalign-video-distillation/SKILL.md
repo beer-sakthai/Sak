@@ -30,6 +30,7 @@ Reference for the **DistillAlign** method (arXiv 2607.26811, Riemann Dynamics + 
 ## The problem
 
 Autoregressive video distillation (Wan2.1 family) uses a multi-stage pipeline:
+
 1. **Initializer** stage — train a student toward the teacher.
 2. **DMD stage** — Distribution Matching Distillation.
 

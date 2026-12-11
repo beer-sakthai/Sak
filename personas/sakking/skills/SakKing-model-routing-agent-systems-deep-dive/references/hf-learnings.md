@@ -31,6 +31,7 @@ Key insight: Routing isn't about choosing models — it's about optimizing syste
 **Lesson:** Actual cost depends on the interaction between the model, the workload, and the serving infrastructure. A router that only looks at pricing sheets is optimizing against the wrong numbers.
 
 **Practical pattern for HF Inference Providers:**
+
 - HF Provider caching behavior varies by provider (some offer prompt caching, some don't)
 - Effective cost = (cache-miss tokens × miss price) + (cache-hit tokens × hit price) + output tokens
 - Agent workloads with repeated system prompts benefit most from providers with aggressive caching
@@ -60,6 +61,7 @@ Key insight: Routing isn't about choosing models — it's about optimizing syste
 **Naive assumption:** Bigger models are slower, smaller ones are faster.
 
 **Reality:** What the user experiences depends on:
+
 - **Routing overhead** — the router itself adds latency
 - **Infrastructure factors** — which hardware, cache warmth, endpoint load
 - **Routing granularity** — routing once per task (low overhead) vs. routing at every step (flexible but expensive)
@@ -177,6 +179,7 @@ Route requests to models based on the skill domain:
 #### Pattern B: Step-Level Dynamic Routing
 
 Route at every agent step rather than once per task. More flexible but:
+
 - Higher overhead (each decision point adds latency)
 - Needs lightweight router (~6ms per decision as IBM achieved)
 - Can adapt mid-execution if task difficulty changes
@@ -192,6 +195,7 @@ Operating Point C: Min cost (small model, lower accuracy)
 ```
 
 Select operating point dynamically based on:
+
 - Current budget remaining
 - Task criticality (inferred from request context)
 - Latency SLA requirements
@@ -200,6 +204,7 @@ Select operating point dynamically based on:
 #### Pattern D: Caching-Aware Routing
 
 Since caching dominates real cost:
+
 - Track cache hit rates per model/provider
 - Route repetitive tasks to providers with aggressive caching
 - Route novel tasks to models with best raw quality (cache matters less)

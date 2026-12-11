@@ -23,8 +23,10 @@ Status legend: ✅ done · 📋 decision recorded (re-derivation is follow-on wo
 | `DASHBOARD_IMPROVEMENTS.md` | 📋 folded (see below) | 426-line v1 Streamlit proposal by a third-party agent. Most "weaknesses" it lists are already addressed in v2 (Phase 8: session analytics, token-by-model, export/import) or deferred to v3. Declined as a standalone doc; the few still-open ideas are captured under [Dashboard backlog](#dashboard-backlog). |
 
 ### Dashboard backlog
+
 Still-open, genuinely-v2-relevant ideas distilled from OG `DASHBOARD_IMPROVEMENTS.md`
 (everything else there is done or v3-scoped):
+
 - Mobile/responsive breakpoints for the Streamlit layout.
 - Inline fact editing/deletion from the Memory tab (currently read-only there;
   mutation is CLI/MCP-only via `forget`).

@@ -75,6 +75,7 @@ The primary decorator for registering Gradio API endpoints:
 | `stream_every` | `float` | `0.5` | SSE stream update interval (seconds) |
 
 Can be used with or without parentheses:
+
 ```python
 @app.api
 def hello(name: str) -> str: ...
@@ -348,6 +349,7 @@ if __name__ == "__main__":
 Server mode natively supports three MCP primitives:
 
 **1. Tools** — `@server.mcp.tool(name)`
+
 - Type-annotated Python functions become callable by MCP clients
 - Docstrings become tool descriptions
 - Parameters become JSON Schema inputs
@@ -355,16 +357,19 @@ Server mode natively supports three MCP primitives:
 - Can be stacked with `@server.api()` for dual Gradio+MCP registration
 
 **2. Resources** — `@server.mcp.resource(uri)`
+
 - Static resources: `@server.mcp.resource("static://config")` returns a fixed value
 - Dynamic resources: the decorated function receives the URI parameters
 - `mime_type` parameter controls content type
 
 **3. Prompts** — `@server.mcp.prompt(name)`
+
 - Template functions that accept arguments and return prompt messages
 - Results are rendered as ChatMessage arrays
 - Useful for LLM prompt templates exposed via MCP
 
 **Enabling MCP**: Pass `mcp_server=True` to `launch()`:
+
 ```python
 app.launch(mcp_server=True)
 ```

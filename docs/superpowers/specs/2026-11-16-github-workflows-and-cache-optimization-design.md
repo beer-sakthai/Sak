@@ -45,6 +45,7 @@ The `Sak-Family-Agent` repository orchestrates extensive CI/CD validation across
 ### 3.1 Workflow Cache De-duplication & Native uv Standardization
 
 #### A. Files to Update
+
 - `.github/workflows/verify-assets.yml`:
   - Remove redundant `actions/cache` step (`Cache uv`).
   - Configure `astral-sh/setup-uv` with `enable-cache: true` and `cache-dependency-glob: "uv.lock"`.
@@ -71,6 +72,7 @@ The `Sak-Family-Agent` repository orchestrates extensive CI/CD validation across
 ### 3.2 Missing Concurrency Control (`code-review.yml`)
 
 Add concurrency control immediately below `permissions`:
+
 ```yaml
 concurrency:
   group: gemini-code-review-${{ github.event.issue.number }}
@@ -80,6 +82,7 @@ concurrency:
 ### 3.3 Event-Driven PR Cache Eviction (`cache-cleanup.yml`)
 
 Create `.github/workflows/cache-cleanup.yml`:
+
 ```yaml
 name: Cleanup PR Caches
 
@@ -122,6 +125,7 @@ jobs:
 ### 3.4 Immediate Stale Cache Backlog Pruning
 
 Run a controlled sweep using the GitHub CLI:
+
 1. Identify all caches associated with closed/merged PR refs (`refs/pull/*/merge`).
 2. Delete each dead cache via `gh api -X DELETE "repos/beer-sakthai/Sak-Family-Agent/actions/caches/<id>"`.
 3. Verify reduction in total cache count and storage usage via `gh cache list`.

@@ -1,12 +1,15 @@
 # HF Learnings: Billing and Subscription Plans
 
 ## Topic
+
 `hf-hub-billing-and-subscription-plans`
 
 ## Date
+
 2026-07-26
 
 ## Sources
+
 - https://huggingface.co/docs/hub/en/billing — "Billing & Subscription"
 - https://huggingface.co/subscribe/pro — "PRO Subscription Benefits"
 - https://huggingface.co/pricing — Pricing page
@@ -36,6 +39,7 @@ Hugging Face offers four tiers of service:
 ## 2. PRO Plan
 
 ### Cost
+
 Monthly subscription paid via credit card. Billed separately from any pay-as-you-go compute usage.
 
 ### Storage Benefits
@@ -81,6 +85,7 @@ SSH/VS Code support for Spaces — faster iteration cycles with direct access to
 ## 3. Team Plan
 
 ### Cost
+
 - Monthly subscription billed per seat
 - Payment via credit card or AWS account
 - Number of seats updates automatically at renewal to match org member count
@@ -275,21 +280,27 @@ For users on the free tier (like Beer's use case — no income):
 ## 9. Common Questions
 
 ### Q: Can I pay for PRO with something other than a credit card?
+
 A: PRO subscriptions require a credit card via Stripe. Team subscriptions also support AWS billing. Enterprise uses annual contracts with flexible payment options.
 
 ### Q: What happens when I exceed my storage limit?
+
 A: For private storage, overage is billed in 1 TB increments. Public storage limits are higher; exceeding them may result in rate limiting or outreach from HF.
 
 ### Q: Are PRO benefits included in Team/Enterprise?
+
 A: Yes. Each seat in a Team/Enterprise plan gets the equivalent of PRO-level storage, inference credits, and ZeroGPU allocation.
 
 ### Q: Can I try PRO before subscribing?
+
 A: HF does not publicly advertise a free trial for PRO. Check the PRO subscription page for current promotions.
 
 ### Q: How do inference credits work?
+
 A: Credits are consumed per-token when using Inference Providers (serverless API). Different models have different per-token credit costs. Free tier has a limited daily/monthly allowance; PRO gets 20× more.
 
 ### Q: Is there a student or academic discount?
+
 A: HF does not publicly advertise academic pricing. Enterprise plans may negotiate educational discounts via account executives.
 
 ---
@@ -315,6 +326,8 @@ A: HF does not publicly advertise academic pricing. Enterprise plans may negotia
 ---
 
 ## Skill Created
+
 `hf-hub-billing-and-subscription-plans/` with:
+
 - `SKILL.md` — topic overview and metadata (author: SakThai, license: MIT)
 - `references/hf-learnings.md` — this full reference

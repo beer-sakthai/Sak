@@ -5,6 +5,7 @@
 ## Scene Design Philosophy
 
 Scenes are storytelling units, not effect demos. Every scene needs:
+
 - A **concept** — what is happening visually? Not "plasma + rings" but "emergence from void" or "crystallization"
 - An **arc** — how does it change over its duration? Build, decay, transform, reveal?
 - A **role** — how does it serve the larger video narrative? Opening tension, peak energy, resolution?
@@ -94,6 +95,7 @@ Each scene should be built around a *visual idea*, not an effect name.
 **Good:** "fx_emergence" — a point of light expands into a field. The name tells you *what happens*.
 
 Good scene concepts have:
+
 1. A **visual metaphor** (emergence, descent, collision, entropy)
 2. A **directional arc** (things change from A to B, not oscillate)
 3. **Motivated layer choices** (each layer serves the concept)
@@ -197,6 +199,7 @@ For a 15-second crescendo, 7 layers entering every 2 seconds works well. Use dif
 ## Scene Ordering
 
 For a multi-scene reel or video:
+
 - **Vary mood between adjacent scenes** — don't put two calm scenes next to each other
 - **Randomize order** rather than grouping by type — prevents "effect demo" feel
 - **End on the strongest scene** — crescendo or something with a clear payoff

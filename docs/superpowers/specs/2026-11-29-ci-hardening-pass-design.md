@@ -47,10 +47,12 @@ any existing workflow.
 - Preserve the **required status check `Quality gates`**. This is the
   display `name:` on the `quality` job (job key) in
   `repository-security-quality.yml`. Verified at edit time:
+
   ```yaml
     quality:
       name: Quality gates
   ```
+
   Do not change either the key `quality` or the display `name: Quality
   gates`. New sibling jobs (`docs-quality`, `path-collision-guard`) must
   NOT shadow that display name.
@@ -225,13 +227,16 @@ Codex review flagged the intermediate pattern during design review
 Two edits, same file:
 
 - Update the `header`:
+
   ```diff
   -  last-updated: "2026-11-20"
   -  last-reviewed: "2026-11-20"
   +  last-updated: "2026-12-XX"     # PR merge date
   +  last-reviewed: "2026-12-XX"
   ```
+
 - Fix the Bandit tool entry's `comment`:
+
   ```diff
   -        Runs as a gate in ci.yml with `-c pyproject.toml` over the installed
   -        package. Note this publishes no SARIF: the workflow that uploaded
@@ -293,10 +298,12 @@ Non-blocking by design — this is a reviewer prompt, not a gate.
 
 > **⚠ Blocker surfaced during builder-check.** The repository currently
 > has one case-only collision:
+>
 > ```
 > .Jules/palette.md
 > .jules/palette.md
 > ```
+>
 > Adding this guard as-written fails PR2 at merge. See "Open user decisions"
 > at the end of this doc — one of two user-facing calls is **which of the
 > two files to keep**, so PR2 can land green. The alternative is to start
@@ -497,6 +504,7 @@ load-bearing file: `npm ci` verifies every integrity hash in it.
 ```
 
 Rationale per rule:
+
 - `line-length`: off — documentation in this repo deliberately wraps long.
 - `no-inline-html`: off — the docs legitimately use HTML for tables and
   details blocks.
@@ -636,6 +644,7 @@ Surfaced during builder-check. Design doc otherwise ready.
 **Q1 — `.Jules/palette.md` vs `.jules/palette.md`: which file stays?**
 The guard in PR2 fails CI on first run with the current collision. Three
 options:
+
 - **A** — keep `.jules/palette.md`, delete `.Jules/`. Matches the
   lowercase convention used by other dotfile dirs in the repo.
 - **B** — keep `.Jules/palette.md`, delete `.jules/`.

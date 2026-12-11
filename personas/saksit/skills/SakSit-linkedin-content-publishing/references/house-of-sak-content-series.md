@@ -24,6 +24,7 @@
 ```
 
 ## Beer's content rules
+
 - No product pitch on story/recovery content
 - Always include mental health resources (Pieta 1800 247 247, Samaritans 116 123) if post mentions suicide
 - Achievement footer goes on EVERY post

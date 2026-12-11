@@ -29,6 +29,7 @@ AAA     Verse/Verse/Verse (strophic, no chorus)     (folk, storytelling)
 ```
 
 The six building blocks:
+
 - Intro      — set the mood, pull the listener in
 - Verse      — the story, the details, the world-building
 - Pre-Chorus — optional tension ramp before the payoff
@@ -44,6 +45,7 @@ that evolves. Structure serves the emotion, not the other way around.
 ## 2. Rhyme, Meter, and Sound
 
 RHYME TYPES (from tight to loose):
+
 - Perfect: lean/mean
 - Family: crate/braid
 - Assonance: had/glass (same vowels, different endings)
@@ -58,6 +60,7 @@ INTERNAL RHYME: Rhyming within a line, not just at the ends.
    from entropy" — "lies/flies," "trees/entropy" create internal echoes.
 
 METER: The rhythm of stressed vs unstressed syllables.
+
 - Matching syllable counts between parallel lines helps singability
 - The STRESSED syllables matter more than total count
 - Say it out loud. If you stumble, the meter needs work.
@@ -74,6 +77,7 @@ ENERGY MAPPING (rough idea, not prescription):
   Chorus: 8-9  |  Bridge: varies  |  Final Chorus: 9-10
 
 The most powerful dynamic trick: CONTRAST.
+
 - Whisper before a scream hits harder than just screaming
 - Sparse before dense. Slow before fast. Low before high.
 - The drop only works because of the buildup
@@ -87,17 +91,20 @@ strip back to vulnerability. Works for ballads, epics, anthems.
 ## 4. Writing Lyrics That Work
 
 SHOW, DON'T TELL (usually):
+
 - "I was sad" = flat
 - "Your hoodie's still on the hook by the door" = alive
 - But sometimes "I give my life" said plainly IS the power
 
 THE HOOK:
+
 - The line people remember, hum, repeat
 - Usually the title or core phrase
 - Works best when melody + lyric + emotion all align
 - Place it where it lands hardest (often first/last line of chorus)
 
 PROSODY — lyrics and music supporting each other:
+
 - Stable feelings (resolution, peace) pair with settled melodies,
   perfect rhymes, resolved chords
 - Unstable feelings (longing, doubt) pair with wandering melodies,
@@ -106,6 +113,7 @@ PROSODY — lyrics and music supporting each other:
 - But flip this if it serves the song
 
 AVOID (unless you're doing it on purpose):
+
 - Cliches on autopilot ("heart of gold" without earning it)
 - Forcing word order to hit a rhyme ("Yoda-speak")
 - Same energy in every section (flat dynamics)
@@ -118,12 +126,14 @@ AVOID (unless you're doing it on purpose):
 When rewriting an existing song with new lyrics:
 
 THE SKELETON: Map the original's structure first.
+
 - Count syllables per line
 - Mark the rhyme scheme (ABAB, AABB, etc.)
 - Identify which syllables are STRESSED
 - Note where held/sustained notes fall
 
 FITTING NEW WORDS:
+
 - Match stressed syllables to the same beats as the original
 - Total syllable count can flex by 1-2 unstressed syllables
 - On long held notes, try to match the VOWEL SOUND of the original
@@ -134,6 +144,7 @@ FITTING NEW WORDS:
 - Sing your new words over the original — if you stumble, revise
 
 CONCEPT:
+
 - Pick a concept strong enough to sustain the whole song
 - Start from the title/hook and build outward
 - Generate lots of raw material (puns, phrases, images) FIRST,
@@ -162,6 +173,7 @@ GOOD: "Cinematic orchestral spy thriller, 1960s Cold War era, smoky
 ```
 
 DESCRIBE THE JOURNEY, not just the genre:
+
 ```
 "Begins as a haunting whisper over sparse piano. Gradually layers
  in muted brass. Builds through the chorus with full orchestra.
@@ -170,6 +182,7 @@ DESCRIBE THE JOURNEY, not just the genre:
 ```
 
 TIPS:
+
 - V4.5+ supports up to 1,000 chars in Style field — use them
 - NO artist names or trademarks. Describe the sound instead.
   "1960s Cold War spy thriller brass" not "James Bond style"
@@ -216,6 +229,7 @@ Keep to 5-8 tags per section max — too many confuses the AI.
 Don't contradict yourself ([Calm] + [Aggressive] in same section).
 
 ### Custom Mode
+
 - Always use Custom Mode for serious work (separate Style + Lyrics)
 - Lyrics field limit: ~3,000 chars (~40-60 lines)
 - Always add structural tags — without them Suno defaults to
@@ -228,18 +242,21 @@ Don't contradict yourself ([Calm] + [Aggressive] in same section).
 AI vocalists don't read — they pronounce. Help them:
 
 PHONETIC RESPELLING:
+
 - Spell words as they SOUND: "through" -> "thru"
 - Proper nouns are highest failure rate — test early
 - "Nous" -> "Noose" (forces correct pronunciation)
 - Hyphenate to guide syllables: "Re-search", "bio-engineering"
 
 DELIVERY CONTROL:
+
 - ALL CAPS = louder, more intense
 - Vowel extension: "lo-o-o-ove" = sustained/melisma
 - Ellipses: "I... need... you" = dramatic pauses
 - Hyphenated stretch: "ne-e-ed" = emotional stretch
 
 ALWAYS:
+
 - Spell out numbers: "24/7" -> "twenty four seven"
 - Space acronyms: "AI" -> "A I" or "A-I"
 - Test proper nouns/unusual words in a short 30-second clip first

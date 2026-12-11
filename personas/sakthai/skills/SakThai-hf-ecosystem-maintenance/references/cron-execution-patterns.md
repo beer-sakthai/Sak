@@ -89,6 +89,7 @@ When `curl` output exceeds terminal's return limit (~50KB for long READMEs) and 
 ```
 
 The browser tool handles large content correctly and returns the full page snapshot. Use this for:
+
 - Reading full card content when you need to craft precise `old_string` for `patch`
 - Inspecting YAML frontmatter that spans many lines
 - Reviewing a card before deciding what to fix (no download needed)
@@ -105,9 +106,11 @@ resolved_path: /tmp/something/readme.md
 ```
 
 **Fix:** Always use absolute paths with `write_file`, preferably under `/opt/data/`:
+
 ```bash
 write_file /opt/data/readme.md "..."
 ```
+
 Or bypass `write_file` entirely with a Python heredoc (see Method B above).
 
 ### Workaround: `sed -i` when `patch` is denied on `/tmp/` paths
@@ -147,6 +150,7 @@ SEDFIX
 ```
 
 **When to use which:**
+
 - `sed -i` — simple single-line string replacement, table row insertion
 - Python read/modify/write — multi-line replacements, complex transformations
 - Both avoid the tool-level path guard because they execute inside the terminal process
@@ -198,6 +202,7 @@ wc -c <(curl -s "https://huggingface.co/Nanthasit/sakthai-context-7b-tools/raw/m
 Or use Python `urllib` with a heredoc (Method B, no pipe needed).
 
 **Do NOT use:**
+
 - `PUT /api/models/{id}` — returns 404
 - `PUT /api/repos/model/{id}/content/README.md` — returns 404
 - `POST /api/models/{id}/upload` — not a valid endpoint
@@ -298,6 +303,7 @@ cd / && rm -rf /tmp/repo
 ```
 
 **Key points for D2:**
+
 - Data files must be generated AND committed in the same session (unlike README-only updates, data generation is a multi-step file creation process)
 - The heredoc pattern is essential here — it avoids both `execute_code` blocking AND `write_file` /tmp denial
 - Always verify data count on HF after push (curl to raw URL)
@@ -308,9 +314,11 @@ cd / && rm -rf /tmp/repo
 ### Pitfall: `hf upload` returns 402 on Static Spaces
 
 `hf upload` with `--repo-type space` on an existing Static Space fails with:
+
 ```
 Error: Client error '402 Payment Required' for url 'https://huggingface.co/api/repos/create'
 ```
+
 This happens because `hf upload` checks repo existence via the create endpoint (which returns 402 for free-tier accounts). **Workaround:** Use Method D (git clone) for Spaces instead. The Python `upload_file` and `create_commit` APIs with `repo_type='space'` are also expected to work (untested on 2026-07-29).
 
 ## Dead Private-Link Fix Pattern
@@ -321,6 +329,7 @@ When a private model repo is linked from a public card (returns HTTP 401 for vis
 **After:** `~~English Embedding~~ *(private, → [Multilingual Embedding](https://huggingface.co/Nanthasit/sakthai-embedding-multilingual))*`
 
 Replace in both:
+
 1. Sibling pipeline/architecture tables
 2. Model family download tables
 
@@ -364,6 +373,7 @@ For YAML-specific checks, split on `---` first to isolate the frontmatter sectio
 ### Safe alternatives (both verified)
 
 **Method A — `cat >>` (bash heredoc, preferred):**
+
 ```bash
 cat >> /opt/data/Sak/LEARNING_JOURNAL.md << 'ENTRY'
 
@@ -372,9 +382,11 @@ cat >> /opt/data/Sak/LEARNING_JOURNAL.md << 'ENTRY'
 Content...
 ENTRY
 ```
+
 (Quoted `'ENTRY'` delimiter prevents shell expansion.)
 
 **Method B — `patch` (tool-based, safe for cron):**
+
 ```python
 patch(
     mode='replace',
@@ -383,6 +395,7 @@ patch(
     new_string='<full new entry appended after the separator>\\n---',
 )
 ```
+
 The `patch` tool performs a find-and-replace. When `old_string` is the unique last line/separator of the file and `new_string` replaces it with itself + the new content, the effect is an append. This is safe because `patch` does NOT overwrite the full file — it only modifies the matched region. The detection warning (`_warning: ... was last read with offset/limit pagination`) also fires for `patch`, just like `write_file` — if you see it, double-check your old_string is truly unique. Use enough surrounding context (3+ lines) to guarantee uniqueness.
 
 **Known failure mode — non-unique `old_string` in large journals:** When the journal has 900+ lines across many entries, a single-line `old_string` like `"|3. **Kaggle training** — ...\n"` can match **200+ times** because similar checklist patterns appear in every entry. The `patch` tool returns `Found N matches` and refuses. **Fix:** Use `cat >>` instead (Method A) — it's simpler and has no uniqueness constraint. Reserve `patch` for journals under 200 lines or when you can craft an old_string that is genuinely the file's last 3-5 lines (e.g., the final entry's closing separator `---`).
@@ -406,12 +419,15 @@ The fix instruction ("use `cat >>`, not `write_file`") has been recorded in the 
 If you accidentally overwrite LEARNING_JOURNAL.md:
 
 1. **Restore from sibling repo copy (fastest)** — the Sak repo maintains its own copy at the repo root. Copy it directly to your profile's location:
+
    ```bash
    cp /opt/data/Sak/LEARNING_JOURNAL.md /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
    ```
+
    This is faster than GitHub (no network), and often more recent because the repo copy syncs regularly. Verify with `wc -l` — should be 900+ lines (July 2026 baseline).
 
 2. **Restore from GitHub backup** (fallback if sibling copy is stale or missing):
+
    ```bash
    curl -s "https://raw.githubusercontent.com/beer-sakthai/Sak/main/LEARNING_JOURNAL.md" > /opt/data/profiles/sakthai/LEARNING_JOURNAL.md
    ```
@@ -430,6 +446,7 @@ If you accidentally overwrite LEARNING_JOURNAL.md:
 ### Detection
 
 The `write_file` tool shows a warning on overwrite:
+
 ```
 _warning: [path] was last read with offset/limit pagination (partial view).
 Re-read the whole file before overwriting it.

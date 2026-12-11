@@ -15,6 +15,7 @@ arguments: { "ig_user_id": "27647006041564332", "limit": 25 }
 ```
 
 Response is nested under `data.data[]` (double-wrapped). Each conversation has:
+
 - `id` — base64-encoded conversation_id (format: `aWdfZAG06...`)
 - `updated_time` — last activity timestamp (UTC)
 
@@ -28,6 +29,7 @@ arguments: { "conversation_id": "<base64_id_from_step_1>", "limit": 10 }
 ```
 
 Response `data.data[]` contains messages. Each message has:
+
 - `id` — message ID
 - `from.id` / `from.username` — sender PSID and username
 - `to.data[].username` — recipient
@@ -58,12 +60,14 @@ Beer requires that when an agent replies on his behalf, the recipient knows they
 ```
 
 Localize to Thai/English mix as appropriate. The signature must:
+
 1. Name the specific agent (SakSit, SakThai, etc.)
 2. State it's writing on Beer's behalf
 3. Reassure that Beer sees everything
 4. Match the language of the original reply
 
 ### Optional: Reply to a specific message
+
 Add `"reply_to_message_id": "<message_id>"` to create a visual reply link.
 
 ## Known errors
