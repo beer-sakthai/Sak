@@ -182,15 +182,15 @@ def test_smoke_fails_and_records_reason_when_recall_breaks(tmp_path: Path) -> No
         text=True,
     )
     assert res.returncode == 1
-    # CircleCI's mark-failed step sources this file; check the sourced value.
-    sourced = subprocess.run(
-        ["bash", "-c", 'source failure_reason.env && printf %s "$FAILURE_REASON"'],
+    # CircleCI's mark-failed step reads this file with sed (never source); check that value.
+    extracted = subprocess.run(
+        ["bash", "-c", "sed -n 's/^FAILURE_REASON=//p' failure_reason.env | head -n 1"],
         cwd=tmp_path,
         capture_output=True,
         text=True,
         check=True,
-    ).stdout
-    assert sourced == "Release smoke failed: tools/call recall did not read the fact back"
+    ).stdout.strip()
+    assert extracted == "Release smoke failed: tools/call recall did not read the fact back"
     marker = (tmp_path / "failure_reason.env").read_text().strip()
     assert (
         marker
