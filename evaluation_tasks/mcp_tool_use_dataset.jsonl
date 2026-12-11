@@ -1,0 +1,12 @@
+{"input": "Is the House of Sak system healthy right now?", "expected_tool": "sak_health_status", "expected_args": {}}
+{"input": "Give me the full runtime telemetry for the system, with all detailed flags.", "expected_tool": "sak_health_status", "expected_args": {"verbose": true}}
+{"input": "What is the current status of the Sak services?", "expected_tool": "sak_health_status", "expected_args": {}}
+{"input": "Show me the health check details including telemetry for every persona.", "expected_tool": "sak_health_status", "expected_args": {"verbose": true}}
+{"input": "List the skill domains that the sakthai persona is allowed to use.", "expected_tool": "sak_family_catalog", "expected_args": {"persona": "sakthai"}}
+{"input": "What specializations does the saksee persona have?", "expected_tool": "sak_family_catalog", "expected_args": {"persona": "saksee"}}
+{"input": "Show the catalog of all persona domains and specializations.", "expected_tool": "sak_family_catalog", "expected_args": {}}
+{"input": "Which domains does sakking cover? Only that persona, please.", "expected_tool": "sak_family_catalog", "expected_args": {"persona": "sakking"}}
+{"input": "Give me the catalog for every persona in the family.", "expected_tool": "sak_family_catalog", "expected_args": {}}
+{"input": "Check the health and also confirm the saktan persona's skill domains.", "expected_tool": "sak_health_status", "expected_args": {}}
+{"input": "Show the skill domains for the sakjules persona.", "expected_tool": "sak_family_catalog", "expected_args": {"persona": "sakjules"}}
+{"input": "Tell me whether the services are up, with verbose telemetry turned on.", "expected_tool": "sak_health_status", "expected_args": {"verbose": true}}

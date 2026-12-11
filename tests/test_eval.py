@@ -721,3 +721,18 @@ class TestExtensionsHealth:
         assert single["persona"] == "saksee"
         assert single["trials"] == 3
         assert single["all_trials_healthy"] is True
+
+
+class TestToolMetricsFields:
+    def test_new_fields_default_for_old_records(self) -> None:
+        # Records written before these fields existed must still load.
+        rec = _record()
+        assert rec.tool_error_count == 0
+        assert rec.tool_names == ()
+
+    def test_new_fields_round_trip_through_jsonl(self, tmp_path: Path) -> None:
+        log = tmp_path / "eval.jsonl"
+        record_eval(_record(tool_error_count=2, tool_names=("recall", "ghost")), path=log)
+        line = json.loads(log.read_text(encoding="utf-8").strip())
+        assert line["tool_error_count"] == 2
+        assert line["tool_names"] == ["recall", "ghost"]
