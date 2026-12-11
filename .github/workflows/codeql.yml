@@ -117,3 +117,16 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{ matrix.language }}"
+          # Keep the SARIF in the workspace so it can also be kept as an artifact.
+          output: sarif-results
+
+      # The code-scanning alerts API is not readable with the agent token, so keep
+      # the findings as an artifact (like scorecard.yml's "SARIF file") for triage.
+      - name: Keep CodeQL SARIF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-sarif-${{ matrix.language }}
+          path: sarif-results/*.sarif
+          retention-days: 14
+          if-no-files-found: warn
