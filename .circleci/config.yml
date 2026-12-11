@@ -2,6 +2,18 @@ version: 2.1
 
 # Mirrors the GitHub Actions gates: pytest with the 96% coverage floor,
 # Ruff check/format, and Bandit. Python range is >=3.11,<3.13.
+#
+# Deploys (main only, after every gate passes): build the Sak MCP image, push
+# ghcr.io/beer-sakthai/sak:<sha7>, validate it (scripts/ci/release_smoke.sh),
+# then promote :stable. Every step is tracked as a CircleCI deploy marker
+# (component sak-mcp, environment production). Rollback: .circleci/rollback.yml.
+# When a gate fails, a debug-hold approval keeps the workflow open so you can
+# "Rerun job with SSH" on the failed job; approve the hold to close it.
+#
+# Project environment variables (Project Settings > Environment Variables):
+#   GHCR_USER, GHCR_TOKEN            push to ghcr.io (token: write:packages)
+#   CIRCLECI_DEPLOY_ORG_ID           org id from the deploy hook URL
+#   CIRCLECI_DEPLOY_HOOK_SECRET      Org > Deploys > Webhook secrets
 
 commands:
   install-uv:
@@ -23,6 +35,34 @@ commands:
           key: uv-cache-v1-{{ checksum "uv.lock" }}
           paths:
             - ~/.cache/uv
+
+  ghcr-login:
+    description: Log in to ghcr.io with the project's GHCR_USER / GHCR_TOKEN
+    steps:
+      - run:
+          name: Log in to ghcr.io
+          command: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+  mark-failed:
+    description: Mark a deploy marker FAILED with the reason from failure_reason.env
+    parameters:
+      deploy-name:
+        type: string
+    steps:
+      - run:
+          name: Mark deploy failed
+          when: on_fail
+          command: |
+            FAILURE_REASON="step failed in job ${CIRCLE_JOB}"
+            if [ -f failure_reason.env ]; then source failure_reason.env; fi
+            circleci run release update << parameters.deploy-name >> \
+              --status=FAILED --failure-reason="$FAILURE_REASON"
+
+executors:
+  deployer:
+    docker:
+      - image: cimg/base:stable
+    resource_class: medium
 
 jobs:
   test:
@@ -77,12 +117,117 @@ jobs:
           name: Bandit
           command: ~/.local/bin/uv run --locked bandit -c pyproject.toml -r personas/sakthai
 
+  deploy-image:
+    executor: deployer
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Plan deploy marker
+          command: |
+            circleci run release plan sak-mcp-deploy \
+              --environment-name=production \
+              --component-name=sak-mcp \
+              --target-version="${CIRCLE_SHA1:0:7}"
+      - run:
+          name: Mark deploy running
+          command: circleci run release update sak-mcp-deploy --status=running
+      - ghcr-login
+      - run:
+          name: Build and push image
+          command: |
+            image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
+            if ! docker build -t "$image" . ; then
+              echo "FAILURE_REASON='docker build failed'" > failure_reason.env
+              exit 1
+            fi
+            docker push "$image"
+      - mark-failed:
+          deploy-name: sak-mcp-deploy
+
+  validate-release:
+    executor: deployer
+    steps:
+      - checkout
+      - setup_remote_docker
+      - ghcr-login
+      - run:
+          name: Release smoke (MCP JSON-RPC session)
+          command: |
+            image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
+            docker pull "$image"
+            scripts/ci/release_smoke.sh "$image"
+      - run:
+          name: Promote to :stable
+          command: |
+            docker buildx imagetools create \
+              -t ghcr.io/beer-sakthai/sak:stable \
+              "ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
+      - run:
+          name: Mark deploy succeeded
+          command: |
+            scripts/ci/release_signal.sh resolved sak-mcp production "${CIRCLE_SHA1:0:7}"
+            circleci run release update sak-mcp-deploy --status=SUCCESS
+      - run:
+          name: Report validation failure
+          when: on_fail
+          command: scripts/ci/release_signal.sh triggered sak-mcp production "${CIRCLE_SHA1:0:7}"
+      - mark-failed:
+          deploy-name: sak-mcp-deploy
+
+  cancel-deploy:
+    executor: deployer
+    steps:
+      - run:
+          name: Mark deploy canceled
+          command: circleci run release update sak-mcp-deploy --status=CANCELED
+
 workflows:
   ci:
     jobs:
       - test:
+          name: test-<< matrix.python-version >>
           matrix:
             parameters:
               python-version: ["3.11", "3.12"]
       - lint
       - security
+      # A failed gate parks the workflow here: rerun the failed job with SSH to
+      # debug, then approve the hold to close the workflow. Nothing deploys.
+      - debug-hold-test-3.11:
+          type: approval
+          requires:
+            - test-3.11:
+                - failed
+      - debug-hold-test-3.12:
+          type: approval
+          requires:
+            - test-3.12:
+                - failed
+      - debug-hold-lint:
+          type: approval
+          requires:
+            - lint:
+                - failed
+      - debug-hold-security:
+          type: approval
+          requires:
+            - security:
+                - failed
+      - deploy-image:
+          requires: [test-3.11, test-3.12, lint, security]
+          filters:
+            branches:
+              only: main
+      - validate-release:
+          requires: [deploy-image]
+          filters:
+            branches:
+              only: main
+      - cancel-deploy:
+          requires:
+            - deploy-image:
+                - canceled
+          filters:
+            branches:
+              only: main
