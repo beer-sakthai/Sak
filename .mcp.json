@@ -1,11 +1,4 @@
 {
   "mcpServers": {
-    "sf-react-mcp": {
-      "command": "npx",
-      "args": ["-y", "@syncfusion/react-mcp@2.0.1"],
-      "env": {
-        "Syncfusion_API_Key_Path": "${HOME}/.syncfusion/api-key.txt"
-      }
-    }
   }
 }
