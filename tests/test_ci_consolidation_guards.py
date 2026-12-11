@@ -296,7 +296,9 @@ def test_all_required_checks_live_in_ci_yml_with_tested_change_detector() -> Non
 # Lowered 34 -> 29 in §39 Phase 3 (folded repository-security-quality.yml,
 # dependency-review.yml, apps.yml, sak-family-agent-contract.yml, and
 # secret-scan.yml's per-PR gitleaks job into ci.yml).
-PR_FANOUT_BUDGET = 22
+# Raised 22 -> 24 for the Claude Code workflows (claude.yml,
+# claude-code-review.yml); see PLAN.md §39.
+PR_FANOUT_BUDGET = 24
 
 
 def _pr_fanout() -> list[str]:

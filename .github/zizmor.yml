@@ -34,6 +34,11 @@ rules:
       # ai-moderator.yml moderates newly opened issues and comments via github/ai-moderator
       # without checking out untrusted code or executing attacker-controlled scripts.
       - ai-moderator.yml
+      # claude.yml is an @claude-gated chat command bot on issues and pull requests.
+      # Its checkout takes the base ref (no `ref:`), not PR-head code, and
+      # anthropics/claude-code-action acts through the GitHub API rather than
+      # executing attacker-controlled scripts — the same safe shape as github-ci-bot.yml.
+      - claude.yml
 
   archived-uses:
     ignore:

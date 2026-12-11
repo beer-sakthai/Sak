@@ -1,19 +1,27 @@
 {
-  "version": 2,
   "skills": {
+    "agent-onboarding": {
+      "commit": "d87cff0641b76e877e6461893b21b52ea0a33173",
+      "computedHash": "4c038c6a7e62679a86bc00ea2f9c2dbc9945375498d3736bd66a098613bc31d6",
+      "installMode": "copy",
+      "skillPath": "skills/agent-onboarding/SKILL.md",
+      "source": "syncfusion/agent-onboarding-skill",
+      "sourceType": "github"
+    },
     "gemini-api-dev": {
-      "source": "google-gemini/gemini-skills",
       "commit": "c4d0c62c1240e08a90546186bf320600ab6a039a",
-      "sourceType": "github",
+      "computedHash": "b3823bd7210e46d4528ca85ebc03326842a6df47ced9a856a1729639f9756c12",
       "skillPath": "skills/gemini-api-dev/SKILL.md",
-      "computedHash": "b3823bd7210e46d4528ca85ebc03326842a6df47ced9a856a1729639f9756c12"
+      "source": "google-gemini/gemini-skills",
+      "sourceType": "github"
     },
     "launchdarkly-release-autopilot-onboarding": {
-      "source": "launchdarkly/ai-tooling",
       "commit": "ab259a1f646e2b21666d34db4eff9d63806333d6",
-      "sourceType": "github",
+      "computedHash": "9543ebcacb1297435a35ddc49c92d5f113115604cfc9848a762457791b05417e",
       "skillPath": "skills/release-autopilot/launchdarkly-release-autopilot-onboarding/SKILL.md",
-      "computedHash": "9543ebcacb1297435a35ddc49c92d5f113115604cfc9848a762457791b05417e"
+      "source": "launchdarkly/ai-tooling",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
