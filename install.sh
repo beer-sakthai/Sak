@@ -9,12 +9,16 @@
 # Environment:  SAK_INSTALL_DIR  where to clone (default: ~/Sak)
 #               SAK_BRANCH       branch to clone (default: main)
 #               SAK_REPO_URL     repository to clone (default: the GitHub repo)
+#               SAK_UV_INSTALLER_SHA256  expected sha256 of the pinned uv installer (tests only)
 set -euo pipefail
 
 REPO_URL="${SAK_REPO_URL:-https://github.com/beer-sakthai/Sak.git}"
 BRANCH="${SAK_BRANCH:-main}"
 INSTALL_DIR="${SAK_INSTALL_DIR:-$HOME/Sak}"
 RUN_SETUP=1
+# uv installer pinned to a version and verified by hash before it runs.
+UV_VERSION="0.13.14"
+UV_INSTALLER_SHA256="${SAK_UV_INSTALLER_SHA256:-ff643032562f2ad4a85b0553e8c00193521b244b8dfbabaa8b10d4a02b8969b7}"
 
 step() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
@@ -22,6 +26,31 @@ warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 die() {
     printf '\033[31mError:\033[0m %s\n' "$*" >&2
     exit 1
+}
+
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | cut -d' ' -f1
+    else
+        die "sha256sum or shasum is required to verify the uv installer."
+    fi
+}
+
+install_uv() {
+    local tmp
+    tmp="$(mktemp)"
+    curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" -o "$tmp" || {
+        rm -f "$tmp"
+        die "could not download the uv installer."
+    }
+    if [ "$(sha256_of "$tmp")" != "$UV_INSTALLER_SHA256" ]; then
+        rm -f "$tmp"
+        die "uv installer checksum mismatch; refusing to run it."
+    fi
+    sh "$tmp"
+    rm -f "$tmp"
 }
 
 for arg in "$@"; do
@@ -45,8 +74,8 @@ command -v git >/dev/null 2>&1 || die "git is required. Install git, then run th
 step "Checking uv"
 if ! command -v uv >/dev/null 2>&1; then
     command -v curl >/dev/null 2>&1 || die "curl is required to install uv (https://docs.astral.sh/uv/)."
-    echo "  uv not found; installing it from https://astral.sh/uv"
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+    echo "  uv not found; installing uv ${UV_VERSION} from https://astral.sh/uv"
+    install_uv
     export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
     command -v uv >/dev/null 2>&1 || die "uv was installed but is not on PATH. Open a new shell and run this again."
 fi

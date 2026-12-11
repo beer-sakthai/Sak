@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -117,23 +118,41 @@ def test_install_rejects_unknown_option(sandbox: dict[str, str]) -> None:
     assert "--bogus" in result.stderr
 
 
-def test_install_fetches_uv_when_missing(sandbox: dict[str, str], tmp_path: Path) -> None:
-    """No `uv` on PATH: the official installer runs, then the new `uv` is used."""
+def _fake_uv_installer(sandbox: dict[str, str]) -> str:
+    """Replace `uv` with a `curl` that writes a fake installer to its `-o` file; return its body."""
     fake_bin = Path(sandbox["FAKE_TOOL_BIN"])
     uv_body = (fake_bin / "uv").read_text(encoding="utf-8")
     (fake_bin / "uv").unlink()
-    curl = fake_bin / "curl"
     # The fake uv installer drops the fake uv into ~/.local/bin, as the real one does.
-    curl.write_text(
-        "#!/usr/bin/env bash\n"
-        "cat <<'EOS'\n"
+    installer = (
         'mkdir -p "$HOME/.local/bin"\n'
         "cat > \"$HOME/.local/bin/uv\" <<'EOU'\n" + uv_body + "EOU\n"
         'chmod +x "$HOME/.local/bin/uv"\n'
-        "EOS\n",
+    )
+    curl = fake_bin / "curl"
+    curl.write_text(
+        '#!/usr/bin/env bash\nout="${@: -1}"\ncat > "$out" <<\'EOS\'\n' + installer + "EOS\n",
         encoding="utf-8",
     )
     curl.chmod(0o755)
+    return installer
+
+
+def test_install_fetches_uv_when_missing(sandbox: dict[str, str], tmp_path: Path) -> None:
+    """No `uv` on PATH: the hash-verified installer runs, then the new `uv` is used."""
+    installer = _fake_uv_installer(sandbox)
+    sandbox["SAK_UV_INSTALLER_SHA256"] = hashlib.sha256(installer.encode()).hexdigest()
     result = _run(sandbox, "--skip-setup")
     assert result.returncode == 0, result.stderr
     assert any(c.startswith("tool install") for c in _uv_calls(sandbox))
+
+
+def test_install_refuses_uv_installer_with_wrong_checksum(
+    sandbox: dict[str, str], tmp_path: Path
+) -> None:
+    """A uv installer whose sha256 differs from the pin is never run."""
+    _fake_uv_installer(sandbox)
+    result = _run(sandbox, "--skip-setup")
+    assert result.returncode != 0
+    assert "checksum mismatch" in result.stderr
+    assert not (Path(sandbox["HOME"]) / ".local" / "bin" / "uv").exists()
