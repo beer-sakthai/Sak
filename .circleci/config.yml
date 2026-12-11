@@ -29,17 +29,11 @@ jobs:
           command: |
             pip install --no-cache-dir uv==0.11.32
             uv sync --locked --all-extras --dev
-      # Run the tests with CircleCI Smarter Testing, which also stores the test results.
-      # Smarter Testing finds the test*.py files in the tests/ or testing/ folder. If your tests are somewhere
-      # else, run `circleci testsuite generate "ci tests" --template=pytest`, then change the discover
-      # command in the .circleci/test-suites.yml file that it writes.
-      # To use the Django test runner, change the runner to --runner=django. It needs the
-      # unittest-xml-reporting package, with TEST_RUNNER and TEST_OUTPUT_DIR set in your Django settings.
-      # See: https://circleci.com/docs/guides/test/smarter-testing-overview/
+      # Run the repo's own suite (tests/), the same scope ci.yml uses. Smarter Testing is not used:
+      # its default discovery also collects the persona copies and services/ trees, which fail here.
       - run:
           name: Run tests
-          # This assumes pytest is installed via the install-package step above
-          command: circleci testsuite run "ci tests" --runner=pytest
+          command: uv run pytest tests/ -m "not integration"
 
 # Orchestrate jobs using workflows
 # See: https://circleci.com/docs/guides/orchestrate/workflows/ & https://circleci.com/docs/reference/configuration-reference/#workflows
