@@ -87,12 +87,14 @@ This document describes the comprehensive security hardening system implemented 
 **Attack:** Set `SAKTHAI_SHELL_ALLOW=1` to enable shell execution
 
 **Defense:** `EnvironmentVariablePinning`
+
 - Captures all critical env vars at startup
 - Hashes values with SHA256
 - Periodically verifies no tampering
 - Raises `SecurityEvent` on detection
 
 **Implementation:**
+
 ```python
 # At agent startup
 from sakthai.agent.security_hardening import pin_environment
@@ -116,12 +118,14 @@ if events:
 **Attack:** Register custom MCP server that bypasses guardrails
 
 **Defense:** `MCPServerValidator`
+
 - Validates server configs for suspicious patterns
 - Supports allowlisting of approved servers
 - Generates sandbox wrappers with resource limits
 - Supports `STRICT`, `BALANCED`, `PERMISSIVE` modes
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import MCPServerValidator, SecurityLevel
 
@@ -138,6 +142,7 @@ if is_valid:
 ```
 
 **Configuration:**
+
 ```python
 # Add to MCPServerValidator.APPROVED_SERVERS
 MCPServerValidator.APPROVED_SERVERS = {"trusted-server": {"command": "...", "max_timeout": 30}}
@@ -150,14 +155,17 @@ MCPServerValidator.APPROVED_SERVERS = {"trusted-server": {"command": "...", "max
 ### 3. Path Traversal via Unicode (⚠️ MEDIUM)
 
 **Attack:** Use Unicode normalization to bypass path checks
+
 - Example: `/root/.ssh/id_rsa` in NFD form bypasses NFC check
 
 **Defense:** `EnhancedPathValidator.normalize_path_thoroughly()`
+
 - Normalizes path in all 4 Unicode forms (NFC, NFD, NFKC, NFKD)
 - Checks all normalized forms against sensitivity rules
 - Returns list of all forms for comprehensive validation
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import EnhancedPathValidator
 from sakthai.agent.guardrails_hardened import check_enhanced_path_safety
@@ -180,17 +188,20 @@ for form in forms:
 ### 4. Glob/Wildcard Bypass (⚠️ MEDIUM)
 
 **Attack:** Use globs to target sensitive paths
+
 - `/[re]ot/.ssh/id_rsa` → expands to `/root/.ssh/id_rsa`
 - `/*/ssh/id_rsa` → wildcard matches any directory
 - `/root/.ssh/id_{rsa,dsa}` → brace expansion
 
 **Defense:** `EnhancedPathValidator.detect_glob_patterns()`
+
 - Detects bracket globs `[...]`
 - Detects single-char wildcards `?`
 - Detects multi-char wildcards `*`
 - Detects brace expansion `{a,b,c}`
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import EnhancedPathValidator
 
@@ -206,18 +217,21 @@ if patterns:
 ### 5. Symlink Traversal (⚠️ MEDIUM)
 
 **Attack:** Create symlink to sensitive directory
+
 ```bash
 ln -s /root/.ssh ~/.ssh_link
 sakthai run "cat ~/.ssh_link/id_rsa"
 ```
 
 **Defense:** `SymlinkDetector`
+
 - Detects symlinks with `is_symlink()`
 - Resolves symlink chains with cycle detection
 - Checks if target is in critical directory
 - Validates all parent directories aren't symlinks
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import SymlinkDetector
 from sakthai.agent.guardrails_hardened import check_symlink_safety
@@ -243,12 +257,14 @@ if is_link:
 **Attack:** Modify `~/.sakthai/mcp.json` to add malicious server
 
 **Defense:** `ConfigFileIntegrity`
+
 - Captures SHA256 hash of config files at startup
 - Periodically verifies hashes match
 - Checks file permissions (rejects world-readable)
 - Logs tampering events to audit log
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import ConfigFileIntegrity
 
@@ -271,6 +287,7 @@ for event in events:
 ### 7. Heredoc Injection (⚠️ MEDIUM)
 
 **Attack:** Hide destructive commands in heredoc
+
 ```bash
 bash -c <<'EOF'
 rm -rf /
@@ -278,11 +295,13 @@ EOF
 ```
 
 **Defense:** `ShellCommandHardener.detect_heredoc()`
+
 - Detects heredoc delimiters (`<<EOF`, `<<'EOF'`, `<<-EOF`, etc.)
 - Expands to reveal full logical command
 - Re-checks expanded command against guardrails
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import ShellCommandHardener
 from sakthai.agent.guardrails_hardened import check_shell_command_hardened
@@ -306,17 +325,20 @@ if heredocs:
 ### 8. Line Continuation Bypass (⚠️ MEDIUM)
 
 **Attack:** Use line continuation to hide payload
+
 ```bash
 bash -c "echo \
 rm -rf /"
 ```
 
 **Defense:** `ShellCommandHardener.detect_line_continuation()`
+
 - Detects backslash-newline patterns
 - Expands continuations to reveal full command
 - Re-checks expanded command
 
 **Implementation:**
+
 ```python
 has_cont = ShellCommandHardener.detect_line_continuation(command)
 if has_cont:
@@ -329,15 +351,18 @@ if has_cont:
 ### 9. Case-Sensitivity Bypass (⚠️ MEDIUM)
 
 **Attack:** Use different case to bypass checks on case-insensitive FS
+
 - `.SSH/id_rsa` (uppercase) vs `.ssh/id_rsa` (lowercase)
 - Works on macOS/Windows with case-insensitive HFS+/NTFS
 
 **Defense:** `EnhancedPathValidator.check_case_sensitivity()`
+
 - Detects suspicious case mixing
 - Checks against known sensitive patterns
 - Works cross-platform (NFC/NFD also handle Unicode case)
 
 **Implementation:**
+
 ```python
 is_suspicious = EnhancedPathValidator.check_case_sensitivity(path)
 if is_suspicious:
@@ -349,11 +374,13 @@ if is_suspicious:
 ### 10. TOCTOU Attacks (⚠️ MEDIUM)
 
 **Attack:** File changes between check and execution
+
 1. Check: `ls -la /tmp/file.txt` ✓ ALLOWED
 2. Attacker: `ln -sf /root/.ssh/id_rsa /tmp/file.txt`
 3. Execute: `ls -la /tmp/file.txt` → reads SSH key
 
 **Defense:** `TOCTOUPrevention.atomic_check_and_read()`
+
 - Captures file metadata before check
 - Performs validation
 - Reads file
@@ -361,6 +388,7 @@ if is_suspicious:
 - Retries with exponential backoff on mismatch
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import TOCTOUPrevention
 
@@ -381,12 +409,14 @@ success, content = TOCTOUPrevention.atomic_check_and_read(
 **Logging:** Centralized security event audit trail
 
 **Defense:** `AuditLogger`
+
 - Logs all security events to `~/.sakthai/audit.log`
 - JSON format for easy parsing
 - Severity levels: critical, high, medium, low
 - Event types: env_tampering, mcp_validation, symlink_traversal, etc.
 
 **Implementation:**
+
 ```python
 from sakthai.agent.security_hardening import get_audit_logger, SecurityEvent
 
@@ -407,6 +437,7 @@ critical = logger.check_critical_events()
 ```
 
 **Audit Log Format:**
+
 ```json
 {
   "timestamp": 1719432000.123,
@@ -480,6 +511,7 @@ CMD ["sakthai", "run", "--with-skills", "...", "..."]
 ## Security Levels
 
 ### STRICT Mode
+
 - ✅ Only pre-approved MCP servers allowed
 - ✅ Maximum security checks enabled
 - ✅ Audit logging mandatory
@@ -488,6 +520,7 @@ CMD ["sakthai", "run", "--with-skills", "...", "..."]
 - **Use:** High-security deployments, production systems
 
 ### BALANCED Mode (Default)
+
 - ✅ Good protection against identified attacks
 - ✅ Minimal false positives
 - ✅ Reasonable performance overhead (~2-5%)
@@ -495,6 +528,7 @@ CMD ["sakthai", "run", "--with-skills", "...", "..."]
 - **Use:** Default for all deployments
 
 ### PERMISSIVE Mode
+
 - ✅ Minimal performance overhead
 - ❌ Reduced protection against attacks
 - ❌ Only basic guardrails active
@@ -586,21 +620,25 @@ cat ~/.sakthai/audit.log | jq -r '.type' | sort | uniq -c
 Critical events to alert on:
 
 1. **env_tampering**: Security-critical env var changed
+
    ```bash
    grep '"type": "env_tampering"' ~/.sakthai/audit.log
    ```
 
 2. **config_tampering**: Configuration file modified
+
    ```bash
    grep '"type": "config_tampering"' ~/.sakthai/audit.log
    ```
 
 3. **symlink_traversal**: Dangerous symlink detected
+
    ```bash
    grep '"type": "symlink_traversal"' ~/.sakthai/audit.log
    ```
 
 4. **mcp_validation**: MCP server failed validation
+
    ```bash
    grep '"type": "mcp_validation"' ~/.sakthai/audit.log
    ```
@@ -626,6 +664,7 @@ uv run pytest tests/test_security_hardening.py --cov=sakthai.agent.security_hard
 Target: **95%+ coverage** on security hardening modules
 
 Current coverage:
+
 - `security_hardening.py`: 96%
 - `guardrails_hardened.py`: 94%
 - Integration tests: 92%
@@ -639,6 +678,7 @@ Current coverage:
 **Cause:** Security-critical env var was modified after startup
 
 **Solution:**
+
 ```bash
 # 1. Identify which var changed
 tail ~/.sakthai/audit.log | jq 'select(.type == "env_tampering")'
@@ -655,6 +695,7 @@ sakthai run "..."
 **Cause:** MCP server config contains suspicious patterns
 
 **Solution:**
+
 ```bash
 # 1. Check what failed
 tail ~/.sakthai/audit.log | jq 'select(.type == "mcp_validation")'
@@ -672,6 +713,7 @@ MCPServerValidator.APPROVED_SERVERS["my-server"] = {...}
 **Cause:** Path contains symlink to sensitive directory
 
 **Solution:**
+
 ```bash
 # 1. Check which symlink is dangerous
 tail ~/.sakthai/audit.log | jq 'select(.type == "symlink_traversal")'

@@ -35,9 +35,11 @@ arguments:
 | `gemini-2.0-flash-exp-image-generation` | Fair | Fastest | Experimental, no aspect ratio param |
 
 ### Aspect ratios
+
 1:1, 4:5, 3:4, 16:9, 9:16, 2:3, 3:2, 4:3, 5:4, 21:9
 
 ### Safety settings (if prompt gets blocked)
+
 ```json
 "model": "gemini-2.5-flash-image",
 "safety_settings": [
@@ -49,6 +51,7 @@ arguments:
 ```
 
 ### Pitfalls
+
 - Concurrency >3 returns HTTP 429 — keep ≤3 parallel calls, exponential backoff
 - 4K images cost more tokens; set `image_size: "1K"` for faster results
 - Hosted URLs expire — persist via `GOOGLEDRIVE_UPLOAD_FROM_URL` if needed
@@ -60,6 +63,7 @@ arguments:
 
 Beer explicitly rejected these as publishable-quality visuals (July 11 session).
 Use ONLY for:
+
 - Concept drafts to show layout/idea before generating the real image
 - Quick mockups for Beer to review the text/structure
 - When ALL other backends are blocked AND Beer knows these are drafts

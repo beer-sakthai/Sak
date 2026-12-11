@@ -15,6 +15,7 @@ tags:
 # Core Web Vitals Basics
 
 ## Concept
+
 Core Web Vitals are three user-centric metrics Google uses to evaluate page experience. They measure loading performance, visual stability, and interactivity.
 
 ## Metrics & Thresholds
@@ -26,12 +27,14 @@ Core Web Vitals are three user-centric metrics Google uses to evaluate page expe
 | **INP** (Interaction to Next Paint) | Responsiveness — latency of all interactions | ≤ 200 ms | 200 ms – 500 ms | > 500 ms |
 
 ## When to use
+
 - Before and after performance launches to measure real-user impact
 - Debugging UX complaints (“page feels jumpy” = suspect CLS; “feels sluggish” = suspect INP)
 - SEO monitoring because Core Web Vitals influence search ranking
 - Setting performance budgets in CI or release gates
 
 ## Quick measurement snippet
+
 Use the `web-vitals` library to capture field data:
 
 ```js
@@ -45,4 +48,5 @@ onINP(console.log);
 For lab testing, use Chrome DevTools Performance panel or `page.evaluate(() => ...)` in Playwright to snapshot these values during CI runs.
 
 ## One-line guardrail
+
 If a release pushes any metric into “Poor,” block or flag the deploy and treat it as a P0 performance bug.

@@ -14,6 +14,7 @@ tags:
 ---
 
 # huggingface.js — Official Hugging Face TypeScript/JS SDK
+
 **package:** @huggingface/* monorepo  
 **version:** inference@4.13.23 | hub@2.13.3 | gguf@0.4.3 | mcp-client@0.2.3 | tiny-agents@0.3.4 | tasks@0.21.28 | jinja@0.5.9 | dduf@0.0.2 | ollama-utils@0.0.18 | space-header@1.0.4  
 **npm:** `@huggingface/inference`, `@huggingface/hub`, `@huggingface/gguf`, `@huggingface/mcp-client`, `@huggingface/tiny-agents`, `@huggingface/tasks`, `@huggingface/jinja`, `@huggingface/dduf`, `@huggingface/ollama-utils`, `@huggingface/space-header`  
@@ -41,6 +42,7 @@ tags:
 ### 1. `@huggingface/inference`
 
 **Unified client** for three inference modes:
+
 - **Inference Providers** (serverless): 18+ providers including Together, Replicate, Fireworks, Groq, SambaNova, Cerebras, DeepInfra, Cohere, Baseten, etc.
 - **Inference Endpoints** (dedicated): Connect to your own deployed endpoint
 - **Local endpoints**: llama.cpp, vLLM, LiteLLM, TGI, Ollama via OpenAI-compatible API
@@ -50,6 +52,7 @@ Chat completion with streaming, text/image/audio generation, feature extraction,
 **Provider routing:** Pass `provider: "auto"` (default) or specify a provider name. Auto-routing picks the first available provider sorted by user preference on hf.co/settings/inference-providers.
 
 **Error hierarchy:**
+
 - `InferenceClientError` (base)
 - `InferenceClientInputError` → invalid input
 - `InferenceClientProviderApiError` → provider API failure (has `request` and `response` properties)
@@ -63,6 +66,7 @@ Chat completion with streaming, text/image/audio generation, feature extraction,
 ### 2. `@huggingface/hub`
 
 Full Hub API client:
+
 - `createRepo`, `deleteRepo`, `repoInfo`, `modelInfo`, `listModels`, `listFiles`
 - `uploadFiles`, `uploadFile`, `uploadFilesWithProgress` (streaming progress)
 - `downloadFile`, `downloadFileToCacheDir`, `snapshotDownload`
@@ -83,6 +87,7 @@ MCP client built atop InferenceClient. Supports stdio, SSE, and HTTP MCP server 
 ### 4. `@huggingface/tiny-agents`
 
 Lightweight composable agent framework:
+
 - Define agents via `agent.json` (model, provider/servers, optional PROMPT.md/AGENTS.md)
 - Hub-hosted agent collection at `hf.co/datasets/tiny-agents/tiny-agents`
 - CLI: `npx @huggingface/tiny-agents run "agent/id"` or `serve "agent/id"` as OpenAI-compatible HTTP server
@@ -91,6 +96,7 @@ Lightweight composable agent framework:
 ### 5. `@huggingface/gguf`
 
 GGUF parser for remote or local files:
+
 - `gguf(url)` returns `{ metadata, tensorInfos }`
 - `typedMetadata: true` provides GGUF data type info alongside values
 - Strictly typed architecture-aware metadata (llama, mamba, whisper, etc.)
@@ -124,6 +130,7 @@ npm install @huggingface/inference @huggingface/hub @huggingface/gguf
 ```
 
 **CDN:**
+
 ```html
 <script type="module">
   import { InferenceClient } from 'https://cdn.jsdelivr.net/npm/@huggingface/inference@4.13.23/+esm';
@@ -131,6 +138,7 @@ npm install @huggingface/inference @huggingface/hub @huggingface/gguf
 ```
 
 **Deno:**
+
 ```ts
 import { InferenceClient } from "https://esm.sh/@huggingface/inference";
 ```

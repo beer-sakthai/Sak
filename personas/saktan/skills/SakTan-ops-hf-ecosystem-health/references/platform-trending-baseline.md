@@ -7,21 +7,25 @@ note any deltas.
 ## 1. GitHub Trending
 
 ### How it works
+
 Ranks repos by star acquisition velocity over time windows (today / week /
 month). Higher stars per window = higher rank. No secret sauce — it's a simple
 rate sort.
 
 **Access method:** The unauthenticated `github.com/trending` page returns login
 redirects (no repo data). Use the Search API instead:
+
 ```
 https://api.github.com/search/repositories?q=created:>YYYY-MM-DD+stars:>0&sort=stars&order=desc&per_page=50
 ```
+
 This returns repos created after a given date with stars > 0, sorted by stars
 descending. It's not the official trending algorithm but approximates it well.
 
 ### Trending repos (today, 2026-07-26)
 
 Python repos only:
+
 | Rank | Repo | Stars today | Description |
 |:----:|:----:|:----------:|:------------|
 | 1 | ComposioHQ/awesome-claude-skills | 577 | Claude skills integration |
@@ -29,6 +33,7 @@ Python repos only:
 | 3 | anthropics/claude-cookbooks | 132 | Official Claude examples |
 
 All-languages top:
+
 | Rank | Repo | Stars today | Language |
 |:----:|:----:|:----------:|:--------:|
 | 1 | block/buzz | 2,491 | Rust |
@@ -39,6 +44,7 @@ All-languages top:
 **Threshold for all-languages top 10:** ~100+ stars/day.
 
 ### Our presence
+
 - **Owner:** `beer-sakthai` — 2 repos (Sak, sakthai-chat-cli), all 0 stars, 0 forks
 - **Topics:** None set — invisible to `topic:ai` or `topic:agent` search filters
 - **Appearing?** ❌ Not on any trending page
@@ -47,6 +53,7 @@ All-languages top:
 ## 2. Hugging Face Trending
 
 ### How it works
+
 HF exposes a dedicated trending API at `/api/trending` returning a
 `recentlyTrending` array (60 items). Each item has `{repoData: {id, downloads,
 likes, pipeline_tag, numParameters...}}`. The related Models API also accepts
@@ -77,11 +84,13 @@ may have been a transient API glitch or a request header issue.**
 **Threshold for prominent trending (top 3):** 30K+ downloads, 1K+ likes.
 
 **Upload trends observed:**
+
 - Image-text-to-text and text-generation pipeline tags dominate
 - Large models (27B-952B) and merged/GGUF quantized variants
 - Community-driven models (DavidAU-style Franken-merges) appear alongside enterprise releases
 
 ### Our presence
+
 - **Models:** 12, top download = context-1.5b-merged (942) — 3x below minimum trending threshold
 - **Likes:** 0 on all models (only 1 total across entire author profile)
 - **Datasets:** 4, top = 114 downloads
@@ -92,6 +101,7 @@ may have been a transient API glitch or a request header issue.**
 ## 3. Kaggle Trending
 
 ### How it works
+
 Notebooks ranked by "hotness" = combination of votes, views, and recency of last
 run. Old notebooks with high votes can stay on trending. Fresh runs help for
 discovery but votes are the dominant signal.
@@ -100,6 +110,7 @@ discovery but votes are the dominant signal.
 `Authorization: Bearer $TOKEN` where the token is the `KGAT_` key from
 `~/.kaggle/kaggle.json`. The older `curl -u user:key` (Basic auth) returns 401
 even with valid credentials. Always use:
+
 ```bash
 curl -sL -H "Authorization: Bearer $KGAT_KEY" \
   "https://www.kaggle.com/api/v1/kernels/list?page=1&pageSize=10"
@@ -120,6 +131,7 @@ curl -sL -H "Authorization: Bearer $KGAT_KEY" \
 **Threshold for top 20:** 4-5+ votes minimum.
 
 ### Our presence
+
 - **Owner:** `nanthasitburankum`
 - **Notebooks:** 4 total (SakThai Training, SakThai v9 Fix, SakThai v7 1.5B, SakThai v7 1dot5B)
 - **Votes:** 0 on all

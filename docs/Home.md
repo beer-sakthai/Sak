@@ -138,6 +138,7 @@ make test                        # Execute pytest suite (enforces >= 96% coverag
 ## 📚 Essential Documentation Links
 
 ### 🏛️ Architecture & System Design
+
 - [[Architecture Overview|architecture]] — Layer diagrams, SQLite schemas, and runtime boundaries.
 - [[Capabilities Guide|capabilities]] — Tool inventory, memory operators, and provider configurations.
 - [[Runtimes & Model Providers|runtimes]] — CLI, agent loop, and local vs. cloud model backends.
@@ -145,6 +146,7 @@ make test                        # Execute pytest suite (enforces >= 96% coverag
 - [[Inter-Agent Protocol|inter-agent-communication-protocol]] — Communication contracts and handoffs.
 
 ### 🛡️ Security & Quality Gates
+
 - [[Security Policy|SECURITY]] — Vulnerability reporting, token sanitization, and security gates.
 - [[CI/CD Analytics & Fleet Optimization|ci-cd-analytics]] — Comprehensive 190-workflow audit and PR bottleneck optimization.
 - [[Dependency Security Guide|manage-your-dependency-security]] — GitHub supply chain security implementation.

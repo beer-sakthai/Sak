@@ -173,6 +173,7 @@ Portrait (1080x1920) has the same pixel count as landscape 1080p, so performance
 | Quote layout | 2-3 wide lines | 5-6 short lines |
 
 **Portrait-optimized patterns:**
+
 - Vertical rain/matrix effects are naturally enhanced — longer column travel
 - Fire columns rise through more screen space
 - Rising embers/particles have more vertical runway
@@ -181,6 +182,7 @@ Portrait (1080x1920) has the same pixel count as landscape 1080p, so performance
 - Spectrum bars can be rotated 90 degrees (vertical bars from bottom)
 
 **Portrait text layout:**
+
 ```python
 def layout_text_portrait(text, max_chars_per_line=25, grid=None):
     """Break text into short lines for portrait display."""
@@ -316,6 +318,7 @@ self.dist_n = ...                      # normalized distance
 The render loop (compositing bitmaps) is unavoidably per-cell. But effect functions must be fully vectorized numpy -- never iterate over rows/cols in Python.
 
 Bad (O(rows*cols) Python loop):
+
 ```python
 for r in range(rows):
     for c in range(cols):
@@ -323,6 +326,7 @@ for r in range(rows):
 ```
 
 Good (vectorized):
+
 ```python
 val = np.sin(g.cc * 0.1 + t) * np.cos(g.rr * 0.1 - t)
 ```
@@ -509,6 +513,7 @@ with ProcessPoolExecutor(max_workers=N_WORKERS) as pool:
 ### Worker Isolation
 
 Each worker:
+
 - Creates its own `Renderer` instance (with full grid + bitmap init)
 - Opens its own ffmpeg subprocess
 - Has independent random seed (`random.seed(batch_id * 10000)`)
@@ -559,6 +564,7 @@ Cap particle counts based on quality profile:
 | Dissolve | 200 | 600 | 1200 |
 
 Cull by truncating lists:
+
 ```python
 MAX_PARTICLES = profile.get("particles_max", 1200)
 if len(S["px"]) > MAX_PARTICLES:

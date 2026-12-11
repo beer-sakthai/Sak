@@ -61,6 +61,7 @@ pip install pymupdf pymupdf4llm
 ```
 
 **Via helper script**:
+
 ```bash
 python scripts/extract_pymupdf.py document.pdf              # Plain text
 python scripts/extract_pymupdf.py document.pdf --markdown    # Markdown
@@ -71,6 +72,7 @@ python scripts/extract_pymupdf.py document.pdf --pages 0-4   # Specific pages
 ```
 
 **Inline**:
+
 ```bash
 python3 -c "
 import pymupdf
@@ -92,6 +94,7 @@ pip install marker-pdf
 ```
 
 **Via helper script**:
+
 ```bash
 python scripts/extract_marker.py document.pdf                # Markdown
 python scripts/extract_marker.py document.pdf --json         # JSON with metadata
@@ -101,6 +104,7 @@ python scripts/extract_marker.py document.pdf --use_llm      # LLM-boosted accur
 ```
 
 **CLI** (installed with marker-pdf):
+
 ```bash
 marker_single document.pdf --output_dir ./output
 marker /path/to/folder --workers 4    # Batch

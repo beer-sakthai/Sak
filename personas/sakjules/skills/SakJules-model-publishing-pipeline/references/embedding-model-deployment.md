@@ -37,6 +37,7 @@ api.upload_folder(
 **Important:** The sentence-transformers model must be uploaded as `Nanthasit/sakthai-embedding` with proper pipeline tag: `sentence-similarity`. Users should reference `Nanthasit/sakthai-embedding` (NOT the upstream `sentence-transformers/all-MiniLM-L6-v2`) so the family has a stable canonical source.
 
 **Model card** must include:
+
 - `pipeline_tag: sentence-similarity`
 - `library_name: sentence-transformers`
 - Usage example with `Nanthasit/sakthai-embedding`

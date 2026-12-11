@@ -82,6 +82,7 @@ Robot datasets from [HF Hub @ lerobot](https://huggingface.co/lerobot).
 ## Complete LeRobot Setup
 
 ### 1. Installation
+
 ```bash
 # Create a clean environment
 python -m venv lerobot-env
@@ -96,6 +97,7 @@ lerobot-info
 ```
 
 ### 2. Verify with a dataset
+
 ```python
 from lerobot.common.datasets.lerobot_dataset import LeRobotDataset
 
@@ -106,6 +108,7 @@ print(f"Features: {list(dataset.features.keys())}")
 ```
 
 ### 3. Explore dataset structure
+
 ```python
 episode = dataset[0]
 print("Observation keys:", episode.get('observation', {}).keys())
@@ -116,6 +119,7 @@ print("State shape:", episode['observation']['state'].shape if 'state' in episod
 ## Imitation Learning Examples
 
 ### 1. Train ACT (Action Chunking Transformer)
+
 ```bash
 # CLI mode
 lerobot-train \
@@ -128,6 +132,7 @@ lerobot-train \
 ```
 
 ### 2. Train Diffusion Policy
+
 ```bash
 lerobot-train \
   --policy.type=diffusion \
@@ -138,6 +143,7 @@ lerobot-train \
 ```
 
 ### 3. Python API for Training
+
 ```python
 from lerobot.common.policies.diffusion import DiffusionPolicy
 from lerobot.scripts.train import train
@@ -172,6 +178,7 @@ action = policy.select_action(obs)
 ```
 
 ### 4. Training with Custom Dataset
+
 ```python
 # Record your own dataset with LeLab or from existing data
 from lerobot.common.datasets.lerobot_dataset import LeRobotDataset
@@ -193,6 +200,7 @@ dataset.save()
 ```
 
 ### 5. Evaluate a policy
+
 ```bash
 # LIBERO benchmark
 lerobot-eval \
@@ -209,6 +217,7 @@ lerobot-eval \
 ```
 
 ### 6. Deploy on Real Robot
+
 ```python
 from lerobot.common.policies.diffusion import DiffusionPolicy
 from lerobot.robots.so100 import SO100Robot
@@ -232,6 +241,7 @@ robot.disconnect()
 ## Dataset Format (v3)
 
 LeRobotDataset v3 uses:
+
 - **Parquet** files for structured data (state, action, rewards, etc.)
 - **MP4** videos for vision observations (synchronized, re-encoded)
 - Episode-level storage on HF Hub
@@ -252,6 +262,7 @@ dataset = LeRobotDataset("lerobot/pusht", split="train")
 ```
 
 Dataset manipulation tools:
+
 ```python
 # Delete episodes
 dataset.delete_episodes([0, 1, 2])
@@ -275,6 +286,7 @@ SO100, LeKiwi, Koch v1/v2, HopeJR, OMX, EarthRover, Reachy2, Gamepads, Keyboards
 The library is extensible — implement the `Robot` interface to support custom hardware.
 
 ### Adding Custom Robot Support
+
 ```python
 from lerobot.robots.robot import Robot
 
@@ -299,6 +311,7 @@ class MyCustomRobot(Robot):
 ## LeLab (Browser-based UI)
 
 LeLab is a web interface for LeRobot — teleoperate, calibrate, record datasets, replay, and train SO-100 arms from the browser without CLI.
+
 - GitHub: [huggingface/leLab](https://github.com/huggingface/leLab)
 - Access via HF Space
 

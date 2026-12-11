@@ -30,15 +30,19 @@ recharges").
 1. **Close finished tasks.** For anything Beer confirms is done today, log it
    per `SakTan-task-tracking`'s closing pattern (`kind=task-done`).
 2. **Log the day's outcome.** One or two lines, not a full recap:
+
    ```
    learn(value="<date>: <what actually happened, one line>", kind="day-log", key="day-<date>")
    ```
+
 3. **Set tomorrow's top task.** Ask Beer, or infer from what's still open
    (`recall`/`search` for `kind=task` with no matching `task-done`) if
    nothing new is named:
+
    ```
    learn(value="tomorrow's top priority: <task>", kind="task", key="tomorrow-priority")
    ```
+
    `SakTan-daily-briefing` reads this back the next morning so Beer starts
    the day already knowing the first move.
 

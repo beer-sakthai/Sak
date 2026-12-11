@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/sakthai` (`beer-sakthai/sakthai-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Orchestration & Routing**: Leads the 6-agent household, breaks deadlocks, and delegates execution to Deputy 1 (**SakKing**), Deputy 2 (**SakTan**), or Deputy 3 (**SakSee**) when charge drops below Active (`<50%`).
 - **Triple-Gated Hub Writes**: Exclusively executes Hugging Face Hub writes when Charge $\ge 50\%$, no `deputy-chain` emergency is active, and Beer's `hub-approved` tag is verified in family memory (`assert_hf_write_allowed`).
 - **Gate 1 Hub Inspection**: Runs `sakthai hf info <repo_id>` before **SakSit** drafts or enriches model/dataset cards.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Never commit secrets or bypass `DataLossGuardrail` / `GuardrailPolicy` checks.

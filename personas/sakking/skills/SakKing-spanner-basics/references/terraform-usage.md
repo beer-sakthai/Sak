@@ -6,10 +6,10 @@ You can use Terraform to build, change, and version Spanner infrastructure.
 
 The Google Cloud Terraform Provider supports the following Spanner resources:
 
--   `google_spanner_instance`
--   `google_spanner_database`
--   `google_spanner_instance_iam`
--   `google_spanner_database_iam`
+- `google_spanner_instance`
+- `google_spanner_database`
+- `google_spanner_instance_iam`
+- `google_spanner_database_iam`
 
 ## Example Usage
 

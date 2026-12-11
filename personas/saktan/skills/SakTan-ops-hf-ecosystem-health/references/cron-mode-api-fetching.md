@@ -41,11 +41,13 @@ Hermes cron jobs run without a user present. Several tools are **blocked** in cr
 ## Solution: Two-Step Fetch-Then-Parse
 
 **Step 1: Download to file**
+
 ```bash
 curl -o /tmp/hf_models.json -s 'https://huggingface.co/api/models?author=Nanthasit&sort=downloads&direction=-1&limit=50'
 ```
 
 **Step 2: Parse with explicit file open**
+
 ```bash
 python3 -c "
 import json
@@ -75,6 +77,7 @@ curl -s 'https://api.example.com' > /tmp/file && python3 /dev/stdin < /tmp/file 
 ## GitHub API Note
 
 Unauthenticated requests to `api.github.com` are rate-limited to 60/hr. For CI status checks:
+
 - Use `curl -o /tmp/gh.json -s -H "Authorization: Bearer $GH_TOKEN"` when a token is available
 - Without a token: fall back to local git status (`git log --oneline -5`) and cached CI state in LEARNING_JOURNAL.md
 - Check `/tmp/gh.json` content before parsing — if `message` contains "rate limit", use last-known-good from journal
@@ -103,6 +106,7 @@ curl -s -H "Authorization: Bearer $HF_TOKEN" -o /tmp/hf_models.json \
 ## Model Count Accounting
 
 The HF API returns 14 items for `author=Nanthasit`, but only 12 are real models:
+
 - 10 public models (context-1.5b-merged, context-0.5b-merged, context-7b-merged, etc.)
 - 2 auth-gated public repos (sakthai-embedding, sakthai-context-0.5b-tools — need Bearer token to appear)
 - 1 profile page (Nanthasit/Nanthasit — 0 dl, 1 like, not a model)
@@ -140,6 +144,7 @@ cd /opt/data/Sak && git log --oneline -5 && echo "---STATUS---" && git status --
 ## Error Recovery
 
 If JSON parsing fails (empty/invalid file):
+
 1. Check file size: `ls -la /tmp/hf_*.json`
 2. Check file content: `head -20 /tmp/hf_models.json` — look for rate-limit messages
 3. If HTTP 429/403, back off and use last-known-good from journal
@@ -147,6 +152,7 @@ If JSON parsing fails (empty/invalid file):
 ## Tracking Deltas
 
 When scanning the same endpoints across cron cycles:
+
 - Save key metrics (model download total, dataset download total) in the report
 - Compare against the previous journal entry's baselines
 - A delta of 0 across all assets means the ecosystem is flat — consider `[SILENT]` if nothing changed

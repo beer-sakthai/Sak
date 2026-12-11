@@ -5,6 +5,7 @@ Documented 2026-07-29 — pattern for detecting and fixing stale ecosystem summa
 ## The Problem
 
 Ecosystem summary counts ("14 models", "4 datasets") embedded in cards are **manually maintained text** — unlike per-model download count badges, these have no dynamic update mechanism. They drift silently when:
+
 - Models are added, deleted, or made private
 - Datasets are created or removed
 - Spaces are built or deprecated

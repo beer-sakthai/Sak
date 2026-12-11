@@ -101,6 +101,7 @@ allow-ghsas:
 ```
 
 ### Key Policy Invariants:
+
 1. **Severity Threshold (`high`)**: Blocks any PR introducing `high` or `critical` known vulnerabilities.
 2. **Scope Coverage (`runtime` & `development`)**: Catches compromised dependencies across production code and build-time testing utilities.
 3. **PR Feedback (`comment-summary-in-pr: on-failure`)**: Posts an automated summary table on the PR describing flagged dependencies, CVSS scores, and remediation advice.
@@ -113,6 +114,7 @@ allow-ghsas:
 To protect intellectual property, prevent viral copyleft infections, and ensure compatibility with open deployment, all introduced dependencies must comply with our SPDX license allowlist.
 
 ### Approved License Categories:
+
 - **Permissive**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, PSF-2.0, Python-2.0, Zlib, Unlicense, CC0-1.0.
 - **Weak Copyleft (File-Level)**: MPL-2.0, LGPL-2.1, LGPL-3.0 (acceptable for dynamically linked or standalone libraries).
 - **Prohibited Without Approval**: AGPL-1.0, AGPL-3.0, SSPL, Commons Clause, or non-commercial licenses.
@@ -126,11 +128,14 @@ Any dependency with a non-compliant or unrecognized license will fail the `Depen
 Our Dependabot configuration in [`.github/dependabot.yml`](../.github/dependabot.yml) follows specific optimization guidelines:
 
 ### 1. Release Cooldown (`default-days: 7`)
+
 Newly released package versions must age for 7 days before Dependabot generates a PR.
+
 - **Threat Mitigated**: Maintainer account takeover or sudden zero-day package poisoning. Malicious releases are typically reported and yanked by package registries within 48–72 hours.
 - **Security Updates**: Dependabot automatically exempts critical security advisories from cooldown, ensuring CVE patches are opened immediately.
 
 ### 2. Daily Cadence, Ecosystem Grouping & Rate Limiting
+
 - **Daily Cadence**: All monitored ecosystems (`uv`, `npm`, `github-actions`, `docker`) run on a daily schedule (`interval: "daily"`) to detect updates and vulnerability fixes without delay.
 - **Python**: Grouped by `minor` and `patch` to prevent PR noise.
 - **npm**: Separated directories (`/infra/pw-poc`, `/apps/sak_agent_dashboard`, and `/personas/saksee/skills/*`) with explicit `open-pull-requests-limit` caps (3 to 5 PRs max per tree) to prevent queue exhaustion.
@@ -138,6 +143,7 @@ Newly released package versions must age for 7 days before Dependabot generates 
 - **Docker**: Monitored daily across root and infra Dockerfiles to ensure base image digests remain current.
 
 ### 3. Deliberate Version Ignores
+
 - **Build Backend Floors**: `setuptools` is ignored because it appears only under `[build-system] requires` as a floor (`>=83.0.0`), which Dependabot's `uv` FileUpdater cannot write.
 - **Upstream Transitive Constraints**: `tenacity` is ignored for `>=9.2.0` because `google-genai` imposes `<9.2.0`, avoiding unsolvable resolution failures.
 - **Major Framework Migrations**: `tailwindcss` (v4 requires PostCSS migration) and `typescript` (TS 7 requires upstream `eslint-config-next` support) are pinned against breaking major bumps until intentional migration.
@@ -156,6 +162,7 @@ GitHub Dependabot alerts and security updates are prioritized using risk-based c
 | **Low** | Any | Informational | Grouped daily or auto-dismissed if non-reachable | 30 days |
 
 ### Auto-Triage Presets:
+
 - **Development Tool Alerts**: Alerts in dev dependencies for npm packages with low severity and no known exploit may be snoozed or auto-triaged if reachability analysis confirms no production path.
 - **Accepted Risks**: Unpatchable upstream vulnerabilities (such as `GHSA-fc5q-39xc-vjpf` where upstream has no fix available) are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`.
 
@@ -164,10 +171,12 @@ GitHub Dependabot alerts and security updates are prioritized using risk-based c
 ## 7. Private & Public Registry Governance
 
 ### Public Registries (PyPI & npm)
+
 - Packages are retrieved over HTTPS.
 - Workflows running `uv sync` or `npm install` are guarded by StepSecurity Harden-Runner with explicit egress auditing to ensure network requests only reach legitimate endpoints (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`).
 
 ### Private & Authenticated Registries (Hugging Face Hub)
+
 - **Token Handling**: Hub interactions use `HF_TOKEN` stored exclusively in GitHub Actions Secrets and developer local environment files (`.env`).
 - **No Hardcoded Secrets**: Secret scanning push protection and CodeQL secret rules prevent accidental commit of registry credentials.
 
@@ -202,6 +211,7 @@ We automate safe dependency updates through specialized workflows:
 ## 9. Operational Runbooks & Troubleshooting
 
 ### Problem 1: Blocked Host or Network Failure in Dependabot
+
 - **Symptom**: Dependabot job log shows `ERROR: Network unreachable` or connection reset when downloading metadata.
 - **Cause**: Outbound firewall or temporary registry outage.
 - **Remediation**:
@@ -210,11 +220,13 @@ We automate safe dependency updates through specialized workflows:
   3. Re-run the Dependabot job via GitHub UI or trigger `@dependabot recreate` on the PR.
 
 ### Problem 2: Merge Conflict in Lockfiles (`uv.lock` or `package-lock.json`)
+
 - **Symptom**: PR indicates merge conflicts with `main`.
 - **Remediation**:
   - Do NOT resolve lockfile conflicts by hand in the GitHub editor.
   - Comment `@dependabot rebase` on the PR. Dependabot will pull latest `main` and re-resolve the lockfile cleanly.
   - Alternatively, checkout the branch locally and run:
+
     ```bash
     git checkout dependabot/<branch>
     git merge main
@@ -224,6 +236,7 @@ We automate safe dependency updates through specialized workflows:
     ```
 
 ### Problem 3: Dependency Resolution Conflict (Upper Bounds)
+
 - **Symptom**: Dependabot reports `Dependency resolution error`.
 - **Cause**: A bumped package conflicts with an existing package's version cap (e.g., Package A requires `B < 2.0`, while Dependabot tries to bump `B` to `2.1.0`).
 - **Remediation**:

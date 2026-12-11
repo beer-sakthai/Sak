@@ -26,5 +26,6 @@ While this repository is a living workspace for autonomous AI agents rather than
 ## Scope of Support
 
 Because this repository serves as a private, bleeding-edge development environment for the House of Sak family of agents:
+
 - We do not offer bespoke installation support or custom integration consulting for third-party deployments.
 - Code and skills are provided under the [House of Sak Intellectual Property License](LICENSE). Viewing and non-commercial study are welcomed; external modifications or commercial redistribution require explicit permission.

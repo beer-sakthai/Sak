@@ -22,6 +22,7 @@ license: MIT
 `gr.Workflow` is Gradio's visual AI pipeline builder (introduced in Gradio 6.17, stable through 6.20). It provides a drag-and-drop canvas for connecting Hugging Face Spaces, Inference API models, and local Python functions into multi-step pipelines — all from the browser.
 
 The system comprises three core modules:
+
 - **`gradio/workflow.py`** (1,880 lines) — high-level `Workflow(Blocks)` class with `bind`, `graph`, `edges`, server functions for space/model/dataset orchestration
 - **`gradio/components/workflowcanvas.py`** (126 lines) — `WorkflowCanvas(BlockContext, Component)` visual canvas component
 - **`gradio/workflow_api.py`** (885 lines) — `WorkflowGraph` parser, topo-sort, subgraph extraction, executor, and endpoint registration
@@ -100,6 +101,7 @@ The canvas frontend can call 19 registered server functions:
 ### Curated Operator Catalog
 
 Gradio maintains a curated list of validated Spaces and models at `gradio/workflow-curated` on the Hub. A bundled snapshot is shipped in `_workflow_curated_snapshot.json` as fallback. The canvas surface displays curated operators ordered by:
+
 1. ZeroGPU Spaces first
 2. Featured entries
 3. By latency (fastest first)
@@ -114,6 +116,7 @@ Gradio maintains a curated list of validated Spaces and models at `gradio/workfl
 ### API Endpoints
 
 Each workflow subject (output node) is exposed as a Gradio API endpoint:
+
 - Registered via `WorkflowEndpointManager.register_workflow_endpoints()`
 - Uses `/info` + `/call` machinery for each subgraph
 - Re-syncs on every `save_workflow()` call

@@ -1,9 +1,11 @@
 # HF Hub Storage Management — Deep Dive (2026-07-24)
 
 ## Summary
+
 Comprehensive deep-dive into Hugging Face Hub storage management — how to monitor, free, and manage storage across all repo types (models, datasets, spaces, buckets). Covers the full Python API from source (`huggingface_hub` v1.24+), web UI operations, quotas, LFS lifecycle, Space volumes, and best practices for zero-cost storage management.
 
 ## Key Sources
+
 - `huggingface_hub` source code (`hf_api.py` main branch, v1.24.0-dev)
 - https://huggingface.co/docs/hub/en/storage-limits
 
@@ -42,6 +44,7 @@ for repo in list_user_repos(namespace="my-org"):
 ```
 
 **`RepoStorageInfo` fields:**
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `str` | Repo ID (`username/repo-name`) |
@@ -65,6 +68,7 @@ for lfs_file in api.list_lfs_files("username/my-repo"):
 ```
 
 **`LFSFileInfo` fields:**
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `file_oid` | `str` | SHA-256 object ID (identifier for deletion) |
@@ -96,6 +100,7 @@ api.permanently_delete_lfs_files(
 ```
 
 **Critical details:**
+
 - ⚠️ **Irreversible** — cannot be undone
 - Objects are identified by SHA-256 OID, not path — a single OID may be referenced by multiple paths across commits
 - `rewrite_history=True` (default) removes git file pointers referencing deleted OIDs — strongly recommended
@@ -122,6 +127,7 @@ if hasattr(refs, 'pull_requests'):
 ```
 
 **`GitRefs` structure:**
+
 - `branches`: `list[GitRefInfo]` — each with `name`, `ref`, `target_commit`
 - `converts`: `list[GitRefInfo]` — converted PR refs
 - `tags`: `list[GitRefInfo]`
@@ -136,7 +142,9 @@ api.delete_branch("username/my-repo", branch="old-experiment-branch")
 - ❌ Raises `HfHubHTTPError` if branch doesn't exist
 
 ### Web UI: Delete PR refs
+
 Closed/merged PRs create git refs that still consume storage:
+
 1. Open the closed/merged PR on the Hub
 2. Look for the storage notice showing estimated reclaimable space
 3. Click **"Delete ref"** to permanently remove it
@@ -152,12 +160,14 @@ api.super_squash_history(repo_id="username/repo-name")
 ```
 
 **Rules:**
+
 - ⚠️ **Irreversible** — commit history and LFS file history permanently lost
 - ⚠️ Storage quota reflects changes within **36 hours**
 - Only available via Python API or REST API (no web UI button)
 - Does NOT delete the actual LFS objects — it rewrites history so old LFS pointers are no longer referenced
 
 **Use when:**
+
 - A repo has thousands of commits with large LFS files in intermediate versions
 - You need to reclaim storage quota after many iterations of model training
 - Before publishing a final model checkpoint with clean history
@@ -167,17 +177,20 @@ api.super_squash_history(repo_id="username/repo-name")
 ## 5. Checking and Claiming Storage Quotas
 
 ### Free tier limits (per HF account)
+
 - **Storage:** Limited quota (varies, typically a few GB for repos)
 - **Single file size:** 50 GB via Git/LFS, 200 GB via Xet
 - **Max files per repo:** ~100k recommended (hard limit exists but not published)
 - **Max files per folder:** ~10k recommended
 
 ### Storage grants
+
 - Research/non-profit grants available case-by-case
 - Contact `datasets@huggingface.co` or `models@huggingface.co`
 - Requires demonstrated community impact (downloads, citations)
 
 ### PRO / Team upgrades
+
 - Higher base storage limits
 - Public Storage add-on: purchase additional GB
 - Private storage: PAYG per-GB pricing
@@ -294,6 +307,7 @@ for item in api.list_repo_tree("username/my-repo", recursive=True):
 ```
 
 **Parameters:**
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `path_in_repo` | `str` | Subfolder to list (default: root) |
@@ -309,17 +323,20 @@ for item in api.list_repo_tree("username/my-repo", recursive=True):
 ## 9. HF Hub Web UI Storage Operations
 
 ### Settings page operations
+
 1. **Repo Settings → Storage section**
 2. **"List LFS files"** — shows all tracked LFS objects with sizes
 3. **Delete individual files** — per-file deletion with confirmation
 4. **Storage usage bar** — visual indicator of quota remaining
 
 ### PR ref cleanup
+
 - Each closed/merged PR leaves a git ref consuming storage
 - UI shows estimated reclaimable space per PR
 - "Delete ref" button permanently removes the ref
 
 ### Storage Buckets (new feature)
+
 - S3-compatible object storage for large datasets
 - Accessed via `hf://buckets/` URI scheme
 - Deployed in the Spaces container via Volume API
@@ -331,6 +348,7 @@ for item in api.list_repo_tree("username/my-repo", recursive=True):
 ## 10. Zero-Cost Storage Management Strategy
 
 ### Free tier optimization checklist
+
 1. **Audit first:** `list_user_repos()` to see which repos consume the most
 2. **LFS cleanup:** Delete intermediate checkpoints and stale model files
 3. **Branch pruning:** Delete experimental branches (`delete_branch()`)
@@ -339,6 +357,7 @@ for item in api.list_repo_tree("username/my-repo", recursive=True):
 6. **Use Xet storage** for repos with frequent partial updates (content-addressed dedup reduces total storage)
 
 ### What NOT to do
+
 - ❌ Don't delete `.gitattributes` entries to "remove LFS" — only removes tracking, not storage
 - ❌ Don't delete LFS files without rewriting history — old commits will fail on checkout
 - ❌ Don't mix Xet and `hf_transfer` simultaneously
@@ -363,6 +382,7 @@ for item in api.list_repo_tree("username/my-repo", recursive=True):
 | `delete_repo()` | Delete entire repository | ✅ Yes, irreversible |
 
 ## Resources
+
 - Source: `huggingface_hub/src/huggingface_hub/hf_api.py` (lines 88, 1647, 1981, 3567, 3828, 4034, 4269, 4349, 4504, 6179, 7002, 8990)
 - Docs: https://huggingface.co/docs/hub/en/storage-limits
 - Hub Python Library docs: https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api

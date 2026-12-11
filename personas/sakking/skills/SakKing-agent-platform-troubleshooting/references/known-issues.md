@@ -6,47 +6,47 @@ these patterns; it's faster than walking the full diagnostic flow.
 
 ## Table of Contents
 
--   [1. ReasoningEngine startup: project ID conversion](#1-reasoningengine-startup-failed-to-convert-project-number-to-project-id)
+- [1. ReasoningEngine startup: project ID conversion](#1-reasoningengine-startup-failed-to-convert-project-number-to-project-id)
     (Lines 54-76)
--   [2. ReasoningEngine startup: Assembly Service init](#2-reasoningengine-startup-assembly-service-failed-to-initialize)
+- [2. ReasoningEngine startup: Assembly Service init](#2-reasoningengine-startup-assembly-service-failed-to-initialize)
     (Lines 77-89)
--   [3. Private-preview limit: one RE per project](#3-private-preview-limit-one-reasoning-engine-per-project-bonded-to-an-agent-gateway)
+- [3. Private-preview limit: one RE per project](#3-private-preview-limit-one-agent-runtime-instance-per-project-bonded-to-an-agent-gateway)
     (Lines 90-102)
--   [4. 403 / Egress not authorized — missing authz_policy](#egress-not-authorized)
+- [4. 403 / Egress not authorized — missing authz_policy](#egress-not-authorized)
     (Lines 103-124)
--   [5. IAP ENFORCE mode blocks Agent Runtime startup](#5-iap-enforce-mode-blocks-agent-runtime-startup)
+- [5. IAP ENFORCE mode blocks Agent Runtime startup](#5-iap-enforce-mode-blocks-agent-runtime-startup)
     (Lines 125-143)
--   [6. Self-signed / Private CA destinations](#6-self-signed-private-ca-destinations-not-supported-early-versions)
+- [6. Self-signed / Private CA destinations](#6-self-signed--private-ca-destinations-not-supported-early-versions)
     (Lines 144-156)
--   [7. Principal Access Boundary (PAB) override](#7-principal-access-boundary-pab-policies-overriding-iam-allow)
+- [7. Principal Access Boundary (PAB) override](#7-principal-access-boundary-pab-policies-overriding-iam-allow)
     (Lines 157-188)
--   [8. Gateway proxy denies before IAP](#8-gateway-proxy-denies-the-request-before-iap-runs)
+- [8. Gateway proxy denies before IAP](#8-gateway-proxy-denies-the-request-before-iap-runs)
     (Lines 189-239)
--   [9. Cross-Project Gateway import failing (Code 13)](#9-cross-project-agent-gateway-import-creation-failing-code-13-internal-error)
+- [9. Cross-Project Gateway import failing (Code 13)](#9-cross-project-agent-gateway-import--creation-failing-code-13-internal-error)
     (Lines 240-295)
--   [11. RE Container Crash: Dependency Mismatch](#11-reasoning-engine-container-crash-python-dependency-mismatch-startup-exceptions)
+- [11. RE Container Crash: Dependency Mismatch](#11-reasoning-engine-container-crash-python-dependency-mismatch--startup-exceptions)
     (Lines 296-318)
--   [12. mTLS Egress Failure: Expired Cert](#12-mtls-egress-failure-invalid-or-expired-client-certificate)
+- [12. mTLS Egress Failure: Expired Cert](#12-mtls-egress-failure-invalid-or-expired-client-certificate)
     (Lines 319-340)
--   [13. Model Armor integration fails with 500 / Perm Denied](#13-model-armor-integration-on-agent-gateway-fails-with-500-permission_denied)
+- [13. Model Armor integration fails with 500 / Perm Denied](#13-model-armor-integration-on-agent-gateway-fails-with-500--permission_denied)
     (Lines 341-395)
--   [15. Egress Blocked: Empty Registry IAM Policy](#15-egress-blocked-empty-agent-registry-iam-policy-403-forbidden)
+- [15. Egress Blocked: Empty Registry IAM Policy](#15-egress-blocked-empty-agent-registry-iam-policy-403-forbidden)
     (Lines 396-432)
--   [16. RE deployment fails with Code 13](#16-reasoning-engine-deployment-fails-with-code-13-internal-error)
+- [16. RE deployment fails with Code 13](#16-reasoning-engine-deployment-fails-with-code-13-internal-error)
     (Lines 433-480)
--   [17. RE outbound SSL handshake failure (Egress Gateway)](#17-reasoning-engine-outbound-ssl-handshake-failure-certificate_verify_failed-with-egress-agent-gateway)
+- [17. RE outbound SSL handshake failure (Egress Gateway)](#17-reasoning-engine-outbound-ssl-handshake-failure-certificate_verify_failed-with-egress-agent-gateway)
     (Lines 481-527)
--   [18. VPC-SC Perimeter Blocks Provisioning](#18-vpc-service-controls-vpc-sc-perimeter-blocks-agent-gateway-provisioning)
+- [18. VPC-SC Perimeter Blocks Provisioning](#18-vpc-service-controls-vpc-sc-perimeter-blocks-agent-gateway-provisioning)
     (Lines 528-604)
--   [19. PSC Subnet Exhaustion Fails Deployment](#19-psc-subnet-exhaustion-fails-agent-gateway-deployment)
+- [19. PSC Subnet Exhaustion Fails Deployment](#19-psc-subnet-exhaustion-fails-agent-gateway-deployment)
     (Lines 605-644)
--   [20. Config Validation Failure: Missing API](#20-config-validation-failure-missing-agent-registry-api-enablement)
+- [20. Config Validation Failure: Missing API](#20-config-validation-failure-missing-agent-registry-api-enablement)
     (Lines 645-679)
--   [21. Agent Identity Egress to Cloud Run/Funcs (JWT issue)](#21-agent-identity-egress-to-cloud-run-functions-fails-with-401403-jwt-auth-issue)
+- [21. Agent Identity Egress to Cloud Run/Funcs (JWT issue)](#21-agent-identity-egress-to-cloud-run--functions-fails-with-401403-jwt-auth-issue)
     (Lines 680-725)
--   [22. Agent deployed but not visible in Registry](#22-agent-deployed-but-not-visible-in-registry-boundary-issue)
+- [22. Agent deployed but not visible in Registry](#22-agent-deployed-but-not-visible-in-registry-boundary-issue)
     (Lines 726-754)
--   [23. Telemetry Egress Blocked by Egress Gateway](#23-telemetry-egress-blocked-by-egress-agent-gateway-startup-failure)
+- [23. Telemetry Egress Blocked by Egress Gateway](#23-telemetry-egress-blocked-by-egress-agent-gateway-startup-failure)
     (Lines 755-779)
 
 --------------------------------------------------------------------------------
@@ -55,10 +55,10 @@ these patterns; it's faster than walking the full diagnostic flow.
 
 **Symptom:**
 
--   Log name: `aiplatform.googleapis.com/reasoning_engine_stderr`
--   Error text: `google.api_core.exceptions.Unknown: None` or `Failed to convert
+- Log name: `aiplatform.googleapis.com/reasoning_engine_stderr`
+- Error text: `google.api_core.exceptions.Unknown: None` or `Failed to convert
     project number to project ID.`
--   Happens during ReasoningEngine startup, before any user code runs.
+- Happens during ReasoningEngine startup, before any user code runs.
 
 **Cause:** The ReasoningEngine's system identity (the principal set it runs
 under) lacks `resourcemanager.projects.get`, which the Agent Runtime SDK needs
@@ -222,12 +222,12 @@ gcloud logging read 'jsonPayload.@type="type.googleapis.com/google.cloud.loadbal
 
 Key fields to inspect in the match:
 
--   `httpRequest.status`: Look for `403`.
--   `jsonPayload.enforcedGatewaySecurityPolicy.hostname`: Look for
+- `httpRequest.status`: Look for `403`.
+- `jsonPayload.enforcedGatewaySecurityPolicy.hostname`: Look for
     `240.0.0.2:443` (expected PSC CONNECT target).
--   `jsonPayload.enforcedGatewaySecurityPolicy.matchedRules`: Look for
+- `jsonPayload.enforcedGatewaySecurityPolicy.matchedRules`: Look for
     `default_denied`.
--   `jsonPayload.mtls.clientCertChainVerified`: Often `false` because the
+- `jsonPayload.mtls.clientCertChainVerified`: Often `false` because the
     handshake was interrupted on route match failure.
 
 **Fix:** Identify the inner hostname the agent was attempting to reach (e.g.
@@ -241,12 +241,12 @@ registry entries to dynamically build its routing table.
 
 **Symptom:**
 
--   Happening during `gcloud alpha network-services agent-gateways import` or
+- Happening during `gcloud alpha network-services agent-gateways import` or
     creation.
--   CLI rejects the command with a synchronous error: `ERROR:
+- CLI rejects the command with a synchronous error: `ERROR:
     (gcloud.alpha.network-services.agent-gateways.import) { "code": 13,
     "message": "an internal error has occurred" }`
--   Gateway YAML specifies **cross-project** infrastructure targets (e.g. a PSC
+- Gateway YAML specifies **cross-project** infrastructure targets (e.g. a PSC
     network attachment or target DNS peering network residing inside another
     network host project, e.g., Project B).
 
@@ -262,20 +262,20 @@ validation fails, causing the import command to exit with a synchronous `Code
 
 **Investigation:**
 
-1.  Verify the caller has full Owner/Editor rights on both projects.
-2.  Check if the network attachment `connectionPreference` is set to
+1. Verify the caller has full Owner/Editor rights on both projects.
+2. Check if the network attachment `connectionPreference` is set to
     `ACCEPT_AUTOMATIC`.
-3.  Check the IAM policy in the target network project. Verify if the gateway's
+3. Check the IAM policy in the target network project. Verify if the gateway's
     **control-plane service agent** is missing:
     `service-GATEWAY_PROJECT_NUMBER@gcp-sa-agentgateway.iam.gserviceaccount.com`
-4.  Confirm if the **egress proxy service agent**
+4. Confirm if the **egress proxy service agent**
     (`service-GATEWAY_PROJECT_NUMBER@gcp-sa-dep.iam.gserviceaccount.com`) is
     present (typically holds `roles/compute.networkUser` and `roles/dns.peer`).
 
 **Fix:** You must grant the control-plane service agent the required validation
 permissions inside the target network host project:
 
-1.  Grant `roles/compute.networkUser` to validate the PSC network attachment:
+1. Grant `roles/compute.networkUser` to validate the PSC network attachment:
 
     ```bash
     gcloud projects add-iam-policy-binding TARGET_NETWORK_PROJECT_ID \
@@ -283,7 +283,7 @@ permissions inside the target network host project:
       --role="roles/compute.networkUser"
     ```
 
-2.  Grant `roles/dns.peer` to validate the DNS peering target:
+2. Grant `roles/dns.peer` to validate the DNS peering target:
 
     ```bash
     gcloud projects add-iam-policy-binding TARGET_NETWORK_PROJECT_ID \
@@ -297,22 +297,22 @@ permissions inside the target network host project:
 
 **Symptom:**
 
--   Log name: `aiplatform.googleapis.com/reasoning_engine_stderr`
--   Error text: `ModuleNotFoundError: No module named '...'` or `ImportError:
+- Log name: `aiplatform.googleapis.com/reasoning_engine_stderr`
+- Error text: `ModuleNotFoundError: No module named '...'` or `ImportError:
     cannot import name '...'` or Python tracebacks.
--   The Reasoning Engine fails to deploy or dies immediately after creation.
+- The Reasoning Engine fails to deploy or dies immediately after creation.
 
 **Cause:** The Python code uploaded for the Reasoning Engine depends on external
 packages that were not specified or incorrectly specified during deployment.
 
 **Fix:**
 
-1.  Identify the missing or mismatched package from the traceback in
+1. Identify the missing or mismatched package from the traceback in
     `reasoning_engine_stderr`.
-2.  Update your `requirements.txt` file or the `requirements` parameter in your
+2. Update your `requirements.txt` file or the `requirements` parameter in your
     deployment script (e.g. `deploy_agent.py`) to include the correct package
     and version constraint.
-3.  Re-deploy the Reasoning Engine.
+3. Re-deploy the Reasoning Engine.
 
 --------------------------------------------------------------------------------
 
@@ -320,20 +320,20 @@ packages that were not specified or incorrectly specified during deployment.
 
 **Symptom:**
 
--   Gateway proxy load-balancer logs show connection drops or `403` errors.
--   Logs contain `jsonPayload.mtls.clientCertChainVerified: false` or handshake
+- Gateway proxy load-balancer logs show connection drops or `403` errors.
+- Logs contain `jsonPayload.mtls.clientCertChainVerified: false` or handshake
     failures.
--   The agent fails to reach the destination MCP server when using mTLS.
+- The agent fails to reach the destination MCP server when using mTLS.
 
 **Cause:** The client certificate used by the Agent Gateway is expired, not yet
 valid, or not trusted by the destination server (CA mismatch).
 
 **Fix:**
 
-1.  Verify the certificate validity dates and CA chain.
-2.  If expired or invalid, upload a new certificate to Certificate Manager and
+1. Verify the certificate validity dates and CA chain.
+2. If expired or invalid, upload a new certificate to Certificate Manager and
     update the corresponding `ClientTlsPolicy` resource.
-3.  Ensure the destination server trusts the CA that signed the gateway's client
+3. Ensure the destination server trusts the CA that signed the gateway's client
     certificate.
 
 --------------------------------------------------------------------------------
@@ -342,9 +342,9 @@ valid, or not trusted by the destination server (CA mismatch).
 
 **Symptom:**
 
--   Calling `remote_agent.async_stream_query` returns `500 Internal Server
+- Calling `remote_agent.async_stream_query` returns `500 Internal Server
     Error`.
--   Gateway Request Logs show `grpcStatus: "PERMISSION_DENIED"` for the Model
+- Gateway Request Logs show `grpcStatus: "PERMISSION_DENIED"` for the Model
     Armor backend and `authzPolicyInfo.result: DENIED`.
 
 **How to Identify:** Search in Cloud Logging in the consumer project using the
@@ -368,10 +368,10 @@ Agent (`gcp-sa-dep`).
 
 The required roles are:
 
-1.  `roles/modelarmor.user`: Required to read and apply the template.
-2.  `roles/modelarmor.calloutUser`: Required to initiate the egress gRPC
+1. `roles/modelarmor.user`: Required to read and apply the template.
+2. `roles/modelarmor.calloutUser`: Required to initiate the egress gRPC
     callout.
-3.  `roles/serviceusage.serviceUsageConsumer`: Required to consume quota and
+3. `roles/serviceusage.serviceUsageConsumer`: Required to consume quota and
     bill it.
 
 **Fix:** Grant all three required roles to the **consumer-side delegated Service
@@ -405,7 +405,7 @@ must be explicitly granted the `roles/iap.egressor` role.
 **Fix:** Grant the `roles/iap.egressor` role to the agent's service account at
 the registry level.
 
-1.  Create a `policy.json` file:
+1. Create a `policy.json` file:
 
     ```json
     {
@@ -420,7 +420,7 @@ the registry level.
     }
     ```
 
-2.  Apply the policy to the Agent Registry:
+2. Apply the policy to the Agent Registry:
 
     ```bash
     gcloud alpha iap web set-iam-policy policy.json \
@@ -434,47 +434,47 @@ the registry level.
 
 **Symptom:**
 
--   Agent Runtime deployment fails with generic Code 13: `Failed to deploy to
+- Agent Runtime deployment fails with generic Code 13: `Failed to deploy to
     Agent Platform: Failed to update Agent Runtime: {'code': 13, 'message':
     'Please refer to our troubleshooting pages...'}`.
--   The instance is immediately cleaned up.
+- The instance is immediately cleaned up.
 
 ### Root Cause A: Route Conflict in Shared Tenant Project (Wildcard Route Collision)
 
--   **Underlying Cause:** Agent Runtime allocates a single, shared tenant
+- **Underlying Cause:** Agent Runtime allocates a single, shared tenant
     project per customer project and region to host Reasoning Engines. If a
     customer already has a Reasoning Engine bonded to one Agent Gateway
     (`gateway-A`), the tenant project contains wildcard routes pointing to
     `gateway-A`. Trying to deploy another Reasoning Engine bonded to `gateway-B`
     in the same region fails due to route conflict.
--   **Fix:** A project/location can only support one active Agent Gateway
+- **Fix:** A project/location can only support one active Agent Gateway
     bonding for Reasoning Engines.
 
-    1.  Delete any active Reasoning Engines in the region bonded to the old
+    1. Delete any active Reasoning Engines in the region bonded to the old
         gateway.
 
         ```bash
         gcloud beta ai reasoning-engines delete <REASONING_ENGINE_ID> --region=LOCATION
         ```
 
-    2.  If the old Reasoning Engines are already deleted but routes are stuck,
+    2. If the old Reasoning Engines are already deleted but routes are stuck,
         delete the old gateway resource to force cleanup:
 
         ```bash
         gcloud alpha network-services agent-gateways delete OLD_GATEWAY_NAME --location=LOCATION --project=PROJECT_ID
         ```
 
-    3.  Retry deployment bonded to the new gateway.
+    3. Retry deployment bonded to the new gateway.
 
 ### Root Cause B: Container Startup Timeout or Initialization Failure
 
--   **Underlying Cause:** The container fails to complete initialization within
+- **Underlying Cause:** The container fails to complete initialization within
     the startup timeout limit (due to syntax errors, missing dependencies, slow
     network calls, or permission denials).
--   **Fix:**
-    1.  Verify the container can start locally.
-    2.  Check Cloud Logging at the time of deployment for Python tracebacks.
-    3.  De-risk initialization code by lazy loading heavy dependencies.
+- **Fix:**
+    1. Verify the container can start locally.
+    2. Check Cloud Logging at the time of deployment for Python tracebacks.
+    3. De-risk initialization code by lazy loading heavy dependencies.
 
 --------------------------------------------------------------------------------
 
@@ -482,9 +482,9 @@ the registry level.
 
 **Symptom:**
 
--   Log show: `CERTIFICATE_VERIFY_FAILED: self signed certificate in certificate
+- Log show: `CERTIFICATE_VERIFY_FAILED: self signed certificate in certificate
     chain`
--   Occurs when a Reasoning Engine makes outbound calls while bound to an Egress
+- Occurs when a Reasoning Engine makes outbound calls while bound to an Egress
     Agent Gateway with `AGENT_IDENTITY` enabled.
 
 **Cause:** When outgoing connections pass through Secure Web Proxy (SWG) on the
@@ -498,7 +498,7 @@ baked into the container.
 
 **Fix / Workaround:**
 
--   **For Source/Config-based Deployments (Agent Runtime SDK):** Create the
+- **For Source/Config-based Deployments (Agent Runtime SDK):** Create the
     Agent Gateway first and wait until provisioning completes. Verify root
     certificates are ready:
 
@@ -511,7 +511,7 @@ baked into the container.
     Once this returns PEM certificates, deploy/update the Reasoning Engine. The
     pipeline will automatically bake them in.
 
--   **For Custom Container / Prebuilt Image Deployments:** Export the gateway's
+- **For Custom Container / Prebuilt Image Deployments:** Export the gateway's
     root certificates using the `gcloud beta network-services gateways
     export-cacerts` command and manually copy/bake them into your Dockerfile:
 
@@ -529,9 +529,9 @@ baked into the container.
 
 **Symptom:**
 
--   Deployment of Agent Gateway fails when the project is inside a VPC-SC
+- Deployment of Agent Gateway fails when the project is inside a VPC-SC
     perimeter.
--   Violation logs show `NETWORK_NOT_IN_SAME_SERVICE_PERIMETER` or similar
+- Violation logs show `NETWORK_NOT_IN_SAME_SERVICE_PERIMETER` or similar
     VPC-SC blocks for calls between the consumer project and Google-managed
     projects.
 
@@ -547,56 +547,56 @@ actuation identities. Two ingress rules are required:
 
 Allows the control plane service agent to manage gateway resources.
 
--   **From**:
-    -   Identities:
+- **From**:
+  - Identities:
         `serviceAccount:actuation-a@networkservices-prod.iam.gserviceaccount.com`
-    -   Sources: Access Level `*`
--   **To**:
-    -   Operations:
-        -   Service: `compute.googleapis.com`
-            -   Methods:
-                -   `FirewallsService.Delete`, `FirewallsService.Get`
-                -   `GlobalOperationsService.Get`
-                -   `HealthChecksService.Delete`, `HealthChecksService.Get`
-                -   `InstanceTemplatesService.Delete`,
+  - Sources: Access Level `*`
+- **To**:
+  - Operations:
+    - Service: `compute.googleapis.com`
+      - Methods:
+        - `FirewallsService.Delete`, `FirewallsService.Get`
+        - `GlobalOperationsService.Get`
+        - `HealthChecksService.Delete`, `HealthChecksService.Get`
+        - `InstanceTemplatesService.Delete`,
                     `InstanceTemplatesService.Get`
-                -   `NetworksService.Delete`, `NetworksService.Get`
-                -   `RegionAddressesService.Delete`
-                -   `RegionBackendServicesService.Delete`,
+        - `NetworksService.Delete`, `NetworksService.Get`
+        - `RegionAddressesService.Delete`
+        - `RegionBackendServicesService.Delete`,
                     `RegionBackendServicesService.Get`
-                -   `RegionForwardingRulesService.Delete`,
+        - `RegionForwardingRulesService.Delete`,
                     `RegionForwardingRulesService.Get`
-                -   `RegionInstanceGroupManagersService.Delete`,
+        - `RegionInstanceGroupManagersService.Delete`,
                     `RegionInstanceGroupManagersService.Get`
-                -   `RegionOperationsService.Get`
-                -   `RegionRoutersService.Delete`, `RegionRoutersService.Get`
-                -   `RoutesService.Delete`, `RoutesService.Get`
-                -   `ServiceAttachmentsService.Delete`,
+        - `RegionOperationsService.Get`
+        - `RegionRoutersService.Delete`, `RegionRoutersService.Get`
+        - `RoutesService.Delete`, `RoutesService.Get`
+        - `ServiceAttachmentsService.Delete`,
                     `ServiceAttachmentsService.Get`
-                -   `SubnetworksService.Delete`, `SubnetworksService.Get`,
+        - `SubnetworksService.Delete`, `SubnetworksService.Get`,
                     `SubnetworksService.List`
-                -   `ZonesService.List`
-        -   Service: `cloudresourcemanager.googleapis.com`
-            -   Methods: `Projects.SetIamPolicy`
-        -   Service: `networkservices.googleapis.com` (Methods: `*`)
-        -   Service: `networksecurity.googleapis.com` (Methods: `*`)
-        -   Service: `serviceusage.googleapis.com` (Methods: `*`)
-        -   Service: `certificatemanager.googleapis.com` (Methods: `*`)
-        -   Service: `privateca.googleapis.com` (Methods: `*`)
-    -   Resources: `projects/CUSTOMER_PROJECT_NUMBER`
+        - `ZonesService.List`
+    - Service: `cloudresourcemanager.googleapis.com`
+      - Methods: `Projects.SetIamPolicy`
+    - Service: `networkservices.googleapis.com` (Methods: `*`)
+    - Service: `networksecurity.googleapis.com` (Methods: `*`)
+    - Service: `serviceusage.googleapis.com` (Methods: `*`)
+    - Service: `certificatemanager.googleapis.com` (Methods: `*`)
+    - Service: `privateca.googleapis.com` (Methods: `*`)
+  - Resources: `projects/CUSTOMER_PROJECT_NUMBER`
 
 ### Rule 2: Agent Runtime
 
 Allows the Agent Runtime pipeline agent to access security resources.
 
--   **From**:
-    -   Identities:
+- **From**:
+  - Identities:
         `serviceAccount:cloud-aiplatform-pipeline-robot-prod@system.gserviceaccount.com`
-    -   Sources: Access Level `*`
--   **To**:
-    -   Operations:
-        -   Service: `networksecurity.googleapis.com` (Methods: `*`)
-    -   Resources: `projects/CUSTOMER_PROJECT_NUMBER`
+  - Sources: Access Level `*`
+- **To**:
+  - Operations:
+    - Service: `networksecurity.googleapis.com` (Methods: `*`)
+  - Resources: `projects/CUSTOMER_PROJECT_NUMBER`
 
 Replace `CUSTOMER_PROJECT_NUMBER` with your actual project number.
 
@@ -606,8 +606,8 @@ Replace `CUSTOMER_PROJECT_NUMBER` with your actual project number.
 
 **Symptom:**
 
--   Agent Gateway deployment fails or gets stuck during provisioning.
--   Resource allocation errors related to IP addresses in GCE logs.
+- Agent Gateway deployment fails or gets stuck during provisioning.
+- Resource allocation errors related to IP addresses in GCE logs.
 
 **Cause:** The Private Service Connect (PSC) Network Attachment requires free IP
 addresses in its allocated subnet to establish connections. If the subnet
@@ -616,14 +616,14 @@ gateway cannot allocate the necessary interfaces and deployment fails.
 
 **Fix:** Verify and expand the PSC subnet.
 
-1.  **Find the Agent Gateway Name** (if not provided): List the gateways in the
+1. **Find the Agent Gateway Name** (if not provided): List the gateways in the
     project:
 
     ```bash
     gcloud alpha network-services agent-gateways list --location=$LOCATION --project=$PROJECT_ID
     ```
 
-2.  **Identify the subnetwork used by the gateway's Network Attachment**:
+2. **Identify the subnetwork used by the gateway's Network Attachment**:
     Describe the gateway:
 
     ```bash
@@ -633,19 +633,19 @@ gateway cannot allocate the necessary interfaces and deployment fails.
     Look for `networkConfig.egress.networkAttachment` or
     `networkConfig.ingress.networkAttachment`.
 
-3.  **Describe the Network Attachment to find the subnet name**:
+3. **Describe the Network Attachment to find the subnet name**:
 
     ```bash
     gcloud compute network-attachments describe <ATTACHMENT_NAME> --region=$LOCATION --project=$PROJECT_ID
     ```
 
-4.  **Describe the subnetwork to check the CIDR range**:
+4. **Describe the subnetwork to check the CIDR range**:
 
     ```bash
     gcloud compute networks subnetworks describe <SUBNET_NAME> --region=$LOCATION --project=$PROJECT_ID
     ```
 
-5.  If the subnet is small (e.g. `/28` or `/29`), it may be exhausted. Allocate
+5. If the subnet is small (e.g. `/28` or `/29`), it may be exhausted. Allocate
     a larger subnet (minimum `/26` recommended) or expand the existing one, and
     recreate the network attachment and gateway if necessary.
 
@@ -700,15 +700,15 @@ token, which the default agent identity cannot obtain directly.
 **Fix / Workaround:** The agent must use Service Account impersonation to obtain
 an OIDC ID token to authenticate with Cloud Run.
 
-1.  **Configure IAM Permissions:**
-    *   The Agent Identity (`principalSet://...`) must have the
+1. **Configure IAM Permissions:**
+    * The Agent Identity (`principalSet://...`) must have the
         `roles/iam.serviceAccountTokenCreator` role on a target Service Account
         (e.g. `mcp-invoker-sa`).
-    *   The target Service Account must have `roles/run.invoker` on the Cloud
+    * The target Service Account must have `roles/run.invoker` on the Cloud
         Run service.
-2.  **Enable Service Account Token Creator API:** Ensure
+2. **Enable Service Account Token Creator API:** Ensure
     `iamcredentials.googleapis.com` is enabled in the project.
-3.  **Impersonate in Code:** Use the Google Auth SDK to impersonate the Service
+3. **Impersonate in Code:** Use the Google Auth SDK to impersonate the Service
     Account and generate ID tokens for the Cloud Run audience. Example Python
     (ADK):
 
@@ -746,7 +746,7 @@ it will not be discoverable.
 **Fix:** Update the Agent Management Boundary of your Management Project to
 include the project or folder where the agent is hosted.
 
-1.  Verify the current boundary settings (if supported) or update the boundary
+1. Verify the current boundary settings (if supported) or update the boundary
     to include the target CRM node (project or folder):
 
     ```bash
@@ -775,7 +775,7 @@ the gateway blocks the connection, causing the startup probe to fail.
 **Fix:** Register the required telemetry endpoints in the Agent Registry and
 allow access via policy.
 
-1.  **Verify & Register Telemetry and Tracing Endpoints:** You MUST explicitly
+1. **Verify & Register Telemetry and Tracing Endpoints:** You MUST explicitly
     check and verify whether all required monitoring and tracing endpoints
     (`telemetry.mtls.googleapis.com`, `monitoring.googleapis.com`,
     `trace.mtls.googleapis.com`, `cloudtrace.googleapis.com`) are registered as
@@ -795,6 +795,6 @@ allow access via policy.
         --location=us-central1
     ```
 
-2.  **Authorize the Egress:** Ensure your `AuthorizationPolicy` is correctly
+2. **Authorize the Egress:** Ensure your `AuthorizationPolicy` is correctly
     bound to the Gateway and allows the agent's principal set to egress to these
     endpoints.

@@ -114,6 +114,7 @@ Every role is a **fresh, isolated agent** with no shared context:
 ### Prompts
 
 #### Critic
+
 ```
 System: You are a critical reviewer. Your only job is to find real problems. 
 Be specific and concrete. Do not suggest fixes.
@@ -127,6 +128,7 @@ Do NOT propose fixes. Just the problems.
 ```
 
 #### Author B
+
 ```
 System: You are a senior consultant revising a proposal based on specific 
 criticisms. Address each valid criticism directly. Do not make changes not 
@@ -137,6 +139,7 @@ Revise to address these problems. For each change, state which problem it fixes.
 ```
 
 #### Synthesizer
+
 ```
 System: You are given two versions as equal inputs. Take the strongest elements 
 from each and produce a coherent synthesis. This is not a compromise.
@@ -146,6 +149,7 @@ User: [TASK] + [VERSION X] + [VERSION Y]
 ```
 
 #### Judge (Chain-of-Thought) — ALWAYS USE THIS VERSION
+
 ```
 System: You are an independent evaluator. Think carefully before deciding.
 
@@ -183,12 +187,14 @@ Judges rank candidates. Points awarded by rank position:
 **Tiebreak**: Incumbent (A) wins any tie.
 
 **Example** (3 judges):
+
 - Judge 1: AB > A > B → AB gets 3, A gets 2, B gets 1
 - Judge 2: A > AB > B → A gets 3, AB gets 2, B gets 1
 - Judge 3: AB > B > A → AB gets 3, B gets 2, A gets 1
 - Totals: AB=8, A=6, B=4 → AB wins, becomes new incumbent
 
 **Randomization per judge**:
+
 - Candidate labels randomized (A might be called "Proposal X" for one judge, "Proposal Z" for another)
 - Presentation order randomized (AB might appear first or last)
 - This prevents position bias and label bias
@@ -308,6 +314,7 @@ The same model (Sonnet 4.6) goes from **last place** (unconstrained) to **first 
 The autoreason method adapts differently for code vs writing:
 
 ### Writing Domain
+
 ```
 Call 1: Critic (find problems in incumbent)
 Call 2: Author B (revise based on critique)
@@ -316,6 +323,7 @@ Calls 4-6: Judge Panel (3 blind judges rank A, B, AB)
 ```
 
 ### Code Domain (6-call budget)
+
 ```
 Call 1: Initial generation
 Call 2: Structured analysis (5 points — NO CODE):
@@ -340,6 +348,7 @@ Calls 3-6: Reason-informed revisions
 The paper itself was refined using autoreason (Section 8 of the paper):
 
 ### Setup
+
 - Model: claude-opus-4
 - Judges: 3 Opus judges
 - Enhancement: Ground-truth critic (access to actual experimental data)
@@ -371,6 +380,7 @@ After reasoning, rank all three. RANKING: [best], [second], [worst]"
 ```
 
 ### What to Provide as Ground Truth
+
 - All experimental result JSON files
 - Statistical test outputs
 - Raw numbers for every table and figure

@@ -46,6 +46,7 @@ This playbook covers the full lifecycle: strategy, tool selection, build, deploy
 ### 1.3 Recommended Platforms (2026)
 
 **No-code interactive builders:**
+
 - **Outgrow** — best for calculators, quizzes, assessments (strong CRM integrations)
 - **involve.me** — excellent ROI calculator builder with conditional logic
 - **Ceros** — premium interactive content studio (higher budget, brand-focused)
@@ -53,11 +54,13 @@ This playbook covers the full lifecycle: strategy, tool selection, build, deploy
 - **Dashform** — AI-powered form-to-quiz builder, lightweight
 
 **Interactive demo platforms:**
+
 - **Fable** — AI-powered product walkthroughs embeddable on site
 - **Tourial** — no-code interactive demo automation
 - **Naoma AI** — conversational AI demo agent for 24/7 qualification
 
 **Product configurators (complex B2B):**
+
 - Hive CPQ, Mercura, Konfigear
 
 ---
@@ -216,6 +219,7 @@ Push the following **custom properties** to CRM (HubSpot/Salesforce) on every su
 ## 8. Verification
 
 **✅ Before launch:**
+
 - [ ] Test full user flow on mobile and desktop
 - [ ] Verify CRM receives all custom properties with correct values
 - [ ] Confirm 10+ test submissions route to correct SDR queue
@@ -223,6 +227,7 @@ Push the following **custom properties** to CRM (HubSpot/Salesforce) on every su
 - [ ] Schema markup validation passes Google Rich Results Test
 
 **✅ Weekly checks:**
+
 - [ ] Conversion rate trending above 25%
 - [ ] Completion rate above 60%
 - [ ] No single step exceeding 35% drop-off
@@ -230,6 +235,7 @@ Push the following **custom properties** to CRM (HubSpot/Salesforce) on every su
 - [ ] CPL below average of other channels
 
 **✅ Monthly optimization cadence:**
+
 - [ ] A/B test gate copy (two variants)
 - [ ] Review and prune low-performing distribution channels
 - [ ] Update calculator variables if pricing/packaging changed

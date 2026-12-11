@@ -9,15 +9,18 @@
 Check these in order:
 
 1. Is TouchDesigner running?
+
    ```bash
    pgrep TouchDesigner
    ```
 
 1b. Quick hub health check (no JSON-RPC needed):
    A plain GET to the MCP URL returns instance info:
+
    ```
    curl -s http://localhost:40404/mcp
    ```
+
    Returns: `{"hub": true, "pid": ..., "instances": {"127.0.0.1_PID": {"project": "...", "tdVersion": "...", ...}}}`
    If this returns JSON but `instances` is empty, TD is running but twozero hasn't registered yet.
 
@@ -28,19 +31,23 @@ Check these in order:
    In TD, open twozero preferences and confirm MCP server is toggled ON.
 
 4. Test the port directly:
+
    ```bash
    nc -z 127.0.0.1 40404
    ```
 
 5. Test the MCP endpoint:
+
    ```bash
    curl -s http://localhost:40404/mcp
    ```
+
    Should return JSON with hub info. If it does, the server is running.
 
 ### Hub responds but no TD instances
 
 The twozero MCP hub is running but TD hasn't registered. Causes:
+
 - TD project not loaded yet (still on splash screen)
 - twozero COMP not initialized in the current project
 - twozero version mismatch
@@ -51,6 +58,7 @@ to check which TD instances are registered.
 ### Multi-instance setup
 
 twozero auto-assigns ports for multiple TD instances:
+
 - First instance: 40404
 - Second instance: 40405
 - Third instance: 40406
@@ -67,6 +75,7 @@ If it's unclear, use `td_read_textport` to see the full TD console output —
 Python exceptions are always printed there.
 
 Common causes:
+
 - Syntax error in the script
 - Referencing a node that doesn't exist (op() returns None, then you call .par on None)
 - Using wrong parameter names (see pitfalls.md)
@@ -77,6 +86,7 @@ Parameter name mismatch is the #1 cause. The tool validates param names and
 returns clear errors, but you must use exact names.
 
 Fix: ALWAYS call `td_get_par_info` first to discover the real parameter names:
+
 ```
 td_get_par_info(op_type='glslTOP')
 td_get_par_info(op_type='noiseTOP')
@@ -85,12 +95,14 @@ td_get_par_info(op_type='noiseTOP')
 ### td_create_operator type name errors
 
 Operator type names use camelCase with family suffix:
+
 - CORRECT: noiseTOP, glslTOP, levelTOP, compositeTOP, audiospectrumCHOP
 - WRONG:   NoiseTOP, noise_top, NOISE TOP, Noise
 
 ### td_get_operator_info for deep inspection
 
 If unsure about any aspect of an operator (params, inputs, outputs, state):
+
 ```
 td_get_operator_info(path='/project1/noise1', detail='full')
 ```
@@ -104,6 +116,7 @@ Do not trust them. Known wrong names include dat vs pixeldat, colora vs alpha,
 sizex vs size, and many more. See pitfalls.md for the full list.
 
 Workflow:
+
 1. td_get_par_info(op_type='glslTOP') — get all params for a type
 2. td_get_operator_info(path='/project1/mynode', detail='full') — get params for a specific instance
 3. Use ONLY the names returned by these tools
@@ -116,6 +129,7 @@ Use `td_get_perf` to see which operators are slow. Look at cook times —
 anything over 1ms per frame is worth investigating.
 
 Common causes:
+
 - Resolution too high (especially on Non-Commercial)
 - Complex GLSL shaders
 - Too many TOP-to-CHOP or CHOP-to-TOP transfers (GPU-CPU memory copies)
@@ -128,6 +142,7 @@ Common causes:
 - No commercial use of output.
 
 Always check effective resolution after creation:
+
 ```python
 n.cook(force=True)
 actual = str(n.width) + 'x' + str(n.height)
@@ -142,6 +157,7 @@ actual = str(n.width) + 'x' + str(n.height)
 ### MCP entry format
 
 The twozero TD entry should look like:
+
 ```yaml
 mcpServers:
   twozero_td:
@@ -157,6 +173,7 @@ established at session startup.
 
 After restarting, the session log should show twozero MCP tools registered.
 If tools show as registered but aren't callable, check:
+
 - The twozero MCP hub is still running (curl test above)
 - TD is still running with a project loaded
 - No firewall blocking localhost:40404
@@ -166,6 +183,7 @@ If tools show as registered but aren't callable, check:
 ### "Node type not found" error
 
 Wrong type string. Use camelCase with family suffix:
+
 - Wrong: NoiseTop, noise_top, NOISE TOP
 - Right: noiseTOP
 
@@ -188,6 +206,7 @@ TOPs connect to TOPs, CHOPs to CHOPs, SOPs to SOPs, DATs to DATs.
 Use converter operators to bridge: choptoTOP, topToCHOP, soptoDAT, etc.
 
 Note: choptoTOP has NO input connectors. Use par.chop reference instead:
+
 ```python
 spec_tex.par.chop = resample_node  # correct
 # NOT: resample.outputConnectors[0].connect(spec_tex.inputConnectors[0])
@@ -196,11 +215,13 @@ spec_tex.par.chop = resample_node  # correct
 ### Feedback loops
 
 Never create A -> B -> A directly. Use a Feedback TOP:
+
 ```python
 fb = root.create(feedbackTOP, 'fb')
 fb.par.top = comp.path          # reference only, no wire to fb input
 fb.outputConnectors[0].connect(next_node)
 ```
+
 "Cook dependency loop detected" warning on the chain is expected and correct.
 
 ## 8. GLSL Issues
@@ -225,6 +246,7 @@ full compiler output.
 ### H.264/H.265/AV1 requires Commercial license
 
 Use Apple ProRes on macOS (hardware accelerated, not license-restricted):
+
 ```python
 rec.par.videocodec = 'prores'  # Preferred on macOS — lossless, Non-Commercial OK
 # rec.par.videocodec = 'mjpa'  # Fallback — lossy, works everywhere
@@ -233,6 +255,7 @@ rec.par.videocodec = 'prores'  # Preferred on macOS — lossless, Non-Commercial
 ### MovieFileOut has no .record() method
 
 Use the toggle parameter:
+
 ```python
 rec.par.record = True   # start
 rec.par.record = False  # stop

@@ -23,6 +23,7 @@ Every HF Space (Gradio, Docker, Streamlit, Static) gets:
 ### When data is lost
 
 Your Space disk is wiped clean when:
+
 - The Space is **stopped** manually
 - The Space **goes to sleep** after inactivity (free CPU tier only)
 - The Space **restarts** after a git push / config change

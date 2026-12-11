@@ -87,6 +87,7 @@ A *skill* in House of Sak is a directory containing a `SKILL.md` file that defin
 ### Skill Locations & Overlays
 
 SakThai scans the following directories for skills:
+
 1. `personas/<persona>/skills/` — Persona-specific skill overlays (SakThai 170, SakSee 106, SakKing 59, SakJules 56, SakSit 45, SakTan 26).
 2. `personas/shared/skills/` — Universal shared skills available to all six personas (19 skills).
 3. `~/.sakthai/<persona>/extensions/` — Persona-scoped installed git extensions.
@@ -120,6 +121,7 @@ When writing Python code:
 * **List available skills**: Run `sakthai skills list`.
 * **Validate skill metadata**: Run `sakthai skills validate` to check frontmatter schema compliance across all 481 skills.
 * **Inject into a run**: Pass `--with-skills <skill-name>` to `sakthai run`:
+
   ```bash
   sakthai run "refactor this module" --with-skills SakKing-coding-python-expert
   ```
@@ -147,6 +149,7 @@ SakThai enables cloning, managing, and evaluating third-party git extensions tha
 ### Scoping: Shared vs. Persona-Scoped
 
 Extensions can be installed globally or scoped to a specific persona:
+
 * **Shared extensions**: Installed in `~/.sakthai/extensions/` (recorded in `~/.sakthai/extensions.json`). Available fleet-wide.
 * **Persona-scoped extensions**: Installed in `~/.sakthai/<persona>/extensions/` (recorded in `~/.sakthai/<persona>/extensions.json`). Scoped strictly to that agent.
 
@@ -199,6 +202,7 @@ sakthai extensions remove bar [--persona sakjules]
 ### Extension Health Evaluation (`sakthai eval extensions`)
 
 The fleet includes an 8-factor automated rubric (`EXTENSIONS_RUBRIC_CRITERIA`):
+
 1. **`registry_valid`**: Extension registry is valid, non-corrupt JSON.
 2. **`paths_contained`**: All extensions reside within authorized directories (zero path escape).
 3. **`names_valid`**: Extension names conform to regex convention (`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`).

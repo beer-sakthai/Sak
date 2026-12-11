@@ -102,6 +102,7 @@ counter = always_redraw(lambda: Text(
 ```
 
 **When to use which:**
+
 - `add_updater` — position, color, opacity changes (cheap, preferred)
 - `always_redraw` — when the shape/structure itself changes (expensive, use sparingly)
 

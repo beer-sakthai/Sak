@@ -96,6 +96,7 @@ done
 ```
 
 Look for:
+
 - Multiple directories pointing at the same remote.
 - Uncommitted or untracked files.
 - Missing expected checkouts.
@@ -121,6 +122,7 @@ Note: `GITHUB_LIST_REPOSITORY_ISSUES` may return PR-shaped entries. Filter by th
 ### 6. Reconcile and report
 
 Present findings in this order:
+
 1. Verified GitHub repos (last push, visibility, open issues/PRs).
 2. Local checkouts (path, remote, branch, cleanliness).
 3. Stale memory/Supermemory claims (repos that 404 or have no local checkout).

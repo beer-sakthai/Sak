@@ -3,9 +3,11 @@
 ## 2026-07-25: Hugging Face Text Generation Inference — Complete Deep Dive
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Text Generation Inference (TGI) v3.3.5 — the serving toolkit for Large Language Models. Covers the full architecture: TGI v3 performance leap (3x more tokens, 13x faster than vLLM on long prompts), streaming via SSE, continuous batching with chunked prefill, PagedAttention, quantization (GPTQ/AWQ/bitsandbytes/EETQ/Marlin/FP8/EXL2), speculative decoding (Medusa + n-gram), tensor parallelism, guidance/structured output via outlines, LoRA serving, watermarking, multi-backend support (NVIDIA/AMD/Gaudi/Neuron/TPU/TRT-LLM/llama.cpp), the complete metrics surface, and the OpenAI-compatible Messages API. This builds on the existing quick-start SKILL.md with deep architectural and operational knowledge.
 
 ### Verified Status
+
 - TGI is now in **maintenance mode** (confirmed on docs homepage as of July 2026)
 - HF recommends: **vLLM**, **SGLang**, **llama.cpp**, **MLX** for new projects
 - TGI still receives minor bugfix and documentation PRs
@@ -101,6 +103,7 @@ TGI supports **7 quantization schemes**:
 | **FP8** | No (on-the-fly) | Native FP8 hardware (H100+) |
 
 ### On-the-fly Quantization Flags
+
 ```bash
 --quantize bitsandbytes       # 8-bit
 --quantize bitsandbytes-nf4   # 4-bit NormalFloat (QLoRA style)
@@ -110,6 +113,7 @@ TGI supports **7 quantization schemes**:
 ```
 
 ### GPTQ Quantization Pipeline
+
 ```bash
 # Quantize a model
 text-generation-server quantize tiiuae/falcon-40b /data/falcon-40b-gptq
@@ -128,6 +132,7 @@ TGI's GPTQ does NOT use AutoGPTQ under the hood — it has its own kernel. But m
 TGI supports two speculation methods for 2-3x speedup (more for code):
 
 ### Medusa
+
 - Fine-tuned LM heads added to existing models
 - Predicts multiple tokens in a single forward pass
 - Pre-fine-tuned Medusa heads available for popular models:
@@ -137,6 +142,7 @@ TGI supports two speculation methods for 2-3x speedup (more for code):
 - To train custom Medusa heads: see original medusa repo + Train Medusa tutorial
 
 ### N-gram Speculation
+
 - No fine-tuning needed
 - Finds matching token sequences from previous context
 - Works best for code and repetitive text
@@ -170,6 +176,7 @@ TGI implements PagedAttention using **custom CUDA kernels from the vLLM Project*
 ## 7. LoRA Serving
 
 TGI supports serving fine-tuned LoRA adapters alongside the base model:
+
 - Load base model + multiple LoRA adapters simultaneously
 - Hot-swappable adapters without reloading the base model
 - See `conceptual/lora` docs for details
@@ -179,6 +186,7 @@ TGI supports serving fine-tuned LoRA adapters alongside the base model:
 ## 8. Guidance / Structured Output
 
 TGI supports **function calling and tool-use** via the **outlines** library:
+
 - Force the model to generate structured outputs (JSON schemas)
 - Constrained decoding within predefined output schemas
 - Enables reliable tool-use patterns
@@ -206,6 +214,7 @@ Beyond NVIDIA CUDA, TGI supports:
 ## 10. Metrics & Monitoring
 
 ### Prometheus Metrics Endpoint
+
 ```
 GET /metrics
 ```
@@ -243,16 +252,19 @@ Set up with: `--otlp-endpoint http://otel-collector:4318` for OpenTelemetry trac
 ## 11. API Surface
 
 ### Custom TGI Endpoints
+
 - `POST /generate` — Synchronous generation
 - `POST /generate_stream` — Streaming generation (SSE)
 
 ### OpenAI-Compatible Chat API
+
 - `POST /v1/chat/completions` — Full OpenAI Messages API compatibility
 - Works with `openai` Python library: `OpenAI(base_url="http://localhost:3000/v1", api_key="-")`
 - Included in Inference Endpoints: `base_url = "https://<endpoint-url>/v1/"`
 - Supports `stream`, `max_tokens`, `temperature`, `top_p`, `stop`, and all standard params
 
 ### SageMaker Integration
+
 ```python
 from sagemaker.huggingface import HuggingFaceModel, get_huggingface_llm_image_uri
 
@@ -298,6 +310,7 @@ Essential flags beyond the basic `--model-id`:
 ## 13. Supported Models & Architectures
 
 TGI supports all major open-source LLMs including:
+
 - Llama 3.1/3.2/3.3 (8B, 70B, 405B)
 - Qwen 2.5/Qwen 3
 - Mistral, Mixtral
@@ -333,6 +346,7 @@ TGI supports all major open-source LLMs including:
 | **MLX** | Apple Silicon optimization |
 
 ### Resources
+
 - Docs: https://huggingface.co/docs/text-generation-inference
 - GitHub: https://github.com/huggingface/text-generation-inference
 - Swagger API: https://huggingface.github.io/text-generation-inference

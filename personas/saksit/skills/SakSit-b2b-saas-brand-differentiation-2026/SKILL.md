@@ -18,9 +18,11 @@ tags:
 # B2B SaaS Brand Differentiation & Positioning 2026
 
 ## When to use
+
 Use this skill when you need to define, audit, or refresh a B2B SaaS company's brand strategy for 2026. Works for early-stage (seed to Series A), growth-stage (Series B+), and mature companies needing repositioning. It covers both net-new brand creation and turnaround repositioning.
 
 ## Prerequisites
+
 - Clear understanding of your ICP (ideal customer profile)
 - Competitive landscape analysis (top 5 competitors)
 - Customer win/loss data (at least 10 interviews or documented reasons)
@@ -109,20 +111,24 @@ In 2026, "AI-powered" is meaningless. Choose your stance:
 Product features alone are no longer defensible. Build differentiation into HOW you operate:
 
 ### 3.1 Onboarding as brand
+
 - Target Time-to-First-Value: <72 hours (self-serve), <14 days (sales-led)
 - Every onboarding touchpoint should reinforce your positioning narrative
 - Create a "aha moment guarantee" -- name the specific outcome and timeframe
 
 ### 3.2 Support as differentiator
+
 - Target: First response <5 minutes (chat), <4 hours (email)
 - Publish support SLAs publicly (trust signal)
 - Use AI to handle tier-1, but route complex issues to humans (reinforces human-first stance)
 
 ### 3.3 Pricing as positioning signal
+
 - Align pricing model with your positioning (usage-based for utility, seat-based for professional tools, outcome-based for growth platforms)
 - Avoid "contact us" unless TCV >$50k/year -- it erodes trust
 
 ### 3.4 Content as proof system
+
 - Replace generic thought leadership with proprietary data and frameworks
 - Publish benchmarks from your customer base (anonymized)
 - Create a "metrics that matter" report specific to your ICP
@@ -132,6 +138,7 @@ Product features alone are no longer defensible. Build differentiation into HOW 
 ## Step 4: Build B2B loyalty into NRR
 
 ### 4.1 Design account-level loyalty
+
 Shift from B2C-style points to NRR-driving behaviors:
 
 | Behavior | Reward | Metric |
@@ -142,11 +149,13 @@ Shift from B2C-style points to NRR-driving behaviors:
 | Product mastery | Certification, community badges | NPS promoter score |
 
 ### 4.2 Set loyalty targets
+
 - Year 1: 15-20% of accounts enrolled in loyalty program
 - Year 2: 30-40% enrolled, 5-10 point NPS improvement
 - Year 3: 50%+ enrolled, measurable NRR uplift of 3-5 points
 
 ### 4.3 Integrate with contract logic
+
 - Renewal discounts tied to adoption milestones
 - Expansion credits for active community participation
 - Auto-upgrade at certain usage thresholds
@@ -156,6 +165,7 @@ Shift from B2C-style points to NRR-driving behaviors:
 ## Step 5: Measure and iterate
 
 ### 5.1 Brand health KPIs
+
 | Metric | Target | Frequency |
 |--------|--------|-----------|
 | Unaided brand recall in ICP | >20% | Quarterly survey |
@@ -166,7 +176,9 @@ Shift from B2C-style points to NRR-driving behaviors:
 | NRR (loyalty enrolled vs non-enrolled) | +5-10 points | Quarterly |
 
 ### 5.2 Quarterly refresh
+
 Every 90 days:
+
 1. Re-run competitive heatmap
 2. Survey ICP for brand perception changes
 3. Update proof points with latest customer outcomes

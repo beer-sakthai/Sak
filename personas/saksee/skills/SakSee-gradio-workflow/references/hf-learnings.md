@@ -5,6 +5,7 @@
 ## 2026-07-24: gr.Workflow — Gradio's Visual AI Pipeline Builder
 
 ### Summary
+
 Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20), a complete visual AI pipeline builder embedded in Gradio. Covers the Workflow class, WorkflowCanvas component, WorkflowGraph schema v2 parser/executor, 19 server functions, curated operator catalog, auth model, and API endpoint registration.
 
 ### Key Findings
@@ -41,9 +42,11 @@ Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20), a 
 10. **Error handling**: Structured responses with `error`, `error_type`, `suggestion` fields. `_classify_error()` categorizes: auth, not_found, rate_limit, quota, overloaded, api, connection, timeout, oauth, unknown.
 
 ### Skill Created
+
 `mlops/gradio-workflow/` — complete skill with SKILL.md documenting Workflow API, architecture, usage patterns, server functions, graph schema, and dependencies.
 
 ### Sources
+
 - Source code: `gradio/workflow.py` (1,880 lines) — Workflow class, server functions, curated search
 - Source code: `gradio/workflow_api.py` (885 lines) — WorkflowGraph, topo-sort, executor, endpoint registration
 - Source code: `gradio/components/workflowcanvas.py` (126 lines) — WorkflowCanvas component
@@ -57,6 +60,7 @@ Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20), a 
 ## 2026-07-25: Gradio Events & Callbacks Deep Dive — Complete Event System Architecture
 
 ### Summary
+
 Deep dive into Gradio's event system (v6.20) — the complete architecture of event listeners, event data classes, trigger modes, chaining, cancellation, and the registration pipeline. Covers all 36+ events defined in `gradio/events.py`, 10 EventData subclasses, the `Dependency` chaining object, `gr.on()` multi-trigger pattern, and the metaclass-driven component event method generation.
 
 ### Core Architecture
@@ -91,12 +95,14 @@ Deep dive into Gradio's event system (v6.20) — the complete architecture of ev
 ### Component Event Declaration
 
 Components declare events via `EVENTS` list at class level. The `ComponentMeta` metaclass:
+
 1. Scans `EVENTS` for string/EventListener entries
 2. Copies each via `.copy()` and calls `.set_doc(component=...)`
 3. Attaches the `.listener` callable directly as an attribute on the class
 4. Auto-generates `.pyi` stub files with typed signatures via `create_or_modify_pyi()`
 
 Example component event sets:
+
 | Component | Events |
 |-----------|--------|
 | `Button` | change, click |
@@ -124,6 +130,7 @@ Example component event sets:
 ### BlockFunction Deep Dive
 
 `BlockFunction.__init__()` stores ~35 parameters:
+
 - `fn`, `_id`, `inputs`, `outputs`, `preprocess`, `postprocess`
 - `tracks_progress`, `concurrency_limit`, `concurrency_id`
 - `batch`, `max_batch_size`, `total_runtime`, `total_runs`
@@ -143,6 +150,7 @@ Example component event sets:
 ### Dependency Chaining
 
 `Dependency.__init__()` stores:
+
 - `self.fn` — the original function
 - `self.then` — `EventListener("then", trigger_after=dep_index)` → fires regardless
 - `self.success` — `EventListener("success", trigger_only_on_success=True)` → fires only on success
@@ -159,6 +167,7 @@ gr.on(triggers=[btn.click, input.submit], fn=lambda x: x, inputs=[input], output
 ```
 
 Key behaviors:
+
 - Creates a single API endpoint shared by all triggers
 - `triggers=None` means "run on app load and changes to any inputs"
 - Supports decorator pattern: `@gr.on(triggers=[...])`
@@ -168,6 +177,7 @@ Key behaviors:
 ### Cancellation System
 
 `set_cancel_events()` handles two types:
+
 1. **Timer cancellation**: If `cancels` contains Timer components, generates a lambda that sets them to `Timer(active=False)`
 2. **Regular cancellation**: Creates a cancel function with `is_cancel_function=True`, no fn, no queue, no preprocess, visibility="private"
 
@@ -176,6 +186,7 @@ The `/cancel` route uses `fn_indices_to_cancel` from `get_cancelled_fn_indices()
 ### Streaming Events
 
 The `.stream()` event uses special configuration:
+
 - `connection="stream"` (not standard "sse")
 - `show_progress="minimal"`
 - Has `stream_every: float = 0.5` and `time_limit: float | None = None` as event-specific args
@@ -200,12 +211,14 @@ The `.stream()` event uses special configuration:
 ### Event-Specific Args
 
 The `event_specific_args` list on `EventListener` allows components to define custom parameters per event:
+
 ```python
 event_specific_args=[
     {"name": "stream_every", "type": "float = 0.5", "doc": "..."},
     {"name": "time_limit", "type": "float | None = None", "doc": "...", "component_prop": "false"},
 ]
 ```
+
 These appear as function parameters in the `.pyi` stub and the event trigger signature. `component_prop="false"` means the arg is not included in the component's config JSON.
 
 ### Key Insights
@@ -218,6 +231,7 @@ These appear as function parameters in the `.pyi` stub and the event trigger sig
 - **Spaces auto-wrap**: `BlockFunction.spaces_auto_wrap()` automatically wraps fn with `spaces.gradio_auto_wrap` when deployed on Hugging Face Spaces
 
 ### Sources
+
 - Source: `gradio/events.py` — EventListener, Dependency, EventData, all event subclasses, `gr.on()`, Events class
 - Source: `gradio/block_function.py` — BlockFunction class (~35 params, get_config serialization)
 - Source: `gradio/blocks.py` — Block, BlockContext, set_event_trigger, Block.constructor_args

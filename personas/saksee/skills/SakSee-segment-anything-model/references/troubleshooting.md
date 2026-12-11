@@ -7,6 +7,7 @@
 **Error**: `RuntimeError: CUDA not available`
 
 **Solutions**:
+
 ```python
 # Check CUDA availability
 import torch
@@ -26,6 +27,7 @@ sam.to("cuda")  # Explicitly move to GPU
 **Error**: `ModuleNotFoundError: No module named 'segment_anything'`
 
 **Solutions**:
+
 ```bash
 # Install from GitHub
 pip install git+https://github.com/facebookresearch/segment-anything.git
@@ -44,6 +46,7 @@ python -c "from segment_anything import sam_model_registry; print('OK')"
 **Error**: `ModuleNotFoundError: No module named 'cv2'` or similar
 
 **Solutions**:
+
 ```bash
 # Install all optional dependencies
 pip install opencv-python pycocotools matplotlib onnxruntime onnx
@@ -59,6 +62,7 @@ pip install pycocotools-windows
 **Error**: `FileNotFoundError: checkpoint file not found`
 
 **Solutions**:
+
 ```bash
 # Download correct checkpoint
 wget https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
@@ -76,6 +80,7 @@ sam = sam_model_registry["vit_h"](checkpoint="/full/path/to/sam_vit_h_4b8939.pth
 **Error**: `KeyError: 'unexpected key in state_dict'`
 
 **Solutions**:
+
 ```python
 # Ensure model type matches checkpoint
 # vit_h checkpoint → vit_h model
@@ -93,6 +98,7 @@ sam = sam_model_registry["vit_b"](checkpoint="sam_vit_b_01ec64.pth")
 **Error**: `CUDA out of memory` during model loading
 
 **Solutions**:
+
 ```python
 # Use smaller model
 sam = sam_model_registry["vit_b"](checkpoint="sam_vit_b_01ec64.pth")
@@ -116,6 +122,7 @@ sam.to("cuda")
 **Error**: `ValueError: expected input to have 3 channels`
 
 **Solutions**:
+
 ```python
 import cv2
 
@@ -137,6 +144,7 @@ if image.shape[2] == 4:
 **Error**: `IndexError: index out of bounds` or incorrect mask location
 
 **Solutions**:
+
 ```python
 # Ensure points are (x, y) not (row, col)
 # x = column index, y = row index
@@ -156,6 +164,7 @@ assert x1 < x2 and y1 < y2, "Invalid box coordinates"
 **Problem**: Masks don't match expected object
 
 **Solutions**:
+
 ```python
 # Try multiple prompts
 input_points = np.array([[x1, y1], [x2, y2]])
@@ -187,6 +196,7 @@ best_mask = masks[np.argmax(scores)]
 **Problem**: Prediction takes too long
 
 **Solutions**:
+
 ```python
 # Use smaller model
 sam = sam_model_registry["vit_b"](checkpoint="sam_vit_b_01ec64.pth")
@@ -213,6 +223,7 @@ mask_generator = SamAutomaticMaskGenerator(
 **Problem**: Generating thousands of overlapping masks
 
 **Solutions**:
+
 ```python
 mask_generator = SamAutomaticMaskGenerator(
     model=sam,
@@ -229,6 +240,7 @@ mask_generator = SamAutomaticMaskGenerator(
 **Problem**: Missing objects in automatic generation
 
 **Solutions**:
+
 ```python
 mask_generator = SamAutomaticMaskGenerator(
     model=sam,
@@ -245,6 +257,7 @@ mask_generator = SamAutomaticMaskGenerator(
 **Problem**: Automatic generation misses small objects
 
 **Solutions**:
+
 ```python
 # Use crop layers for multi-scale detection
 mask_generator = SamAutomaticMaskGenerator(
@@ -282,6 +295,7 @@ def segment_with_patches(image, patch_size=512, overlap=64):
 **Error**: `torch.cuda.OutOfMemoryError: CUDA out of memory`
 
 **Solutions**:
+
 ```python
 # Use smaller model
 sam = sam_model_registry["vit_b"](checkpoint="sam_vit_b_01ec64.pth")
@@ -311,6 +325,7 @@ sam.to("cpu")
 **Problem**: System runs out of RAM
 
 **Solutions**:
+
 ```python
 # Process images one at a time
 for img_path in image_paths:
@@ -335,6 +350,7 @@ def generate_masks_lazy(image_paths):
 **Error**: Various export errors
 
 **Solutions**:
+
 ```bash
 # Install correct ONNX version
 pip install onnx==1.14.0 onnxruntime==1.15.0
@@ -352,6 +368,7 @@ python scripts/export_onnx_model.py \
 **Error**: `ONNXRuntimeError` during inference
 
 **Solutions**:
+
 ```python
 import onnxruntime
 
@@ -376,6 +393,7 @@ for input in session.get_inputs():
 **Error**: Issues with SamProcessor
 
 **Solutions**:
+
 ```python
 from transformers import SamModel, SamProcessor
 
@@ -402,6 +420,7 @@ masks = processor.image_processor.post_process_masks(
 **Problem**: Masks have rough, pixelated edges
 
 **Solutions**:
+
 ```python
 import cv2
 from scipy import ndimage
@@ -427,6 +446,7 @@ def refine_edges(mask, kernel_size=5):
 **Problem**: Mask doesn't cover entire object
 
 **Solutions**:
+
 ```python
 # Add multiple points
 input_points = np.array([
@@ -476,6 +496,7 @@ for point in points:
 ### Reporting Issues
 
 Include:
+
 - Python version
 - PyTorch version: `python -c "import torch; print(torch.__version__)"`
 - CUDA version: `python -c "import torch; print(torch.version.cuda)"`

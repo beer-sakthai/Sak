@@ -7,70 +7,70 @@ applied policy "doesn't take."
 
 ## Table of Contents
 
--   [TL;DR for debugging](#tldr-for-debugging) (Lines 27-95)
--   [1. What "policies" means in the Agent Platform](#1-what-policies-means-in-the-agent-platform)
+- [TL;DR for debugging](#tldr-for-debugging) (Lines 27-95)
+- [1. What "policies" means in the Agent Platform](#1-what-policies-means-in-the-agent-platform)
     (Lines 96-157)
--   [2. Assigning agent identity in IAM](#2-assigning-agent-identity-in-iam)
+- [2. Assigning agent identity in IAM](#2-assigning-agent-identity-in-iam)
     (Lines 158-365)
--   [3. Testing and verifying policies](#3-testing-and-verifying-policies)
+- [3. Testing and verifying policies](#3-testing-and-verifying-policies)
     (Lines 366-496)
--   [4. Common 403 / "Egress request is not authorized" causes](#4-common-403-egress-request-is-not-authorized-causes)
+- [4. Common 403 / "Egress request is not authorized" causes](#4-common-403--egress-request-is-not-authorized-causes)
     (Lines 497-619)
--   [5. The IAP egressor role — exact placement](#iap-egressor-role) (Lines
+- [5. The IAP egressor role — exact placement](#iap-egressor-role) (Lines
     620-656)
--   [6. Quick command cheat sheet](#6-quick-command-cheat-sheet) (Lines 657-705)
--   [7. Debugging flowchart](#7-debugging-flowchart) (Lines 706-769)
--   [8. Sources](#8-sources) (Lines 770-779)
+- [6. Quick command cheat sheet](#6-quick-command-cheat-sheet) (Lines 657-705)
+- [7. Debugging flowchart](#7-debugging-flowchart) (Lines 706-769)
+- [8. Sources](#8-sources) (Lines 770-779)
 
 --------------------------------------------------------------------------------
 
 ## TL;DR for debugging
 
-1.  **Agent Gateway uses IAP under the hood.** Policy denials surface as either
+1. **Agent Gateway uses IAP under the hood.** Policy denials surface as either
     IAP 403s or as `protoPayload.serviceName="iap.googleapis.com"` audit log
     entries. Always start in the IAP audit logs, not the agent runtime logs.
     (Source: policies/overview, policies/test-policies)
 
-2.  **The role that allows agent egress is `roles/iap.egressor`** (display name
+2. **The role that allows agent egress is `roles/iap.egressor`** (display name
     "IAP-secured Egressor"). If an agent gets `Egress request is not
     authorized`, it is missing this role on the target resource — every other
     diagnosis is downstream of this. (Source: policies/assign-identity-iam)
 
-3.  **Policies bind to Agent Registry resources, not to the agent.** The binding
+3. **Policies bind to Agent Registry resources, not to the agent.** The binding
     is set on the *target* (the Agent Registry, an MCP server, a destination
     agent, or an endpoint). The *member* is the source agent's principal.
     (Source: policies/overview, IAP agent overview)
 
-4.  **Three layers, all must allow:** (a) IAM allow/deny on the Agent Registry
+4. **Three layers, all must allow:** (a) IAM allow/deny on the Agent Registry
     resource, (b) IAP ingress policy on the destination, (c) underlying resource
     IAM (e.g. `roles/run.invoker` on the Cloud Run MCP server for the IAP
     service agent). Missing any one produces a 403; the layers are NOT
     substitutes. (Source: policies/overview, policies/assign-identity-iam)
 
-5.  **Start in `DRY_RUN` mode.** In DRY_RUN, IAP writes denial entries to Cloud
+5. **Start in `DRY_RUN` mode.** In DRY_RUN, IAP writes denial entries to Cloud
     Audit Logs without blocking traffic. This is the *only* way to enumerate
     what would break before flipping `ENFORCE`. (Source: policies/overview,
     policies/test-policies)
 
-6.  **`principal://` is exact; `principalSet://` is a hierarchy.**
+6. **`principal://` is exact; `principalSet://` is a hierarchy.**
     `principal://` binds a single agent. `principalSet://` binds a class of
     agents (e.g. "all reasoning engines in project 1234"). PrincipalSet bindings
     are convenient but propagate more slowly and depend on the agent's container
     attribute being correctly stamped at registration. (Source:
     policies/assign-identity-iam)
 
-7.  **Agent identity is SPIFFE-formatted.** Agent Runtime / Gemini Enterprise
+7. **Agent identity is SPIFFE-formatted.** Agent Runtime / Gemini Enterprise
     agents use a `principal://agents.global.org-<ORG_ID>.system.id.goog/...`
     URI; DIY (Cloud Run) agents use a workload-identity-pool URI. Mixing the two
     forms in a single binding is a common source of "I gave it the role and it
     still 403s." (Source: policies/assign-identity-iam)
 
-8.  **CEL conditions are evaluated per-request.** A binding with a condition
+8. **CEL conditions are evaluated per-request.** A binding with a condition
     that references `mcp.toolName` or `mcp.tool.isReadOnly` will deny when the
     attribute is absent or false. Suspect conditions before suspecting bindings.
     (Source: policies/overview)
 
-9.  **The Cloud Run MCP server itself needs `roles/run.invoker` granted to the
+9. **The Cloud Run MCP server itself needs `roles/run.invoker` granted to the
     IAP service agent**
     (`service-PROJECT_NUMBER@gcp-sa-iap.iam.gserviceaccount.com`). This is
     independent of the agent's `iap.egressor` binding. (Source:
@@ -102,29 +102,29 @@ Agent Platform layers **two complementary policy systems**:
 
 ### 1a. IAM Policies (allow / deny)
 
--   Enforced by **Agent Gateway** via **Identity-Aware Proxy (IAP)**.
--   Control agent-to-service communication (agent → MCP server, agent → agent,
+- Enforced by **Agent Gateway** via **Identity-Aware Proxy (IAP)**.
+- Control agent-to-service communication (agent → MCP server, agent → agent,
     agent → endpoint).
--   Use standard IAM bindings (member / role / condition) but applied through
+- Use standard IAM bindings (member / role / condition) but applied through
     the IAP API surface (`gcloud beta iap web set-iam-policy`).
--   **The role for outbound agent traffic is `roles/iap.egressor`.**
--   Conditions use CEL with agent-aware variables.
+- **The role for outbound agent traffic is `roles/iap.egressor`.**
+- Conditions use CEL with agent-aware variables.
 
 ### 1b. Semantic Governance Policies (SGP)
 
--   A **natural language** policy layer that uses Natural Language Constraints
+- A **natural language** policy layer that uses Natural Language Constraints
     (NLC) to align tool invocations with user intent and business rules.
--   Operates on the LLM call shape, not the network shape. Out of scope for most
+- Operates on the LLM call shape, not the network shape. Out of scope for most
     403-class debugging — if you're seeing a 403 on the wire, it is IAM or IAP,
     not SGP.
 
 ### 1c. The IAP enforcement plane
 
--   **mTLS** terminates at Agent Gateway. Both sides authenticate with X.509
+- **mTLS** terminates at Agent Gateway. Both sides authenticate with X.509
     certificates provisioned for the agent identity.
--   **DPoP (Demonstrable Proof of Possession)** binds tokens to the certificate
+- **DPoP (Demonstrable Proof of Possession)** binds tokens to the certificate
     so a stolen token can't be replayed.
--   The agent's identity travels in the request (not just a bearer token); IAP
+- The agent's identity travels in the request (not just a bearer token); IAP
     evaluates the IAM policy on the destination resource against that identity.
 
 ### 1d. How they layer
@@ -210,10 +210,10 @@ will **not** authorize the agent through Agent Gateway.
 To authorize an agent to egress through Agent Gateway, you must grant two roles
 to the agent's identity:
 
-1.  **`roles/iap.httpsGatewayUser`** (IAP-secured Web App User): Typically
+1. **`roles/iap.httpsGatewayUser`** (IAP-secured Web App User): Typically
     required on the **Gateway resource**. This allows the agent to connect to
     the gateway itself.
-2.  **`roles/iap.egressor`** (IAP-secured Egressor): Required on the **Agent
+2. **`roles/iap.egressor`** (IAP-secured Egressor): Required on the **Agent
     Registry** (or specific target resource within the registry). This allows
     the agent to egress to the destination.
 
@@ -289,14 +289,14 @@ one that matches the destination type.
 
 Available CEL attributes (non-exhaustive):
 
--   `mcp.toolName` — the tool the agent is invoking
--   `mcp.resourceName`
--   `mcp.method`
--   `mcp.tool.isReadOnly` — boolean
--   `mcp.tool.isDestructive` — boolean
--   `mcp.tool.isIdempotent` — boolean
--   `mcp.tool.isOpenWorld` — boolean
--   `request.auth.type`
+- `mcp.toolName` — the tool the agent is invoking
+- `mcp.resourceName`
+- `mcp.method`
+- `mcp.tool.isReadOnly` — boolean
+- `mcp.tool.isDestructive` — boolean
+- `mcp.tool.isIdempotent` — boolean
+- `mcp.tool.isOpenWorld` — boolean
+- `request.auth.type`
 
 If a condition's expression evaluates to anything other than `true`, the binding
 does not match and the request is denied (assuming no other matching binding
@@ -324,24 +324,24 @@ reasoning engine under project 1234 in the org:
 
 **When to use PrincipalSet:**
 
--   Granting access to a class of agents you cannot enumerate up front (e.g. all
+- Granting access to a class of agents you cannot enumerate up front (e.g. all
     agents the data-science org will ever deploy in project 1234).
--   Coarse-grained "this whole project's agents may call this MCP server."
+- Coarse-grained "this whole project's agents may call this MCP server."
 
 **When PrincipalSet causes pain (debug accordingly):**
 
--   **Membership depends on attributes stamped at agent registration.** A new
+- **Membership depends on attributes stamped at agent registration.** A new
     agent that didn't pick up `attribute.platformContainer` correctly will not
     be a member of the set, even if it "looks the same" as other agents. If a
     brand-new agent gets `Egress request is not authorized` while existing
     agents work, suspect the attribute stamp before suspecting the policy.
--   **Slower propagation than direct `principal://` bindings.** PrincipalSet
+- **Slower propagation than direct `principal://` bindings.** PrincipalSet
     membership is computed; direct principal bindings are matched. If you just
     added the binding and a request still fails, give it a few minutes and
     re-check before re-tweaking.
--   **No condition support for membership** — you can attach a CEL condition to
+- **No condition support for membership** — you can attach a CEL condition to
     the binding, but you can't use CEL to define who's in the set.
--   **Harder to audit.** Audit logs show the *concrete* principal of the caller,
+- **Harder to audit.** Audit logs show the *concrete* principal of the caller,
     not the PrincipalSet that allowed it. To prove which binding authorized a
     given call, you have to manually re-derive set membership.
 
@@ -377,19 +377,19 @@ Source:
 
 Agent Gateway has two enforcement modes:
 
--   **`DRY_RUN`** — IAP logs disallowed communications to Cloud Audit Logs but
+- **`DRY_RUN`** — IAP logs disallowed communications to Cloud Audit Logs but
     **does not** block them. Traffic flows. Use this to enumerate every binding
     you're missing before flipping the switch.
--   **`ENFORCE`** — Disallowed communications are blocked with a 403.
+- **`ENFORCE`** — Disallowed communications are blocked with a 403.
 
 Workflow:
 
-1.  Define your policies.
-2.  Set the gateway to `DRY_RUN`.
-3.  Exercise your agents (run real workloads or a test harness).
-4.  Pull DRY_RUN denial entries from Cloud Audit Logs.
-5.  Add bindings to cover legitimate denials. Repeat until clean.
-6.  Flip to `ENFORCE`.
+1. Define your policies.
+2. Set the gateway to `DRY_RUN`.
+3. Exercise your agents (run real workloads or a test harness).
+4. Pull DRY_RUN denial entries from Cloud Audit Logs.
+5. Add bindings to cover legitimate denials. Repeat until clean.
+6. Flip to `ENFORCE`.
 
 ### 3b. Inspect the effective IAM policy
 
@@ -430,16 +430,16 @@ timestamp>="2026-05-12T00:00:00Z"
 
 Useful payload fields to project on:
 
--   `protoPayload.authenticationInfo.principalEmail` — for SA-backed callers
--   `protoPayload.authenticationInfo.principalSubject` — for SPIFFE / workload
+- `protoPayload.authenticationInfo.principalEmail` — for SA-backed callers
+- `protoPayload.authenticationInfo.principalSubject` — for SPIFFE / workload
     identity callers (this is where the agent's `principal://...` ends up)
--   `protoPayload.authorizationInfo[].resource` — the destination
--   `protoPayload.authorizationInfo[].permission` — typically
+- `protoPayload.authorizationInfo[].resource` — the destination
+- `protoPayload.authorizationInfo[].permission` — typically
     `iap.webServices.accessViaIAP` or an `iap.tunnel*` permission
--   `protoPayload.authorizationInfo[].granted` — boolean
--   `protoPayload.status.code` and `protoPayload.status.message` — the deny
+- `protoPayload.authorizationInfo[].granted` — boolean
+- `protoPayload.status.code` and `protoPayload.status.message` — the deny
     reason (this is where `Egress request is not authorized` shows up)
--   `protoPayload.metadata` — DRY_RUN entries land here with extra context
+- `protoPayload.metadata` — DRY_RUN entries land here with extra context
     including the binding(s) that *would* have been required
 
 To filter to **policy-denied** entries specifically, the Logs Explorer "Log
@@ -645,10 +645,10 @@ the same role used for traditional IAP TCP forwarding (which is
 
 **Where to grant `roles/iap.egressor`:**
 
--   **Registry-wide** (most common): bind at `--resource-type=agent-registry`
+- **Registry-wide** (most common): bind at `--resource-type=agent-registry`
     with no narrower selector. The agent can then reach any registered MCP
     server / agent / endpoint in the registry.
--   **Per resource** (least privilege): bind with `--mcp-server=NAME` (or
+- **Per resource** (least privilege): bind with `--mcp-server=NAME` (or
     `--agent=NAME` / `--endpoint=NAME`). The agent can only reach that one
     resource.
 
@@ -776,11 +776,11 @@ Add the missing binding. (Cause 4a.)
 
 ## 8. Sources
 
--   Policies overview:
+- Policies overview:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/overview>
--   Assign agent identity in IAM:
+- Assign agent identity in IAM:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/assign-identity-iam>
--   Test policies:
+- Test policies:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/test-policies>
--   Agent Gateway and IAP overview (cross-ref):
+- Agent Gateway and IAP overview (cross-ref):
     <https://docs.cloud.google.com/iap/docs/agent-overview>

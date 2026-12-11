@@ -532,6 +532,7 @@ validate_no_leakage(splits["train"], splits["test"])
 **Watch out for indices mapping slowdown**: After `shuffle()`, `select()`, `sort()`, or `filter()` with non-contiguous indices, random access becomes ~10x slower. Call `flatten_indices()` to materialize the shuffled order and restore speed.
 
 For large datasets (>1M rows), prefer:
+
 - `filter(batched=True)` over `filter()` with a lambda
 - `IterableDataset` with `.filter()` for streaming validation without materializing
 - `.select()` with precomputed indices for complex multi-step filtering

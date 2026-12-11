@@ -31,6 +31,7 @@ Microsoft Foundry is a platform for building and operating agentic AI applicatio
 On top of models sits the **Foundry Agent Service**: multi-agent orchestration with built-in memory, knowledge grounding through Foundry IQ, and a catalog of connectable tools via agentic protocols. End-to-end tracing, real-time monitoring, continuous evaluations, and a prompt optimizer are part of the platform.
 
 Foundry has three deployment options:
+
 1. **Pay-per-token** — lowest friction, for frontier models
 2. **Provisioned throughput** — predictable, high-performance production workloads
 3. **Managed Compute** — managed GPU platform-as-a-service for open-source and custom models (this topic)
@@ -64,12 +65,14 @@ Hugging Face and Microsoft run a systematic curation process:
 ### 4. Deployment Templates
 
 A deployment template is a named, versioned asset that pins:
+
 - Runtime
 - Accelerator family and count
 - Context length
 - Runtime-specific tuning
 
 Example: Qwen3-32B ships with 4 templates:
+
 - `qwen–qwen3-32b–40k-nvidia-a100`
 - `qwen–qwen3-32b–40k-nvidia-h100`
 - `qwen–qwen3-32b–128k-nvidia-2xa100`
@@ -80,6 +83,7 @@ Each template is pre-tuned — runtime settings, tool-call and reasoning parsers
 ### 5. Deploy & Score — Python SDK + OpenAI SDK
 
 #### Deploy (Python SDK)
+
 ```python
 from azure.identity import DefaultAzureCredential
 from azure.mgmt.cognitiveservices import CognitiveServicesManagementClient
@@ -104,6 +108,7 @@ deployment = client.managed_compute_deployments.begin_create_or_update(
 ```
 
 #### Score (OpenAI SDK)
+
 ```python
 from openai import OpenAI
 
@@ -141,6 +146,7 @@ A chat-completions model slots into **Foundry Agents** as an admin-connected mod
 ### Zero-Cost Considerations
 
 Foundry Managed Compute is a paid enterprise service. However:
+
 - Open-weight models avoid per-token costs of frontier APIs
 - Scale-to-zero when idle reduces costs for development/staging
 - CPU-only deployments via llama.cpp on lower-cost SKUs
@@ -154,4 +160,3 @@ Foundry Managed Compute is a paid enterprise service. However:
 - https://huggingface.co/collections?search=foundry
 
 ---
-

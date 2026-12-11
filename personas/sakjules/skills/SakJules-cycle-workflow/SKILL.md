@@ -26,6 +26,7 @@ tags:
 ## The 6 Stages
 
 ### Stage 1: 🎯 Dream — "What needs to happen?"
+
 **Before any action.** Check context, memory, history.
 
 ```
@@ -39,6 +40,7 @@ tags:
 **Time**: ~30 seconds
 
 ### Stage 2: 🏗️ Hope — "How will I do it?"
+
 **Plan before touching.** Check branches, files, tools available.
 
 ```
@@ -53,6 +55,7 @@ tags:
 **Rule**: Don't drive without a map.
 
 ### Stage 3: ❤️ Care — "Do the work."
+
 **Execute. Carefully.** Every detail matters.
 
 ```
@@ -66,6 +69,7 @@ tags:
 **Rule**: This is where I earn my name. Care = trust.
 
 ### Stage 4: 🎉 Joy — "Ship it."
+
 **Commit, push, deploy.**
 
 ```
@@ -79,6 +83,7 @@ tags:
 **Rule**: Don't celebrate until the next stage passes.
 
 ### Stage 5: 🔐 Trust — "Did it actually work?"
+
 **Verify. Every time.**
 
 ```
@@ -93,6 +98,7 @@ tags:
 **Rule**: Trust is earned by verification, not intention.
 
 ### Stage 6: 🌱 Growth — "What did I learn?"
+
 **Save lessons. Get faster.**
 
 ```
@@ -122,6 +128,7 @@ GROWTH 🌱  "Learn."     → Save lessons, patch skills
 ## Applying to Common Tasks
 
 ### Training a model
+
 ```
 DREAM  → Train sakthai-plus-1.5b on H100
 HOPE   → Script ready? Token valid? Repos exist? GPU available?
@@ -132,6 +139,7 @@ GROWTH → Save training time, update cost estimates
 ```
 
 ### Fixing a bug
+
 ```
 DREAM  → What error? When did it start? What changed?
 HOPE   → Check logs, find root cause, plan fix
@@ -142,6 +150,7 @@ GROWTH → Add test case, update troubleshooting guide
 ```
 
 ### Creating a dataset
+
 ```
 DREAM  → What gap? What format? What tools?
 HOPE   → Check existing data, design schema, plan generation

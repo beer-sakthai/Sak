@@ -24,6 +24,7 @@ Extracted via: curl + local HTML parsing (web_search/extract failed due to Firec
 ## Extraction methodology
 
 When `web_search` or `web_extract` hit a Firecrawl billing error, fallback to:
+
 1. `curl -sL URL -o /tmp/page.html`
 2. Parse `/tmp/page.html` with Python regex to strip tags and locate content sections.
 3. Verify HTTP status with `curl -o /dev/null -w "%{http_code}"` before parsing.

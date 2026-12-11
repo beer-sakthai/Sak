@@ -14,6 +14,7 @@
 The HF Transformers docs at perf_train_gpu_one and perf_infer_gpu_one are the canonical references. They cover:
 
 **Training optimizations** (from perf_train_gpu_one.md):
+
 - Batch size: Use powers of 2, match NVIDIA tensor core requirements (multiples of 8 for fp16, 64 for A100)
 - Gradient accumulation: Prefer `batch=4, accum=16` over `batch=1, accum=64` for better GPU utilization
 - Gradient checkpointing: ~20% speed penalty for ~3-5x activation memory reduction
@@ -22,6 +23,7 @@ The HF Transformers docs at perf_train_gpu_one and perf_infer_gpu_one are the ca
 - Data preloading: `dataloader_pin_memory=True` + `dataloader_num_workers=4`
 
 **Inference optimizations** (from perf_infer_gpu_one.md):
+
 - bitsandbytes 8-bit/4-bit quantization via BitsAndBytesConfig
 - Optimum + ONNX Runtime for CUDA/ROCm/TensorRT
 - SDPA enabled by default in PyTorch 2.1.1+
@@ -38,6 +40,7 @@ The HF Transformers docs at perf_train_gpu_one and perf_infer_gpu_one are the ca
 ### Practical Decision Framework
 
 The key insight is a tiered optimization hierarchy:
+
 1. Free wins: SDPA, bf16, device_map
 2. Small cost: gradient checkpointing (~20% slower)
 3. Medium: quantization (bitsandbytes, GPTQ, AWQ)
@@ -47,6 +50,7 @@ The key insight is a tiered optimization hierarchy:
 ### Memory Estimation Heuristic
 
 For a quick train/no-train decision:
+
 - Inference: multiply parameter count by 2 (fp16) → needs < available memory
 - Training: multiply parameter count by 16-20 → needs < available memory
 - If training doesn't fit: use LoRA (requires ~weight_memory * 1.2 for adapters + activations)

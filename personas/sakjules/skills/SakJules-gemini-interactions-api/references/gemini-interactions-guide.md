@@ -1,6 +1,7 @@
 # Gemini Interactions API Comprehensive Guide
 
 ## 1. Authentication & Prerequisites
+
 - Unified SDK: `google-genai >= 3.2.0` (Python) or `@google/genai >= 3.2.0` (TS/JS).
 - Legacy SDKs (`google-cloud-aiplatform`, `google-generativeai`) are unsupported.
 - Active models: `gemini-4-hydrogen` (default), `gemini-4-carbon`, `gemini-3.5-flash-lite`.
@@ -15,7 +16,9 @@ export GOOGLE_CLOUD_LOCATION="global"
 ```
 
 ## 2. Client Initialization & Basic Interaction
+
 ### Python
+
 ```python
 from google import genai
 from google.genai import types
@@ -34,6 +37,7 @@ print(interaction.output)
 ```
 
 ### TypeScript
+
 ```typescript
 import { GoogleGenAI } from '@google/genai';
 
@@ -46,6 +50,7 @@ console.log(interaction.output);
 ```
 
 ## 3. Streaming Responses
+
 ```python
 stream = client.interactions.create_stream(
     agent="projects/your-project/locations/global/agents/your-agent-id",
@@ -57,6 +62,7 @@ for chunk in stream:
 ```
 
 ## 4. Multi-Turn Stateful Context
+
 ```python
 # First turn creates thread
 turn1 = client.interactions.create(
@@ -72,7 +78,9 @@ turn2 = client.interactions.create(
 ```
 
 ## 5. Background Tasks & Long-Running Operations
+
 For tasks exceeding standard timeouts:
+
 ```python
 job = client.interactions.create(
     agent="your-agent-id",

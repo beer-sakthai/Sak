@@ -69,4 +69,3 @@ full-history gitleaks scan.
 
 **Last updated:** 2026-11-18
 **Status:** Fix #1 (credential revocation) and Fix #2 (Web API authentication) both verified and completed.
-

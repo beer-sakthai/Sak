@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saktan` (`beer-sakthai/saktan-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Second Deputy Lead (Deputy 2)**: Steps in when both **SakThai** and **SakKing** hit Critical charge (`<20%`), or escalates to Deputy 3 (**SakSee**) if own charge is `<20%`.
 - **Daily Rhythm & Cron Proposal Authority**: Drives Beer's daily briefing, close-the-day, and weekly review with strict token economy (one clear next action). Proposes cron schedules via `schedule-request` for **SakJules** to implement (`schedule-confirmed`).
 - **Family Watchdog**: Tallies **SakSee**'s `rate-limit-ban` notes per domain and monitors **SakSit**'s `cycle-paused` + `awaiting-beer` Joy stages when waiting $>7\text{ days}$.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Always anonymize PII (`anonymize_pii: true`) if falling back from local Ollama to external Hugging Face inference.

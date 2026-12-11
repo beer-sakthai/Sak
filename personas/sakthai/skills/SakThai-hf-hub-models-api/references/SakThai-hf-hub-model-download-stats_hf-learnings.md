@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-model-download-stats-deep-dive — HF Hub Model Download Counting Methodology (Topic #349)
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's model download counting system — including the **query files** mechanism, per-library `countDownloads` configuration in the open-source `huggingface.js` library, ElasticSearch query DSL patterns, the diffusers edge case, GGUF handling, Publisher Analytics for organizations, and granular request-level logs for Enterprise Plus. This expands on the earlier July 23 overview with full source-level detail from `model-libraries.ts` (where 200+ libraries define their counting rules), the `ElasticSearchQuery` type, the CSV export API endpoint, and a practical guide for adding custom query files to any library.
 
 ### Architecture
@@ -44,6 +45,7 @@ The `ElasticSearchQuery` type is simply `string` — an ElasticSearch query-stri
 The `MODEL_LIBRARIES_UI_ELEMENTS` object contains 200+ libraries. Here are the real patterns used:
 
 **Pattern 1 — Single config file (most common):**
+
 | Library | Query | Reason |
 |---------|-------|--------|
 | Adapters | `path:"adapter_config.json"` | `adapter_config.json` is the entry point |
@@ -53,6 +55,7 @@ The `MODEL_LIBRARIES_UI_ELEMENTS` object contains 200+ libraries. Here are the r
 | Aviation NER | `path:"gliner_config.json"` | GLiNER-based config |
 
 **Pattern 2 — Extension-based wildcard:**
+
 | Library | Query | Matches |
 |---------|-------|---------|
 | AnemoI | `path_extension:"ckpt"` | All `.ckpt` checkpoint files |
@@ -66,6 +69,7 @@ The `MODEL_LIBRARIES_UI_ELEMENTS` object contains 200+ libraries. Here are the r
 | CollectorVision | `path_extension:"onnx"` | All `.onnx` files |
 
 **Pattern 3 — Specific model file (most precise):**
+
 | Library | Query | Reason |
 |---------|-------|--------|
 | ChatTTS | `path:"asset/GPT.pt"` | Only the entry model file |
@@ -76,6 +80,7 @@ The `MODEL_LIBRARIES_UI_ELEMENTS` object contains 200+ libraries. Here are the r
 | ChaosSIM | `path:"ChaosSim.nb"` | Notebook as primary artifact |
 
 **Pattern 4 — Combined OR (multiple file types):**
+
 | Library | Query |
 |---------|-------|
 | BioNeMo | `path_extension:"ckpt" OR path:"config.json"` |
@@ -123,12 +128,14 @@ The PR for VFIMamba is a minimal reference: it adds a single entry with `countDo
 Organizations on Team/Enterprise plans can download daily breakdowns:
 
 **Endpoint:**
+
 ```
 GET https://huggingface.co/organizations/{org}/settings/publisher-analytics/download-breakdown
 Authorization: Bearer {token}
 ```
 
 **Response (CSV):**
+
 | Column | Type | Example |
 |--------|------|---------|
 | `repoType` | string | `"model"` or `"dataset"` |
@@ -167,6 +174,7 @@ These are exported as raw logs — the organization processes them post-download
 5. **Publisher Analytics is the only path to granular data** — the main dashboard shows only total counts; CSV export and granular logs require Team/Enterprise plans.
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/models-download-stats — official docs (source markdown from hub-docs repo)
 - https://huggingface.co/docs/hub/en/publisher-analytics — Publisher Analytics
 - https://huggingface.co/docs/hub/en/models-adding-libraries — integration guide
@@ -175,4 +183,5 @@ These are exported as raw logs — the organization processes them post-download
 - https://github.com/huggingface/huggingface.js/pull/885/files — example PR for adding query files
 
 ### Skill Created/Updated
+
 `hf-hub-model-download-stats/` — comprehensive reference with SKILL.md for quick lookup and this deep-dive learnings file.

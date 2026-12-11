@@ -233,7 +233,7 @@ For benchmarks, caching helpers (`DoraCaching`), and training examples, see [DoR
 ## Deep Dive References
 
 For exhaustive reference specifications, cookbook snippets, and extended documentation:
+
 - [PEFT Method Variants, Prompt Tuning & Architecture Specs](./references/peft-method-variants-and-troubleshooting.md)
 - [PEFT Model Merging Official Docs & Recipes](./references/model-merging-docs.md)
 - [DoRA Weight-Decomposed Low-Rank Adaptation](./references/dora-weight-decomposed-adaptation.md)
-

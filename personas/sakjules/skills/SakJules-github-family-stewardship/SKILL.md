@@ -18,6 +18,7 @@ This skill covers managing the GitHub infrastructure for the Sak Family of Agent
 ## Preequisites
 
 - Active GitHub connection (`beer-sakthai`)\n- Read the `references/repo-inventory.md` for the full list of family repos
+
 ---
 
 ## Available Tools
@@ -35,6 +36,7 @@ The full list of family repos is in `references/repo-inventory.md`. This is a li
 ## Support Rotation
 
 When a support repo is no longer needed:
+
 1. Check the repo inventory to see what older projects use it
 2. Update those projects to new repos or remove dependencies
 3. Archive the repo (GitHub web interface only)

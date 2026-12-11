@@ -202,6 +202,7 @@ disable-model-invocation: true  # for user-only
 ### ⚡ Hooks
 
 #### [hook name]
+
 **Why**: [specific reason based on detected config]
 **Where**: `.claude/settings.json`
 
@@ -210,6 +211,7 @@ disable-model-invocation: true  # for user-only
 ### 🤖 Subagents
 
 #### [agent name]
+
 **Why**: [specific reason based on codebase patterns]
 **Where**: `.claude/agents/[name].md`
 
@@ -218,6 +220,7 @@ disable-model-invocation: true  # for user-only
 **Want more?** Ask for additional recommendations for any specific category (e.g., "show me more MCP server options" or "what other hooks would help?").
 
 **Want help implementing any of these?** Just ask and I can help you set up any of the recommendations above.
+
 ```
 
 ## Decision Framework

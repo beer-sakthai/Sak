@@ -110,6 +110,7 @@ result = manager_agent.run("Your complex multi-step task")
 ```
 
 **Rules:**
+
 - Sub-agents MUST have `name` and `description` attributes — these are how the manager knows what each agent does
 - Sub-agents are listed in the manager's system prompt, the manager can call them like tools
 - `ToolCallingAgent` is preferred for sub-agents doing focused tasks (web search, data fetch)
@@ -192,6 +193,7 @@ tool.push_to_hub("{username}/my-tool", token="<token>")
 ```
 
 **Rules for Hub sharing:**
+
 - All imports must be defined inside the tool's methods (not at module top-level)
 - `__init__` can only take `self` as argument (no custom init params)
 - Use class attributes for hard-coded values
@@ -226,6 +228,7 @@ agent = CodeAgent(
 ```
 
 **Key points:**
+
 - `step_callbacks` is a dict keyed by step type classes (e.g., `PlanningStep`, `ToolCallStep`, `FinalAnswerStep`)
 - Callback signature: `callback(step, agent, task, **kwargs)`
 - Use `reset=False` on subsequent `agent.run()` calls to preserve memory after interruption
@@ -278,6 +281,7 @@ agent.run("Your task")  # Automatically traced
 ```
 
 **Why telemetry matters for agents:**
+
 - Agent runs are non-deterministic and hard to debug
 - Console logs fill quickly with "LLM dumb" errors that auto-correct
 - Telemetry provides structured logs for post-hoc inspection
@@ -311,6 +315,7 @@ result = agent.run("Answer based on our documentation")
 ```
 
 **Benefits over traditional RAG:**
+
 - Formulates optimized retrieval queries (HyDE-like)
 - Performs multiple retrieval iterations
 - Reasons over and synthesizes content from multiple sources

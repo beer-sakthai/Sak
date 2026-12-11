@@ -198,6 +198,7 @@ Docker Spaces handle variables and secrets differently at build vs run time:
 | **Runtime** | `ENV` / `os.getenv()` |
 
 **Buildtime example (Dockerfile):**
+
 ```dockerfile
 ARG MODEL_REPO_NAME
 FROM python:latest

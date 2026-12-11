@@ -59,6 +59,7 @@ Both map to the same internal `Parquet` builder class in
 ### How it works
 
 When `columns=["col_a", "col_c"]` is passed:
+
 1. The `ParquetConfig` stores it as `self.config.columns`
 2. In `_split_generators()`, features are filtered to only include requested columns
 3. In `_generate_tables()`, the columns list is passed to `parquet_fragment.to_batches(columns=self.config.columns, ...)`
@@ -116,6 +117,7 @@ Internally lists are converted to expressions via `pq.filters_to_expression()`.
 ### Row group skipping in practice
 
 Row groups typically contain 100K–1M rows. Each row group stores:
+
 - Column chunk metadata (type, encoding, offset, compressed/uncompressed size)
 - **Column statistics** (min, max, null_count, distinct_count, is_sorted)
 

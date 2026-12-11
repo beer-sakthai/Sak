@@ -54,6 +54,7 @@ Class-level reference for the open LTX-2/2.3 video-gen model family and the Comf
 ## ComfyUI-workflow-in-Space pattern (RunExx)
 
 A Space that *is* a ComfyUI runner:
+
 - Ship the workflow JSON (`runexx_*.json`, nodes/links/groups/subgraphs), convert at runtime, prune GGUF-parallel paths and preview nodes via **rewires keyed by node ID**; keep architectural nodes (LiconMSR, LTXVAudioVAE*, ConcatAVLatent) intact. Multi-pass via subgraphs ("Single vs 2 pass").
 - Requirements give it away: `websocket-client`, `gguf`, `spandrel`, `rotary_embedding_torch`, `mediapipe`, `av` (PyAV), `kornia<0.8` — plus torch 2.8.0+cu128 via `--extra-index-url https://download.pytorch.org/whl/cu128`.
 - ZeroGPU serving: gradio 5.44.1, hardware `zero-a10g`, 1 pinned replica. 22B FP8 + dynamic-rank LoRAs + chunked feed-forward (`LTXVChunkFeedForward [2, 4096]`) + attention tuner patches (`LTX2AttentionTunerPatch`) + sigma-gated KV-strength hooks (funpack-style `_sigma_gated_strength` ramps) keep it inside a10g memory.
@@ -70,5 +71,6 @@ A Space that *is* a ComfyUI runner:
 | Audio missing from output | Check `audio_ref_enabled`/identity-guidance interaction; identity guidance ~3.0 "lower if audio problems" per the recipe. |
 
 ## Scan references
+
 - Space: `Fighterdan/LTX-2.3-10Eros_I2V` (134 likes, ZeroGPU, gradio 5.44.1) — findings: `~/profiles/sakthai/cron/findings/hf-findings-2026-07-31-ltx-2-3-10eros-i2v.md`
 - Model: `TenStrip/LTX2.3-10Eros` (base `Lightricks/LTX-2`), workflow repo `TenStrip/LTX2.3-10Eros_Workflows`.

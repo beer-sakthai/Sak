@@ -17,17 +17,20 @@ This reference provides the comprehensive CLI subcommand manual, flag specificat
 ## 2. Orchestration Modes
 
 ### Mode 1: Non-Interactive Print Mode (`-p`)
+
 ```bash
 claude -p "Analyze src/auth.py for security vulnerabilities" \
   --output-format json \
   --allowedTools "Read,Edit" \
   --max-turns 10
 ```
+
 - Skips all interactive prompts and workspace trust dialogs.
 - Emits structured JSON or streaming tokens.
 - Ideal for automated scripts, CI/CD, and piped context (`cat diff.txt | claude -p ...`).
 
 ### Mode 2: Multi-Turn Interactive REPL (via Tmux)
+
 ```bash
 tmux new-session -d -s claude-session -x 140 -y 40
 tmux send-keys -t claude-session "claude" Enter
@@ -39,8 +42,10 @@ sleep 4 && tmux send-keys -t claude-session Enter  # Trust dialog acceptance
 ## 3. PTY Dialog Handling Rules
 
 When running interactively:
+
 1. **Workspace Trust Dialog**: Press `Enter` (Default is "Yes, I trust this folder").
 2. **Permissions Bypass Dialog (`--dangerously-skip-permissions`)**: Send `Down` followed by `Enter` (default is "No, exit"; option 2 is "Yes, I accept"):
+
    ```bash
    tmux send-keys -t claude-session Down && sleep 0.3 && tmux send-keys -t claude-session Enter
    ```

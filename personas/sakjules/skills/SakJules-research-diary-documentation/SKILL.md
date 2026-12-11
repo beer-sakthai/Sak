@@ -15,6 +15,7 @@ tags:
 This skill helps document project research and save it to GitHub for safety and version control. It creates structured diary entries from research findings and ensures they are properly committed and pushed to a GitHub repository.
 
 ## When to Use
+
 - After completing research tasks that need documentation
 - When consolidating findings from multiple sources
 - Before ending a research session to capture key insights
@@ -22,6 +23,7 @@ This skill helps document project research and save it to GitHub for safety and 
 - To ensure research findings are safely stored in version control
 
 ## Prerequisites
+
 - Git repository initialized and configured
 - GitHub authentication set up (HTTPS token or SSH key)
 - Git identity configured (user.name and user.email)
@@ -29,9 +31,11 @@ This skill helps document project research and save it to GitHub for safety and 
 - Directory structure with a `diaries/` folder
 
 ## How to Run
+
 Invoke through the `terminal` tool with appropriate git commands, or use `write_file` to create diary entries in the appropriate directory structure.
 
 ## Quick Reference
+
 - `diaries/` - Main directory for all diary entries
 - `diaries/{agent}/` - Agent-specific diary folders
 - `git add .` - Stage all changes
@@ -40,6 +44,7 @@ Invoke through the `terminal` tool with appropriate git commands, or use `write_
 - `scripts/create-diary-entry.sh {agent} {topic}` - Create new diary entry
 
 ## Procedure
+
 1. Create a new diary entry file using the helper script:
    - Run `scripts/create-diary-entry.sh {agent} {topic}` to create a structured diary entry
    - Or use `write_file` to create markdown files in `diaries/{agent}/` with the template
@@ -67,6 +72,7 @@ Invoke through the `terminal` tool with appropriate git commands, or use `write_
    - Update project documentation with key findings
 
 ## Pitfalls
+
 - Forgetting to commit and push diary entries, leading to data loss
 - Creating diary entries in wrong directories or with inconsistent naming
 - Not including enough context in diary entries for future reference
@@ -77,4 +83,5 @@ Invoke through the `terminal` tool with appropriate git commands, or use `write_
 - Not customizing the template content after using the script
 
 ## Verification
+
 Run `git status` to check if diary files are staged, then `git log --oneline -5` to verify the commit was created, and finally `git push` to ensure changes are saved to GitHub.

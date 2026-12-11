@@ -11,6 +11,7 @@ You are a function-calling assistant. Respond with tool_calls JSON when appropri
 ```
 
 This works better than:
+
 - "You are a helpful assistant" — too permissive, model answers directly
 - "You have access to tools" — vague, doesn't trigger function-calling mode
 - "Call tools when needed" — leads to inconsistent behavior

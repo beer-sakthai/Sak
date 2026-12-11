@@ -13,11 +13,13 @@ tags:
 # Gradio — SakThai Demo Spaces
 
 ## Current state
+
 All 3 existing Spaces (`sakthai-tts`, `sakthai-leaderboard`, `sakthai-vision-demo`) are **static HTML** with no GPU. This skill helps build actual interactive demos.
 
 ## Option A: Tool-calling chat Space (flagship)
 
 Model options for different hardware:
+
 | Model | Size | GPU needed | CPU possible? |
 |---|---|---|---|
 | `sakthai-context-0.5b-merged` | 494M | No | Yes (fast) |
@@ -25,6 +27,7 @@ Model options for different hardware:
 | `sakthai-context-7b-merged` | 7.62B | T4 | No |
 
 ### Example `app.py` (with model selector)
+
 ```python
 import gradio as gr
 import torch
@@ -59,6 +62,7 @@ demo.launch()
 ```
 
 ### Creating the Space
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -67,9 +71,11 @@ api.upload_folder("Nanthasit/sakthai-demo", repo_type="space", folder_path="./sa
 ```
 
 ## Option B: Leaderboard Space (upgrade from static)
+
 Convert `sakthai-leaderboard` from static HTML to Gradio with live data pulled from model-index metadata.
 
 ## Hardware tips
+
 - CPU Spaces: 0.5B model only, use float32
 - GPU Spaces (T4 small): 1.5B or 7B with bfloat16
 - Vision 7B: T4 small with llama.cpp binding

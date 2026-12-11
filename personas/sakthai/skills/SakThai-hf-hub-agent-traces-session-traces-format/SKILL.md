@@ -16,11 +16,13 @@ tags:
 # HF Hub Agent Traces & Session Traces Format
 
 ## Overview
+
 The Hugging Face Hub natively supports **Agent Traces** from Claude Code, Codex, and Pi Agent — uploading raw JSONL session files to Datasets or Storage Buckets renders them in a dedicated trace viewer on the Hub. For custom agent harnesses, the **Session Trace Simple Format (STS-Format)** lets any agent produce renderable traces with a simple JSONL schema supporting tool calls, reasoning blocks, and multi-turn conversations.
 
 **Zero-cost:** Uploading and viewing traces on the Hub is free. Use HF Datasets (free, forever) or Storage Buckets (free tier, 5GB) as the storage backend. No GPU, no paid plan needed.
 
 ## Quick Start (Upload Existing Traces)
+
 ```bash
 # Find your agent's session files
 # Claude Code: ~/.claude/projects
@@ -37,13 +39,16 @@ hf buckets sync ~/.codex/sessions hf://buckets/<username>/<bucket-name>/codex
 ```
 
 ## STS-Format for Custom Harnesses
+
 Write `.jsonl` files with:
+
 - **Line 1:** Session header `{"type":"session","harness":"my-agent","id":"unique-id","name":"optional title"}`
 - **Lines 2+:** Messages `{"type":"message","message":{"role":"user|assistant|system|tool","content":"...","toolCalls":[...],"toolCallId":"..."}}`
 
 Tool calls link via `toolCalls[].id` ↔ `toolCallId`. Reasoning shown via `reasoningContent` field.
 
 ## Key Features
+
 - **Native support:** Claude Code, Codex, Pi — zero modification needed
 - **Custom harnesses:** Any agent can emit STS-Format for the trace viewer
 - **Tool call linking:** `toolCallId` stitches tool results to their calls

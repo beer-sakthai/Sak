@@ -5,11 +5,13 @@
 **Summary:** 🤗 Optimum is a hardware optimization extension for Transformers, Diffusers, TIMM, and Sentence-Transformers. It provides a unified API across 7+ hardware platforms and 4 open-source integration frameworks.
 
 ### Architecture
+
 - **Core package** (`optimum`): base optimization tools + CLI
 - **Accelerator packages**: separate packages per hardware platform
 - **Quanto**: PyTorch-native quantization backend (int2/4/8, float8)
 
 ### Hardware Support Matrix
+
 | Hardware | Package | Format |
 |---|---|---|
 | NVIDIA TensorRT-LLM | optimum-nvidia | Docker |
@@ -21,21 +23,25 @@
 | FuriosaAI WARBOY | optimum[furiosa] | pip |
 
 ### Open-Source Integrations
+
 - **ONNX Runtime**: export + quantize + deploy via ORTModelForXXX classes
 - **OpenVINO**: Intel CPU/NPU optimization with NNCF quantization
 - **ExecuTorch**: PyTorch edge inference (mobile/on-device)
 - **Torch FX**: custom graph transformations
 
 ### CLI Usage
+
 `optimum-cli export onnx --model <model-id> --task <task> <output-dir>`
 
 ### Quanto Quantization Workflow
+
 1. `quantize(model, weights=qint8)` — dynamic quantization
 2. `Calibration(momentum=0.9)` — optional activation range recording
 3. `freeze(model)` — replace float weights with integer
 4. `save_file(model.state_dict(), 'model.safetensors')` — serialize
 
 ### Key Insight
+
 Optimum's main value is unified API across diverse hardware — the same Transformers interface works on NVIDIA GPUs, Intel CPUs, AWS Inferentia, and Google TPUs. For zero-cost deployments, ONNX Runtime CPU and OpenVINO provide the most accessible path without paid hardware.
 
 ---
@@ -43,9 +49,11 @@ Optimum's main value is unified API across diverse hardware — the same Transfo
 ## Deep Dive: ONNX Runtime CPU Inference with Optimum
 
 ### What ONNX Runtime provides
+
 ONNX Runtime is a cross-platform inference engine that loads `.onnx`-format models and executes them on available hardware through an extensible Execution Provider (EP) architecture. The CPU EP (`CPUExecutionProvider`) uses platform-native threading (OpenMP on Linux, Intel TBB on Windows) and MLAS (Microsoft Linear Algebra Subroutines) for matmul, convolution, and activation kernels.
 
 ### Installation for CPU inference
+
 ```bash
 # Lightest install — CPU-only
 pip install optimum[onnxruntime]
@@ -55,6 +63,7 @@ pip install optimum[onnxruntime,onnxruntime-tools]
 ```
 
 ### Export pipeline
+
 ```python
 from optimum.onnxruntime import ORTModelForCausalLM
 from transformers import AutoTokenizer
@@ -76,6 +85,7 @@ model = ORTModelForCausalLM.from_pretrained("./qwen-onnx")
 ```
 
 ### All ORTModelForXXX classes
+
 | Task | Class | Transformers Equivalent |
 |---|---|---|
 | Causal LM | `ORTModelForCausalLM` | `AutoModelForCausalLM` |
@@ -148,6 +158,7 @@ Optimization levels: `O0` (basic), `O1` (basic + constant folding + node fusion)
 ### Quantization for CPU (ONNX Runtime)
 
 #### Dynamic quantization (weights only, no calibration data needed)
+
 Fastest path to 2x model size reduction on CPU. Applies INT8 to weights; activations stay FP32.
 
 ```python
@@ -160,6 +171,7 @@ model_quantized = quantizer.quantize(quantization_config=dqconfig, save_dir="./q
 ```
 
 Quantization configs available:
+
 | Config | ISA requirement | Bits | When to use |
 |---|---|---|---|
 | `avx2` | AVX2 (Haswell+, ~2013) | W8 | Oldest x86 machines |
@@ -170,6 +182,7 @@ Quantization configs available:
 | `avx512_vnni_int8_int8` | AVX-512 VNNI | W8A8 | Quantize both weights and activations |
 
 #### Static quantization (weights + activations, requires calibration)
+
 ```python
 from optimum.onnxruntime import ORTQuantizer, ORTCalibration
 from optimum.onnxruntime.configuration import AutoQuantizationConfig
@@ -207,14 +220,17 @@ Static quantization gives better performance (INT8 both weights and activations)
 ## Deep Dive: OpenVINO CPU Inference with Optimum
 
 ### What OpenVINO provides
+
 OpenVINO (Open Visual Inference & Neural network Optimization) is Intel's inference optimization toolkit. The `optimum-intel` package wraps OpenVINO Runtime, providing `OVModelForXXX` classes with optimizations for Intel CPUs, NPUs, and integrated GPUs.
 
 ### Installation
+
 ```bash
 pip install optimum[openvino]
 ```
 
 ### Core workflow
+
 ```python
 from optimum.intel import OVModelForCausalLM
 from transformers import AutoTokenizer
@@ -243,6 +259,7 @@ tokenizer = AutoTokenizer.from_pretrained("./qwen-ov")
 ```
 
 ### OVModelForXXX classes
+
 | Task | Class |
 |---|---|
 | Causal LM | `OVModelForCausalLM` |
@@ -326,6 +343,7 @@ output = infer_request.get_output_tensor().data
 | **Ease of use** | Moderate (session tuning) | Simpler (PERFORMANCE_HINT) |
 
 **Rule of thumb for free-tier CPU inference:**
+
 - Intel CPU → OpenVINO INT4 (4x model compression, minimal accuracy loss)
 - AMD/ARM CPU → ONNX Runtime dynamic INT8 (2x compression, no calibration)
 - Apple Silicon → ONNX Runtime with CoreML EP (not via Optimum, use `coremltools` directly)
@@ -335,14 +353,17 @@ output = infer_request.get_output_tensor().data
 ## Deep Dive: ExecuTorch Edge Inference with Optimum
 
 ### What ExecuTorch provides
+
 ExecuTorch is PyTorch's portable, on-device inference solution. The `optimum-executorch` package wraps it for Transformers models.
 
 ### Installation
+
 ```bash
 pip install optimum[executorch]
 ```
 
 ### Export and run pipeline
+
 ```python
 from optimum.executorch import ExecuTorchModelForCausalLM
 from transformers import AutoTokenizer
@@ -364,7 +385,9 @@ model = ExecuTorchModelForCausalLM.from_pretrained("./qwen-et")
 ```
 
 ### Backend delegation
+
 ExecuTorch supports delegation to specialized backends:
+
 - **XNNPACK** (CPU, default): quantized kernels for ARM/x86 CPUs
 - **MPS** (Apple Metal): GPU acceleration on Apple Silicon
 - **CoreML** (Apple Neural Engine): on-device with ANE
@@ -412,6 +435,7 @@ A typical CPU can do ~200 GFLOPS but only has ~50 GB/s memory bandwidth. At 0.5 
 ### Kernel fusion strategies
 
 Both ONNX Runtime and OpenVINO apply graph optimizations:
+
 1. **Operator fusion** — combine consecutive ops (e.g., LayerNorm → Add → Residual) into a single kernel
 2. **Constant folding** — precompute static subgraphs at export time
 3. **Layout optimization** — transpose weight matrices to cache-friendly format at load time
@@ -441,6 +465,7 @@ outputs = model.generate(
 ```
 
 Best practices for CPU LLM:
+
 - **max_new_tokens ≤ 2048** — beyond that, KV cache dominates memory
 - **Greedy decoding** — sampling adds overhead with negligible quality improvement on CPU
 - **INT4 weights** — reduces memory pressure by 4× vs FP32
@@ -458,6 +483,7 @@ Best practices for CPU LLM:
 8. Warm-up run (1-2 forward passes) before benchmarking to amortize compilation overhead
 
 ### Resources
+
 - https://huggingface.co/docs/optimum/index — Optimum official docs
 - https://huggingface.co/docs/optimum/onnxruntime/overview — ONNX Runtime with Optimum
 - https://huggingface.co/docs/optimum/intel/overview — OpenVINO with Optimum

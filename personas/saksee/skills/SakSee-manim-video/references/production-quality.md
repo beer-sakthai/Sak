@@ -73,6 +73,7 @@ Main content: y ∈ [-2.5, 2.5], x ∈ [-6.0, 6.0]
 ### Fill the frame
 
 Empty scenes look unfinished. If the main content is small, add context:
+
 - A dimmed grid/axes behind the content
 - A title/subtitle at the top
 - A source citation at the bottom
@@ -81,6 +82,7 @@ Empty scenes look unfinished. If the main content is small, add context:
 ### Maximum simultaneous elements
 
 **Hard limit: 6 actively visible elements.** Beyond that, the viewer can't track everything. If you need more:
+
 - Dim old elements to opacity 0.3
 - Remove elements that have served their purpose
 - Split into two scenes
@@ -90,6 +92,7 @@ Empty scenes look unfinished. If the main content is small, add context:
 ### Variety audit
 
 Check that no two consecutive scenes use the exact same:
+
 - Animation type (if Scene 3 uses Write for everything, Scene 4 should use FadeIn or Create)
 - Color emphasis (rotate through palette colors)
 - Layout (center, left-right, grid — alternate)
@@ -112,6 +115,7 @@ Scene 5: Slow (conclusion, key takeaway)
 ### Transition quality
 
 Between scenes:
+
 - **Clean exit**: `self.play(FadeOut(Group(*self.mobjects)), run_time=0.5)`
 - **Brief pause**: `self.wait(0.3)` after fadeout, before next scene's first animation
 - **Never hard-cut**: always animate the transition
@@ -154,6 +158,7 @@ Once a color is assigned a meaning, it keeps that meaning for the entire video:
 ### Animated counters
 
 When showing a number changing:
+
 ```python
 # GOOD: DecimalNumber with smooth animation
 counter = DecimalNumber(0, font_size=48, num_decimal_places=0, font="Menlo")

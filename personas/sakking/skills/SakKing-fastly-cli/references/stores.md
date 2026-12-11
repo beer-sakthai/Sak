@@ -367,6 +367,7 @@ fastly service resource-link create --service-id SERVICE_ID --version 1 --resour
 ## Propagation Delays
 
 Store updates have varying propagation times:
+
 - **KV Store**: Real-time to near real-time propagation
 - **Config Store**: Near real-time (typically under 30 seconds)
 - **Secret Store**: Near real-time (typically under 30 seconds)

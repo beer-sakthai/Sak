@@ -9,9 +9,11 @@ This runbook documents the repository settings that require manual maintainer ac
 ## 1. Required Status Checks De-duplication
 
 ### Problem
+
 PR #1886 and `.github/workflows/repository-security-quality.yml` currently execute a redundant `quality` job (named **"Quality gates"**) alongside `ci.yml`. `ci.yml` already runs Ruff, Mypy, Bandit, and Pytest across Python 3.11 and 3.12 with the $\ge 96\%$ coverage floor. PRs currently pay for the entire test suite twice.
 
 ### Action for Beer
+
 1. Navigate to: **GitHub Repository → Settings → Branches**.
 2. Under **Branch protection rules**, edit the rule for branch `main`.
 3. Locate the **Require status checks to pass before merging** section.
@@ -28,6 +30,7 @@ PR #1886 and `.github/workflows/repository-security-quality.yml` currently execu
 To elevate the OpenSSF Scorecard score to 10/10 across all categories:
 
 ### A. Branch Protection Settings
+
 1. In **Settings → Branches → Branch protection rules (`main`)**:
    - Check **Require a pull request before merging**.
    - Check **Require approvals** (minimum 1 or 2).
@@ -39,10 +42,12 @@ To elevate the OpenSSF Scorecard score to 10/10 across all categories:
    - Ensure **Allow deletions** is **Disabled**.
 
 ### B. Code Review Policy
+
 - Scorecard's `Code-Review` check assesses human review on changes merged to `main`.
 - All automated bot and subagent PRs remain in **Draft** or **Awaiting Review** status specifically for Beer's manual review.
 
 ### C. OpenSSF Best Practices Badge (CII)
+
 - Follow the completed questionnaire in [`docs/cii-best-practices-answers.md`](./cii-best-practices-answers.md) to register and claim the passing badge at [bestpractices.coreinfrastructure.org](https://bestpractices.coreinfrastructure.org).
 
 ---

@@ -11,6 +11,7 @@ Post-processing effects applied to the pixel canvas (`numpy uint8 array, shape (
 The shader pipeline turns raw ASCII renders into cinematic output. The system is designed for **composability** — every shader, blend mode, and feedback transform is an independent building block. Combining them creates infinite visual variety from a small set of primitives.
 
 Choose shaders that reinforce the mood:
+
 - **Retro terminal**: CRT + scanlines + grain + green/amber tint
 - **Clean modern**: light bloom + subtle vignette only
 - **Glitch art**: heavy chromatic aberration + glitch bands + color wobble + pixel sort
@@ -441,7 +442,9 @@ def mkc(R, G, B, rows, cols):
 ### Geometry Shaders
 
 #### CRT Barrel Distortion
+
 Cache the coordinate remap — it never changes per frame:
+
 ```python
 _crt_cache = {}
 def sh_crt(c, strength=0.05):
@@ -461,6 +464,7 @@ def sh_crt(c, strength=0.05):
 ```
 
 #### Pixelate
+
 ```python
 def sh_pixelate(c, block=4):
     """Reduce effective resolution."""
@@ -469,6 +473,7 @@ def sh_pixelate(c, block=4):
 ```
 
 #### Wave Distort
+
 ```python
 def sh_wave_distort(c, t, freq=0.02, amp=8, axis="x"):
     """Sinusoidal row/column displacement. Uses time t for animation."""
@@ -486,6 +491,7 @@ def sh_wave_distort(c, t, freq=0.02, amp=8, axis="x"):
 ```
 
 #### Displacement Map
+
 ```python
 def sh_displacement_map(c, dx_map, dy_map, strength=10):
     """Displace pixels using float32 displacement maps (same HxW as c).
@@ -498,6 +504,7 @@ def sh_displacement_map(c, dx_map, dy_map, strength=10):
 ```
 
 #### Kaleidoscope
+
 ```python
 def sh_kaleidoscope(c, folds=6):
     """Radial symmetry by polar coordinate remapping."""
@@ -514,6 +521,7 @@ def sh_kaleidoscope(c, folds=6):
 ```
 
 #### Mirror Variants
+
 ```python
 def sh_mirror_h(c):
     """Horizontal mirror — left half reflected to right."""
@@ -549,6 +557,7 @@ def sh_mirror_diag(c):
 ### Channel Manipulation Shaders
 
 #### Chromatic Aberration
+
 ```python
 def sh_chromatic(c, amt=3):
     """R/B channel horizontal shift. Beat-reactive in dispatch (amt scaled by bdecay)."""
@@ -561,6 +570,7 @@ def sh_chromatic(c, amt=3):
 ```
 
 #### Channel Shift
+
 ```python
 def sh_channel_shift(c, r_shift=(0,0), g_shift=(0,0), b_shift=(0,0)):
     """Independent per-channel x,y shifting."""
@@ -572,6 +582,7 @@ def sh_channel_shift(c, r_shift=(0,0), g_shift=(0,0), b_shift=(0,0)):
 ```
 
 #### Channel Swap
+
 ```python
 def sh_channel_swap(c, order=(2,1,0)):
     """Reorder RGB channels. (2,1,0)=BGR, (1,0,2)=GRB, etc."""
@@ -579,6 +590,7 @@ def sh_channel_swap(c, order=(2,1,0)):
 ```
 
 #### RGB Split Radial
+
 ```python
 def sh_rgb_split_radial(c, strength=5):
     """Chromatic aberration radiating from center — stronger at edges."""
@@ -603,12 +615,14 @@ def sh_rgb_split_radial(c, strength=5):
 ### Color Manipulation Shaders
 
 #### Invert
+
 ```python
 def sh_invert(c):
     return 255 - c
 ```
 
 #### Posterize
+
 ```python
 def sh_posterize(c, levels=4):
     """Reduce color depth to N levels per channel."""
@@ -617,6 +631,7 @@ def sh_posterize(c, levels=4):
 ```
 
 #### Threshold
+
 ```python
 def sh_threshold(c, thr=128):
     """Binary black/white at threshold."""
@@ -626,6 +641,7 @@ def sh_threshold(c, thr=128):
 ```
 
 #### Solarize
+
 ```python
 def sh_solarize(c, threshold=128):
     """Invert pixels above threshold — classic darkroom effect."""
@@ -634,6 +650,7 @@ def sh_solarize(c, threshold=128):
 ```
 
 #### Hue Rotate
+
 ```python
 def sh_hue_rotate(c, amount=0.1):
     """Rotate all hues by amount (0-1)."""
@@ -644,6 +661,7 @@ def sh_hue_rotate(c, amount=0.1):
 ```
 
 #### Saturation
+
 ```python
 def sh_saturation(c, factor=1.5):
     """Adjust saturation. >1=more saturated, <1=desaturated."""
@@ -654,6 +672,7 @@ def sh_saturation(c, factor=1.5):
 ```
 
 #### Color Grade
+
 ```python
 def sh_color_grade(c, tint):
     """Per-channel multiplier. tint=(r_mul, g_mul, b_mul)."""
@@ -663,6 +682,7 @@ def sh_color_grade(c, tint):
 ```
 
 #### Color Wobble
+
 ```python
 def sh_color_wobble(c, t, amt=0.3):
     """Time-varying per-channel sine modulation. Audio-reactive in dispatch (amt scaled by rms)."""
@@ -674,6 +694,7 @@ def sh_color_wobble(c, t, amt=0.3):
 ```
 
 #### Color Ramp
+
 ```python
 def sh_color_ramp(c, ramp_colors):
     """Map luminance to a custom color gradient.
@@ -693,6 +714,7 @@ def sh_color_ramp(c, ramp_colors):
 ### Glow / Blur Shaders
 
 #### Bloom
+
 ```python
 def sh_bloom(c, thr=130):
     """Bright-area glow: 4x downsample, threshold, 3-pass box blur, screen blend."""
@@ -707,6 +729,7 @@ def sh_bloom(c, thr=130):
 ```
 
 #### Edge Glow
+
 ```python
 def sh_edge_glow(c, hue=0.5):
     """Detect edges via gradient, add colored overlay."""
@@ -725,6 +748,7 @@ def sh_edge_glow(c, hue=0.5):
 ```
 
 #### Soft Focus
+
 ```python
 def sh_soft_focus(c, strength=0.3):
     """Blend original with 2x-downsampled box blur."""
@@ -737,6 +761,7 @@ def sh_soft_focus(c, strength=0.3):
 ```
 
 #### Radial Blur
+
 ```python
 def sh_radial_blur(c, strength=0.03, center=None):
     """Zoom blur from center — motion blur radiating outward."""
@@ -758,6 +783,7 @@ def sh_radial_blur(c, strength=0.03, center=None):
 ### Noise / Grain Shaders
 
 #### Film Grain
+
 ```python
 def sh_grain(c, amt=10):
     """2x-downsampled film grain. Audio-reactive in dispatch (amt scaled by rms)."""
@@ -767,6 +793,7 @@ def sh_grain(c, amt=10):
 ```
 
 #### Static Noise
+
 ```python
 def sh_static_noise(c, density=0.05, color=True):
     """Random pixel noise overlay (TV static)."""
@@ -787,6 +814,7 @@ def sh_static_noise(c, density=0.05, color=True):
 ### Lines / Pattern Shaders
 
 #### Scanlines
+
 ```python
 def sh_scanlines(c, intensity=0.08, spacing=3):
     """Darken every Nth row."""
@@ -796,6 +824,7 @@ def sh_scanlines(c, intensity=0.08, spacing=3):
 ```
 
 #### Halftone
+
 ```python
 def sh_halftone(c, dot_size=6):
     """Halftone dot pattern overlay — circular dots sized by local brightness."""
@@ -822,6 +851,7 @@ def sh_halftone(c, dot_size=6):
 ### Tone Shaders
 
 #### Vignette
+
 ```python
 _vig_cache = {}
 def sh_vignette(c, s=0.22):
@@ -862,12 +892,14 @@ def sh_reverse_vignette(c, strength=0.5):
 | `strength` | 0.5 | 0 = no effect, 1.0 = center nearly black |
 
 Add to ShaderChain dispatch:
+
 ```python
 elif name == "reverse_vignette":
     return sh_reverse_vignette(canvas, kwargs.get("strength", 0.5))
 ```
 
 #### Contrast
+
 ```python
 def sh_contrast(c, factor=1.3):
     """Adjust contrast around midpoint 128."""
@@ -875,6 +907,7 @@ def sh_contrast(c, factor=1.3):
 ```
 
 #### Gamma
+
 ```python
 def sh_gamma(c, gamma=1.5):
     """Gamma correction. >1=brighter mids, <1=darker mids."""
@@ -882,6 +915,7 @@ def sh_gamma(c, gamma=1.5):
 ```
 
 #### Levels
+
 ```python
 def sh_levels(c, black=0, white=255, midtone=1.0):
     """Levels adjustment (Photoshop-style). Remap black/white points, apply midtone gamma."""
@@ -891,6 +925,7 @@ def sh_levels(c, black=0, white=255, midtone=1.0):
 ```
 
 #### Brightness
+
 ```python
 def sh_brightness(c, factor=1.5):
     """Global brightness multiplier. Prefer tonemap() for scene-level brightness control."""
@@ -902,6 +937,7 @@ def sh_brightness(c, factor=1.5):
 ### Glitch / Data Shaders
 
 #### Glitch Bands
+
 ```python
 def sh_glitch_bands(c, f):
     """Beat-reactive horizontal row displacement. f = audio features dict.
@@ -918,6 +954,7 @@ def sh_glitch_bands(c, f):
 ```
 
 #### Block Glitch
+
 ```python
 def sh_block_glitch(c, n_blocks=8, max_size=40):
     """Random rectangular block displacement — copy blocks to random positions."""
@@ -931,6 +968,7 @@ def sh_block_glitch(c, n_blocks=8, max_size=40):
 ```
 
 #### Pixel Sort
+
 ```python
 def sh_pixel_sort(c, threshold=100, direction="h"):
     """Sort pixels by brightness in contiguous bright regions."""
@@ -962,6 +1000,7 @@ def sh_pixel_sort(c, threshold=100, direction="h"):
 ```
 
 #### Data Bend
+
 ```python
 def sh_data_bend(c, offset=1000, chunk=500):
     """Treat raw pixel bytes as data, copy a chunk to another offset — datamosh artifacts."""
@@ -999,6 +1038,7 @@ TINT_SUNSET    = (1.3, 0.85, 0.7)    # orange dusk
 > **Note:** These operate on character-level `(chars, colors)` arrays (v1 interface). In v2, transitions between scenes are typically handled by hard cuts at beat boundaries (see `scenes.md`), or by rendering both scenes to canvases and using `blend_canvas()` with a time-varying opacity. The character-level transitions below are still useful for within-scene effects.
 
 ### Crossfade
+
 ```python
 def tr_crossfade(ch_a, co_a, ch_b, co_b, blend):
     co = (co_a.astype(np.float32) * (1-blend) + co_b.astype(np.float32) * blend).astype(np.uint8)
@@ -1008,6 +1048,7 @@ def tr_crossfade(ch_a, co_a, ch_b, co_b, blend):
 ```
 
 ### v2 Canvas-Level Crossfade
+
 ```python
 def tr_canvas_crossfade(canvas_a, canvas_b, blend):
     """Smooth pixel crossfade between two canvases."""
@@ -1015,6 +1056,7 @@ def tr_canvas_crossfade(canvas_a, canvas_b, blend):
 ```
 
 ### Wipe (directional)
+
 ```python
 def tr_wipe(ch_a, co_a, ch_b, co_b, blend, direction="left"):
     """direction: left, right, up, down, radial, diagonal"""
@@ -1030,6 +1072,7 @@ def tr_wipe(ch_a, co_a, ch_b, co_b, blend, direction="left"):
 ```
 
 ### Glitch Cut
+
 ```python
 def tr_glitch_cut(ch_a, co_a, ch_b, co_b, blend):
     if blend < 0.5: ch, co = ch_a.copy(), co_a.copy()
@@ -1048,6 +1091,7 @@ def tr_glitch_cut(ch_a, co_a, ch_b, co_b, blend):
 ## Output Formats
 
 ### MP4 (default)
+
 ```python
 cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
        "-s", f"{W}x{H}", "-r", str(fps), "-i", "pipe:0",
@@ -1056,6 +1100,7 @@ cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
 ```
 
 ### GIF
+
 ```python
 cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
        "-s", f"{W}x{H}", "-r", str(fps), "-i", "pipe:0",
@@ -1087,6 +1132,7 @@ def output_png_sequence(frames, output_dir, W, H, fps, prefix="frame"):
 ```
 
 Reassemble PNG sequence to video:
+
 ```bash
 ffmpeg -framerate 24 -i frame_%06d.png -c:v libx264 -crf 18 -pix_fmt yuv420p output.mp4
 ```
@@ -1121,6 +1167,7 @@ def blend_onto_background(rgba_canvas, bg_rgb):
 ```
 
 RGBA output via ffmpeg (ProRes 4444 for editing, WebM VP9 for web):
+
 ```bash
 # ProRes 4444 — preserves alpha, widely supported in NLEs
 ffmpeg -y -f rawvideo -pix_fmt rgba -s {W}x{H} -r {fps} -i pipe:0 \
@@ -1372,6 +1419,7 @@ def render_curses(scene_fn, r, fps=24):
 | SSH latency | Kills performance | Local terminals only for real-time |
 
 **Detect color support:**
+
 ```python
 import os
 def get_terminal_color_depth():

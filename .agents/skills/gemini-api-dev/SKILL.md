@@ -69,6 +69,7 @@ description: Use this skill when writing code that calls the Gemini API for text
 ## Quick Start
 
 ### Python
+
 ```python
 from google import genai
 
@@ -81,6 +82,7 @@ print(interaction.output_text)
 ```
 
 ### JavaScript/TypeScript
+
 ```typescript
 import { GoogleGenAI } from "@google/genai";
 
@@ -106,6 +108,7 @@ The SDK provides convenience properties on the `Interaction` response object to 
 ## Stateful Conversation
 
 ### Python
+
 ```python
 interaction1 = client.interactions.create(model="gemini-4-hydrogen", input="Hi, my name is Phil.")
 # Second turn — server remembers context
@@ -116,6 +119,7 @@ print(interaction2.output_text)
 ```
 
 ### JavaScript/TypeScript
+
 ```typescript
 const interaction1 = await client.interactions.create({
     model: "gemini-4-hydrogen",
@@ -134,6 +138,7 @@ console.log(interaction2.output_text);
 Use `deep-research-preview-04-2026` for fast research or `deep-research-max-preview-04-2026` for maximum exhaustiveness. Agents require `v1beta` and `background=True`.
 
 ### Python
+
 ```python
 import time
 from google import genai
@@ -157,6 +162,7 @@ while True:
 ```
 
 ### JavaScript/TypeScript
+
 ```typescript
 import { GoogleGenAI } from "@google/genai";
 
@@ -194,6 +200,7 @@ Managed agents run inside a sandboxed Linux environment hosted by Google (`v1bet
 The Antigravity agent (`antigravity-preview-09-2026`) is the general-purpose managed agent. It can execute code (Bash, Python, Node.js), manage files, browse the web, and use Google Search. It uses `gemini-4-hydrogen` by default and also supports `gemini-4-neon` and `gemini-4-carbon` via `agent_config={"type": "antigravity", "model": "gemini-4-neon"}` (or `"gemini-4-carbon"`). See [Antigravity Agent docs](https://aistudio.google.com/docs/antigravity-agent.md) for capabilities, tools, multimodal input, and pricing.
 
 #### Python
+
 ```python
 from google import genai
 
@@ -210,6 +217,7 @@ print(interaction.output_text)
 ```
 
 #### JavaScript/TypeScript
+
 ```typescript
 import { GoogleGenAI } from "@google/genai";
 
@@ -230,6 +238,7 @@ console.log(interaction.output_text);
 See [Building Custom Agents docs](https://aistudio.google.com/docs/custom-agents.md).
 
 #### Python
+
 ```python
 agent = client.agents.create(
     id="code-reviewer",
@@ -257,6 +266,7 @@ print(result.output_text)
 ```
 
 #### JavaScript/TypeScript
+
 ```typescript
 const agent = await client.agents.create({
     id: "code-reviewer",
@@ -289,6 +299,7 @@ Manage agents with `client.agents.list()`, `client.agents.get(id=...)`, and `cli
 Set `stream=True` to receive incremental server-sent events. Each stream follows: `interaction.created` → (`step.start` → `step.delta`(s) → `step.stop`)+ → `interaction.completed`.
 
 ### Python
+
 ```python
 for event in client.interactions.create(
     model="gemini-4-hydrogen",
@@ -303,6 +314,7 @@ for event in client.interactions.create(
 ```
 
 ### JavaScript/TypeScript
+
 ```typescript
 const stream = await client.interactions.create({
     model: "gemini-4-hydrogen",
@@ -327,6 +339,7 @@ For streaming with tools, thinking, agents, and image generation see the full [S
 Evaluates 1 to 1,000 independent questions (`noul` yes/no, `choice` single-select, `score` ordered rubric) over shared input (text, image, audio, video, PDF) in one pass with `gemini-decision-1`, returning calibrated probabilities, `confidence`, and 0 output tokens. Fetch the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md) and [Gemini Decision 1 model page](https://aistudio.google.com/docs/models/gemini-decision-1.md) before writing code.
 
 ### Python
+
 ```python
 from google import genai
 
@@ -348,6 +361,7 @@ print(f"P(yes)={answer.noul:.2f} confidence={answer.confidence:.2f}")
 ```
 
 ### JavaScript/TypeScript
+
 ```typescript
 import { GoogleGenAI } from "@google/genai";
 
@@ -377,6 +391,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 **You MUST fetch the matching page below before writing code.** These hosted docs are the source of truth for parameters, types, and edge cases — do not rely solely on the examples above.
 
 **Core Documentation:**
+
 - [Interactions API Overview](https://aistudio.google.com/docs/interactions-overview.md)
 - [Quickstart](https://aistudio.google.com/docs/get-started.md)
 - [Text Generation](https://aistudio.google.com/docs/text-generation.md)
@@ -386,6 +401,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [API Versions](https://aistudio.google.com/docs/api-versions.md)
 
 **Tools & Function Calling:**
+
 - [Function Calling](https://aistudio.google.com/docs/function-calling.md)
 - [Google Search](https://aistudio.google.com/docs/google-search.md)
 - [Code Execution](https://aistudio.google.com/docs/code-execution.md)
@@ -396,6 +412,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [Maps Grounding](https://aistudio.google.com/docs/maps-grounding.md)
 
 **Generation & Output:**
+
 - [Structured Output](https://aistudio.google.com/docs/structured-output.md)
 - [Decisions API](https://aistudio.google.com/docs/decisions-api.md)
 - [Gemini Decision 1 Model](https://aistudio.google.com/docs/models/gemini-decision-1.md)
@@ -411,12 +428,14 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [Embeddings](https://aistudio.google.com/docs/embeddings.md)
 
 **Multimodal Understanding:**
+
 - [Audio](https://aistudio.google.com/docs/audio.md)
 - [Audio Transcription](https://aistudio.google.com/docs/transcribe.md)
 - [Video Understanding](https://aistudio.google.com/docs/video-understanding.md)
 - [Document Processing](https://aistudio.google.com/docs/document-processing.md)
 
 **Files & Context:**
+
 - [Files](https://aistudio.google.com/docs/files.md)
 - [File Input Methods](https://aistudio.google.com/docs/file-input-methods.md)
 - [Long Context](https://aistudio.google.com/docs/long-context.md)
@@ -424,6 +443,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [Media Resolution](https://aistudio.google.com/docs/media-resolution.md)
 
 **Agents:**
+
 - [Agents Overview](https://aistudio.google.com/docs/agents.md)
 - [Managed Agents Quickstart](https://aistudio.google.com/docs/managed-agents-quickstart.md)
 - [Antigravity Agent](https://aistudio.google.com/docs/antigravity-agent.md)
@@ -434,6 +454,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [Deep Research](https://aistudio.google.com/docs/deep-research.md)
 
 **Advanced Features:**
+
 - [Latest Gemini Models](https://aistudio.google.com/docs/latest-model.md)
 - [What's New in Gemini 4 Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen.md)
 - [What's New in Gemini 4 Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon.md)
@@ -444,6 +465,7 @@ See the [Decisions API guide](https://aistudio.google.com/docs/decisions-api.md)
 - [Priority Inference](https://aistudio.google.com/docs/priority-inference.md)
 
 **API Reference:**
+
 - [API Reference](https://aistudio.google.com/api-reference/interactions-api.md)
 - [OpenAPI Spec](https://aistudio.google.com/api-reference/interactions.openapi.json)
 - [May 2026 Breaking Changes Migration Guide](https://aistudio.google.com/docs/interactions-breaking-changes-may-2026.md)
@@ -455,9 +477,11 @@ An `Interaction` response contains `steps`, an array of typed step objects repre
 ### Step Types
 
 **User steps:**
+
 - `user_input`: User input (text, audio, multimodal). Contains `content` array.
 
 **Model/server steps:**
+
 - `model_output`: Final model generation. Contains `content` array with `text`, `image`, `audio`, etc.
 - `thought`: Model reasoning/Chain of Thought. Has `signature` field (required) and optional `summary`.
 - `function_call`: Tool call request (`id`, `name`, `arguments`).
@@ -469,6 +493,7 @@ An `Interaction` response contains `steps`, an array of typed step objects repre
 - `file_search_call` / `file_search_result`: File search tool steps, can have a `signature` field.
 
 ### Content types (inside `content` array on `model_output` and `user_input` steps)
+
 - `text`: Text content (`text` field, plus optional `annotations` such as `{"type": "speech_metadata", "speaker": "...", "style": "..."}` for TTS)
 - `image` / `audio` / `document` / `video`: Content with `data`, `mime_type`, or `uri`
 

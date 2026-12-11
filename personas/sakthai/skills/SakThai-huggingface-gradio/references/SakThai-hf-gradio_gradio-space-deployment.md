@@ -35,6 +35,7 @@ tags:
 ```
 
 **Key fields:**
+
 - `sdk: gradio` — tells HF Spaces to run a Gradio app
 - `sdk_version` — pins the Gradio version. Match this with requirements.txt
 - `app_file` — Python file to execute (default: app.py)
@@ -84,17 +85,21 @@ demo.queue(
 ## Authentication Options
 
 ### Option 1: HF OAuth (recommended)
+
 ```python
 demo.launch(auth=gr.oauth())
 ```
+
 Requires `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` secrets.
 
 ### Option 2: Password list
+
 ```python
 demo.launch(auth=[("user1", "pass1"), ("user2", "pass2")])
 ```
 
 ### Option 3: Function-based
+
 ```python
 def check_auth(username, password):
     return username == "admin" and password == "secret"
@@ -111,6 +116,7 @@ demo.launch(ssr_mode=True)  # Default on Spaces
 ```
 
 To disable SSR (useful for debugging):
+
 ```bash
 export GRADIO_SSR=False
 ```

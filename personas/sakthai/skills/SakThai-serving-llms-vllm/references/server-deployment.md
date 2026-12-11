@@ -1,6 +1,7 @@
 # Server Deployment Patterns
 
 ## Contents
+
 - Docker deployment
 - Kubernetes deployment
 - Load balancing with Nginx
@@ -11,6 +12,7 @@
 ## Docker deployment
 
 **Basic Dockerfile**:
+
 ```dockerfile
 FROM nvidia/cuda:12.1.0-devel-ubuntu22.04
 
@@ -25,12 +27,14 @@ CMD ["vllm", "serve", "meta-llama/Llama-3-8B-Instruct", \
 ```
 
 **Build and run**:
+
 ```bash
 docker build -t vllm-server .
 docker run --gpus all -p 8000:8000 vllm-server
 ```
 
 **Docker Compose** (with metrics):
+
 ```yaml
 version: '3.8'
 services:
@@ -56,6 +60,7 @@ services:
 ## Kubernetes deployment
 
 **Deployment manifest**:
+
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -119,6 +124,7 @@ spec:
 ## Load balancing with Nginx
 
 **Nginx configuration**:
+
 ```nginx
 upstream vllm_backend {
     least_conn;  # Route to least-loaded server
@@ -148,6 +154,7 @@ server {
 ```
 
 **Start multiple vLLM instances**:
+
 ```bash
 # Terminal 1
 vllm serve MODEL --port 8001 --tensor-parallel-size 1
@@ -167,6 +174,7 @@ nginx -c /path/to/nginx.conf
 For models too large for single node:
 
 **Node 1** (master):
+
 ```bash
 export MASTER_ADDR=192.168.1.10
 export MASTER_PORT=29500
@@ -179,6 +187,7 @@ vllm serve meta-llama/Llama-2-70b-hf \
 ```
 
 **Node 2** (worker):
+
 ```bash
 export MASTER_ADDR=192.168.1.10
 export MASTER_PORT=29500
@@ -193,6 +202,7 @@ vllm serve meta-llama/Llama-2-70b-hf \
 ## Production configuration examples
 
 **High throughput** (batch-heavy workload):
+
 ```bash
 vllm serve MODEL \
   --max-num-seqs 512 \
@@ -202,6 +212,7 @@ vllm serve MODEL \
 ```
 
 **Low latency** (interactive workload):
+
 ```bash
 vllm serve MODEL \
   --max-num-seqs 64 \
@@ -210,6 +221,7 @@ vllm serve MODEL \
 ```
 
 **Memory-constrained** (40GB GPU for 70B model):
+
 ```bash
 vllm serve TheBloke/Llama-2-70B-AWQ \
   --quantization awq \
@@ -221,12 +233,14 @@ vllm serve TheBloke/Llama-2-70B-AWQ \
 ## Health checks and monitoring
 
 **Health check endpoint**:
+
 ```bash
 curl http://localhost:8000/health
 # Returns: {"status": "ok"}
 ```
 
 **Readiness check** (wait for model loaded):
+
 ```bash
 #!/bin/bash
 until curl -f http://localhost:8000/health; do
@@ -237,6 +251,7 @@ echo "vLLM is ready!"
 ```
 
 **Prometheus scraping**:
+
 ```yaml
 # prometheus.yml
 scrape_configs:
@@ -248,6 +263,7 @@ scrape_configs:
 ```
 
 **Grafana dashboard** (key metrics):
+
 - Requests per second: `rate(vllm_request_success_total[5m])`
 - TTFT p50: `histogram_quantile(0.5, vllm_time_to_first_token_seconds_bucket)`
 - TTFT p99: `histogram_quantile(0.99, vllm_time_to_first_token_seconds_bucket)`

@@ -18,9 +18,11 @@ Use this skill to guide feature development through executable specifications be
 ## Core SDD Workflow Commands
 
 1. **`specify init <dir>`**: Initialize a project with Spec-Kit.
+
    ```bash
    specify init . --integration opencode
    ```
+
 2. **`/speckit.constitution`**: Establish project principles and technical rules in `.specify/memory/constitution.md`.
 3. **`/speckit.specify`**: Describe feature requirements (the *what* and *why*).
 4. **`/speckit.plan`**: Define technical architecture, tech stack, and database design.

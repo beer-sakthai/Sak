@@ -14,16 +14,19 @@ Last updated: 2026-07-06
 | 3 | Why We Do It — The manifesto | Instagram + LinkedIn | Jul 10–11 | 📄 Draft ready | `03-why-we-do-it.md` |
 
 ### Post 1 — Published ✅
+
 - **Platform:** LinkedIn
 - **Published:** Jul 5, 2026
 - **Content:** The suicide attempt, ICU, shelter, why he started building agents
 
 ### Post 2 — Published ✅
+
 - **Platform:** LinkedIn
 - **Published:** Jul 6, 2026
 - **Content:** House of Sak — introduction of each agent + philosophy
 
 ### Post 2b — Ready, pending Instagram publish
+
 - **Platform:** Instagram (@beerthaish, 906 followers)
 - **Image:** `ig-card.png` — dark minimal card hosted at `raw.githubusercontent.com`
 - **Caption:** Origin story hook + MH resources + #Cork #Ireland #MentalHealth #AI #Resilience
@@ -31,6 +34,7 @@ Last updated: 2026-07-06
 - **Quota available:** 0/100 used
 
 ### Post 3 — Ready to ship
+
 - **Platform:** LinkedIn (long form) → Instagram (shorter version)
 - **Image:** Needs creation — manifest-style visual
 - **Content:** "Why we do it" — the economics of survival, the loneliness, what they're actually building
@@ -50,6 +54,7 @@ Last updated: 2026-07-06
 ## Draft locations
 
 Drafts are saved in `house-of-sak/`:
+
 - `01-the-day-i-died.md`
 - `02-the-house-of-sak.md`
 - `03-why-we-do-it.md`

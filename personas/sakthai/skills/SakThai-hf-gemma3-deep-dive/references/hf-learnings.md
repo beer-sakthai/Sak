@@ -48,6 +48,7 @@ Complete deep dive into **Gemma 3** — Google's third-generation open model fam
 | Torch dtype | bfloat16 |
 
 **Architecture innovations:**
+
 - **Deep Gemma**: The text backbone uses a very deep + narrow design (62 layers, 5,376 hidden) with **GQA** (2 heads per KV head) for efficient inference.
 - **Sliding window attention**: Layer-local attention window of 1,024 tokens — only the most recent tokens attend to each other fully, while global context is preserved via the KV cache structure. This reduces the quadratic cost of full 128K attention.
 - **8× RoPE linear scaling**: Extends the context window from the native 16K pre-trained length to 128K without position interpolation (uses simple frequency scaling).
@@ -69,6 +70,7 @@ Complete deep dive into **Gemma 3** — Google's third-generation open model fam
 | Vision use head | False (no classification head) |
 
 **Vision processing:**
+
 1. Input image resized to 896×896
 2. Split into 14×14 patches = 4,096 patches
 3. Encoded by SigLIP vision encoder (27-layer ViT)
@@ -224,6 +226,7 @@ print(response.choices[0].message.content)
 ```
 
 **Note:** Gemma 3 models are **gated** — you must:
+
 1. Log into HF (`huggingface-cli login`)
 2. Accept the license at https://huggingface.co/google/gemma-3-27b-it
 3. Use a valid HF token with access granted

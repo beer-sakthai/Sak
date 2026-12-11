@@ -3,11 +3,13 @@
 ## 2026-07-24: hf-text-embeddings-inference — Deep Dive (Topic #104)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Text Embeddings Inference (TEI) — a high-performance Rust-based inference server for text embedding models. Covers architecture, deployment, API, supported models, and integration with `huggingface_hub.InferenceClient`.
 
 ### Core Architecture
 
 TEI is written in Rust and uses:
+
 - **Candle** — ML framework in Rust (no Python/PyTorch dependency at runtime)
 - **Flash Attention** — optimized attention kernels (v1/v2 depending on GPU arch)
 - **cuBLASLt** — CUDA linear algebra for NVIDIA GPUs
@@ -15,6 +17,7 @@ TEI is written in Rust and uses:
 - **Token-based dynamic batching** — batches dynamically sized by total tokens, not request count
 
 Key architectural advantages:
+
 - No model graph compilation step (unlike TensorRT, ONNX Runtime)
 - Small Docker images (~500MB–1.5GB vs 10GB+ for PyTorch-based solutions)
 - Fast boot times (<5s from container start to ready)
@@ -42,6 +45,7 @@ Re-ranking and sequence classification also supported on XLM-RoBERTa and GTE arc
 ### Docker Deployment
 
 **GPU (CUDA):**
+
 ```bash
 model=Qwen/Qwen3-Embedding-0.6B
 volume=$PWD/data
@@ -51,6 +55,7 @@ docker run --gpus all -p 8080:80 -v $volume:/data --pull always \
 ```
 
 **CPU:**
+
 ```bash
 docker run -p 8080:80 -v $volume:/data --pull always \
   ghcr.io/huggingface/text-embeddings-inference:cpu-1.9 \
@@ -58,6 +63,7 @@ docker run -p 8080:80 -v $volume:/data --pull always \
 ```
 
 **Apple Silicon (Metal):**
+
 ```bash
 brew install text-embeddings-inference
 text-embeddings-router --model-id $model --port 8080
@@ -92,6 +98,7 @@ Add `-grpc` suffix for gRPC-enabled images.
 | `/docs` | GET | Swagger UI | HTML |
 
 **Embed request:**
+
 ```bash
 curl 127.0.0.1:8080/embed \
   -X POST \
@@ -100,6 +107,7 @@ curl 127.0.0.1:8080/embed \
 ```
 
 **Batch embed:**
+
 ```bash
 curl 127.0.0.1:8080/embed \
   -X POST \
@@ -108,6 +116,7 @@ curl 127.0.0.1:8080/embed \
 ```
 
 **Re-rank request:**
+
 ```bash
 curl 127.0.0.1:8080/rerank \
   -X POST \
@@ -205,6 +214,7 @@ similarity = client.sentence_similarity(
 ```
 
 **Key parameters:**
+
 - `normalize` (bool) — L2 normalize output embeddings (TEI-only)
 - `prompt_name` (str) — Sentence-Transformers prompt key
 - `truncate` (bool) — Enable truncation (TEI-only)
@@ -239,6 +249,7 @@ docker run ... \
   --otlp-service-name tei-server \
   --json-output
 ```
+
 - OpenTelemetry gRPC endpoint for traces
 - Prometheus metrics on port 9000
 - JSON structured logging for log aggregators
@@ -254,6 +265,7 @@ docker run ... \
 ### Benchmark Reference
 
 For `BAAI/bge-base-en-v1.5` on NVIDIA A10 (seq len 512):
+
 - Batch size 1: ~4ms latency, ~250 seq/s throughput
 - Batch size 32: ~15ms latency, ~2100 seq/s throughput
 - Outperforms ONNX Runtime, PyTorch, and Sentence-Transformers in both latency and throughput
@@ -361,6 +373,7 @@ cargo install --path router -F ort
 ```
 
 ONNX support enables:
+
 - Broader hardware compatibility (CPU-optimized models)
 - Integration with ONNX Runtime optimization passes
 - Combined Safetensors + ONNX fallback loading
@@ -429,6 +442,7 @@ Example: average sequence 256 tokens, batch size 64 → `256 * 64 * 1.2 = 19660`
 | `--prometheus-port` | 9000 | Metrics endpoint |
 
 ### Resources
+
 - GitHub: https://github.com/huggingface/text-embeddings-inference
 - Docs: https://huggingface.co/docs/text-embeddings-inference/en/index
 - Swagger API: https://huggingface.github.io/text-embeddings-inference

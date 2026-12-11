@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-dataset-card-metadata-comprehensive-reference — Dataset Card YAML Metadata System (Topic #375 Deepening)
 
 ### Summary
+
 Deep-dive into the Hugging Face dataset card YAML metadata system — the structured front matter that goes at the top of dataset `README.md` files. Covers every field in `DatasetCardData`, the validated values for each field (annotations_creators, language_creators, multilinguality, size_categories, source_datasets, task_categories, task_ids), license identifiers (standard + custom), config_names, train_eval_index, the `extra_gated` gating configuration, and the `huggingface_hub` Python API for creating and pushing dataset cards programmatically.
 
 ### Key Findings
@@ -83,6 +84,7 @@ Hugging Face maintains a license registry at `https://huggingface.co/docs/hub/re
 | `other` | Custom license | — |
 
 When `license: other`, you MUST also provide:
+
 - `license_name: str` — a short identifier for your license
 - `license_link: str` — either a relative path (`LICENSE`) or absolute URL to the license text
 
@@ -190,6 +192,7 @@ extra_gated:
 7. **`train-eval-index`** — include only if you want automated benchmarking. Complex to set up correctly
 
 ### Sources
+
 - `huggingface_hub` source: `src/huggingface_hub/repocard_data.py` — `DatasetCardData` dataclass definition
 - `huggingface_hub` source: `src/huggingface_hub/repocard.py` — `DatasetCard.from_template()` and `push_to_hub()`
 - Hub docs: https://huggingface.co/docs/hub/en/datasets-overview
@@ -200,4 +203,5 @@ extra_gated:
 - Verified via `huggingface_hub` source code inspection, 2026-07-25
 
 ### Skill Deepened
+
 `hf-hub-dataset-card-metadata-comprehensive-reference/` — `references/hf-learnings.md` created (this file). SKILL.md already has `author: SakThai` and `license: MIT`.

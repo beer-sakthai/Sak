@@ -31,6 +31,7 @@ In 2026, LinkedIn replaced its algorithm with **360Brew**, a unified AI model th
 ### 1. The 360Brew Algorithm — How It Works
 
 The 360Brew model ranks content by factors in this order of importance:
+
 1. **Depth Score** — Total dwell time on the post (seconds spent reading/watching)
 2. **Meaningful Interaction** — Saves, shares via DM, and comments with 5+ words (not emoji-only)
 3. **Engagement Velocity** — Early interactions within the first 30-60 minutes of posting
@@ -44,6 +45,7 @@ The 360Brew model ranks content by factors in this order of importance:
 Founder personal brands are the primary driver of B2B SaaS pipeline on LinkedIn in 2026. Buyers trust individuals more than brands.
 
 **Content mix (weekly, 5 posts):**
+
 | Type | Frequency | Purpose |
 |------|-----------|---------|
 | Hot takes / POVs | 2x/week | Establish point of view on industry trends |
@@ -52,6 +54,7 @@ Founder personal brands are the primary driver of B2B SaaS pipeline on LinkedIn 
 | Customer wins / stories | 1x/week | Social proof through real outcomes |
 
 **Posting cadence:**
+
 - Best days: Tuesday, Wednesday, Thursday
 - Best times: 8-10 AM ET (start of business day) or 12-1 PM ET (lunch)
 - Frequency: Minimum 3x/week, optimal 5x/week
@@ -62,6 +65,7 @@ Founder personal brands are the primary driver of B2B SaaS pipeline on LinkedIn 
 Document carousels (PDF/image posts) are the **top-performing organic format** for B2B SaaS in 2026, delivering 1.6-6x higher engagement than text-only posts.
 
 **Carousel best practices:**
+
 | Element | Best Practice |
 |---------|---------------|
 | Slide count | 5-10 slides (7 is the sweet spot) |
@@ -77,17 +81,20 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 ### 4. Engagement Architecture
 
 **The DM-to-comment funnel:**
+
 1. Post content that creates a natural tension or open question
 2. Respond to every comment within 2 hours (algorithm rewards author engagement)
 3. Convert commenters to DM conversations for pipeline development
 
 **Engagement tactics that work:**
+
 - Reply to comments with substantive追加 questions (not just "Thanks!")
 - Cross-tag complementary voices (not random influencers)
 - Share others' posts with your commentary ("Stealing this framework and adding...")
 - Use polls (2-option, opinion-driven, not market research)
 
 **What to avoid:**
+
 - Engagement bait ("Like if you agree") — algorithm penalizes
 - Generic motivational quotes — zero Depth Score
 - Tagging 10+ people per post — looks spammy
@@ -96,6 +103,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 ### 5. Pipeline Measurement
 
 **Track these metrics weekly:**
+
 | Metric | Target | How to measure |
 |--------|--------|----------------|
 | Profile views | +20% WoW | LinkedIn native analytics |
@@ -112,6 +120,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 ## Step-by-Step Implementation
 
 ### Phase 1: Foundation (Week 1-2)
+
 1. Enable Creator Mode on your personal profile
 2. Optimize headline: [Role] at [Company] — I help [target audience] achieve [specific outcome]
 3. Curate your featured section: Top 3 carousels + 1 case study post
@@ -119,6 +128,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 5. Set up a content calendar with 5 post slots per week
 
 ### Phase 2: Content Production (Week 3-4)
+
 1. Draft 10 hot-take POVs on your industry
 2. Build 3 carousels following the 7-slide template above
 3. Prepare 2 behind-the-build stories with specific lessons learned
@@ -126,6 +136,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 5. Schedule posts in a tool (Buffer, Hootsuite, or native scheduler)
 
 ### Phase 3: Engagement Loop (Week 5-6)
+
 1. Set aside 15 minutes, twice daily (morning + afternoon) for engagement
 2. Comment on 10 posts/day from your target audience's accounts
 3. Respond to every comment on your posts within 2 hours
@@ -133,6 +144,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 5. Track pipeline attribution weekly
 
 ### Phase 4: Optimization (Week 7-8)
+
 1. Analyze which formats performed best (carousels vs text vs video)
 2. Double down on top-performing content themes
 3. Test different hook styles (question vs statistic vs bold claim)
@@ -157,6 +169,7 @@ Document carousels (PDF/image posts) are the **top-performing organic format** f
 ## Verification
 
 Before publishing any post, run through this checklist:
+
 - [ ] Hook creates a tension or knowledge gap in the first 3 lines
 - [ ] Post length is >200 words (except carousels)
 - [ ] CTA is a single, clear action (save, comment, share)

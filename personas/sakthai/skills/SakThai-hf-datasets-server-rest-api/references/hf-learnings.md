@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-datasets-server-configs-subsets (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Datasets Server's config/subset system — how datasets are organized into configurations (subsets) containing splits, how to discover and query them via the REST API, and practical patterns for multi-config dataset exploration without downloading the full dataset.
 
 ### Why Configs Matter
+
 Many datasets on the Hub are organized into **configurations** (also called *subsets*) — sub-datasets within a larger dataset. Common patterns:
 
 - **Multi-language**: Each language is a config (e.g., `facebook/multilingual_librispeech` has 7 configs: german, french, spanish, portuguese, italian, dutch, polish)
@@ -16,6 +18,7 @@ Many datasets on the Hub are organized into **configurations** (also called *sub
 Every query to the Datasets Server that involves data content **must specify a config** for multi-config datasets. The `/splits` endpoint is the discovery mechanism.
 
 ### Server Base URL
+
 ```
 https://datasets-server.huggingface.co
 ```
@@ -34,6 +37,7 @@ response = requests.get("https://datasets-server.huggingface.co/splits", params=
 Returns every (config, split) pair for the dataset. Single-config datasets return one config named `"default"`.
 
 **Key behaviors:**
+
 - Lists ALL configs and their splits in one call
 - The only way to programmatically discover which configs exist
 - Response includes `dataset`, `config`, and `split` strings
@@ -145,6 +149,7 @@ Returns `{"valid": true}` or `{"valid": false}` — whether the dataset viewer c
 ### Query Patterns
 
 **Pattern: Get all rows from a multi-config dataset using pagination:**
+
 ```python
 import requests
 
@@ -165,6 +170,7 @@ def get_all_rows(dataset, config, split="train", page_size=100):
 ```
 
 **Pattern: Discover and iterate all configs:**
+
 ```python
 splits_resp = requests.get("https://datasets-server.huggingface.co/splits", params={
     "dataset": "facebook/multilingual_librispeech",
@@ -177,6 +183,7 @@ for config in configs:
 ```
 
 **Pattern: Parquet-backed analytics with DuckDB:**
+
 ```python
 import duckdb
 
@@ -196,6 +203,7 @@ result = duckdb.sql(f"""
 ```
 
 ### HTTP Status Codes
+
 | Code | Meaning |
 |------|---------|
 | 200 | Success |
@@ -205,6 +213,7 @@ result = duckdb.sql(f"""
 | 503 | Server busy (retry after backoff) |
 
 ### Pitfalls
+
 1. **Config required for multi-config datasets** — Missing `config` on `/first-rows`, `/rows`, `/size`, etc. returns 422.
 2. **Rate limiting** — Public anonymous access is throttled. Authenticated requests get higher limits.
 3. **Rows endpoint returns cached data** — Data is pre-computed by the server background worker, not real-time.
@@ -212,6 +221,7 @@ result = duckdb.sql(f"""
 5. **Search/filter on demand** — Unlike most endpoints, `/search` and `/filter` are computed on demand (not pre-cached). They may be slow on large datasets.
 
 ### Resources
+
 - Docs: https://huggingface.co/docs/dataset-viewer/
 - OpenAPI: https://datasets-server.huggingface.co/openapi.json
 - Source: https://github.com/huggingface/dataset-viewer
@@ -221,9 +231,11 @@ result = duckdb.sql(f"""
 ## 2026-07-24: hf-datasets-server-parquet-conversion-pipeline — How the Datasets Server Auto-Converts Hub Datasets to Parquet (Topic #175)
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets Server's Parquet conversion pipeline — how 100,000+ datasets on the Hub are automatically converted from their original format (CSV, JSONL, Parquet, image directories, audio folders, etc.) to columnar Parquet files on a special `refs/convert/parquet` branch. Covers the server architecture (job queue, workers, cache), the three core job types, the 5 GB size limit, storage on a parallel Git branch, the `/parquet` API endpoint, and practical query patterns using DuckDB, Pandas, and Polars on the generated Parquet files.
 
 ### Source Documentation
+
 - Datasets Viewer Parquet Guide: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Parquet Conversion Overview: https://huggingface.co/docs/dataset-viewer/en/parquet_process
 - Server Infrastructure: https://huggingface.co/docs/dataset-viewer/en/server
@@ -253,6 +265,7 @@ The datasets viewer has a three-component backend architecture:
 ```
 
 #### 1.1 Job Queue (MongoDB)
+
 The job queue is a list of jobs stored in MongoDB. Three job types correspond to three API endpoints:
 
 | Job | Endpoint | Description |
@@ -264,29 +277,37 @@ The job queue is a list of jobs stored in MongoDB. Three job types correspond to
 Not all endpoints have background jobs — `/rows`, `/search`, and `/filter` are computed on demand from the cached Parquet files using DuckDB as the query engine.
 
 #### 1.2 Workers
+
 Workers poll the job queue, execute the preprocessing, and store results in the cache. Configurable via environment variables:
+
 - `MIN_ROWS` / `MAX_ROWS` — control row limits per worker
 - `MAX_JOBS_PER_DATASET_USER` / `MAX_JOBS_PER_DATASET_ORG` — rate-limit job creation
 - Full reference: worker configuration env vars in the dataset-viewer repo
 
 #### 1.3 Cache (MongoDB)
+
 Completed job results are stored in MongoDB. User-facing API requests hit the cache — no recomputation on each request. This is why the datasets viewer returns results nearly instantaneously even for large datasets.
 
 ### 2. The Parquet Conversion Process
 
 #### 2.1 When Conversion Happens
+
 The `/parquet` job is triggered when:
+
 1. A dataset is uploaded/updated on the Hub
 2. The dataset viewer detects new or changed data
 3. The job queue picks it up and a worker executes the conversion
 
 #### 2.2 Conversion Steps
+
 1. **Load** — Worker loads the dataset using the `datasets` library (supports all formats: CSV, JSONL, Parquet, text, image directories, audio folders, etc.)
 2. **Convert** — Each split's data is converted to Apache Parquet format
 3. **Publish** — Parquet files are published to a special `refs/convert/parquet` Git branch on the dataset repository
 
 #### 2.3 The `refs/convert/parquet` Branch
+
 The Parquet files DO NOT live on the main branch. They are published on a parallel branch called `refs/convert/parquet`. This branch:
+
 - Is automatically created and maintained by the dataset viewer
 - Mirrors the main branch's dataset structure
 - Contains one `.parquet` file per (config, split) combination
@@ -296,6 +317,7 @@ The Parquet files DO NOT live on the main branch. They are published on a parall
 **Example branch:** https://huggingface.co/datasets/fancyzhx/amazon_polarity/tree/refs/convert/parquet
 
 #### 2.4 Size Limit
+
 - **Public datasets**: Auto-converted if **under 5 GB** in total size
 - **Datasets ≥ 5 GB**: Not converted automatically (too expensive for free tier)
 - **Private datasets**: Conversion available only for PRO users or Enterprise Hub organizations
@@ -304,6 +326,7 @@ The Parquet files DO NOT live on the main branch. They are published on a parall
 ### 3. Parquet File Structure
 
 #### 3.1 Naming Convention
+
 ```
 dataset_name/
 ├── refs/convert/parquet/
@@ -322,6 +345,7 @@ dataset_name/
 - Sharding happens when a single split would produce a file > ~500 MB
 
 #### 3.2 Schema & Data Types
+
 The Parquet schema mirrors the dataset's `Features` definition. Common type mappings:
 
 | Hugging Face Feature | Parquet Type | Notes |
@@ -349,6 +373,7 @@ data = response.json()
 ```
 
 **Response structure:**
+
 ```json
 {
   "parquet_files": [
@@ -372,6 +397,7 @@ The `url` field points to the raw Parquet file on the `refs/convert/parquet` bra
 ### 5. Query Methods for Parquet Files
 
 #### 5.1 DuckDB (Recommended)
+
 ```python
 import duckdb
 import requests
@@ -392,6 +418,7 @@ result = duckdb.sql("""
 DuckDB supports **projection pushdown** and **filter predicate pushdown** on Parquet, meaning it only downloads the necessary bytes from remote URLs. This makes it practical to query multi-GB datasets without downloading them fully.
 
 #### 5.2 Pandas
+
 ```python
 import pandas as pd
 import requests
@@ -405,6 +432,7 @@ df = pd.concat(dfs, ignore_index=True)
 ```
 
 #### 5.3 Polars
+
 ```python
 import polars as pl
 import requests
@@ -416,12 +444,14 @@ df = pl.scan_parquet(urls).collect()
 ```
 
 #### 5.4 ClickHouse
+
 ```sql
 -- ClickHouse table function
 SELECT count(*) FROM url('https://huggingface.co/datasets/squad/resolve/refs%2Fconvert%2Fparquet/default/train-00000-of-00001.parquet', Parquet);
 ```
 
 #### 5.5 PostgreSQL (pgai)
+
 PostgreSQL can query Parquet files via the `pgai` extension's `pg_read_parquet()` function.
 
 ### 6. Parquet Format Benefits for Datasets
@@ -456,9 +486,11 @@ PostgreSQL can query Parquet files via the `pgai` extension's `pg_read_parquet()
 ## 2026-07-25: hf-datasets-server-parquet-conversion-pipeline (Deep Dive) — Parquet Conversion Architecture Internals
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Datasets Server's Parquet conversion pipeline — how datasets of any format (CSV, JSONL, image dirs, etc.) are automatically converted to Apache Parquet for efficient remote querying. Covers the full conversion architecture, sharding strategy, partial export handling, parquet-native datasets, the `refs/convert/parquet` branch internals, the `RowsIndex` class from the source code, and zero-cost analytical querying patterns.
 
 ### Source
+
 - Dataset Viewer Parquet docs: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Parquet Conversion Process: https://huggingface.co/docs/dataset-viewer/en/parquet_process
 - Source: `libcommon/parquet_utils.py` in https://github.com/huggingface/dataset-viewer
@@ -518,12 +550,14 @@ The Datasets Server auto-converts every dataset (CSV, JSONL, Parquet-native, dir
 Parquet files are published to a **separate branch** named `refs/convert/parquet` that parallels the main branch.
 
 **Why a separate branch?**
+
 - Avoids inflating the main branch with generated files
 - Allows the Datasets Server to manage Parquet files independently of user edits
 - Enables clean separation between source data and derived analytics format
 - The branch uses `%2F` encoding in URLs (`refs%2Fconvert%2Fparquet`) because `/` is not allowed in branch names
 
 **Directory structure on the branch:**
+
 ```
 refs/convert/parquet/
   ├── config_name/           # e.g., "default", "ParaphraseRC", "en"
@@ -538,6 +572,7 @@ refs/convert/parquet/
 ```
 
 **Direct file resolution URL pattern:**
+
 ```
 https://huggingface.co/datasets/{dataset}/resolve/refs%2Fconvert%2Fparquet/{config}/{split}/{shard}.parquet
 ```
@@ -547,12 +582,14 @@ https://huggingface.co/datasets/{dataset}/resolve/refs%2Fconvert%2Fparquet/{conf
 Big datasets are **partitioned into shards** of approximately **500MB each** to enable efficient distributed and streaming access.
 
 **Shard filename convention:**
+
 ```
 {dataset-name}-{split}-{shard-index:04d}-of-{total-shards:04d}.parquet
 # Example: fineweb-edu-train-0000-of-0004.parquet
 ```
 
 **Key properties:**
+
 - Each shard targets ~500MB uncompressed
 - Shard indices are zero-indexed and contiguous
 - Splits with only one shard still get the `0000-of-0001` naming
@@ -573,6 +610,7 @@ When the original dataset is larger than **5GB** and not already Parquet, the Da
 If the dataset is already in Parquet format but contains row groups larger than the recommended size (**100-300MB uncompressed**), the server may re-convert to split large row groups. The recommended row group size is 100-300MB because Parquet is streamed row-group-by-row-group in most data libraries — larger row groups consume more memory during streaming reads.
 
 **How to detect a partial export (from source code):**
+
 ```python
 # libcommon/parquet_utils.py
 PARTIAL_PREFIX = "partial-"
@@ -585,6 +623,7 @@ def parquet_export_is_partial(parquet_file_url: str) -> bool:
 ```
 
 **Implications:**
+
 - Partial exports only contain the first ~5GB of data
 - The dataset viewer will show reduced rows
 - Full export requires either: smaller source dataset, PRO subscription, or manual conversion via the `datasets` library
@@ -603,12 +642,14 @@ refs/convert/parquet/{config}/{split}/{shard}.parquet
 **Exception:** If the original Parquet files have **oversized row groups** (>300MB), the server still re-converts to split them into smaller row groups for optimal API performance.
 
 **How to check if your dataset is Parquet-native:**
+
 1. Upload speed — Parquet uploads are immediately available (no conversion delay)
 2. The `/parquet` endpoint responds immediately after upload
 3. Row group sizes can be inspected via the Hub's Parquet metadata sidebar
 
 **Parquet metadata sidebar on the Hub:**
 Files on datasets with `.parquet` extension show a metadata panel revealing:
+
 - Number of row groups
 - Row group sizes (compressed and uncompressed)
 - Column statistics (null counts, min/max values)
@@ -625,6 +666,7 @@ https://datasets-server.huggingface.co/parquet?dataset={dataset_name}
 **Optional query params:** `config` (subset name), `split` (train/validation/test)
 
 **Response structure:**
+
 ```json
 {
   "parquet_files": {
@@ -640,6 +682,7 @@ https://datasets-server.huggingface.co/parquet?dataset={dataset_name}
 ```
 
 **Response example (from FineWeb-Edu):**
+
 ```json
 {
   "default": {
@@ -663,6 +706,7 @@ https://huggingface.co/api/datasets/{dataset}/parquet
 **Response** — Same structure as the datasets-server endpoint, but using Hub authentication.
 
 **Shard-level URL resolution:**
+
 ```
 https://huggingface.co/api/datasets/{dataset}/parquet/{config}/{split}/{shard_index}.parquet
 # This redirects to:
@@ -674,6 +718,7 @@ https://huggingface.co/datasets/{dataset}/resolve/refs%2Fconvert%2Fparquet/{conf
 The core implementation lives in `libcommon/parquet_utils.py` in the dataset-viewer repo (302 lines). Key components:
 
 #### 8.1 Exception Hierarchy
+
 ```python
 class EmptyParquetMetadataError(Exception):    # No parquet files found
 class ParquetResponseFormatError(Exception):    # Invalid API response
@@ -683,6 +728,7 @@ class SchemaMismatchError(Exception):           # Schema changed between shards
 ```
 
 #### 8.2 ParquetFileMetadataItem (TypedDict)
+
 ```python
 class ParquetFileMetadataItem(TypedDict):
     dataset: str
@@ -698,6 +744,7 @@ class ParquetFileMetadataItem(TypedDict):
 Each Parquet file in the index has its URL, size, row count, and metadata path. The `parquet_metadata_subpath` references a cached metadata file on the server's filesystem for fast access without re-reading the Parquet file headers.
 
 #### 8.3 RowsIndex — The Query Engine
+
 ```python
 class RowsIndex:
     def __init__(self, dataset, config, split, parquet_metadata_directory,
@@ -707,6 +754,7 @@ class RowsIndex:
 ```
 
 **`_init_dataset_info()`** flow:
+
 1. Load cached `config-parquet-metadata` from MongoDB (previous pipeline step)
 2. Filter Parquet files matching the requested config + split
 3. Sort by filename for deterministic ordering
@@ -715,11 +763,13 @@ class RowsIndex:
 6. Load Arrow schema from features or from the first Parquet metadata file
 
 **`_init_viewer_index()`** flow:
+
 1. Transform Parquet file metadata into `libviewer.Dataset` format
 2. Extract revision from URL (encoded in the `refs/convert/parquet` branch reference)
 3. Create `lv.Dataset` with metadata store pointing to local parquet metadata cache
 
 #### 8.4 Query Execution with Page Pruning
+
 ```python
 @alru_cache(maxsize=1)  # Cache per RowsIndex instance
 async def query(self, offset: int, length: int) -> tuple[pa.Table, list[str]]:
@@ -727,15 +777,18 @@ async def query(self, offset: int, length: int) -> tuple[pa.Table, list[str]]:
 ```
 
 **`query_libviewer_index()`** uses `libviewer.Dataset.scan()` which performs:
+
 1. **Row-group pruning** — Skip row groups that don't contain the requested row range
 2. **Page-level pruning** — Use min/max statistics from the page index to skip irrelevant pages within a row group
 3. **Column projection** — Only deserialize the requested columns
 
 **Important:** The scan size is bounded by `max_scan_size`. If exceeded, `TooBigRows` is raised with a suggestion to either:
+
 - Ensure Parquet files contain a page index (for random access without loading entire row groups)
 - Use smaller row-group sizes when serializing Parquet files
 
 #### 8.5 Schema Casting
+
 ```python
 parts = [
     cast_table_to_schema(pa.Table.from_batches([batch]), self.features.arrow_schema)
@@ -747,6 +800,7 @@ table = pa.concat_tables(parts)
 All batches are cast to the canonical schema from Hugging Face datasets `Features`. If casting fails (e.g., type mismatch due to schema evolution between shards), a `SchemaMismatchError` is raised.
 
 #### 8.6 Binary Column Truncation (Disabled)
+
 ```python
 def truncate_binary_columns(table: pa.Table, max_binary_length: int, features: Features):
     if max_binary_length < 0:
@@ -770,6 +824,7 @@ This is used when datasets themselves have multiple parts that are logically sep
 ### 10. Practical Usage Patterns
 
 #### 10.1 Loading Parquet with DuckDB (Zero-Cost Analytics)
+
 ```python
 import duckdb
 
@@ -786,6 +841,7 @@ result = con.execute("""
 DuckDB performs **predicate pushdown** — only the relevant row groups and columns are fetched over HTTP.
 
 #### 10.2 Loading with PyArrow
+
 ```python
 import pyarrow.parquet as pq
 import pyarrow.dataset as ds
@@ -799,6 +855,7 @@ table = dataset.to_table(filter=ds.field("column") > 100)
 ```
 
 #### 10.3 Programmatic Discovery
+
 ```python
 import requests
 
@@ -826,6 +883,7 @@ print(f"Rows: {meta.num_rows}, Row groups: {meta.num_row_groups}")
 ```
 
 #### 10.4 Check if Export is Complete (Partial Detection)
+
 ```python
 def is_partial_export(parquet_url: str) -> bool:
     """Check if a Parquet export URL points to a partial export."""
@@ -855,6 +913,7 @@ def is_partial_export(parquet_url: str) -> bool:
 7. **Manual conversion for >5GB** — Use `datasets` library with streaming + `to_parquet()` to create your own sharded Parquet files for larger datasets.
 
 ### Resources
+
 - Parquet API docs: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Parquet Conversion Process: https://huggingface.co/docs/dataset-viewer/en/parquet_process
 - Dataset Viewer Source: https://github.com/huggingface/dataset-viewer
@@ -873,11 +932,13 @@ def is_partial_export(parquet_url: str) -> bool:
 ## 2026-07-25: hf-dataset-viewer-croissant-metadata (Topic #252)
 
 ### Summary
+
 Deep-dive into the HF Dataset Viewer's Croissant metadata endpoint — a JSON-LD format built on schema.org by MLCommons that describes ML datasets in a standardized, machine-readable way. The endpoint auto-generates Croissant metadata for every Hub dataset convertible to Parquet, documenting the dataset's name, description, distribution (Parquet file references), record sets, field definitions with data types, and relationships between subsets.
 
 ### Key Concepts
 
 **What is Croissant?**
+
 - Metadata format built on schema.org (https://schema.org/Dataset)
 - Created by MLCommons (mlcommons.org) to standardize ML dataset descriptions
 - Uses JSON-LD serialization with a controlled vocabulary under the `cr:` namespace (http://mlcommons.org/croissant/)
@@ -885,6 +946,7 @@ Deep-dive into the HF Dataset Viewer's Croissant metadata endpoint — a JSON-LD
 - Supported by the `mlcroissant` Python library for direct dataset consumption
 
 **API Endpoints**
+
 1. **Hub API (primary):** `GET https://huggingface.co/api/datasets/{dataset}/croissant`
    - Returns enriched JSON-LD combining Hub metadata + dataset viewer crumbs
    - Enriches the raw Croissant crumbs with Hub-side info (name, description, URL)
@@ -919,17 +981,20 @@ The response is a standard JSON-LD payload with these key sections:
 
 **Data Type Mappings**
 HF dataset columns → schema.org types:
+
 - Text → `sc:Text` | Integer → `sc:Integer` | Float → `sc:Float`
 - Boolean → `sc:Boolean` | Date/Time → `sc:DateTime`
 - Image → `sc:ImageObject` | Sequence → `repeated: true`
 - Nested/Struct → `subField` array
 
 **Availability**
+
 - All public datasets under 5GB convertible to Parquet
 - Private: requires PRO user or Enterprise Hub org
 - Auto-updated via webhook-triggered Parquet conversion
 
 ### Python Example
+
 ```python
 import requests
 headers = {"Authorization": f"Bearer {API_TOKEN}"}
@@ -943,6 +1008,7 @@ for rs in croissant["recordSet"]:
 ```
 
 ### mlcroissant Library
+
 ```python
 from mlcroissant import Dataset
 dataset = Dataset(jsonld="https://huggingface.co/api/datasets/ibm/duorc/croissant")
@@ -951,12 +1017,14 @@ for record in dataset.record_sets["ParaphraseRC"].records:
 ```
 
 ### Sources
+
 - Dataset Viewer Docs: https://huggingface.co/docs/dataset-viewer/main/en/croissant
 - Dataset Viewer GitHub: https://github.com/huggingface/dataset-viewer
 - Croissant Format Spec: http://mlcommons.org/croissant/
 - mlcroissant Library: https://github.com/mlcommons/croissant/tree/main/python/mlcroissant
 
 ### Skill
+
 mlops/hf-datasets-server-rest-api — the Croissant metadata endpoint for ML dataset discovery and programmatic consumption
 
 ---
@@ -964,9 +1032,11 @@ mlops/hf-datasets-server-rest-api — the Croissant metadata endpoint for ML dat
 ## 2026-07-25: hf-datasets-server-size-limits-and-optimization — Dataset Viewer 5GB Limit, Partial Conversion & Size Optimization Strategies (Topic #255)
 
 ### Summary
+
 Comprehensive reference for size limitations and optimization strategies in the Hugging Face Dataset Viewer/Datasets Server. Covers the 5GB auto-conversion limit, partial Parquet conversion with `partial-` split prefix, TooBigContentError and its common messages, sharding at ~500MB per file, row group sizing best practices with `write_page_index=True`, Parquet-native dataset exceptions, zero-cost workarounds using datasets library streaming (which bypasses size limits entirely), column pruning, config-based splitting, DuckDB predicate pushdown, and practical decision guide for working with datasets over 5GB.
 
 ### Source
+
 - HF Hub Data Studio docs: https://huggingface.co/docs/hub/en/datasets-viewer ("Large scale datasets" section)
 - Dataset Viewer Parquet docs: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Data Files Configuration (TooBigContentError): https://huggingface.co/docs/hub/en/datasets-data-files-configuration
@@ -985,6 +1055,7 @@ The Dataset Viewer auto-converts every dataset on the Hub to Parquet format — 
 | **WebDataset / image directories** | Full preview, all features enabled | Preview only first 5GB; "partial" message shown; search/filter on first 5GB only |
 
 The "partial" state is surfaced in three ways:
+
 1. **Parquet API response** (`GET /parquet`) — `"partial": true` field in the JSON
 2. **Split directory naming** — splits >5GB use `partial-train` instead of `train` prefix
 3. **UI banner** — informational message on the dataset page
@@ -1005,6 +1076,7 @@ dataset/
 ```
 
 Sharding at 500MB ensures:
+
 - Workers can process splits in parallel
 - Partial downloads (you can read only the shards you need)
 - DuckDB/Polars projection pushdown works efficiently per shard
@@ -1015,10 +1087,12 @@ Sharding at 500MB ensures:
 **TooBigContentError** occurs when individual row groups in a Parquet file exceed the viewer's scan limit. This is one of the most common configuration errors.
 
 Common error messages:
+
 - `"Parquet error: Scan size limit exceeded"`
 - `"The size of the content of the first rows exceeds the maximum supported size"`
 
 **Root causes:**
+
 | Cause | Why it happens | Fix |
 |---|---|---|
 | Row groups too large | Parquet files with row groups >100-300MB uncompressed force the scanner to load too much data | Set smaller row groups when writing Parquet |
@@ -1027,6 +1101,7 @@ Common error messages:
 | Column contains oversized data | Parquet scanner reads entire row group for the requested column | Prune columns, use `columns` parameter in read |
 
 **Prevention checklist:**
+
 ```python
 import pyarrow.parquet as pq
 
@@ -1057,11 +1132,13 @@ However, there's an exception: **if the original row group size is too large**, 
 For the **biggest datasets** (>5GB and not natively Parquet or not auto-converted), the dataset page shows a **preview of the first 100 rows** instead of a full-featured viewer.
 
 This applies when:
+
 - Dataset is over 5GB
 - Not natively in Parquet format
 - Has not been auto-converted to Parquet
 
 The preview shows:
+
 - 100 rows (no pagination)
 - Column names and basic data types
 - No sorting, filtering, or search
@@ -1093,6 +1170,7 @@ Each config gets its own Parquet conversion independently. This is the **recomme
 #### Strategy B: Column Pruning
 
 If your dataset has many columns but only a few are needed for exploration:
+
 - Use `columns` parameter in DuckDB/Polars when querying Parquet URLs
 - Store wide but sparse columns separately from frequently-queried columns
 
@@ -1134,6 +1212,7 @@ This is **zero-cost** — predicate pushdown means you only transfer the matchin
 #### Strategy E: Upload Pre-Converted Parquet
 
 If you control the dataset creation pipeline, upload datasets already in Parquet format with proper row group sizing. This:
+
 - Avoids the viewer's conversion compute
 - Ensures consistent performance
 - Allows full-featured viewer for Parquet-native datasets of any size (sorting/filtering/search still limited to 5GB)
@@ -1197,4 +1276,5 @@ def check_dataset_viewer_state(dataset_name: str) -> dict:
 | Dataset viewer max pagination | 100 rows per `/rows` request |
 
 ### Skill
+
 mlops/hf-datasets-server-rest-api — Dataset Viewer size limits (5GB auto-conversion limit, partial conversion, sharding at 500MB), TooBigContentError prevention, row group sizing best practices, and optimization strategies for large datasets including config splitting, datasets streaming, column pruning, and DuckDB predicate pushdown

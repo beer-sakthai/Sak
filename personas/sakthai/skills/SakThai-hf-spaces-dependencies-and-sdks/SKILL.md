@@ -39,7 +39,9 @@ Hugging Face Spaces supports four primary SDK architectures: **Gradio**, **Docke
 ## Dependency Manifest Specifications
 
 ### 1. Python Dependencies (`requirements.txt`)
+
 Specify pinned or minimum library versions:
+
 ```text
 transformers>=4.40.0
 torch>=2.2.0
@@ -48,7 +50,9 @@ huggingface_hub>=0.23.0
 ```
 
 ### 2. System Debian Packages (`packages.txt`)
+
 Install Linux system packages (via `apt-get` during container build):
+
 ```text
 ffmpeg
 libsm6
@@ -57,7 +61,9 @@ git-lfs
 ```
 
 ### 3. Space README Metadata Header
+
 Configure runtime parameters in `README.md`:
+
 ```yaml
 ---
 title: SakThai Assistant
@@ -73,4 +79,5 @@ pinned: false
 ```
 
 ## References
+
 - Comprehensive deep-dive on Dockerfiles, caching layers, and ZeroGPU quotas: [`references/hf-learnings.md`](./references/hf-learnings.md).

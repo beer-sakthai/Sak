@@ -40,6 +40,7 @@ When enriching a card, add sections in this order to maximize immediate value:
 **Before:** 6,742 bytes, 227 lines. Had badges, usage examples, language table, family links (no download counts), low-download gems, support CTA, citation.
 
 **Missing vs well-documented siblings:**
+
 - No download counts in family links
 - No datasets section (YAML had `datasets:` but card body had no table)
 - No spaces section listed
@@ -47,6 +48,7 @@ When enriching a card, add sections in this order to maximize immediate value:
 - No YAML widget examples
 
 **After:** 9,199 bytes, 270 lines (+36%). Added:
+
 1. **Model Family table** with Pipeline/Downloads/Role columns — 10 rows, each sibling with current download count
 2. **Pipeline Flow diagram** showing `User → [LLM: 1.5B or 7B] → text response → [TTS Model] → spoken audio`
 3. **Sibling Datasets section** — all 5 datasets with downloads column, highlighted irrelevance-supplement (0 dl 🚨)
@@ -55,10 +57,12 @@ When enriching a card, add sections in this order to maximize immediate value:
 6. **RAM badge** (200 MB) and pipeline tag in details table
 
 **Command used to upload:**
+
 ```bash
 hf upload <author>/<repo> /path/to/new_readme.md README.md \
   --commit-message "Enrich card: add download counts, datasets table, spaces section, pipeline flow"
 ```
+
 Returns: `url=https://huggingface.co/<author>/<repo>/commit/<sha>`
 
 ## Dataset Section Template
@@ -202,12 +206,14 @@ The `sakthai-context-0.5b-exp-lora-masked-v4` card uses this pattern to explain 
 ### Do's and Don'ts
 
 **Do:**
+
 - Keep tables to 3–5 rows
 - Be specific about improvements
 - Link to datasets used in each version
 - Place early in the card (after title, before Quick Start)
 
 **Don't:**
+
 - Make the table the entire card — it must complement a full card with usage instructions, family links, and download badges
 - Claim improvements you can't verify ("3x faster") — use objective language
 - Include v1→v2 tables when only one version exists — this is for adapter series, not singleton models
@@ -328,6 +334,7 @@ model-index:
 ```
 
 With a body note:
+
 ```markdown
 > **Note:** These are the published upstream benchmarks for LLaVA-1.5-7B. As a GGUF Q4_K_M
 > quantization, expect results within ~1–2% of these values on most tasks. Own run-specific
@@ -382,6 +389,7 @@ A TRL stub card has these characteristics:
 When you find a stub card (e.g., created by `hf jobs uv run` with TRL SFT):
 
 1. **Fix YAML frontmatter** — replace the auto-generated block with a proper one:
+
    ```yaml
    license: apache-2.0
    language:
@@ -401,6 +409,7 @@ When you find a stub card (e.g., created by `hf jobs uv run` with TRL SFT):
    ```
 
 2. **Add badge bar** — at minimum: downloads, license, collection link, sibling Spaces:
+
    ```markdown
    <img src="https://img.shields.io/badge/downloads-0-blue" alt="Downloads"/>
    <a href="https://huggingface.co/collections/Nanthasit/sakthai-model-family-..."><img src="https://img.shields.io/badge/🏠-SakThai%20Family-6644cc" alt="Collection"/></a>
@@ -615,6 +624,7 @@ A standardized section that directly promotes low-download sibling assets (<100 
 ### When to Add
 
 Add a Rising Stars section when:
+
 - The card already has a Model Family table and you want additional low-download promotion
 - The enrichment run explicitly targets low-download assets (<50 dl)
 - A cron task directive says "promote low-download models"
@@ -657,6 +667,7 @@ Footer + Collection link
 ### Do's and Don'ts
 
 **Do:**
+
 - Keep the table compact — 2–4 rows max
 - Use 🌱 for 1–49 dl, 🚨 for 0 dl
 - Include a 1-line "why it matters" explanation per row
@@ -664,6 +675,7 @@ Footer + Collection link
 - Update download counts to live API values
 
 **Don't:**
+
 - Include assets that already have 100+ downloads
 - Include non-real assets (profile repos, redirect placeholders)
 - Use symbols that look broken (🔧, ❌, 🔒)
@@ -697,6 +709,7 @@ If you find this dataset useful, give these siblings a try — every download he
 ```
 
 **Differences from the model-card variant (3-column Type/Downloads/Why):**
+
 - Adds explicit "Type" column (Model vs Dataset) — required because dataset cards promote both models and datasets
 - Narrative connects back to *this dataset's* usefulness instead of the model's: "If you find *this dataset* useful..."
 - YAML tags should include `rising-stars` for HF search discoverability

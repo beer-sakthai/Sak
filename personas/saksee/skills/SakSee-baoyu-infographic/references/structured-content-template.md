@@ -5,6 +5,7 @@ Template for generating structured infographic content that informs the visual d
 ## Purpose
 
 This document bridges content analysis and visual design:
+
 - Transforms source material into designer-ready format
 - Organizes learning objectives into visual sections
 - Preserves all source data verbatim
@@ -30,6 +31,7 @@ For each learning objective:
 ### Phase 3: Data Integrity Check
 
 Verify all source data is:
+
 - Copied exactly (no paraphrasing)
 - Attributed correctly (for quotes)
 - Formatted consistently

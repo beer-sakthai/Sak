@@ -27,7 +27,7 @@ This section outlines the end-to-end pipeline for how a bug or feature request m
 
 4. [**Review & Merge**](#handling-pull-requests): The PR undergoes a thorough review by the team. Once approved and all checks pass, a maintainer merges it into the main branch.
 
-5. [**Release**](#releases): The merged changes are bundled into the next versioned release and published.
+5. [**Release**](#releasing): The merged changes are bundled into the next versioned release and published.
 
 ## Issue Workflow
 
@@ -333,25 +333,33 @@ To release a new version manually, follow these steps:
 _Repeat the following steps for each of the 5 combinations listed above._
 
 1. **Navigate to the package directory:**
+
    ```bash
    cd npm/server-<os>-<arch>
    ```
+
 2. **Verify versioning:**
    - The toolbox binary version is sourced from `cmd/version.txt` at the repo root (the release-please `versionFile`); `downloadBinary.js` reads it from there during `prepack`. Verify it reflects the version to be released.
    - Open `package.json` and verify that the `"version"` field matches `cmd/version.txt`.
 3. **Sync Lockfile:**
+
    ```bash
    npm install --force
    ```
+
 4. **Clean Artifacts:** Remove any pre-existing binaries to ensure a clean pack.
+
    ```bash
    rm -rf bin/
    ```
+
 5. **Pack and Publish:**
+
    ```bash
    npm pack .
    npm publish --access public
    ```
+
 6. **Verify:** Check the npm registry to ensure the version is live at `https://www.npmjs.com/package/@toolbox-sdk/server-<os>-<arch>` before moving to the next package.
 
 **Phase B: Release Main Package (@toolbox-sdk/server)**
@@ -359,23 +367,29 @@ _Repeat the following steps for each of the 5 combinations listed above._
 Once all platform-specific packages are live, release the main wrapper package.
 
 1. **Navigate to the main directory:**
+
    ```bash
    cd ../server
    ```
+
 2. **Verify Versioning:**
    - Open `package.json` and verify the `"version"` field reflects the target version.
    - Verify that versions for dependencies in `"optionalDependencies"` match the new version for all 5 packages.
 3. **Sync Lockfile:** (Before this step, all 5 dep packages need to be published to npm)
+
    ```bash
    npm install --package-lock-only
    ```
+
    1. Ensure that a node module entry for each package is present in `package-lock.json`.
    2. Ensure that the integrity hashes for all packages are updated. If not, delete the file and use the `Sync Lockfile` command to generate a new lockfile.
 4. **Pack and Publish:**
+
    ```bash
    npm pack .
    npm publish --access public
    ```
+
 5. **Verify:** Confirm the main package is live with the correct version at `https://www.npmjs.com/package/@toolbox-sdk/server`.
 
 **Committing changes to the repo**

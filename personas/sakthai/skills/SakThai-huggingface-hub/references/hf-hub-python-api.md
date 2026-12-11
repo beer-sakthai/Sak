@@ -589,6 +589,7 @@ delete_collection(col.slug)
 ## Common Patterns & Pitfalls
 
 ### Pattern: Upload after training
+
 ```python
 # After training completes
 create_repo("my-org/my-model", exist_ok=True)
@@ -603,6 +604,7 @@ metadata_update("my-org/my-model", {
 ```
 
 ### Pattern: Download + load model
+
 ```python
 from transformers import AutoModel, AutoTokenizer
 
@@ -612,6 +614,7 @@ tokenizer = AutoTokenizer.from_pretrained(model_path)
 ```
 
 ### Pattern: Atomic multi-file update
+
 ```python
 from huggingface_hub import create_commit, CommitOperationAdd, CommitOperationDelete
 
@@ -625,6 +628,7 @@ create_commit("my-org/my-model", ops, commit_message="Replace tokenizer")
 ```
 
 ### Pattern: Dry-run downloads
+
 ```python
 # See what would be downloaded without actually downloading
 info = snapshot_download("big-model", dry_run=True)

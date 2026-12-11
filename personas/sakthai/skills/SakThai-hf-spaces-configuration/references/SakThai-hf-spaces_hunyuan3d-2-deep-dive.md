@@ -32,19 +32,23 @@ The duration values directly reveal the per-stage compute cost — texture synth
 ### Explicit ZeroGPU Lifecycle
 
 The Space bypasses implicit ZeroGPU lifecycle management and calls `zero.startup()` explicitly at the end of `__main__`:
+
 ```python
 from spaces import zero
 zero.startup()
 ```
+
 This pattern is seen in large multi-stage Spaces and should be checked for when analyzing ZeroGPU usage patterns.
 
 ### Compiled CUDA Extension
 
 The Space compiles a custom CUDA rasterizer at startup:
+
 ```python
 os.system("cd /home/user/app/hy3dgen/texgen/differentiable_renderer/ && bash compile_mesh_painter.sh")
 subprocess.run(shlex.split("pip install custom_rasterizer-0.1-cp310-cp310-linux_x86_64.whl"), check=True)
 ```
+
 This means it ships a pre-built `.whl` and a compile script. The presence of `.whl` files in siblings signals custom GPU kernels.
 
 ### Large Gradio App
@@ -54,12 +58,14 @@ This means it ships a pre-built `.whl` and a compile script. The presence of `.w
 ### File Serving Pattern
 
 Uses FastAPI + gr.mount_gradio_app to serve static files alongside the Gradio interface:
+
 ```python
 app = FastAPI()
 static_dir = Path(SAVE_DIR).absolute()
 app.mount("/static", StaticFiles(directory=static_dir, html=True), name="static")
 app = gr.mount_gradio_app(app, demo, path="/")
 ```
+
 3D previews are served as `<iframe>` embedding HTML files with `<model-viewer>` tags referencing GLB files in the static directory.
 
 ## Key Comparisons

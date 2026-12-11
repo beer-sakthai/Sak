@@ -48,6 +48,7 @@ Use the file-specific form when the repo has custom naming or when you already e
 ## OpenAI-Compatible API
 
 ### Chat completions
+
 ```bash
 curl http://localhost:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
@@ -63,6 +64,7 @@ curl http://localhost:8080/v1/chat/completions \
 ```
 
 ### Streaming
+
 ```bash
 curl http://localhost:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
@@ -76,6 +78,7 @@ curl http://localhost:8080/v1/chat/completions \
 ## Docker Deployment
 
 **Dockerfile**:
+
 ```dockerfile
 FROM ubuntu:22.04
 RUN apt-get update && apt-get install -y git build-essential
@@ -88,6 +91,7 @@ CMD ["./llama-server", "-m", "/models/model.gguf", "--host", "0.0.0.0", "--port"
 ```
 
 **Run**:
+
 ```bash
 docker run --gpus all -p 8080:8080 llama-cpp:latest
 ```
@@ -103,6 +107,7 @@ curl http://localhost:8080/health
 ```
 
 **Metrics**:
+
 - requests_total
 - tokens_generated
 - prompt_tokens
@@ -112,6 +117,7 @@ curl http://localhost:8080/health
 ## Load Balancing
 
 **NGINX**:
+
 ```nginx
 upstream llama_cpp {
     server llama1:8080;
@@ -129,6 +135,7 @@ server {
 ## Performance Tuning
 
 **Parallel requests**:
+
 ```bash
 ./llama-server \
     -m model.gguf \
@@ -136,6 +143,7 @@ server {
 ```
 
 **Continuous batching**:
+
 ```bash
 ./llama-server \
     -m model.gguf \
@@ -143,6 +151,7 @@ server {
 ```
 
 **Context caching**:
+
 ```bash
 ./llama-server \
     -m model.gguf \

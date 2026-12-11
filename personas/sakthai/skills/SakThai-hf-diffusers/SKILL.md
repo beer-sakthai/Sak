@@ -61,6 +61,7 @@ image = pipe("A cat riding a bicycle").images[0]
 ```
 
 Key `from_pretrained` options:
+
 - `torch_dtype` — reduce memory with `float16` or `bfloat16`.
 - `variant` — load specific weight variants (e.g., `"fp16"`).
 - `use_safetensors` — prefer safe serialization format.
@@ -157,6 +158,7 @@ Active training examples (v0.38.0):
 | Kandinsky 2.2 | — | ✅ |
 
 Best practices for training:
+
 - Use **PyTorch 2.0+** to automatically enable scaled dot-product attention.
 - Install `xFormers` to enable memory-efficient attention during training.
 - Prefer **fp16 / bf16** mixed precision to reduce VRAM.

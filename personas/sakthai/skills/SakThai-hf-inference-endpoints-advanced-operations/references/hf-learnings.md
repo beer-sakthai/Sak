@@ -7,11 +7,12 @@
 
 ### Summary
 
-Comprehensive deep-dive into three advanced operational features of Hugging Face Inference Endpoints (dedicated): **autoscaling** (dynamic replica adjustment based on hardware utilization or pending requests), **analytics & monitoring** (real-time dashboard, latency distributions, OpenMetrics API for Prometheus/Grafana/Datadog), and **custom router** (deploying your own load balancing logic for precise control over routing decisions). While the foundational Inference Endpoints coverage ([#228](#), [#229](#)) covered deployment basics and the custom containers skill ([#350](#)) covered Docker packaging, this material focuses on the **operational layer** — how to keep endpoints healthy, cost-efficient, and responsive under varying load.
+Comprehensive deep-dive into three advanced operational features of Hugging Face Inference Endpoints (dedicated): **autoscaling** (dynamic replica adjustment based on hardware utilization or pending requests), **analytics & monitoring** (real-time dashboard, latency distributions, OpenMetrics API for Prometheus/Grafana/Datadog), and **custom router** (deploying your own load balancing logic for precise control over routing decisions). While the foundational Inference Endpoints coverage (#228, #229) covered deployment basics and the custom containers skill (#350) covered Docker packaging, this material focuses on the **operational layer** — how to keep endpoints healthy, cost-efficient, and responsive under varying load.
 
 Key insight: The three features form a **production operations triad** — autoscaling decides *how many* replicas, analytics tells you *how they're performing*, and the custom router controls *which replica gets each request*. Mastering all three is essential for production-grade Inference Endpoint deployments.
 
 ### Sources
+
 - https://huggingface.co/docs/inference-endpoints/en/guides/autoscaling — "Auto Scaling"
 - https://huggingface.co/docs/inference-endpoints/en/guides/analytics — "Analytics and Metrics"
 - https://huggingface.co/docs/inference-endpoints/en/guides/custom_router — "Custom Router"
@@ -101,12 +102,14 @@ The Analytics page provides real-time observability into endpoint health and per
 Beta feature for exporting real-time metrics into external monitoring stacks.
 
 **Endpoint:**
+
 ```
 GET https://api.endpoints.huggingface.cloud/v2/endpoint/{namespace}/{endpoint-name}/open-metrics
 Authorization: Bearer <hf_token>
 ```
 
 **Returns OpenMetrics text format:**
+
 ```text
 # HELP latency_distribution Latency distribution
 # TYPE latency_distribution summary
@@ -125,6 +128,7 @@ http_requests{replica_id="q9cv26ut-3vo4s",status_code="200"} 1
 ```
 
 **Available metrics:**
+
 - `latency_distribution` — summary with quantiles 0.5, 0.9, 0.95, 0.99
 - `http_requests` — counter grouped by `replica_id` and `status_code`
 - `cpu_usage_percent` — gauge
@@ -227,6 +231,7 @@ API-only configuration (not available in UI). Add a `customRouter` object to the
 ```
 
 **Fields:**
+
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
 | `tag` | ✅ | — | Docker image reference (e.g., `your-org/your-router:1.0.0`) |
@@ -253,18 +258,21 @@ HF provides a ready-to-use router at `ghcr.io/huggingface/endpoints-custom-route
 All settings are environment variables:
 
 **Routing:**
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CUSTOM_ROUTER_LATENCY_THRESHOLD` | `3.0` | Replica treated as "loaded" once EWMA exceeds this (seconds). New requests stop going to it. |
 | `CUSTOM_ROUTER_EWMA_ALPHA` | `0.3` | How quickly EWMA reacts (0=stable, 1=reactive). Rarely needs changing. |
 
 **Queue:**
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CUSTOM_ROUTER_QUEUE_MAX_SIZE` | `1000` | Max queued requests. Oldest dropped with 503 when full. |
 | `CUSTOM_ROUTER_QUEUE_TIMEOUT` | `1200` | Max seconds a request can wait in queue before being dropped with 503. |
 
 **Operational:**
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CUSTOM_ROUTER_PORT` | `3000` | Router listen port. Must match `customRouter.port` in API config. |
@@ -280,6 +288,7 @@ All settings are environment variables:
 | **LLM (batching increases throughput)** | Raise threshold (e.g., 65.0s) to allow concurrent requests on a replica |
 
 Example for LLM tuning:
+
 ```json
 "customRouter": {
   "tag": "ghcr.io/huggingface/endpoints-custom-routers/queued-least-latency:1.0.0",
@@ -310,6 +319,7 @@ The reference implementation exposes metrics at `GET /_custom_router/metrics`:
 `queued-least-latency` is a starting point. Build your own for KV-cache-aware routing, proactive scale-up signals, or sticky sessions.
 
 **Minimal Go skeleton:**
+
 ```go
 // POST /_custom_router/set-backends
 func handleSetBackends(w http.ResponseWriter, r *http.Request) {

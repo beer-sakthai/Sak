@@ -7,12 +7,14 @@ This reference details the LinkedIn REST API (`v2/posts`) integration, author UR
 ## 1. LinkedIn REST API Posting Flow
 
 ### Step 1: Retrieve Author URN
+
 ```python
 # Call LINKEDIN_GET_MY_INFO to resolve author person URN
 # Response returns: urn:li:person:<id>
 ```
 
 ### Step 2: Text-Only Post Payload
+
 ```json
 {
   "author": "urn:li:person:<id>",
@@ -28,6 +30,7 @@ This reference details the LinkedIn REST API (`v2/posts`) integration, author UR
 ```
 
 ### Step 3: Image-With-Post Flow (Presigned URL)
+
 1. Initialize upload via `LINKEDIN_INITIALIZE_IMAGE_UPLOAD` targeting container `urn:li:person:<id>`.
 2. Extract upload URL and `image_urn` from response.
 3. Upload binary file via HTTP PUT with `Content-Type: image/png` or `image/jpeg`.

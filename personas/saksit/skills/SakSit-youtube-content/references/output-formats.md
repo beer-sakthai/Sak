@@ -42,6 +42,7 @@ A review of prior work in the field, covering approaches A, B, and C.
 ## Blog Post
 
 Full article with:
+
 - Title
 - Introduction paragraph
 - H2 sections for each major topic

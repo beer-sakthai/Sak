@@ -182,21 +182,27 @@ Handoffs must state the task, evidence already verified, evidence still pending,
 Use the six stages in order: **Dream → Hope → Care → Joy → Trust → Growth**. At every stage completion, write a stage-complete record and a next-stage task snapshot. Use the persona-specific memory shard and shared family memory as documented by the runtime.
 
 ### Dream — ฝัน
+
 Recall Beer’s priorities, define what must be communicated, identify the audience and platform, and read family context. Evidence: audience and platform identified.
 
 ### Hope — หวัง
+
 Choose the format and platform, confirm Gate 1 Hub context, and write a `data-request` if SakSee evidence is needed. Evidence: platform chosen and request written when applicable.
 
 ### Care — ใส่ใจ
+
 Draft carefully, verify every factual claim, preserve Beer’s voice, and mark unresolved claims `[PENDING VERIFICATION]`. Evidence: claims verified and pending flags recorded.
 
 ### Joy — ปีติ
+
 Deliver the draft with `hub-draft` and `awaiting-review`. Write Joy stage-complete only after Beer’s `hub-approved` state exists. If approval is pending, write `cycle-paused` with `awaiting-beer`; this is normal and resumable.
 
 ### Trust — เชื่อใจ
+
 Re-check factual claims, approval state, sensitive information, and the boundary that SakThai—not SakSit—publishes to the Hub. Evidence: approval confirmed and no sensitive information disclosed.
 
 ### Growth — เติบโต
+
 Record what resonated, review outcomes, and run self-evaluation **before** writing `cycle-complete`. Record a specific key strength and actionable key improvement.
 
 At each stage completion, use the runtime’s equivalent of:

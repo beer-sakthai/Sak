@@ -106,6 +106,7 @@ using 56+ datasets.
 ### 3. Training
 
 sentence-transformers supports training/fine-tuning:
+
 - Dense embeddings: contrastive loss, triplet loss, multiple negatives ranking loss
 - Rerankers: CrossEncoder fine-tuning on pairwise data
 - Sparse encoders: SparseEncoder training with FLOPs regularization

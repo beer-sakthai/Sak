@@ -263,18 +263,22 @@ process supervisors; intentionally cheap and unauthenticated.
 ### Refactor: `cli/system.py`
 
 - `web setup` no longer prints the token. New behavior:
+
   ```
   ── SakThai Web API Setup ──
   [+] Web API bearer token is configured.
   [i] Read your token: cat ~/.sakthai/<persona>/web.token
   [i] Use it as:  Authorization: Bearer <token>
   ```
+
 - `web regen-token` no longer prints the token. Same output shape.
 - New `web show-path` prints *only* the path:
+
   ```
   $ sakthai web show-path
   /home/beern/.sakthai/sakthai/web.token
   ```
+
 - All three commands accept `--persona NAME`.
 
 ### Tests

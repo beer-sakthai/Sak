@@ -62,13 +62,16 @@ def fetch_top_daily_papers(limit=10):
 ## Linking Papers to Models & Datasets
 
 Add an `arxiv` tag in the model card YAML header:
+
 ```yaml
 ---
 tags:
   - arxiv:2401.12345
 ---
 ```
+
 Once pushed, the Hugging Face Hub automatically bidirectionally links the model repository with the paper page (`hf.co/papers/2401.12345`).
 
 ## References
+
 - Full API schema and Svelte state scraping details: [`references/hf-learnings.md`](./references/hf-learnings.md).

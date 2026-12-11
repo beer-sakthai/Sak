@@ -3,6 +3,7 @@
 ## Current Python SDK (huggingface_hub v1.20.1+)
 
 Entry points:
+
 - `run_job(image, command, flavor, timeout, volumes, env, secrets, labels, ssh, namespace)`
 - `run_uv_job(script, flavor, dependencies, script_args, timeout, volumes, env, secrets, labels)`
 - `wait_for_job(job_id, timeout)` — blocks; non-failing even on ERROR/CANCELED.

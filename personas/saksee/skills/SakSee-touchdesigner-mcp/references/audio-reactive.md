@@ -86,6 +86,7 @@ for name, filt in [('low', flt_low), ('mid', flt_mid_lp), ('high', flt_high)]:
 ```
 
 **Key TD 2025 corrections:**
+
 - `analyzeCHOP.par.function = 'rmspower'` NOT `'rms'`
 - `lagCHOP.par.lag1` / `par.lag2` NOT `par.lagin` / `par.lagout`
 - `mathCHOP` has NO `par.clamp` — use separate `limitCHOP`
@@ -171,5 +172,6 @@ op('bloom1').par.threshold.expr = "op('midi_in')['ch1c74'][0]"
 Lag CHOP in timeslice mode expands 256-sample spectrum to 1600-2400 samples, averaging all values to near-zero (~1e-06). The shader receives no usable data. Use `mathCHOP(gain=8)` directly, or smooth in GLSL via temporal lerp with a feedback texture.
 
 Verified:
+
 - Without Lag CHOP: bass bins = 5.0-5.4 (strong, usable)
 - With Lag CHOP: ALL bins = 0.000001 (dead)

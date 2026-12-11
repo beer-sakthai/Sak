@@ -38,6 +38,7 @@ midi_in.par.activechan = True
 ```
 
 Output channels follow the convention `chCcN` and `chCnN`:
+
 - `ch1c74` — channel 1, CC 74
 - `ch1n60` — channel 1, note 60 (middle C) — value is velocity 0-127
 
@@ -93,6 +94,7 @@ For note events specifically, use `event` mode and pulse the value with a `pulse
 ## OSC Input — Network Control
 
 OSC is the more flexible cousin of MIDI. Used heavily for:
+
 - TouchOSC / Lemur mobile control surfaces
 - Show control systems (QLab, Watchout)
 - Inter-application sync (Ableton via Max for Live, Resolume, etc.)

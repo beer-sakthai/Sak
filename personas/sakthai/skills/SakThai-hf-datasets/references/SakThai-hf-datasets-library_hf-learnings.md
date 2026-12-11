@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-datasets-library-v5 — Deep Dive v2 (Topic #19, Datasets v5.0.0)
 
 ### Summary
+
 Deep-dive into Hugging Face `datasets` v5.0.0 (major version jump) — covering the Polars integration (`from_polars`/`to_polars`), SQL/Spark connectors, interleave/concatenate with axis support, IterableDataset enhancements, native Image/Audio features, and the internal Arrow table architecture.
 
 ### Key New Features in v5.0.0
@@ -19,9 +20,11 @@ Deep-dive into Hugging Face `datasets` v5.0.0 (major version jump) — covering 
 | **push_to_hub** | Now works with IterableDataset |
 
 ### Source
+
 Datasets v5.0.0 installed at `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/`
 
 ### Resources
+
 - Docs: https://huggingface.co/docs/datasets/en/index
 - Changelog: https://github.com/huggingface/datasets/releases
 - Audio dataset guide: https://huggingface.co/docs/datasets/en/audio_dataset
@@ -31,66 +34,81 @@ Datasets v5.0.0 installed at `/opt/data/.venv-sakthai/lib/python3.14/site-packag
 ## 2026-07-24: hf-datasets-parquet-column-selection — Column Selection & Project Pushdown
 
 ### Summary
+
 How to use column projection at load time vs. `select_columns()` after load. Column projection at load reads only the specified columns from disk — far more memory-efficient for large Parquet files.
 
 ### Key Takeaway
+
 `columns=["a", "b"]` at load time skips reading other columns at the file level. `select_columns(["a", "b"])` after load reads everything first, then drops. For large Parquet files, projection at load saves memory and I/O.
 
 ### Source
+
 Official docs: https://huggingface.co/docs/datasets/en/loading
 
 ## 2026-07-24: hf-datasets-features-schema-casting — Features, Schema Casting & Mixed Types
 
 ### Summary
+
 The `Features` class defines the schema of a dataset. Casting changes column types, useful when auto-inferred types are wrong. `on_mixed_types="use_json"` handles heterogeneous fields like lists mixing ints and strings.
 
 ### Key APIs
+
 - `dataset.cast(new_features)` — bulk cast
 - `dataset.cast_column("col", Audio(...))` — single column
 - `ClassLabel(names=[...])` — categorical labels stored as ints
 - `on_mixed_types="use_json"` in `from_list()` and `map()`
 
 ### Source
+
 Official docs: https://huggingface.co/docs/datasets/en/loading#troubleshooting
 API ref: https://huggingface.co/docs/datasets/en/package_reference/main_classes#datasets.Features
 
 ## 2026-07-24: hf-datasets-server-advanced-query — Datasets Server Advanced Query Features
 
 ### Summary
+
 The Datasets Server REST API lets you query Parquet-converted datasets with SQL-like filters, column selection, pagination, and search. The `/rows` endpoint supports `where`, `columns`, `offset`, and `limit` parameters.
 
 ### Key Endpoints
+
 - `GET /rows?dataset=...&config=...&split=train&where=label=1&columns=text` — filtered row access
 
 ### Source
+
 Datasets Server API docs: https://huggingface.co/docs/datasets-server/index
 
 ## 2026-07-24: hf-datasets-builder-advanced-patterns — Custom Dataset Builders
 
 ### Summary
+
 Creating custom dataset builders by subclassing `GeneratorBasedBuilder` or using `load_dataset("parquet", ...)` / `load_dataset("csv", ...)` with `data_files` for generic loading without writing a builder.
 
 ### Source
+
 Official docs: https://huggingface.co/docs/datasets/en/dataset_script
 
 ## 2026-07-24: hf-datasets-arrow-parquet-writer-internals — Arrow ↔ Parquet Writer Internals
 
 ### Summary
+
 How the `datasets` library converts between Arrow (its native format) and Parquet. The `.to_parquet()` method uses PyArrow's `ParquetWriter`, and `from_parquet()` uses PyArrow's `ParquetDataset` reader. The Hugging Face metadata (`"huggingface"` key) is stored in the Arrow schema and survives Parquet round-trip, enabling `Features` reconstruction without a separate config.
 
 ### Key Details
+
 - `to_parquet()` preserves the `Features` schema as Arrow field metadata
 - `from_parquet()` reconstructs the original `Features` from this metadata
 - Row group size can be controlled for read optimization
 - Compression: snappy (default), zstd, gzip, lz4
 
 ### Source
+
 Datasets source: `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/arrow_dataset.py`
 PyArrow Parquet docs: https://arrow.apache.org/docs/python/parquet.html
 
 ## 2026-07-24: hf-datasets-streaming-iterable-dataset-v2 — Streaming & IterableDataset Complete Deep Dive
 
 ### Summary
+
 `IterableDataset` is the streaming variant of `Dataset` (datasets v4.8.4+). Data flows on-the-fly — no download, no disk cache, no memory load. Best for: datasets larger than RAM, remote Hub data, training loops that only need one-pass iteration, and zero-disk environments. This deep dive covers the entire API surface, internal architecture, and practical patterns.
 
 ### Loading — Three Paths
@@ -113,12 +131,14 @@ iterable = dataset.to_iterable_dataset(num_shards=64)  # 64 shards for parallel 
 Parquet datasets support two critical streaming optimizations at load time:
 
 **Column projection** — only read the columns you need:
+
 ```python
 dataset = load_dataset("HuggingFaceFW/fineweb", split="train", streaming=True,
                        columns=["url", "date"])
 ```
 
 **Predicate pushdown** — filter at the file level using Parquet row group statistics:
+
 ```python
 dataset = load_dataset("HuggingFaceFW/fineweb", split="train", streaming=True,
                        filters=[("language_score", ">=", 0.99)])
@@ -129,6 +149,7 @@ These skip I/O entirely for non-matching data — far more efficient than `selec
 ### Complete API Surface
 
 #### Navigation Methods
+
 | Method | Signature | Description | Gotcha |
 |--------|-----------|-------------|--------|
 | `.take(n)` | `(n: int) -> IterableDataset` | First n examples | Locks shard order — call before `shuffle` |
@@ -137,6 +158,7 @@ These skip I/O entirely for non-matching data — far more efficient than `selec
 | `.reshard(num_shards)` | `(num_shards: int) -> IterableDataset` | Redistribute data into new shard count | Mechanism depends on file format |
 
 #### Transform Methods
+
 | Method | Signature | Description | Streaming-safe? |
 |--------|-----------|-------------|-----------------|
 | `.map(fn, batched, batch_size, remove_columns)` | Apply transform to each example/batch | ✅ On-the-fly |
@@ -151,6 +173,7 @@ These skip I/O entirely for non-matching data — far more efficient than `selec
 | `.cast_column(col, feature)` | Single-column type change | ✅ |
 
 #### Export Methods
+
 | Method | Output | Notes |
 |--------|--------|-------|
 | `.to_csv(path)` | CSV file | One row per example |
@@ -173,6 +196,7 @@ These skip I/O entirely for non-matching data — far more efficient than `selec
 **Additionally**, if the dataset has multiple shards, the **order of shards is also shuffled** (using the same seed). This provides two-level randomness.
 
 **Reshuffle per epoch:** Use `set_epoch(epoch)` which changes the effective seed to `seed + epoch`:
+
 ```python
 for epoch in range(epochs):
     shuffled_dataset.set_epoch(epoch)
@@ -199,6 +223,7 @@ iterable_dataset.load_state_dict(state_dict)  # reads from checkpoint position
 **Limitation:** Shuffle buffers are *not* checkpointed — on resume, the buffer is refilled with fresh data from the current position. This means the same example won't be reshuffled identically after resume.
 
 **Integration with torchdata:**
+
 ```python
 from torchdata.stateful_dataloader import StatefulDataLoader
 dataloader = StatefulDataLoader(iterable_dataset, batch_size=32, num_workers=4)
@@ -218,6 +243,7 @@ mixed = interleave_datasets([es_dataset, fr_dataset],
 ```
 
 **Stopping strategies:**
+
 | Strategy | Behavior |
 |----------|----------|
 | `"first_exhausted"` (default) | Stop when any dataset runs out (subsampling) |
@@ -246,6 +272,7 @@ combined = concatenate_datasets([stories, wiki])  # 10 + 41 = 51 shards
 Two approaches:
 
 **1. `.batch()` — direct batched iteration:**
+
 ```python
 batched = dataset.batch(batch_size=32, drop_last_batch=True)
 for batch in batched:
@@ -253,6 +280,7 @@ for batch in batched:
 ```
 
 **2. `.map(batched=True)` — batch transforms (tokenization etc.):**
+
 ```python
 def tokenize(examples):
     return tokenizer(examples['text'], truncation=True, padding='max_length')
@@ -281,6 +309,7 @@ for epoch in range(3):
 ### Feature Type Detection Limitation
 
 IterableDatasets loaded from Hugging Face Hub may show `features: Unknown` — that's normal. The features are inferred lazily from the first streamed batch. To force explicit features, load and cast:
+
 ```python
 dataset = load_dataset("...", streaming=True, split="train")
 # Features will be populated after first iteration
@@ -289,6 +318,7 @@ dataset = load_dataset("...", streaming=True, split="train")
 ### Push to Hub
 
 `IterableDataset.push_to_hub()` iterates the dataset and progressively uploads:
+
 ```python
 dataset.push_to_hub("username/my_dataset")
 dataset.push_to_hub("username/my_dataset", num_proc=8)  # parallel — only if num_shards > 1
@@ -297,12 +327,15 @@ dataset.push_to_hub("username/my_dataset", num_proc=8)  # parallel — only if n
 ### Local File Streaming
 
 Streaming from local files avoids Arrow conversion:
+
 ```python
 dataset = load_dataset("json", data_files={"train": "*.jsonl.gz"}, streaming=True)
 ```
+
 Benefits: instant start, no disk usage for cache, works with compression.
 
 ### Key Limitations (Updated)
+
 1. **No `len()`** for multi-shard sets — unknown until full iteration
 2. **No random access** — cannot index like `ds[42]`
 3. **Shuffle is approximate** — buffer-based, not perfect Fisher-Yates
@@ -313,6 +346,7 @@ Benefits: instant start, no disk usage for cache, works with compression.
 8. **Feature auto-detection** may show "Unknown" until first iteration
 
 ### Source
+
 - Official streaming docs: https://huggingface.co/docs/datasets/en/stream
 - IterableDataset API: https://huggingface.co/docs/datasets/en/package_reference/main_classes#datasets.IterableDataset
 - Datasets source: `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/iterable_dataset.py`
@@ -322,6 +356,7 @@ Benefits: instant start, no disk usage for cache, works with compression.
 ## 2026-07-25: hf-datasets-from-parquet — Loading Parquet Datasets with Dataset.from_parquet()
 
 ### Summary
+
 `Dataset.from_parquet()` is the direct method to create a Dataset from Parquet file(s). It reads Parquet files via PyArrow, caches the data in Arrow format on disk, and returns a memory-mapped Dataset. This is the low-level counterpart to `load_dataset("parquet", data_files=...)` but offers more direct control over scan options, filtering, and column selection.
 
 ### Two Approaches to Load Parquet
@@ -362,6 +397,7 @@ Dataset.from_parquet(
 ### Key Parameters
 
 #### `columns` — Column Projection (Memory Saver)
+
 Only read the columns you need. Parquet reads column chunks independently, so unrequested columns are never touched on disk:
 
 ```python
@@ -375,6 +411,7 @@ ds = Dataset.from_parquet("nested.parquet", columns=["metadata"])
 **Why this matters:** A Parquet file with 500 columns where you need only 3 — column projection at read time skips 99.4% of I/O. Doing `select_columns()` after load still reads everything into memory first.
 
 #### `filters` — Predicate Pushdown (Performance Multiplier)
+
 Filters are pushed down to the Parquet reader, which uses **row group statistics** (min/max values per column stored in the file footer) to skip entire groups of rows without reading them:
 
 ```python
@@ -391,12 +428,14 @@ ds = Dataset.from_parquet("data.parquet", filters=expr)
 ```
 
 **How pushdown works:**
+
 1. Parquet files store **min/max statistics** per column per row group
 2. If you filter `score >= 0.9`, the reader skips any row group where `max(score) < 0.9`
 3. A well-partitioned or sorted Parquet file can skip 99%+ of row groups
 4. This is **far faster** than loading everything and then calling `.filter()`
 
 #### `fragment_scan_options` — Advanced I/O Tuning
+
 For remote Parquet files, control buffering and caching behavior:
 
 ```python
@@ -525,6 +564,7 @@ print(f"Loaded {len(ds)} Python files over 1KB")
 ```
 
 ### Source
+
 - Official docs: https://huggingface.co/docs/datasets/en/loading#parquet
 - API ref (v5.0.0): https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset.from_parquet
 - API ref (v4.8.4): https://huggingface.co/docs/datasets/v4.8.4/en/package_reference/main_classes#datasets.Dataset.from_parquet
@@ -536,9 +576,11 @@ print(f"Loaded {len(ds)} Python files over 1KB")
 ## 2026-07-24: hf-datasets-sort-shuffle-split-shard — Dataset Sort, Shuffle, Split & Shard Deep Dive (Topic #162 Deepened)
 
 ### Summary
+
 Comprehensive deep-dive into the 🤗 Datasets library's row-rearrangement methods — `sort()`, `shuffle()`, `select()`, `filter()`, `train_test_split()`, and `shard()` — tested live against Datasets v5.0.0 with the MRPC dataset (3,668 rows).
 
 ### Key Discovery: v5.0.0 sort() API Changes
+
 `sort()` now accepts `column_names` (plural) — a single string or sequence of strings — and supports per-column `reverse` as either a single bool or a per-column sequence. `null_placement` controls where null rows appear:
 
 ```python
@@ -556,6 +598,7 @@ sorted_nulls_first = ds.sort("label", null_placement="at_start")
 The sort creates an **indices mapping** — a list of integer indices sorted by column values, used to reorder rows on access. This is memory-efficient (only stores `n` int32 values) but adds indirection on every read.
 
 ### Key Discovery: shuffle() — Performance Trap
+
 `shuffle()` randomly permutes the indices mapping. **After shuffle, all subsequent row access becomes ~10× slower** because data is no longer read contiguously from the Arrow table:
 
 ```python
@@ -577,6 +620,7 @@ print(flattened[0])                     # fast again
 `flatten_indices()` copies all data to a new cache file. For large datasets, this is a one-time cost worth paying if you'll do many random accesses.
 
 ### Key Discovery: IterableDataset Buffer Shuffle
+
 For streaming/large datasets, use `IterableDataset.shuffle()` — a buffer-based approximate shuffle that avoids creating indices mappings entirely:
 
 ```python
@@ -587,6 +631,7 @@ shuffled = iterable.shuffle(seed=42, buffer_size=10_000)
 **How it works:** Fills a buffer from all shards, randomly selects one to yield, replaces it. Buffer size controls shuffle quality — larger = better randomness. Also shuffles shard order. No `flatten_indices()` needed because there's no indices mapping.
 
 **Per-epoch re-shuffle:** Use `set_epoch(epoch)` to change the effective seed per epoch:
+
 ```python
 for epoch in range(5):
     shuffled.set_epoch(epoch)
@@ -595,6 +640,7 @@ for epoch in range(5):
 ```
 
 ### Key Discovery: select() vs filter()
+
 Two filtering approaches with different performance characteristics:
 
 | Aspect | `select()` | `filter()` |
@@ -619,6 +665,7 @@ even = ds.filter(lambda ex, idx: idx % 2 == 0, with_indices=True)
 Both create indices mappings, with the same `flatten_indices()` escape hatch for speed recovery.
 
 ### Key Discovery: train_test_split() with Stratification
+
 `train_test_split()` creates train/test splits with optional stratified sampling:
 
 ```python
@@ -635,6 +682,7 @@ split = ds.train_test_split(test_size=100, train_size=500)
 Returns a `DatasetDict` with `"train"` and `"test"` keys. Default `shuffle=True` — set `shuffle=False` to preserve order (e.g., time-series).
 
 ### Key Discovery: shard() — Contiguous vs Round-Robin
+
 `shard()` splits a dataset into `num_shards` equal chunks:
 
 ```python
@@ -664,7 +712,9 @@ shard_2 = ds.shard(num_shards=4, index=2, contiguous=False)
 7. **Per-epoch shuffling order:** `shuffle() → flatten_indices()` once, then save the flattened dataset and reload each epoch — faster than re-shuffling from scratch
 
 ### Live Test Results (verified this session)
+
 Tested on `nyu-mll/glue` MRPC split (3,668 rows) with Datasets v5.0.0:
+
 - `sort(label)`: 0.001s — instant (creates indices mapping)
 - `shuffle(seed=42)`: 0.003s — fast (permutes indices)
 - `flatten_indices()`: 0.062s — rewrites 3,668 rows to disk
@@ -673,6 +723,7 @@ Tested on `nyu-mll/glue` MRPC split (3,668 rows) with Datasets v5.0.0:
 - `shard(4, 0)`: 917 rows per shard — equal distribution
 
 ### Source
+
 - Official docs (process): https://huggingface.co/docs/datasets/en/process
 - Dataset API ref (v5.0.0): https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.Dataset
 - IterableDataset API ref: https://huggingface.co/docs/datasets/main/en/package_reference/main_classes#datasets.IterableDataset
@@ -688,6 +739,7 @@ Tested on `nyu-mll/glue` MRPC split (3,668 rows) with Datasets v5.0.0:
 ### Summary
 
 🤗 Datasets provides two primary functions for combining datasets:
+
 - **`concatenate_datasets()`** — stack datasets vertically (append rows) or horizontally (merge columns)
 - **`interleave_datasets()`** — mix datasets by alternating or probabilistically sampling examples
 
@@ -869,18 +921,22 @@ ds_with_ids = concatenate_datasets([original, id_dataset], axis=1)
 **Reassembling shards:** `concatenate_datasets(shards)` recovers the original order — useful after distributed processing.
 
 ### Source
+
 - Official process docs: https://huggingface.co/docs/datasets/en/process
 - API ref: https://huggingface.co/docs/datasets/v4.8.4/en/package_reference/main_classes#datasets.concatenate_datasets
 - Stream guide: https://huggingface.co/docs/datasets/en/stream
 - Live test: datasets v5.0.0 on MRPC (3,668 rows), verified this session
+
 ---
 
 ## 2026-07-24: hf-datasets-from-parquet — Loading Parquet Files with `datasets` Library (Topic #149 Deepened)
 
 ### Summary
+
 Comprehensive deep-dive into loading Parquet data with the `datasets` library (v5.0.0). Covers `Dataset.from_parquet()` (path, columns, filters, num_proc, fragment_scan_options, on_bad_files), `load_dataset()` with auto-detected parquet format, the `ParquetConfig` options (split, streaming), pyarrow filter predicate pushdown for efficient column/row pruning, multi-file loading with sharding, integration with the Datasets Server `/parquet` endpoint for server-side conversions, and practical performance patterns.
 
 ### Source
+
 - huggingface/datasets source: `src/datasets/io/parquet.py` (ParquetDatasetReader)
 - huggingface/datasets source: `src/datasets/packaged_modules/parquet/parquet.py` (Parquet builder)
 - Official docs: https://huggingface.co/docs/datasets/en/parquet_processing
@@ -946,6 +1002,7 @@ ds = Dataset.from_parquet(
 Filters are evaluated at the **Parquet metadata level** — row group statistics (`min`, `max`, `null_count`) are checked before any I/O. This means entire row groups can be skipped without decompression.
 
 **Filter format — tuple list:**
+
 ```python
 # Simple: [("column", "op", value)]
 filters = [("age", ">=", 18)]
@@ -959,6 +1016,7 @@ filters = [("age", ">=", 18), [("country", "==", "US"), ("country", "==", "CA")]
 ```
 
 **Filter format — pyarrow Expression (more expressive):**
+
 ```python
 import pyarrow.dataset as pds
 
@@ -1001,6 +1059,7 @@ ds = load_dataset("parquet", data_files="big.parquet", streaming=True)
 ```
 
 **The auto-detection logic** (from `packaged_modules/parquet/parquet.py`):
+
 1. When `load_dataset()` is called with a dataset path, it first checks for a loading script
 2. If none found, it inspects the repo's file extensions
 3. If `.parquet` files dominate, it uses the `Parquet` packaged builder
@@ -1024,11 +1083,13 @@ ds_filtered = ds.filter(lambda x: x["label"] == 1)
 ```
 
 **When to stream:**
+
 - Dataset too large for available disk
 - Iterating once (training epoch over large corpus)
 - Exploring data before deciding to download
 
 **When NOT to stream:**
+
 - Multiple random-access passes needed
 - Index-based lookups (`ds[5000]`)
 - Shuffling before training (use `IterableDataset.shuffle()` instead)
@@ -1070,6 +1131,7 @@ ds = load_dataset(
 | `columns` | `list[str]` | Column names in the file |
 
 **Practical pattern — zero-cost Hub querying without downloading:**
+
 ```python
 from datasets import load_dataset
 
@@ -1094,12 +1156,14 @@ ds = load_dataset("parquet", data_files={"train": [f["url"] for f in files]})
 ### 6. Performance Patterns
 
 **Pattern 1: Column selection first, filter second**
+
 ```python
 # BEST — prune columns AND rows at read time (most efficient)
 ds = Dataset.from_parquet("big.parquet", columns=["id", "text", "label"], filters=[("label", "==", 1)])
 ```
 
 **Pattern 2: Parallelize across shards**
+
 ```python
 # Each file processed in parallel
 files = [f"shard-{i:05d}-of-00010.parquet" for i in range(10)]
@@ -1107,6 +1171,7 @@ ds = Dataset.from_parquet(files, num_proc=4, columns=["text"])
 ```
 
 **Pattern 3: Fragment scan options for memory-constrained environments**
+
 ```python
 import pyarrow.dataset as pds
 
@@ -1118,6 +1183,7 @@ ds = Dataset.from_parquet("big.parquet", fragment_scan_options=opts)
 ```
 
 **Pattern 4: Chaining from_parquet with dataset operations**
+
 ```python
 ds = (
     Dataset
@@ -1158,15 +1224,19 @@ ds = load_dataset(
 5. **`fragment_scan_options` is PyArrow-specific** — only works with the PyArrow-backed reader
 
 ### Skill
+
 mlops/hf-datasets-library — references/hf-learnings.md
 
 ---
+
 ## 2026-07-24: datasets-5.0.0-new-features — Agent Traces, Multi-Shard Shuffle, Batch-by-Column, New Formats (Topic #203, follow-on)
 
 ### Summary
+
 Deep-dive into the specific new features shipped in `datasets` v5.0.0 (released 2026-06-05) — Agent traces parsing for SFT training, multi-input-shard streaming shuffle (breaking change), `batch(by_column=...)` for robotics episodes, and 4 new data format loaders (Apache Iceberg, TsFile IoT, 3D Mesh, CoNLL/CoNLL-U). This complements the earlier v5 overview (Topic #19) which covered Polars/SQL/Spark connectors.
 
 ### Source
+
 GitHub Release v5.0.0 — https://github.com/huggingface/datasets/releases/tag/5.0.0
 PyPI Latest: 5.0.0
 
@@ -1192,6 +1262,7 @@ ds[0]["messages"]
 ```
 
 The `teich` library extracts structured fields from raw trace logs:
+
 - **`messages`** — chat-style conversation array (user ↔ assistant turns)
 - **`prompt`** — the initial system/user prompt
 - **`tools`** — tools/functions available to the agent
@@ -1205,10 +1276,12 @@ trl sft --dataset-name lhoestq/agent-traces-example ...
 ```
 
 ### Discovery
+
 All agent-traces datasets on the Hub can be found at:
 https://huggingface.co/datasets?format=format:agent-traces&sort=trending
 
 ### Key insight
+
 This bridges the gap between agent logging and supervised fine-tuning — you can collect real agent interaction logs, load them as datasets, and train better models from actual usage patterns.
 
 ---
@@ -1219,9 +1292,11 @@ This bridges the gap between agent logging and supervised fine-tuning — you ca
 **Issue:** [#8015](https://github.com/huggingface/datasets/issues/8015)
 
 ### The problem
+
 The old `shuffle()` in streaming mode drew from a **single shard** — after exhausting the initial buffer (~1000 examples), every subsequent example came from the same shard, producing highly correlated (non-random) sequences.
 
 ### The fix
+
 `shuffle()` now draws from **multiple input shards** simultaneously, producing genuinely random ordering throughout training.
 
 ```python
@@ -1240,6 +1315,7 @@ ds = ds.shuffle(seed=42, buffer_size=1000, max_buffer_input_shards=10)
 | Default `max_buffer_input_shards` | 1 (implicit) | **10** |
 
 ### Impact
+
 - True random shuffle across the entire dataset for streaming mode
 - Uses threads to fetch first examples from shards in parallel
 - `state_dict()` / `load_state_dict()` still supported for checkpointing
@@ -1268,6 +1344,7 @@ for x in ds:
 ```
 
 ### Implementation
+
 - Uses PyArrow `ListArray` accumulation in an Arrow `map()` function
 - Works with both `Dataset` (in-memory) and `IterableDataset` (streaming Parquet)
 - Supports `state_dict()` / `load_state_dict()` for checkpointing
@@ -1358,9 +1435,11 @@ One sentence per row, each column is a list aligned with the token list. Support
 | Lance dataset streaming `storage_options` fix | [#8166](https://github.com/huggingface/datasets/pull/8166) | Correct credential passing for Lance |
 
 ---
+
 ## 2026-07-24: hf-datasets-500-agent-traces-json-type — v5.0.0 Agent Traces, Json() Type & Features (Topic #205)
 
 ### Summary
+
 Datasets v5.0.0 (June 5, 2026) introduced major features for tool-calling/agent data: native **Agent traces** parsing via `teich`, the **Json() type** for arbitrary JSON in Arrow/Parquet, **multi-shard shuffling** in streaming mode (breaking change), **batch(by_column=...)** for episode-based grouping, storage buckets integration, and 4 new input formats (Iceberg, TsFile, 3D mesh, CoNLL).
 
 ### 1. Agent Traces — Native Agent Training Data Loading
@@ -1380,6 +1459,7 @@ ds[0]["messages"]
 ```
 
 **How it works:**
+
 - `teich` library parses raw trace formats (JSONL with structured turn logs)
 - Converts to `messages` column fitting OpenAI-style chat format
 - Additional fields: `agent_trace_prompt`, `sent_at`, `count`
@@ -1405,12 +1485,14 @@ ds[0]["tool_calls"]  # -> [{"name": "search", "args": {"q": "..."}}]
 ```
 
 **Auto-detection** with `on_mixed_types="use_json"`:
+
 ```python
 ds = Dataset.from_list(data, on_mixed_types="use_json")
 # Mixed-type fields are auto-assigned Json() type
 ```
 
 **Key properties:**
+
 - Serialized as JSON string in Arrow, deserialized on access
 - Supports `None` (preserved as `None`, not string `"null"`)
 - Compatible with `.map()`, `.cast()`, `.from_dict()`, `.from_list()`
@@ -1432,6 +1514,7 @@ ds = ds.shuffle(seed=42, max_buffer_input_shards=1)
 ```
 
 **Before vs After:**
+
 - Before: cold-start samples all came from shard 0 only (cluster of same shard)
 - After: first 10 samples come from 10 different shards (truly distributed)
 - Threads fetch first examples from input shards in parallel
@@ -1497,6 +1580,7 @@ Also fixes multiprocessed `push_to_hub` on macOS (now uses `spawn` instead of `f
 - **Lance streaming `storage_options`** — correct credential passing
 
 ### Source
+
 - Official v5.0.0 release: https://github.com/huggingface/datasets/releases/tag/5.0.0
 - Agent traces PR: https://github.com/huggingface/datasets/pull/8232
 - Multi-shard shuffle PR: https://github.com/huggingface/datasets/pull/8194
@@ -1510,9 +1594,11 @@ Also fixes multiprocessed `push_to_hub` on macOS (now uses `spawn` instead of `f
 ---
 
 ### Skill
+
 mlops/hf-datasets-library — references/hf-learnings.md
 
 ### References
+
 - https://github.com/huggingface/datasets/releases/tag/5.0.0
 - https://huggingface.co/docs/datasets/en/parquet_processing
 - https://huggingface.co/docs/datasets/v5.0.0/en/package_reference/main_classes#datasets.Dataset.from_parquet
@@ -1531,6 +1617,7 @@ mlops/hf-datasets-library — references/hf-learnings.md
 ## 2026-07-24: hf-datasets-pytorch-integration-deep-dive
 
 ### Summary
+
 Deep-dive into how Hugging Face `datasets` integrates with PyTorch — covering `with_format("torch")`, `set_transform()`, zero-copy Arrow→tensor conversion, PyTorch DataLoader integration, multi-worker loading, streaming with workers, distributed splitting, N-dimensional array handling, and the `StatefulDataLoader` checkpointing pattern.
 
 ### Key API Surface
@@ -1548,24 +1635,28 @@ ds[:2] # {'data': tensor([[1, 2], [3, 4]])}
 ```
 
 **GPU device support:**
+
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 ds = ds.with_format("torch", device=device)  # loads tensors directly on GPU
 ```
 
 **Column filtering with format:**
+
 ```python
 # Only return specific columns as tensors
 ds = ds.with_format("torch", columns=["input_ids", "attention_mask"])
 ```
 
 **`output_all_columns` — mix of tensor and non-tensor columns:**
+
 ```python
 ds = ds.with_format("torch", columns=["data"], output_all_columns=True)
 # Returns {'data': tensor([1, 2]), 'label': 0} — label stays as Python int
 ```
 
 **`formatted_as()` — temporary format without mutating the dataset:**
+
 ```python
 with ds.formatted_as("torch", device="cuda"):
     batch = ds[0]  # tensors on GPU
@@ -1575,6 +1666,7 @@ with ds.formatted_as("torch", device="cuda"):
 #### N-Dimensional Array Handling
 
 **Fixed shape → single tensor (efficient):**
+
 ```python
 from datasets import Dataset, Features, Array2D
 
@@ -1586,6 +1678,7 @@ ds[:2]["data"].shape  # torch.Size([2, 2, 2]) — single tensor
 ```
 
 **Variable shape → list of tensors (slower):**
+
 ```python
 data = [[[1, 2], [3]], [[4, 5, 6], [7, 8]]]  # varying shapes
 ds = Dataset.from_dict({"data": data})
@@ -1647,6 +1740,7 @@ ds[0]  # {'input_ids': tensor([...]), 'attention_mask': tensor([...])}
 ```
 
 **Key traits:**
+
 - No cache file is written — transform runs fresh every access
 - Use `with_transform()` for tokenization inside a DataLoader to avoid storing pre-tokenized data
 - Combine with `with_format("torch")` for base tensor conversion + custom transform for specialized output
@@ -1718,6 +1812,7 @@ dataloader = DataLoader(ds, batch_size=32, num_workers=4)
 ```
 
 **How it works:**
+
 - Each worker process reloads the dataset from the Arrow-mapped files
 - Arrow memory-mapped files are **shared** across processes (OS-level shared memory)
 - Workers don't duplicate the data in RAM — they re-map the same files
@@ -1732,6 +1827,7 @@ dataloader = DataLoader(ds, batch_size=32, num_workers=4)
 ```
 
 **How it works:**
+
 - Each worker is assigned a **subset of shards** to stream from
 - `num_workers` can't exceed `num_shards` — each worker needs at least one shard
 - Workers stream independently from remote or local storage
@@ -1764,10 +1860,12 @@ ds = split_dataset_by_node(ds, rank=rank, world_size=world_size)
 ```
 
 **For map-style Dataset:**
+
 - Each node gets a contiguous chunk of data (rank 0 = first chunk)
 - Contiguous chunks maximize throughput (sequential disk reads)
 
 **For IterableDataset:**
+
 - If `num_shards % world_size == 0`, shards are evenly assigned across nodes (optimal)
 - Otherwise, each node keeps 1 example out of `world_size`, skipping others
 - ⚠️ If shuffling in distributed mode, set a **fixed seed** in `IterableDataset.shuffle(seed=...)` so all nodes use the same shuffled shard list
@@ -1806,6 +1904,7 @@ shuffled = ds.shuffle(seed=42, buffer_size=10_000)
 ```
 
 **How buffer shuffling works:**
+
 1. Fill a buffer with the first `buffer_size` examples
 2. Randomly sample from the buffer (with replacement)
 3. Replace sampled examples with new ones from the stream
@@ -1813,6 +1912,7 @@ shuffled = ds.shuffle(seed=42, buffer_size=10_000)
 5. Default buffer size = 1,000
 
 **Epoch reshuffling:**
+
 ```python
 for epoch in range(epochs):
     shuffled_dataset.set_epoch(epoch)  # seed = initial_seed + epoch
@@ -1884,6 +1984,7 @@ for batch in dataloader:
 10. **`formatted_as()` context manager** is the safest way to use temporary tensor formats without mutating the dataset.
 
 ### Sources
+
 - https://huggingface.co/docs/datasets/en/use_with_pytorch — official guide
 - https://huggingface.co/docs/datasets/en/stream — streaming guide
 - https://huggingface.co/docs/datasets/en/process — process guide
@@ -1896,7 +1997,9 @@ for batch in dataloader:
 ## 2026-07-24: hf-datasets-5-by-column-batching — `batch(by_column=...)` for Grouped Batches (Added v4.9.0, Extended in v5.0.0)
 
 ### Summary
+
 The `Dataset.batch()` and `IterableDataset.batch()` methods accept `by_column` (single column name or list of column names) to group successive rows that share identical values in the specified column(s) into the same batch. This is critical for:
+
 - **Robotics:** group frames by episode
 - **RL/RLHF:** group trajectory steps by rollout ID
 - **Time-series:** group readings by session or user
@@ -1968,6 +2071,7 @@ The `by_column` feature uses `_batch_accumulate_arrow_table_by_columns()` from `
 | Use case | Sequential grouped data | Arbitrary grouping |
 
 ### Source
+
 - `src/datasets/table.py` → `_batch_accumulate_arrow_table_by_columns()`
 - `src/datasets/arrow_dataset.py` → `Dataset.batch()`
 - `src/datasets/iterable_dataset.py` → `IterableDataset.batch()`
@@ -1979,11 +2083,13 @@ The `by_column` feature uses `_batch_accumulate_arrow_table_by_columns()` from `
 ## 2026-07-25: hf-datasets-fs-remote-filesystems
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets library's integration with remote filesystems via `fsspec` — covering S3, GCS, Azure, and Oracle cloud storage imports, publishing cloud datasets to the Hub, Storage Buckets (`hf://buckets/`), streaming from remote paths, and the `HfFileSystem` / `hffs` APIs. Based on the official filesystems guide (v4.8.4+).
 
 ### Key Concepts
 
 **Architecture:**
+
 - The datasets library uses `fsspec` (filesystem spec) as an abstraction layer to access remote storage providers
 - `fsspec` provides a unified API across S3 (`s3fs`), GCS (`gcsfs`), Azure (`adlfs`), Oracle (`ocifs`), and others
 - All filesystem implementations support the same core methods: `glob()`, `open()`, `download()`, `upload()`, `ls()`, `info()`
@@ -2000,6 +2106,7 @@ Deep-dive into the Hugging Face Datasets library's integration with remote files
 | Hugging Face Hub | HfFileSystem | Built into `huggingface_hub` |
 
 **Pattern 1: Import from cloud → Publish to Hub**
+
 ```python
 import fsspec
 from huggingface_hub import create_repo, upload_folder
@@ -2021,6 +2128,7 @@ ds = load_dataset("username/my-dataset")
 ```
 
 **Pattern 2: Import raw data to Storage Buckets (v4.8.4+)**
+
 ```python
 from huggingface_hub import create_bucket, sync_bucket
 from datasets import load_dataset
@@ -2040,6 +2148,7 @@ ds.push_to_hub("username/my-dataset", num_proc=4)
 ```
 
 **Pattern 3: Custom file parsing from buckets**
+
 ```python
 from datasets import IterableDataset
 from huggingface_hub import hffs
@@ -2055,6 +2164,7 @@ ds.push_to_hub("username/my-dataset", num_proc=4)
 ```
 
 **Pattern 4: Direct Hub file access via HfFileSystem**
+
 ```python
 from huggingface_hub import HfFileSystem
 
@@ -2067,6 +2177,7 @@ fs.exists("hf://username/my-model/config.json")
 ```
 
 **Key APIs:**
+
 - `fsspec.filesystem("provider")` — instantiate any cloud FS
 - `fs.glob(pattern)`, `fs.open(path)`, `fs.download(src, dest)`, `fs.info(path)`
 - `huggingface_hub.hffs.find(uri)` — discover files in Hub Storage Buckets
@@ -2074,6 +2185,7 @@ fs.exists("hf://username/my-model/config.json")
 - `create_bucket()` / `sync_bucket()` — Storage Bucket management (v4.8.4+)
 
 **Zero-Cost Considerations:**
+
 - Cloud storage egress costs may apply (S3, GCS, Azure)
 - HF Hub datasets storage is free up to quota
 - `streaming=True` avoids local disk when loading directly from cloud
@@ -2081,6 +2193,7 @@ fs.exists("hf://username/my-model/config.json")
 - `num_shards` enables parallel processing without loading all files into memory
 
 **Key Differences from hf-hub-fsspec:**
+
 - Covers **datasets + fsspec** pipeline: cloud storage → HF datasets
 - `hffs` is a higher-level helper for bucket file enumeration
 - v4.8.4 added Storage Bucket integration via `sync_bucket` and `hf://buckets/` URIs

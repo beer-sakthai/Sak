@@ -13,6 +13,7 @@ llama.cpp CLI generates **free text** — it DOES NOT produce structured OpenAI 
 Single-trial benchmarks are misleading. Run 5 trials per test, report majority score.
 
 Temperature effect on consistency:
+
 | temp=0.01 | temp=0.1 | temp=0.3 |
 |:---------:|:--------:|:--------:|
 | Fully consistent | Slight variation | High variation (DO NOT use) |
@@ -29,6 +30,7 @@ done
 ```
 
 Expected speeds (2-core CPU, Q4_K_M, best=2 threads):
+
 | Model | Tok/s |
 |-------|:-----:|
 | 0.5B | ~24 |

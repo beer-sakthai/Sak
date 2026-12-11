@@ -120,6 +120,7 @@ This returns JSON with an `auth_url` field and also saves the exact URL to
 `~/.hermes/google_oauth_last_url.txt`.
 
 Agent rules for this step:
+
 - Extract the `auth_url` field and send that exact URL to the user as a single line.
 - Tell the user that the browser will likely fail on `http://localhost:1` after approval, and that this is expected.
 - Tell them to copy the ENTIRE redirected URL from the browser address bar.

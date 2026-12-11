@@ -90,6 +90,7 @@ peft_model.save_pretrained("dora-llama-3-1b")
 ```
 
 From CLI (using PEFT examples script):
+
 ```bash
 python examples/dora_finetuning/dora_finetuning.py \
     --base_model meta-llama/Meta-Llama-3-8B \

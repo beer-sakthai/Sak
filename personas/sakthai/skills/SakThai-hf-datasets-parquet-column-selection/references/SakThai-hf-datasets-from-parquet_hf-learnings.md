@@ -61,6 +61,7 @@ def from_parquet(
 ### 2.3 Also Accepts `**kwargs` → ParquetConfig
 
 Additional kwargs are forwarded to `ParquetConfig`, which supports:
+
 - `batch_size` — override row group batch size
 - `streaming` — when using `load_dataset` with Parquet, but NOT for `from_parquet()` directly (use `read()` with `streaming=True` on the reader)
 
@@ -117,11 +118,13 @@ filter_expr = (
 ```
 
 **Filter formats accepted:**
+
 - `pyarrow.dataset.Expression` — e.g., `ds.field("col") > 0`
 - `list[tuple]` — AND semantics: `[("age", ">=", 18), ("active", "==", True)]`
 - `list[list[tuple]]` — DNF (OR-of-ANDs): `[[("age", "<", 13)], [("age", ">=", 65)]]`
 
 **Pushdown mechanism:** PyArrow's `to_batches(filter=...)` uses Parquet's **row group column statistics** (min/max values per row group) to skip entire row groups when the filter cannot match. This means:
+
 - For remote files: only row groups with matching data are downloaded
 - For local files: only matching row groups are decompressed
 
@@ -149,6 +152,7 @@ Three modes for handling corrupt Parquet files when loading multiple files:
 | `"skip"` | Silently skip bad files |
 
 Schema inference skips bad files in all modes:
+
 ```python
 for file in files:
     try:
@@ -223,6 +227,7 @@ writer = pq.ParquetWriter(
 ```
 
 **Compression strategy per column type:**
+
 | Column Type | Compression | Encoding | Dictionary |
 |-------------|-------------|----------|------------|
 | Normal (text, numbers, bool) | Snappy | auto | Yes |
@@ -241,6 +246,7 @@ DEFAULT_CDC_OPTIONS = {
 ```
 
 CDC metadata is persisted in the Parquet file:
+
 ```python
 writer.add_key_value_metadata({
     "content_defined_chunking": json.dumps(self.use_content_defined_chunking)
@@ -328,6 +334,7 @@ result = duckdb.sql("""
 ## 7. Performance Patterns
 
 ### 7.1 Column Projection First
+
 ```python
 # GOOD: only reads 3 columns from disk
 ds = Dataset.from_parquet("large.parquet", columns=["id", "text", "label"])
@@ -338,6 +345,7 @@ ds = ds.select_columns(["id", "text", "label"])
 ```
 
 ### 7.2 Filter Pushdown Before Load
+
 ```python
 # GOOD: row group metadata skips non-matching data
 ds = Dataset.from_parquet("large.parquet", filters=[("year", ">=", 2024)])
@@ -348,6 +356,7 @@ ds = ds.filter(lambda x: x["year"] >= 2024)
 ```
 
 ### 7.3 Sharded Parallel Loading
+
 ```python
 from datasets import Dataset
 from glob import glob
@@ -358,6 +367,7 @@ ds = Dataset.from_parquet(files, num_proc=4)
 ```
 
 ### 7.4 Remote Parquet with Caching
+
 ```python
 fragment_scan_options = ds.ParquetFragmentScanOptions(
     cache_options=pa.CacheOptions(
@@ -374,6 +384,7 @@ ds = Dataset.from_parquet(
 ```
 
 ### 7.5 Write Optimized Parquet for Future Reads
+
 ```python
 # When writing, optimize row groups for future fast reading
 ds.to_parquet(

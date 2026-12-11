@@ -64,6 +64,7 @@ hf endpoints delete my-endpoint
 ## SakThai Pipeline Commands
 
 From opencode TUI:
+
 - `/sakthai` — full pipeline (health → eval → cards)
 - `/sakthai-eval` — run benchmark eval
 - `/sakthai-health` — health check
@@ -71,6 +72,7 @@ From opencode TUI:
 - `/sakthai-bench-v3` — generate v3 benchmark
 
 Or from bash:
+
 ```bash
 bash .opencode/scripts/sakthai-do-all.sh --publish
 # Or per-step:

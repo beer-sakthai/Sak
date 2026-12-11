@@ -45,6 +45,7 @@ Trigger when Beer asks for a single "origin story + 6 agents" visual. The layout
 ## Caption Pattern That Pairs With This Card
 
 The caption follows the visual:
+
 ```
 [Hook — opposite + strong word]
 [Line break]

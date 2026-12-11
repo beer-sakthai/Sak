@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-sandboxes-v3-deep-dive — Hugging Face Sandbox API: Complete Source Architecture & Advanced Patterns (Topic #327)
 
 ### Summary
+
 Source-code-level deep dive into the complete Hugging Face Sandboxes system as of `huggingface_hub v1.24.0` (released 2026-07-17). The sandbox API has evolved significantly since the initial deep-dive (Topic #148), gaining background process support (v1.22.0), port proxy for in-sandbox servers (v1.22.0), SandboxPool with cache persistence and cross-process host discovery (v1.22.0), and parallel file transfers for large files. The system is built entirely on HF Jobs — a sandbox is just a Job running a ~640KB static Rust binary (`sbx-server`), with no dedicated infrastructure beyond the Job API. This document covers the full 1764-line `_sandbox.py` module, the 159-line `_sandbox_cache.py` module, and the 480-line CLI surface.
 
 ### Source Files Analyzed
@@ -55,6 +56,7 @@ Sandbox._server (httpx.Client) → base_url/job-id--49983.hf.jobs
 | Shared/Pooled | `SandboxPool.create()` | uid + Landlock LSM | ❌ No | ~1ms server-side | Many sandboxes per host VM |
 
 **Bootstrap sequence (in `/bin/sh`):**
+
 1. Download `sbx-server` from HF bucket with `wget`/`curl` (fast ~6s cold start)
 2. Fallback: read from always-mounted server bucket via FUSE (+2-3s)
 3. Execute binary on port 49983 with derived auth token
@@ -62,6 +64,7 @@ Sandbox._server (httpx.Client) → base_url/job-id--49983.hf.jobs
 5. `Sandbox` client polls `/health` until 200 → ready
 
 **Key constants:**
+
 ```python
 SANDBOX_SERVER_PORT = 49983      # In-job server port (deliberately uncommon)
 SANDBOX_LABEL = "hf-sandbox"     # Label on every sandbox job
@@ -84,10 +87,12 @@ SHARED_ID_SEP = "."              # Separator in shared sandbox ids: <host_job_id
 Sandbox auth is **entirely stateless** — no database, no stored tokens, no session state.
 
 **Two-layer security:**
+
 1. **Transport layer (proxy gate):** The Jobs proxy (`.hf.jobs`) validates the user's HF token — only authenticated users can reach the sandbox server
 2. **Application layer (sandbox gate):** A per-sandbox HMAC-SHA256 token, derived from the user's HF token + a public nonce, authenticates every API request inside the sandbox
 
 **Token derivation (never sends HF token to sandbox):**
+
 ```python
 def _derive_sandbox_token(hf_token: str, nonce: str) -> str:
     return hmac.new(
@@ -98,6 +103,7 @@ def _derive_sandbox_token(hf_token: str, nonce: str) -> str:
 ```
 
 **Flow during creation:**
+
 1. Client generates random `nonce = token_hex(16)`
 2. Client computes `sandbox_token = _derive_sandbox_token(hf_token, nonce)`
 3. Nonce is stored as the `hf-sandbox-nonce` job label (public)
@@ -106,10 +112,12 @@ def _derive_sandbox_token(hf_token: str, nonce: str) -> str:
 6. HTTP requests carry: `Authorization: Bearer {hf_token}` + `X-Sandbox-Token: {sandbox_token}`
 
 **Reconnection from any machine:**
+
 ```python
 # No local state needed — token is recomputed from job metadata
 sandbox = Sandbox.connect("job_id_here")
 ```
+
 The server validates both headers: the HF token (proxy gate) and the sandbox token (application gate). If the HF token changes (e.g., regenerated), reconnection fails — the sandbox token is bound to the original HF token via HMAC.
 
 ---
@@ -117,6 +125,7 @@ The server validates both headers: the HF token (proxy gate) and the sandbox tok
 ### 3. Data Structures
 
 #### SandboxCommandResult
+
 ```python
 @dataclass
 class SandboxCommandResult:
@@ -133,6 +142,7 @@ class SandboxCommandResult:
 ```
 
 #### SandboxProcess (background processes, v1.22.0+)
+
 ```python
 @dataclass
 class SandboxProcess:
@@ -150,6 +160,7 @@ class SandboxProcess:
 ```
 
 #### FileEntry
+
 ```python
 @dataclass
 class FileEntry:
@@ -162,6 +173,7 @@ class FileEntry:
 ```
 
 #### _SandboxServer (internal transport)
+
 ```python
 class _SandboxServer:
     """HTTP transport to one sbx-server instance — a dedicated job or a shared host."""
@@ -190,6 +202,7 @@ class _SandboxServer:
 ```
 
 #### CachedHost & PoolCache (cache layer)
+
 ```python
 @dataclass
 class CachedHost:
@@ -237,6 +250,7 @@ Sandbox.create(
 ```
 
 **Creation flow (source `_sandbox.py` lines 512-611):**
+
 1. Generate random nonce + derive sandbox token
 2. Build job spec via `_bootstrap_job_spec()` — generates bootstrap command, env vars, secrets, volumes
 3. Call `api.run_job()` with `image`, `flavor`, command, env, secrets, labels (SANDBOX_LABEL, MODE_DEDICATED, NONCE_LABEL), volumes, and `expose=[SANDBOX_SERVER_PORT]`
@@ -246,6 +260,7 @@ Sandbox.create(
 7. Returns `Sandbox(id=job.id, server=server, local_id=None, owns_sandbox=True, owns_server=True)`
 
 **Recovery from failed startup:**
+
 ```python
 # In Sandbox.create(), lines 601-610:
 except Exception:
@@ -266,6 +281,7 @@ Sandbox.connect(sandbox_id: str, *, namespace: str | None = None,
 ```
 
 **Two paths (source lines 613-650):**
+
 - **Shared sandbox** (`.` in id): Split `host_job_id.local_id`, connect to host, verify local_id exists on host
 - **Dedicated sandbox**: Inspect job by id, verify it's a sandbox (has SANDBOX_LABEL), verify it's still RUNNING, recompute token from nonce, build server transport
 
@@ -295,6 +311,7 @@ process: SandboxProcess = sbx.run(
 ```
 
 **Execution architecture (source lines 725-816):**
+
 - Foreground: POST `/v1/exec` (or `/v1/sandboxes/<local_id>/exec` in pool mode) with NDJSON streaming
   - Server sends events: `stdout`, `stderr`, `exit`
   - Client accumulates stdout/stderr in lists
@@ -303,6 +320,7 @@ process: SandboxProcess = sbx.run(
 - Background: POST `/v1/processes` (returns just `{"pid": N, "tag": "..."}`)
 
 **NDJSON event stream format:**
+
 ```json
 {"event": "stdout", "data": "Hello "}
 {"event": "stdout", "data": "World\n"}
@@ -310,6 +328,7 @@ process: SandboxProcess = sbx.run(
 ```
 
 Keepalive pings (every 15s from server) are filtered out:
+
 ```python
 def _iter_events(response):
     for line in response.iter_lines():
@@ -357,6 +376,7 @@ sbx.files.mkdir(path)                      # POST /files/mkdir
 ```
 
 **Path semantics:**
+
 - **Dedicated mode**: paths are absolute on the container filesystem
 - **Pool (shared) mode**: paths are rooted at the sandbox's private home directory — a leading `/` is taken relative to that home
 
@@ -372,6 +392,7 @@ class SandboxFiles:
 ```
 
 The parallel transfer uses `ThreadPoolExecutor` with ranged GET/PUT requests:
+
 ```python
 def _read_ranges(self, path, size):
     def fetch(rng):
@@ -404,15 +425,19 @@ headers = sandbox.proxy_headers
 ```
 
 **Pool vs dedicated differences:**
+
 - **Pool/shared sandbox**: Cannot bind TCP (Landlock restriction). Must bind a **unix socket** at `$SBX_PROXY_DIR/<port>.sock`:
+
   ```python
   # Inside sandbox:
   import uvicorn
   uvicorn.run(app, uds=f"{os.environ['SBX_PROXY_DIR']}/8000.sock")
   ```
+
 - **Dedicated sandbox**: Bind normal TCP port on `127.0.0.1:<port>` (can also expose directly via job proxy without port proxy)
 
 **WebSocket support:**
+
 ```python
 url = sandbox.proxy_url_for(8000, "/ws", scheme="wss://")
 import websockets
@@ -466,6 +491,7 @@ with SandboxPool(image="python:3.12", warm_up=2) as pool:
 6. **Rollback** all newly booted hosts if any step fails
 
 **Key design decisions:**
+
 - `_boot_lock` serializes host creation — a burst of `create()` calls queue here, and each new host frees `sandboxes_per_host` slots for waiting threads
 - `_adopt_pending_host()` detects hosts already `SCHEDULING` for this pool (started by another process or earlier create) and waits for them instead of booting duplicates
 - All-or-nothing teardown: if `create()` fails after booting new hosts, cancel them to prevent billing leaks
@@ -479,6 +505,7 @@ sandbox = pool.create()  # uses existing warm hosts
 ```
 
 **Two paths (source lines 1052-1105):**
+
 1. **Fast path**: Local cache hit → rebuild pool from `PoolCache` with no HTTP. Hosts are verified lazily on first `create()`
 2. **Cold path**: Find running host via job labels (`MODE_LABEL=pool` + `POOL_LABEL`), rebuild config from host's env vars (`SBX_CAPACITY`, `SBX_IDLE_TIMEOUT`, `SBX_MAX_HOSTS`)
 
@@ -518,6 +545,7 @@ with SandboxPool(...) as pool:
 The cache lives at `~/.cache/huggingface/sandbox/pools/<pool_id>.json` with a companion `.lock` file.
 
 **Cache operations (source `_sandbox_cache.py`):**
+
 ```python
 # Read: returns None if missing/corrupt/incompatible version
 cache = read_pool_cache(pool_id)  # → PoolCache | None
@@ -532,6 +560,7 @@ delete_pool_cache(pool_id)
 ```
 
 **Cache design principles:**
+
 - **Best-effort**: Save failures are logged but never raised. Read failures silently return None.
 - **Concurrency-safe**: Uses `WeakFileLock` with 5s timeout. Read-merge-write: reads existing, upserts by job_id, removes dead hosts.
 - **Atomic writes**: Writes to temp file then `os.replace()` — readers never see partial content.
@@ -540,6 +569,7 @@ delete_pool_cache(pool_id)
 **Dead host pruning:** Hosts found dead during this session are tracked in `self._dead_host_ids` and removed from the cache on save. This prevents stale entries from lingering.
 
 **Cross-process sharing flow:**
+
 ```
 Process A           → Creates SandboxPool → warms hosts → saves cache
 Process B           → SandboxPool.connect() → reads cache (zero HTTP)
@@ -573,6 +603,7 @@ def _discover_hosts(self):
 ```
 
 **Cross-process adoption prevents over-provisioning:**
+
 ```python
 def _adopt_pending_host(self):
     """Find a host already SCHEDULING for this pool → wait for it instead of booting."""
@@ -633,6 +664,7 @@ Full CLI parity with the Python API, auto-detecting agent mode for token-efficie
 | `hf sandbox pool ls` | List pools with running hosts |
 
 **Key CLI features:**
+
 - `--pool` flag on `hf sandbox create` for pooled mode
 - `--flavor`, `--idle-timeout`, `--env`, `--secret`, `--volume` flags
 - Auto-detects namespace from sandbox id format (`namespace/id`)
@@ -655,6 +687,7 @@ Full CLI parity with the Python API, auto-detecting agent mode for token-efficie
 | Cache lock timeout | 5s | `_LOCK_TIMEOUT` in cache module |
 
 **SandboxPool limits:**
+
 - `max_hosts` provides a cost ceiling — when reached and all hosts are full, `create()` raises `SandboxError`
 - Hosts auto-terminate on idle (no sandboxes) after `idle_timeout`
 - `Sandbox.create()` dedicated sandboxes have no built-in limit beyond the 24h max lifetime
@@ -682,6 +715,7 @@ except SandboxError as e:
 ```
 
 **Error recovery patterns from source:**
+
 - Startup failure → cancel the job (prevents billing leak)
 - Host unreachable from cache → drop host, fall back to discovery
 - Host full between reservation and create → retry up to 8 rounds
@@ -735,6 +769,7 @@ Sandbox.create(image="python:3.12", flavor="cpu-basic")
 ### 13. Best Practices
 
 **Context managers prevent billing leaks:** Always use `with` blocks — the `__exit__` cancels the job on any exception, so a crash mid-computation doesn't leave a billable orphan:
+
 ```python
 with Sandbox.create(flavor="a10g-small") as sbx:
     sbx.run("python train.py")  # any exception → job cancelled

@@ -158,6 +158,7 @@ print(url)  # URL of the commit
 ```
 
 The `push_to_hub` method:
+
 1. Calls `validate()` first (raises on invalid metadata)
 2. Writes card to temp file
 3. Uploads via `upload_file()` — updates `README.md` in the repo
@@ -220,9 +221,11 @@ The default template (`datasetcard_template.md`) accepts these Jinja2 variables 
 ## 2026-07-24: hf-dataset-card-api — Deep Dive on Hub Tag Taxonomy, Validation Endpoint & Discoverability (Topic #191 Deepening)
 
 ### Summary
+
 Deepening the dataset card API coverage with the Hub's built-in tag taxonomy (`get_dataset_tags()` / `get_model_tags()`), the validation endpoint mechanics, and practical tagging patterns for tool-calling datasets. Covers all 10 dataset tag categories, how to pass them via `DatasetCardData(**kwargs)`, the Hub's YAML validation schema, array-vs-string field requirements, and a complete reference for tagging Beer's tool-calling datasets with `format:agent-traces` for maximum discoverability.
 
 ### Source
+
 - `huggingface_hub` v1.24.0 source: `HfApi.get_dataset_tags()`, `HfApi.get_model_tags()`
 - Hub validation: `POST https://huggingface.co/api/validate-yaml`
 - Dataset card spec: https://github.com/huggingface/hub-docs/blob/main/datasetcard.md
@@ -407,6 +410,7 @@ card.push_to_hub("username/tool-calling-traces")
 ```
 
 **Resulting YAML metadata:**
+
 ```yaml
 ---
 language:
@@ -493,9 +497,11 @@ card.data.to_yaml(original_order=["language", "license", "tags", "pretty_name"])
 The `_original_order` attribute captures the YAML key ordering from file load. When `content` is read, `to_yaml(original_order=self._original_order)` is called, keeping diffs minimal.
 
 ### Skill
+
 mlops/hf-dataset-card-api — references/hf-learnings.md
 
 ### References
+
 - `huggingface_hub` source: `repocard.py`, `repocard_data.py` (v1.24.0)
 - Hub validation: `POST https://huggingface.co/api/validate-yaml`
 - Tags: `GET https://huggingface.co/api/datasets-tags-by-type`

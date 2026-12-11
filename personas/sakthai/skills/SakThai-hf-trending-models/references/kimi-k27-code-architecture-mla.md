@@ -5,6 +5,7 @@ _Model: `moonshotai/Kimi-K2.7-Code` — Moonshot AI's 1T MoE coding agent_
 ## Config Nesting Pattern
 
 Root `config.json`:
+
 ```json
 {
   "model_type": "kimi_k25",
@@ -57,6 +58,7 @@ MLA compresses the full KV cache into a low-rank latent space via `kv_lora_rank=
 ## Vision Encoder — MoonViT
 
 MoonViT is Moonshot's custom vision encoder:
+
 - **Patch size:** 14×14
 - **Hidden dim:** via `vt_hidden_size` (nested under `vision_config`)
 - **Layers:** via `vt_num_hidden_layers`
@@ -98,6 +100,7 @@ The 1T I32 byte count reflects packed 4-bit weights stored as int32 containers. 
 ## When to Use This Pattern
 
 Use this reference when researching models where:
+
 - Root `model_type` differs from nested `text_config.model_type` — indicates a multimodal wrapper over a known decoder
 - The `text_config` carries both `model_type` AND `architectures` — the latter is the actual Transformers loader
 - `n_routed_experts`, `n_shared_experts`, `scoring_func`, `topk_method` are present — MLA + MoE with custom gating

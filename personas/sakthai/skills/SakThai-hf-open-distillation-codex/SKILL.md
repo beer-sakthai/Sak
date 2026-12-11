@@ -46,6 +46,7 @@ MIT (collection), v8.2, created 2026-07-01, modified 2026-07-18.
 {"source": "alpaca", "source_dataset": "tatsu-lab/alpaca",
  "instruction": "...", "response": "...", "category": "instruction"}
 ```
+
 All-string, 5 fields. README documents instruction/response cap at 4,000 chars.
 
 ## Category / source highlights

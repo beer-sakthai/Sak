@@ -28,42 +28,54 @@ Diagnose why a Sak Family agent that shows as "running" is not actually respondi
 When Beer says "Agent X isn't replying", run these in order. Each step narrows the cause.
 
 ### 1. Process & Daemon State
+
 ```bash
 # Check if the agent daemon or runner is active
 pgrep -a -f "sakthai.*<persona>" || systemctl --user status "sakthai-<persona>"
 ```
+
 - If down → restart via `systemctl --user restart sakthai-<persona>` or `infra/vm-agents/sakthai-agent-run.sh`
 - If running, note the PID and memory consumption
 
 ### 2. Dry-Run Health Preflight
+
 ```bash
 # Execute dry-run to confirm persona config, model, and skill resolution
 sakthai run "ping" --persona <persona> --no-mcp --dry-run
 ```
+
 - If configuration errors are shown, check `personas/<persona>/config/config.yaml`
 - Confirm provider credentials and fallback settings
 
 ### 3. Telegram Connectivity & Gateway Logs
+
 Check gateway / systemd logs for Telegram polling errors:
+
 ```bash
 journalctl --user -u "sakthai-<persona>" -n 50 --no-pager
 # Or inspect agent runtime log:
 tail -50 ~/.sakthai/<persona>/agent.log
 ```
+
 - Look for **"Polling heartbeat probe failed"**, **"reconnecting"**, or `Conflict: terminated by other getUpdates request` (indicates multiple bot instances using the same token).
 - Look for HTTP 401 Unauthorized (token revoked) or HTTP 403 Forbidden.
 
 ### 4. Provider & Quota Health
+
 Check `config.yaml` in the persona tree:
+
 ```bash
 cat personas/<persona>/config/config.yaml
 ```
+
 - For local models (Ollama): verify `curl -s http://127.0.0.1:11434/api/tags`
 - For Hugging Face router models: check quota limits via `sakthai quota status`
 - Check for HTTP 429 (Rate Limit) or 503 (Overloaded) in logs
 
 ### 5. Memory Shard Integrity
+
 Verify SQLite memory shard is not locked or corrupted:
+
 ```bash
 sakthai memory --persona <persona> healthcheck
 ```

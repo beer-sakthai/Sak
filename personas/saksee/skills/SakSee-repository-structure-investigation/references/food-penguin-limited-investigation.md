@@ -3,6 +3,7 @@
 ## Repository Overview
 
 Food Penguin Limited is a comprehensive corporate dashboard for restaurant management built with:
+
 - React 19 + TypeScript + Vite frontend
 - Express/tsx backend
 - Tailwind CSS for styling

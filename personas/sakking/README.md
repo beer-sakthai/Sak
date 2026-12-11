@@ -72,6 +72,7 @@ flowchart TD
 ```
 
 Every evolved variant must pass:
+
 1. **Full test suite** — `uv run pytest tests/ -q` must pass 100% with $\ge 96.0\%$ coverage.
 2. **Size limits** — Skills $\le 15\text{ KB}$, tool descriptions $\le 500\text{ chars}$.
 3. **Parity preservation** — Maintains 51-item structural parity and canonical path invariants.

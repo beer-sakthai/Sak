@@ -28,11 +28,14 @@ Hermes (and other agent runtimes) can reason about browser state far better when
 ## Target Schema
 
 OpenAI computer-use expects entries like:
+
 ```jsonl
 {"type":"computer_call","action":{"type":"click","x":0.5,"y":0.5},"call_id":"...","id":"...","ts":1234.567}
 {"type":"anthropic_bridge","source":"playwright","heredoc":"...","ts":1234.568}
 ```
+
 Fields the writer must produce consistently:
+
 - `type`: computer_call / anthropic_bridge
 - `action`: normalized with `type`, `x`, `y`, `text` as needed
 - `call_id`, `id`: stable UUIDs/links across entries
@@ -109,5 +112,6 @@ Non-empty output means the file is ready.
 ## Reference
 
 This capability complements:
+
 - `playwright-session-persistence` for auth state
 - `playwright-network-reliability` for deterministic录制

@@ -1,10 +1,12 @@
 # E2E Test Infra: agent_workflow_framework
 
 ## Test Philosophy
+
 - Opaque-box, requirement-driven. No dependency on implementation design details.
 - Methodology: Category-Partition + BVA (Boundary Value Analysis) + Pairwise Combinatorial + Real-World Workload Testing.
 
 ## Feature Inventory & Test Matrix
+
 | # | Feature | Requirement | Tier 1 (Feature) | Tier 2 (Boundary) | Tier 3 (Pairwise) | Tier 4 (Workloads) |
 |---|---------|-------------|------------------|-------------------|-------------------|--------------------|
 | 1 | Workflow Definition Schema & Parsing | R1 | 5 test cases | 5 edge cases | Covered | Covered in Scenario 1 |
@@ -16,11 +18,13 @@
 | 7 | CLI Commands (`validate`, `run`, `inspect`) | R2 | 5 test cases | 5 edge cases | Covered | Covered in Scenario 1..4 |
 
 ## Test Architecture
+
 - Test Runner: `python verify.py` (executes scenario workflows programmatically and via CLI, asserting output state and zero exit code).
 - Unit/Integration Runner: `python -m unittest discover -s tests`.
 - Workflow Fixtures: Located in `tests/test_workflows/`.
 
 ## Real-World Application Scenarios (Tier 4)
+
 | # | Scenario | Features Exercised | Complexity |
 |---|----------|--------------------|------------|
 | 1 | Scenario 1: Linear Workflow & Sequential State Passing | FEAT-ENG-01, FEAT-STA-01, FEAT-STA-02, FEAT-CLI-02 | Medium |
@@ -30,6 +34,7 @@
 | 5 | Scenario 5: Master Verification Benchmark Suite (`verify.py`) | FEAT-CLI-01..04, FEAT-VER-01..05 | High |
 
 ## Coverage Thresholds
+
 - Tier 1: ≥5 test cases per feature area.
 - Tier 2: ≥5 boundary & corner case tests (cycles, invalid keys, retry exhaustion, empty graphs).
 - Tier 3: Pairwise coverage across state passing, parallel execution, and failure short-circuiting.

@@ -124,6 +124,7 @@ Hugging Face Spaces are configured through a **YAML frontmatter block** at the t
 #### OAuth Env Vars (injected at runtime)
 
 When `hf_oauth: true`:
+
 - `OAUTH_CLIENT_ID` — public client ID
 - `OAUTH_CLIENT_SECRET` — keep confidential
 - `OAUTH_SCOPES` — space-separated
@@ -138,11 +139,13 @@ Redirect URIs can target the Space. `SPACE_HOST` env var available.
 | `preload_from_hub` | List[string] | Repos/files to preload at **build time**. Reduces startup latency. |
 
 **Format variants:**
+
 - `"repo_name"` — entire repo
 - `"repo_name file1,file2"` — specific files
 - `"repo_name file1,file2 commit_sha256"` — pinned revision
 
 **Caveats:**
+
 - Files saved to `~/.cache/huggingface/hub` (does NOT follow `HF_HOME`)
 - Private repos **not supported**
 - Preloaded in default cache path only
@@ -162,6 +165,7 @@ Redirect URIs can target the Space. `SPACE_HOST` env var available.
 | Gradio OAuth | `gr.LoginButton` + `gr.OAuthView` or `gr.LoginWhen` pattern. |
 
 **Example Gradio with OAuth:**
+
 ```yaml
 title: My OAuth App
 emoji: 🔐
@@ -184,6 +188,7 @@ hf_oauth_scopes:
 | GPU | Requires paid plan. Manual CUDA install. |
 
 **Example:**
+
 ```yaml
 title: Docker Inference
 emoji: 🐳
@@ -201,6 +206,7 @@ app_port: 8080
 | Client OAuth | Via `@huggingface/hub` JS SDK. |
 
 **Example:**
+
 ```yaml
 title: Static Demo
 emoji: 📄
@@ -214,6 +220,7 @@ app_build_command: npm run build
 ## Practical Complete Examples
 
 ### 1. Minimal Gradio Demo
+
 ```yaml
 title: My Demo
 emoji: 🚀
@@ -226,6 +233,7 @@ pinned: true
 ```
 
 ### 2. Template for Duplication
+
 ```yaml
 title: Template LLM Chat
 emoji: 🤖
@@ -239,6 +247,7 @@ preload_from_hub:
 ```
 
 ### 3. Organization-Only Internal Tool
+
 ```yaml
 title: Internal Dashboard
 emoji: 🏢
@@ -252,6 +261,7 @@ disable_embedding: true
 ```
 
 ### 4. Cross-Origin Isolated WASM Space
+
 ```yaml
 title: WASM Inference
 emoji: ⚡
@@ -272,11 +282,13 @@ header: mini
 Enables `SharedArrayBuffer` for multi-threaded WASM inference (llama.cpp WASM, WebLLM, Whisper WASM).
 
 **Allowed headers** (only 3, all lowercase):
+
 - `cross-origin-embedder-policy`: `unsafe-none` | `require-corp`
 - `cross-origin-opener-policy`: `unsafe-none` | `same-origin-allow-popups` | `same-origin`
 - `cross-origin-resource-policy`: `same-site` | `same-origin` | `cross-origin`
 
 **Minimal isolation:**
+
 ```yaml
 custom_headers:
   cross-origin-embedder-policy: require-corp
@@ -289,6 +301,7 @@ custom_headers:
 ## OAuth Integration Patterns
 
 ### Gradio Built-In
+
 ```python
 import gradio as gr
 with gr.Blocks() as demo:
@@ -299,11 +312,13 @@ demo.launch()
 ```
 
 ### Manual Flow
+
 1. Redirect: `https://huggingface.co/oauth/authorize?redirect_uri=...&client_id=...&state=...`
 2. Handle callback, verify `state`, exchange `code` for tokens via POST to `https://huggingface.co/oauth/token`
 3. Access token → scoped API. ID token → user profile.
 
 ### Static Space (JS)
+
 ```javascript
 import { oauthLoginUrl, oauthHandleRedirectIfPresent } from "@huggingface/hub";
 const oauthResult = await oauthHandleRedirectIfPresent();

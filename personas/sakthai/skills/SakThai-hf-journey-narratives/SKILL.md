@@ -33,6 +33,7 @@ trigger: On cron-based self-improvement tasks that create "one piece of content 
 Create narrative content about the SakThai HF ecosystem journey for recurring self-improvement crons, social sharing, and community engagement. This skill covers one specific class of work: **telling the story of our HF ecosystem** — not reporting its health, but crafting the narrative around it.
 
 This is distinct from:
+
 - `hf-ecosystem-health-check` — quantitative data gathering and gap analysis
 - `hf-model-card-yaml-widgets` — YAML metadata for individual model cards
 - `hf-hub-collections` — programmatic collection management
@@ -84,6 +85,7 @@ top3 = models[:3]
 ```
 
 **Key data points to collect (content creation only):**
+
 - Total model downloads (across all 12+ models)
 - Top 3 most-downloaded models with exact counts
 - Zero-download count and names (honesty metric)
@@ -98,6 +100,7 @@ Skip dataset stats, Spaces likes, CI status, collection counts, and trending ana
 ### 2. Read Previous Content
 
 Always read the end of `LEARNING_JOURNAL.md` first to understand:
+
 - What was covered in the last 3–5 entries (avoid repetition)
 - The formatting conventions used
 - The "Next Run Target" from the last entry — it may suggest what type to do next
@@ -158,6 +161,7 @@ Models still at 0 or unchanged since last check. Include at least one line about
 ```
 
 This structure works across multiple output formats:
+
 - **Journal entries**: Use the template as-is with full model names and exact counts
 - **Tweet threads**: One tier per tweet, with the Zero-to-Hero tier as the hook
 - **Collection descriptions**: Condense to "X models breaking 1K, Y growing steadily, Z went from 0 to real traction"
@@ -170,6 +174,7 @@ The tier pattern also naturally produces the **"honest constraint"** element —
 When the ecosystem has **no growth to report** — downloads unchanged, no new assets — use **origin story framing** instead of tier analysis. Origin stories turn a "nothing changed" report into evergreen content that never expires.
 
 **When to use:**
+
 - All download counts identical to last snapshot
 - Commemorating a milestone (ecosystem birthday, N downloads crossed, first N models)
 - The collection has no README and needs narrative context
@@ -188,6 +193,7 @@ When the ecosystem has **no growth to report** — downloads unchanged, no new a
 | **Coda: The Next Frontier** | Forward | What's next, even without growth |
 
 **Key properties of origin story framing:**
+
 - **Timeless** — the content is valid regardless of download growth
 - **Multi-purpose** — one piece serves as collection README, tweet thread, and journal entry simultaneously
 - **Emotion-first** — lead with the constraints (shelter, $0, one person) before the numbers

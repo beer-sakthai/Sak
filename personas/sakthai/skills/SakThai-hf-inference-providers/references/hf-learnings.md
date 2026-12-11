@@ -59,6 +59,7 @@ client = InferenceClient(
 ```
 
 The constructor stores `self.provider`, `self.model`, `self.token` and aliases:
+
 - `base_url` ↔ `model` (mutually exclusive)
 - `api_key` ↔ `token` (mutually exclusive)
 
@@ -73,6 +74,7 @@ client.chat.completions.create(messages=[...])  # identical to client.chat_compl
 ```
 
 The proxy chain:
+
 - `InferenceClient.chat` → `@property` → `ProxyClientChat(client)`
 - `ProxyClientChat.completions` → `@property` → `ProxyClientChatCompletions(client)`
 - `ProxyClientChatCompletions.create` → `@property` → `client.chat_completion`
@@ -158,6 +160,7 @@ class AutoRouterConversationalTask(BaseConversationalTask):
 ```
 
 Key points:
+
 - The HF token **must** start with `"hf_"` — non-HF API keys cannot use the auto-router
 - No `/auto` suffix in the URL like named providers get
 - The model ID is passed directly as the payload `model` parameter
@@ -204,31 +207,37 @@ class TaskProviderHelper:
 ### Step-by-Step Pipeline
 
 **Step 1 — API Key**: `_prepare_api_key(api_key)`
+
 - Uses user-provided API key, or `get_token()` from local login, or raises `ValueError`
 - For `hf-inference` provider only: API key is optional (anonymous access allowed)
 
 **Step 2 — Mapping Info**: `_prepare_mapping_info(model)`
+
 - For explicit providers: fetches `model_info(expand=["inferenceProviderMapping"])` and filters by provider name
 - For auto-router: returns dummy mapping (no API call)
 - For hf-inference with URLs: returns mapping with providerId = URL
 - For hf-inference with no model: fetches `_fetch_recommended_models()` for default
 
 **Step 3 — Headers**: `_prepare_headers(headers, api_key)`
+
 - Default: `build_hf_headers(token=api_key)` merged with user headers
 - Can be overridden per provider for auth scheme differences
 
 **Step 4 — URL Construction**: `_prepare_url(api_key, mapped_model)`
+
 - For named providers with HF token: `https://router.huggingface.co/{provider}/{route}`
 - For named providers with external key: `{provider_base_url}/{route}`
 - For hf-inference: `https://router.huggingface.co/hf-inference/models/{model_id}`
 - For hf-inference with URL: the URL itself (Inference Endpoint or TGI deployment)
 
 **Step 5a — JSON Payload**: `_prepare_payload_as_dict(inputs, parameters, mapping_info)`
+
 - Conversational: `{"messages": inputs, "model": provider_id, ...parameters}` (OpenAI format)
 - Text generation: `{"prompt": inputs, "model": provider_id, ...parameters}`
 - Binary tasks return `None` (use step 5b)
 
 **Step 5b — Binary Payload**: `_prepare_payload_as_bytes(inputs, parameters, mapping_info, extra_payload)`
+
 - For image, audio, video inputs
 - Returns `MimeBytes` with content type and encoded data
 - Only one of step 5a or 5b should return a value
@@ -248,6 +257,7 @@ def _prepare_base_url(self, api_key: str) -> str:
 ```
 
 Two routing modes:
+
 1. **Via HF proxy** (HF token): `https://router.huggingface.co/{provider}/{route}` → billing on HF account
 2. **Direct** (provider API key): `{provider_base_url}/{route}` → billing on provider account
 
@@ -302,6 +312,7 @@ PROVIDERS: dict[str, dict[str, TaskProviderHelper]] = {
 ### The "hf-inference" Provider
 
 The default `hf-inference` provider is special:
+
 - Supports **26 tasks** — covers every standard Hugging Face pipeline
 - Uses HF Inference API (serverless) at `https://router.huggingface.co/hf-inference`
 - Can accept URLs directly (Inference Endpoints or TGI deployments)
@@ -358,6 +369,7 @@ The bridge between model IDs and providers:
 ```
 
 Key facts:
+
 - Provider mappings are cached in-memory via `@lru_cache` (one cache per model ID)
 - The order reflects user preference order (set at `https://hf.co/settings/inference-providers`)
 - When `provider="auto"` for non-conversational tasks, the **first live** provider is selected
@@ -485,6 +497,7 @@ return _stream_chat_completion_response(data)
 ---
 
 ## Sources
+
 - huggingface_hub v1.24.0 source code: `_client.py`, `_providers/__init__.py`, `_providers/_common.py`, `_providers/*.py`
 - HF Inference Providers settings: https://hf.co/settings/inference-providers
 - HF Inference API docs: https://huggingface.co/docs/huggingface_hub/guides/inference
@@ -497,9 +510,11 @@ return _stream_chat_completion_response(data)
 ## 2026-07-25: hf-inference-providers-comprehensive-architecture — Hugging Face Inference Providers Complete Ecosystem Deep-Dive (Topic #255)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face Inference Providers — the multi-provider serverless inference platform launched January 2025 and continuously expanded through 2026. Covers the full architecture (router proxy layer, provider selection policies, authentication modes), all 17+ partner providers with their supported task types, Hub integration points (widgets, playground, Data Studio AI, model search), client SDK usage patterns (Python, JavaScript, HTTP, OpenAI-compatible), billing model (free tier, PRO, Enterprise, custom API keys), security & compliance (SOC2 Type 2, TLS, 30-day log retention, no data storage), agent framework integrations, and zero-cost pathways for development.
 
 ### Sources
+
 - Inference Providers Docs (main): https://huggingface.co/docs/inference-providers/en/index
 - Hub Integration: https://huggingface.co/docs/inference-providers/en/hub-integration
 - Security & Compliance: https://huggingface.co/docs/inference-providers/en/security
@@ -564,6 +579,7 @@ huggingface_hub.InferenceClient / @huggingface/inference / OpenAI SDK / HTTP
 The router supports three ways to select a provider:
 
 **A) Client-side selection (InferenceClient):**
+
 ```python
 from huggingface_hub import InferenceClient
 
@@ -583,6 +599,7 @@ completion = client.chat.completions.create(
 ```
 
 **B) Model ID suffix (both client SDKs and OpenAI-compatible endpoint):**
+
 - `:fastest` — highest throughput (tokens/sec), default behavior for `provider="auto"`
 - `:cheapest` — lowest price per output token
 - `:preferred` — follows user preference order in HF settings
@@ -660,6 +677,7 @@ hf auth login
 ```
 
 Basic chat completion:
+
 ```python
 from huggingface_hub import InferenceClient
 
@@ -672,6 +690,7 @@ print(completion.choices[0].message)
 ```
 
 Text-to-image generation:
+
 ```python
 image = client.text_to_image(
     prompt="A serene lake at sunset, photorealistic style",
@@ -695,6 +714,7 @@ const chatCompletion = await client.chatCompletion({
 #### 5.3. OpenAI-Compatible Endpoint
 
 For chat completions, use the drop-in OpenAI-compatible endpoint:
+
 ```python
 from openai import OpenAI
 client = OpenAI(
@@ -732,23 +752,28 @@ hf models ls --warm --json # machine-readable output for scripts/agents
 ### 6. Billing & Pricing
 
 #### 6.1. Free Tier
+
 - Free tier credits included for all users
 - Covers moderate usage of widgets, playground, and Data Studio AI
 - No credit card required to start
 
 #### 6.2. PRO Plan
+
 - Additional monthly credits beyond free tier
 - Higher rate limits
 - Priority access
 
 #### 6.3. Team & Enterprise
+
 - Centralized billing at organization level
 - Usage graphs per team member
 - Custom rate limits and SLAs
 - SOC2 Type 2 certified infrastructure
 
 #### 6.4. Custom Provider API Keys
+
 Users can bring their own provider API keys, bypassing HF billing entirely. This is useful for:
+
 - Users who already have credits/commitments with specific providers
 - Users who want direct billing relationships
 - Users who need provider-specific features not available through the HF proxy
@@ -765,6 +790,7 @@ Users can bring their own provider API keys, bypassing HF billing entirely. This
 ### 8. Agent Framework Integrations
 
 Inference Providers integrates directly with multiple agent frameworks:
+
 - OpenCode, Pi, Codex, Claude Code, Hermes Agent, NeMo Data Designer, MacWhisper, Vision Agents, VS Code with GitHub Copilot
 
 The core pattern: point the agent at Inference Providers with a single HF token, giving it access to the latest open models.
@@ -796,6 +822,7 @@ For Beer's context (no income, homeless, needs free options):
 ### 11. Practical Examples
 
 #### Finding Available Models
+
 ```bash
 # List all warm models across all providers
 hf models ls --warm
@@ -805,6 +832,7 @@ hf models ls --warm
 ```
 
 #### Structured Outputs
+
 ```python
 from huggingface_hub import InferenceClient
 from pydantic import BaseModel
@@ -823,6 +851,7 @@ story = client.chat.completions.create(
 ```
 
 #### Function Calling
+
 ```python
 tools = [{
     "type": "function",
@@ -848,6 +877,7 @@ response = client.chat.completions.create(
 ### 12. Registering as an Inference Provider
 
 Providers can join the HF partner network by registering. Requirements include:
+
 - Reliable API infrastructure with uptime guarantees
 - Support for standard inference task types
 - Compliance with HF's security and data handling policies
@@ -858,6 +888,7 @@ Registration details: https://huggingface.co/docs/inference-providers/en/registe
 ### 13. Future Direction
 
 Based on the roadmap and continuous updates since January 2025 launch:
+
 - More providers being onboarded (expanding beyond current 17)
 - More task types (audio generation, 3D, etc.)
 - Deeper agent framework integrations
@@ -870,9 +901,11 @@ Based on the roadmap and continuous updates since January 2025 launch:
 ## 2026-07-25: hf-inference-client-provider-routing-source-deep-dive — huggingface_hub v1.24.0 Provider Routing System Source-Code Deep Dive (Topic #277)
 
 ### Summary
+
 Source-code deep dive into the huggingface_hub v1.24.0 `huggingface_hub.inference._providers` package — the complete provider routing system that dispatches InferenceClient requests to 18 partner providers. Covers the full class hierarchy (`TaskProviderHelper` → 30+ provider-specific task helpers), the request preparation pipeline (5-step prepare chain), the `get_provider_helper()` routing logic (3 decision paths: auto-router, auto-select from mapping, explicit provider), the `PROVIDERS` registry dict, the `AutoRouterConversationalTask` server-side routing singleton, the `_fetch_inference_provider_mapping()` Hub API contract, the OpenAI compatibility layer, and the `_client.py` integration points.
 
 ### Source
+
 - huggingface_hub v1.24.0 source (installed at `/opt/data/.venv/lib/python3.14/site-packages/huggingface_hub/inference/`)
 - `_providers/__init__.py` — PROVIDERS registry, get_provider_helper(), CONVERSATIONAL_AUTO_ROUTER
 - `_providers/_common.py` — TaskProviderHelper, InferenceProviderMapping, AutoRouterConversationalTask
@@ -925,6 +958,7 @@ TaskProviderHelper (base)
 ```
 
 Concrete subclasses (30+) are per-provider per-task:
+
 - **Text generation**: `DeepInfraTextGenerationTask`, `TogetherTextGenerationTask`, `FeatherlessTextGenerationTask`, `NovitaTextGenerationTask`, `HFInferenceTask`
 - **Conversational**: `CerebrasConversationalTask`, `CohereConversationalTask`, `DeepInfraConversationalTask`, `FeatherlessConversationalTask`, `FireworksAIConversationalTask`, `GroqConversationalTask`, `NovitaConversationalTask`, `NscaleConversationalTask`, `OpenAIConversationalTask`, `OVHcloudConversationalTask`, `PublicAIConversationalTask`, `ScalewayConversationalTask`, `TogetherConversationalTask`, `ZaiConversationalTask`, `HFInferenceConversational`
 - **Image generation**: `FalAITextToImageTask`, `TogetherTextToImageTask`, `ReplicateTextToImageTask`, `NscaleTextToImageTask`, `WavespeedAITextToImageTask`, `ZaiTextToImageTask`
@@ -961,6 +995,7 @@ Caller: InferenceClient.method(model, provider=...)
 ### 5. Request Preparation Pipeline
 
 When `text_generation()` (or any method) is called, the client:
+
 1. Resolves the model ID (user-provided or default)
 2. Calls `get_provider_helper(self.provider, task="text-generation", model=model_id)`
 3. Calls `helper.prepare_request(inputs, parameters, headers, model, api_key)` which runs 5 steps:
@@ -992,6 +1027,7 @@ The `hf-inference` provider uses `https://api-inference.huggingface.co/models/{m
 ### 7. AutoRouterConversationalTask
 
 A singleton instantiated at import time. Key specialization:
+
 - Base URL: `https://router.huggingface.co` (no `/auto` path prefix)
 - `_prepare_base_url()`: validates API key is an HF token (`hf_...`); non-HF keys raise `ValueError`
 - `_prepare_mapping_info()`: returns a dummy `InferenceProviderMapping` with `providerId=model` (no Hub API call needed)
@@ -1000,6 +1036,7 @@ A singleton instantiated at import time. Key specialization:
 ### 8. OpenAI Compatibility Layer
 
 `InferenceClient` has a `ProxyClientChat` that aliases `client.chat`:
+
 - `client.chat.completions.create(...)` maps to `client.chat_completion(...)`
 - `client.chat.completions.create(stream=True)` maps to `client.chat_completion(stream=True)`
 - This allows drop-in replacement of `openai.OpenAI()` with `huggingface_hub.InferenceClient()`
@@ -1009,6 +1046,7 @@ The proxy is initialized lazily via a `@property` on InferenceClient.
 ### 9. HF-Inference (Legacy Fallback)
 
 The `hf-inference` provider handles 17+ task types via multiple helper classes:
+
 - `HFInferenceTask` — for text-in/text-out tasks (text-generation, classification, translation, etc.)
 - `HFInferenceBinaryInputTask` — for tasks with binary inputs (image, audio)
 - `HFInferenceConversational` — for chat completion via the old TGI endpoint
@@ -1045,6 +1083,7 @@ Each provider module can override any of the 6 hook methods in `TaskProviderHelp
 ### 13. Comparison with Previous Architecture
 
 In huggingface_hub < 1.20, there was no provider routing. `InferenceClient` always used `api-inference.huggingface.co` directly. The provider system was added in v1.20+ and fully matured in v1.24.0 with:
+
 - 18 partner providers
 - Per-provider task-specific helpers
 - Auto-router for conversational models
@@ -1052,6 +1091,7 @@ In huggingface_hub < 1.20, there was no provider routing. `InferenceClient` alwa
 - `bill_to` header support
 
 ### Sources
+
 - huggingface_hub v1.24.0 source:
   - `huggingface_hub/inference/_providers/__init__.py` — PROVIDERS registry + get_provider_helper
   - `huggingface_hub/inference/_providers/_common.py` — TaskProviderHelper → AutoRouterConversationalTask
@@ -1066,9 +1106,11 @@ In huggingface_hub < 1.20, there was no provider routing. `InferenceClient` alwa
 ## 2026-07-25: hf-inference-providers-pricing-billing-hub-api-deep-dive — Inference Providers Pricing, Billing, Hub API & Security (Topic #278)
 
 ### Summary
+
 Deep-dive on the newly documented Pricing & Billing model, Hub API query patterns, and Security & Compliance posture of Hugging Face Inference Providers. Covers the two billing approaches (Routed by HF vs Custom Provider Key), free credit allocations per account type ($0.10 free, $2.00 PRO, $2.00/seat Team/Enterprise), Organization billing with the `X-HF-Bill-To` header, HF-Inference as a provider with its own compute-time pricing, Hub API endpoints for listing provider-served models (`?inference_provider=`), provider-aware model info (`expand=inference`), the OpenAI-compatible models listing endpoint (`/v1/models`), the `hf CLI` integration (`--warm`, `--inference-provider`), security posture (SOC2 Type 2, TLS, 30-day log retention, no data storage), and zero-cost optimization strategies.
 
 ### Sources
+
 - Pricing & Billing: https://huggingface.co/docs/inference-providers/en/pricing
 - Hub API: https://huggingface.co/docs/inference-providers/en/hub-api
 - Security & Compliance: https://huggingface.co/docs/inference-providers/en/security
@@ -1106,6 +1148,7 @@ Every Hugging Face user receives monthly credits to experiment with Inference Pr
 **Integration surface** for both approaches: SDKs, Playground, widgets, Data Studio AI.
 
 **Decision guide:**
+
 - Start with **Routed by HF** for simplicity and to use monthly credits
 - Use **Custom Provider Key** for specific provider features or consistent single-provider usage
 
@@ -1183,6 +1226,7 @@ hf models ls --inference-provider fireworks-ai --sort downloads
 ```
 
 Flags:
+
 - `--warm` — only models served by at least one provider
 - `--inference-provider <name>` — filter by specific provider (repeatable for multiple)
 - `--pipeline-tag <tag>` — filter by task type
@@ -1218,6 +1262,7 @@ curl -s https://router.huggingface.co/v1/models | jq '.data'
 ```
 
 Response includes per-model provider info:
+
 ```json
 {
   "id": "deepseek-ai/DeepSeek-V4-Pro",
@@ -1238,6 +1283,7 @@ Response includes per-model provider info:
 ```
 
 This endpoint is useful for:
+
 - Discovering which chat models are available across all providers
 - Getting provider-specific model IDs for routing
 - Checking model architecture capabilities (modalities)
@@ -1264,9 +1310,11 @@ For Beer's zero-cost constraint, here's how to maximize free Inference Providers
 1. **Use Routed by HF billing** — takes advantage of the $0.10/mo free credits (enough for hundreds of small inference calls)
 2. **Prefer `hf-inference` for CPU-friendly tasks** — embeddings, text classification, feature extraction — these are cheapest and often free-tier-eligible
 3. **Use `:cheapest` suffix** on model IDs to always route to the lowest-cost provider:
+
    ```
    model="Qwen/Qwen2.5-7B-Instruct:cheapest"
    ```
+
 4. **Provider-specific free tiers** — some providers may have their own free tiers accessible via Custom Provider Key
 5. **Monitor usage** at https://hf.co/settings/inference-providers — track per-model and per-provider spend
 6. **Batch model checks with the Hub API** — use `inference_provider=all` to discover which models are available before coding against them
@@ -1277,6 +1325,7 @@ For Beer's zero-cost constraint, here's how to maximize free Inference Providers
 ## 2026-07-25 v2: Deepening — Inference Providers Hub API, Pricing Model, and Agent Integration Setup (Deepening on Topic #357)
 
 ### Summary
+
 Builds on the source architecture deep-dive above to cover three operational layers not addressed by the Python client internals: (1) the **Hub REST API** for querying models by inference provider, (2) the **pricing & billing model** with monthly credits, BYOK (Bring Your Own Key), and organization billing, and (3) **step-by-step agent integration setup guides** for Hermes Agent, OpenCode, Codex, and Claude Code.
 
 ---
@@ -1419,6 +1468,7 @@ For Routed by HF billing, **no provider API keys are needed**. The user's HF tok
 #### 2.5 Token Permissions
 
 Required HF token permissions:
+
 - **Read** (default: reads public repos, gated models user has access to)
 - **"Make calls to Inference Providers"** — **explicitly required** for inference API calls
 
@@ -1438,6 +1488,7 @@ Hermes Agent is an open-source AI agent CLI by Nous Research. It natively suppor
 
 1. **Create/Get HF Token** — Go to https://hf.co/settings/tokens, create a token with "Make calls to Inference Providers" permission
 2. **Configure Hermes Agent:**
+
    ```bash
    # Method 1: Set env var
    export HERMES_PROVIDER=hf
@@ -1447,11 +1498,15 @@ Hermes Agent is an open-source AI agent CLI by Nous Research. It natively suppor
    hermes config set provider hf
    hermes config set hf_token hf_...
    ```
+
 3. **Select model** — Hermes Agent uses HF model IDs directly:
+
    ```bash
    hermes --model deepseek-ai/DeepSeek-V4-Flash
    ```
+
 4. **Provider routing suffixes work too:**
+
    ```bash
    hermes --model deepseek-ai/DeepSeek-V4-Flash:fastest
    ```
@@ -1466,25 +1521,33 @@ OpenCode is an AI coding agent for the terminal that natively supports HF Infere
 
 1. **Create HF Token** — with "Make calls to Inference Providers" permission
 2. **Authenticate:**
+
    ```bash
    opencode auth login
    # Select: Hugging Face
    # Enter: hf_... token
    ```
+
    Or via environment:
+
    ```bash
    export HF_TOKEN=hf_...
    ```
+
 3. **Select model** — OpenCode picks a default; override with:
+
    ```bash
    opencode --model deepseek-ai/DeepSeek-V4-Flash
    ```
+
 4. **Switch models interactively** — Use the `model` command in the OpenCode TUI
 5. **Organization billing** — To bill to an org instead of personal account:
+
    ```bash
    export HF_ORG_NAME="your-org-name"
    # Or configure in OpenCode settings
    ```
+
 6. **GitHub Actions** — OpenCode can also run open models in CI via Inference Providers (see the guide at `/docs/inference-providers/en/integrations/opencode`)
 
 #### 3.3 Codex (by OpenAI)
@@ -1495,11 +1558,14 @@ Codex is a terminal AI coding agent that supports HF Inference Providers.
 
 1. **Create HF Token** with inference permissions
 2. **Configure Codex:**
+
    ```bash
    codex config set provider hf
    codex config set hf_token hf_...
    ```
+
 3. **Use with any HF model:**
+
    ```bash
    codex --model Qwen/Qwen3-32B
    ```
@@ -1556,6 +1622,7 @@ References: `/docs/inference-providers/en/integrations/claude-code`
 7. **Hermes Agent and OpenCode** have the most mature HF Inference Providers integrations with full model ID support and provider routing suffixes
 
 ### Sources
+
 - https://huggingface.co/docs/inference-providers/en/hub-api — Hub API for Inference Providers
 - https://huggingface.co/docs/inference-providers/en/pricing — Pricing and Billing
 - https://huggingface.co/docs/inference-providers/en/integrations/hermes-agent — Hermes Agent integration

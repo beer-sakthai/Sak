@@ -11,6 +11,7 @@ For detailed before/after code examples across all feature areas (text generatio
 Even imperative requests like "migrate my code", "upgrade to gemini 3", "migrate my app to gemini", or "switch to the Interactions API" leave the scope ambiguous. Ask:
 
 > Before I start editing, can you confirm the scope?
+>
 > 1. Entire project
 > 2. Specific subdirectory (e.g. `src/`, `api/`)
 > 3. Specific file or list of files

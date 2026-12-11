@@ -17,6 +17,7 @@ Comprehensive guide to using Meta AI's Segment Anything Model for zero-shot imag
 ## When to use SAM
 
 **Use SAM when:**
+
 - Need to segment any object in images without task-specific training
 - Building interactive annotation tools with point/box prompts
 - Generating training data for other vision models
@@ -25,6 +26,7 @@ Comprehensive guide to using Meta AI's Segment Anything Model for zero-shot imag
 - Processing medical, satellite, or domain-specific images
 
 **Key features:**
+
 - **Zero-shot segmentation**: Works on any image domain without fine-tuning
 - **Flexible prompts**: Points, bounding boxes, or previous masks
 - **Automatic segmentation**: Generate all object masks automatically
@@ -33,6 +35,7 @@ Comprehensive guide to using Meta AI's Segment Anything Model for zero-shot imag
 - **ONNX export**: Deploy in browsers and edge devices
 
 **Use alternatives instead:**
+
 - **YOLO/Detectron2**: For real-time object detection with classes
 - **Mask2Former**: For semantic/panoptic segmentation with categories
 - **GroundingDINO + SAM**: For text-prompted segmentation

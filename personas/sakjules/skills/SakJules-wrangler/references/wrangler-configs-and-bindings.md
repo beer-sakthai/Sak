@@ -3,6 +3,7 @@
 Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (`wrangler`).
 
 ## 1. Minimal `wrangler.jsonc`
+
 ```jsonc
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -16,6 +17,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ## 2. Resource Bindings
 
 ### KV Namespaces
+
 ```jsonc
 "kv_namespaces": [
   { "binding": "KV_STORE", "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
@@ -23,6 +25,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ```
 
 ### D1 Databases
+
 ```jsonc
 "d1_databases": [
   { "binding": "DB", "database_name": "prod-db", "database_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" }
@@ -30,6 +33,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ```
 
 ### R2 Buckets
+
 ```jsonc
 "r2_buckets": [
   { "binding": "BUCKET", "bucket_name": "prod-assets" }
@@ -37,6 +41,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ```
 
 ### Vectorize Indexes & Workers AI
+
 ```jsonc
 "vectorize": [
   { "binding": "VECTOR_INDEX", "index_name": "kb-embeddings" }
@@ -47,6 +52,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ```
 
 ### Queues & Workflows
+
 ```jsonc
 "queues": {
   "producers": [{ "binding": "TASK_QUEUE", "queue": "task-processing" }],
@@ -55,6 +61,7 @@ Comprehensive syntax, bindings, and command recipes for Cloudflare Workers CLI (
 ```
 
 ## 3. Essential CLI Commands
+
 | Task | Command |
 |---|---|
 | Local dev | `wrangler dev` |

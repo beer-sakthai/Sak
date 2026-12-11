@@ -34,6 +34,7 @@ End-to-end OCR model from Baidu that pushes **DeepSeek-OCR** one step further â€
 ## Inference quickstart
 
 ### Transformers (trust_remote_code)
+
 ```python
 from transformers import AutoModel, AutoTokenizer
 tok = AutoTokenizer.from_pretrained('baidu/Unlimited-OCR', trust_remote_code=True)
@@ -48,14 +49,17 @@ model.infer_multi(tok, prompt='<image>Multi page parsing.', image_files=[...],
                   output_path='out', image_size=1024, max_length=32768,
                   no_repeat_ngram_size=35, ngram_window=1024)
 ```
+
 - PDFs: convert pages to images with PyMuPDF at 300 dpi, then `infer_multi`.
 - Key sampling knobs: `no_repeat_ngram_size=35` + `ngram_window` (128 gundam / 1024 base). The n-gram repetition suppression is handled by a custom logit processor (DeepseekOCRNoRepeatNGramLogitProcessor) â€” important, copy this pattern when serving.
 - OmniDocBench eval needs post-processing: strip `<|det|>type [bbox]<|/det|>` markers (image category dropped, text grouped into blocks with `\n\n`).
 
 ### vLLM
+
 - Official images: `vllm/vllm-openai:unlimited-ocr` (CUDA 13.0) or `...:unlimited-ocr-cu129` (Hopper). Recipe: https://recipes.vllm.ai/baidu/Unlimited-OCR
 
 ### SGLang
+
 - Local wheel + `kernels==0.11.7` + pymupdf. Launch with `--attention-backend fa3 --page-size 1 --context-length 32768 --enable-custom-logit-processor --disable-overlap-schedule`. Send base64 images to OpenAI-compatible `/v1/chat/completions` with `images_config={"image_mode": "gundam"|"base"}` and the custom logit processor.
 
 ## Pitfalls

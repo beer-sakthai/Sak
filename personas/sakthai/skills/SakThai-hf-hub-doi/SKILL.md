@@ -105,6 +105,7 @@ includes these elements (based on DataCite Kernel 4.5):
 ### Elements NOT Sent by HF
 
 The following DataCite elements are **not included** in current HF DOI registrations:
+
 - `descriptions` / `descriptionType` — no abstract or description provided
 - `subjects` — no keywords
 - `contributors` — only creators listed
@@ -126,16 +127,19 @@ HF DOIs are fully queryable through the DataCite REST API. This is the **only
 programmatic way** to check if a repo has a DOI and to retrieve its metadata.
 
 ### Base API
+
 ```
 https://api.datacite.org/dois
 ```
 
 ### Search by Prefix (all HF DOIs)
+
 ```http
 GET https://api.datacite.org/dois?query=10.57967/hf&page[size]=20&sort=-created
 ```
 
 ### Get Single DOI
+
 ```http
 GET https://api.datacite.org/dois/10.57967%2Fhf%2F8345
 ```
@@ -243,12 +247,14 @@ The DataCite API returns citation-ready format info under `attributes.types`:
 | **schemaOrg** | `"Dataset"` or `"SoftwareSourceCode"` |
 
 You can generate citations using the DataCite Content Negotiation:
+
 ```http
 GET https://api.datacite.org/dois/10.57967%2Fhf%2F8345
 Accept: application/x-bibtex
 ```
 
 Supported content types:
+
 - `application/vnd.citationstyles.csl+json` — CSL-JSON
 - `application/x-bibtex` — BibTeX
 - `application/x-research-info-systems` — RIS
@@ -279,6 +285,7 @@ flowchart LR
 | `findable` | Public and discoverable (current version) |
 
 When a new DOI is generated for a new revision:
+
 - The **old** DOI transitions to `registered` (still valid, linked metadata)
 - The **new** DOI is registered as `findable`
 - Both DOIs point to the same repo (different revisions via `contentUrl`)

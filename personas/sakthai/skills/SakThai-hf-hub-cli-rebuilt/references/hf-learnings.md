@@ -11,6 +11,7 @@ Covers the major CLI and API changes in huggingface_hub releases v1.22.0 (2026-0
 ## Key Features by Version
 
 ### v1.22.0 (2026-07-03)
+
 - **Sandboxes** — isolated cloud machines on top of Jobs (`Sandbox.create`, `SandboxPool`, `hf sandbox create/exec/cp/kill/spawn`)
 - **Tree cache** — `snapshot_download` caches file listings on disk under `trees/`, eliminating per-file metadata requests
 - **CLI rebuilt on Click** — entire `hf` CLI migrated from Typer to Click 8.x (byte-identical `--help`, native shell completion)
@@ -23,11 +24,13 @@ Covers the major CLI and API changes in huggingface_hub releases v1.22.0 (2026-0
 - `http_backoff` now honors standard `Retry-After` header
 
 ### v1.23.0 (2026-07-09)
+
 - **Space templates** — seed Spaces from official templates (`hf spaces templates`, `hf repos create --type space --template`, `create_repo(..., space_template=...)`)
 - **CLI extensions update** — `hf extensions update` command
 - **Smoother Xet downloads** — improved download stability
 
 ### v1.24.0 (2026-07-17)
+
 - **Job naming** — optional `--name` flag on CLI, `name` parameter on Python API, `hf jobs labels <id> --name`
 - **CLI-first README** — standalone installer and terminal quick start prioritized
 - **Xet download rate fix** — shows summed speed, not per-file
@@ -70,6 +73,7 @@ hf
 **huggingface-cli is deprecated:** Running `huggingface-cli` prints a deprecation message redirecting to `hf`.
 
 **Key API now live (`hf models list` verified):**
+
 ```
 hf models list --search "gemma" --limit 5
 → google/gemma-4-31B-it, unsloth/gemma-4-26B-A4B-it-qat-GGUF, ...
@@ -80,6 +84,7 @@ hf collections list --owner Nanthasit
 ```
 
 **Environment (`hf env` verified):**
+
 ```
 huggingface_hub version: 1.24.0
 Platform: Linux-6.8.0-134-generic-x86_64-with-glibc2.41
@@ -109,6 +114,7 @@ The `hf skills` system is a **new feature in v1.24.0** that provides a marketpla
 ### Output Formats
 
 All skills commands support `--format [auto|human|agent|json|quiet]`:
+
 - `--json`: Full JSON output
 - `--quiet` / `-q`: One name per line (for scripting)
 - `--format agent`: Optimized for AI consumption
@@ -248,6 +254,7 @@ hf datasets sql "SELECT * FROM read_parquet('<parquet-url>') LIMIT 5" --format j
 ### Known Limitation
 
 Requires **DuckDB Python package** (`pip install duckdb`). Without it, returns:
+
 ```
 Error: DuckDB is required for `hf datasets sql`. Install the Python package with `pip install duckdb`
 ```
@@ -255,6 +262,7 @@ Error: DuckDB is required for `hf datasets sql`. Install the Python package with
 ### Usage Pattern
 
 The `read_parquet()` function accepts:
+
 - Direct Parquet URLs from `hf datasets parquet <dataset>`
 - Multiple URLs as a list: `read_parquet(['url1', 'url2'])`
 - Glob patterns if supported by the HTTP server
@@ -278,6 +286,7 @@ Verified working on: `hf models list`, `hf datasets list`, `hf collections list`
 ---
 
 ## Deprecations & Breaking
+
 - `upload_large_folder` deprecated → use `upload_folder`/`hf upload`
 - Pattern matching now case-sensitive on all platforms
 - Dead inference providers removed (black-forest-labs, clarifai, hyperbolic, nebius, nvidia, sambanova)

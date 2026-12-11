@@ -1,9 +1,11 @@
 # Project: Python Agent Workflow Framework
 
 ## Architecture
+
 The framework is structured as a modular Python package `agent_workflow` with a CLI entry point, DAG dependency engine, state interpolation engine, async execution engine, persistent log store, and verification suite.
 
 ### Module Boundaries
+
 - `agent_workflow/models.py`: Data structures (`WorkflowDefinition`, `StepDefinition`, `StepStatus`, `RunStatus`, `StepResult`, `RunHistory`).
 - `agent_workflow/parser.py`: YAML/JSON parsing & schema validation.
 - `agent_workflow/dag.py`: Graph construction, topological sorting (`graphlib.TopologicalSorter`), and cycle detection algorithms.
@@ -14,6 +16,7 @@ The framework is structured as a modular Python package `agent_workflow` with a 
 - `verify.py`: Top-level automated test suite runner executing 4 comprehensive test scenario workflows and returning exit code 0.
 
 ## Feature Inventory
+
 | # | Feature ID | Feature Name | Description | Milestone | Source |
 |---|------------|--------------|-------------|-----------|--------|
 | 1 | FEAT-ENG-01 | Workflow Definition Schema & Parsing | Parse YAML/JSON workflow definitions into Python dataclasses | M1 | R1 |
@@ -37,6 +40,7 @@ The framework is structured as a modular Python package `agent_workflow` with a 
 | 19 | FEAT-AUD-01 | Forensic Integrity Audit | Static analysis and runtime verification of authentic implementation | M6 | Quality |
 
 ## Code Layout
+
 ```
 agent_workflow_framework/
 ├── agent_workflow/
@@ -65,6 +69,7 @@ agent_workflow_framework/
 ```
 
 ## Milestones
+
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
 | M1 | Workflow Engine Core & DAG Resolution | Definition parsing, models, graph construction, cycle detection | None | DONE |
@@ -77,6 +82,7 @@ agent_workflow_framework/
 ## Interface Contracts
 
 ### `agent_workflow.models`
+
 ```python
 from dataclasses import dataclass, field
 from enum import Enum
@@ -137,6 +143,7 @@ class RunHistory:
 ```
 
 ### `agent_workflow.dag`
+
 ```python
 def validate_workflow_dag(workflow: WorkflowDefinition) -> List[str]:
     """Validates workflow step dependencies. Returns a list of validation error strings.
@@ -150,6 +157,7 @@ def build_topological_batches(workflow: WorkflowDefinition) -> List[List[StepDef
 ```
 
 ### `agent_workflow.state`
+
 ```python
 class StateContext:
     def set_step_output(self, step_id: str, output: Dict[str, Any]) -> None: ...
@@ -160,6 +168,7 @@ class StateContext:
 ```
 
 ### `agent_workflow.executor`
+
 ```python
 class WorkflowExecutor:
     async def execute_workflow(
