@@ -7,10 +7,6 @@ version: 2.1
 
 # Orbs are reusable packages of CircleCI configuration that you may share across projects, enabling you to create encapsulated, parameterized commands, jobs, and executors that can be used across multiple projects.
 # See: https://circleci.com/docs/orbs/use/orb-intro/
-orbs:
-  # See the Python orb documentation here: https://circleci.com/developer/orbs/orb/circleci/python
-  python: circleci/python@2.1.1
-
 # Define a job to be invoked later in a workflow.
 # See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#jobs-overview & https://circleci.com/docs/reference/configuration-reference/#jobs
 jobs:
@@ -27,10 +23,12 @@ jobs:
     steps:
       # Checkout the code as the first step.
       - checkout
-      - python/install-packages:
-          pkg-manager: pip
-          # app-dir: ~/project/package-directory/  # If your requirements.txt isn't in the root directory.
-          # pip-dependency-file: test-requirements.txt  # if you have a different name for your requirements file, maybe one that combines your runtime and test requirements.
+      # This repo locks its dependencies with uv (pyproject.toml + uv.lock), not requirements.txt.
+      - run:
+          name: Install uv and sync dependencies
+          command: |
+            pip install --no-cache-dir uv==0.11.32
+            uv sync --locked --all-extras --dev
       # Run the tests with CircleCI Smarter Testing, which also stores the test results.
       # Smarter Testing finds the test*.py files in the tests/ or testing/ folder. If your tests are somewhere
       # else, run `circleci testsuite generate "ci tests" --template=pytest`, then change the discover
