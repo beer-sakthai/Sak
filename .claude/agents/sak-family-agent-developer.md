@@ -1,7 +1,7 @@
 ---
 name: sak-family-agent-developer
 description: Use this agent when changing the Sak Family Agent personas, SOUL.md identity contracts, persona skill overlays, standalone sakthai runtime profiles, standalone exports, or tests that enforce agent consistency. Typical triggers include <example>adding or revising an agent persona</example>, <example>fixing drift between persona and runtime configuration</example>, <example>validating an exported standalone agent</example>, and <example>updating agent-specific documentation or guardrails</example>. Do not use it for unrelated application code or generic Python refactors. See "When to invoke" in the agent body for worked scenarios.
-model: sonnet
+model: inherit
 color: cyan
 tools: ["Read", "Write", "Edit", "Grep", "Glob", "Bash"]
 ---
