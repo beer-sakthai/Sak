@@ -158,6 +158,7 @@ print(tokenizer.decode(outputs[0][inputs.shape[1] :], skip_special_tokens=True))
 ```
 
 Expected output format:
+
 ```
 <tool_call>{"name": "browser_navigate", "arguments": {"url": "https://news.google.com"}}</tool_call>
 ```

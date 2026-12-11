@@ -13,20 +13,24 @@ tags:
 ---
 
 # BigFrames (BigQuery DataFrame) basics
+
 BigFrames is a Python library that lets you take advantage of BigQuery
 data processing by using familiar Python APIs.
 
 ## Dataframe API best practices
+
 * **Stay in the Cloud**: Perform data cleaning, transformation, and analysis
   via BigFrames methods to leverage BigQuery's scale rather than downloading
   data.
 * **Prefer partial ordering mode**: Enable partial ordering mode right after
   importing BigFrames. This speeds up data processing significantly by relaxing
   row-sequence constraints.
+
   ```python
   import bigframes.pandas as bpd
   bpd.options.bigquery.ordering_mode = 'partial'
   ```
+
 * **Use `peek()` for data preview**: Use `peek(n)` to preview data instead of
   `head(n)`. `peek(n)` randomly samples `n` rows and is significantly faster.
   `head(n)` returns rows in strict order and fails in `partial` ordering mode
@@ -40,12 +44,13 @@ data processing by using familiar Python APIs.
   `read_gbq()` if a DataFrame/Series method achieves the same result, as it
   breaks the Pandas abstraction and prevents lazy query execution.
 * **Accessors over UDFs/Lambdas**:
-    * Use built-in accessors (e.g., `df.col.str.*`, `df.col.dt.*`) instead of
+  * Use built-in accessors (e.g., `df.col.str.*`, `df.col.dt.*`) instead of
       remote User Defined Functions (UDFs). UDFs require extra resources and
       time to deploy.
-    * Do not use lambdas with `Series.map()` or `DataFrame.apply()`. These
+  * Do not use lambdas with `Series.map()` or `DataFrame.apply()`. These
       methods do not accept functions without `udf` or `remote_function`
       decorators.
+
     ```python
     # Avoid:
     df["upper"] = df["name"].map(lambda x: x.upper())
@@ -53,6 +58,7 @@ data processing by using familiar Python APIs.
     # Prefer:
     df["upper"] = df["name"].str.upper()
     ```
+
 * **Schema Verification**: Do not assume the schema of intermediate outputs.
   Proactively verify schemas using `.dtypes` and inspect sample records using
   `display()` with `.peek()`.
@@ -63,6 +69,7 @@ data processing by using familiar Python APIs.
   `.to_pandas()` to plot locally.
 
 ## Machine Learning
+
 * **Use `bigframes.bigquery.ml` package**: Do not use Scikit-learn or other ML
   libraries with BigQuery DataFrames. Standard Scikit-learn models require
   bringing data into local client memory, whereas `bigframes.bigquery.ml`
@@ -70,6 +77,7 @@ data processing by using familiar Python APIs.
   from `bigframes.bigquery.ml`.
 
 ### Reference Directory
+
 * [Linear Regression](references/linear_regression.md): Train a linear
   regression model to predict numerical values.
 * [Logistic Regression](references/logistic_regression.md): Train a logistic
@@ -94,9 +102,9 @@ package if the user explicitly requests BigFrames ML.
 * **Hyperparameter Tuning**: Write custom loops for hyperparameter tuning, as
   BigFrames lacks `GridSearchCV` or `RandomizedSearchCV`.
 * **ARIMA Plus** (Forecasting):
-    * Import from `bigframes.ml.forecasting`.
-    * Sort data chronologically and split around a timepoint before training.
-    * Ensure the prediction horizon is less than or equal to the training
+  * Import from `bigframes.ml.forecasting`.
+  * Sort data chronologically and split around a timepoint before training.
+  * Ensure the prediction horizon is less than or equal to the training
       horizon.
 * **PCA**: BigFrames' PCA class lacks a `transform()` method. Use `predict()`
   instead.

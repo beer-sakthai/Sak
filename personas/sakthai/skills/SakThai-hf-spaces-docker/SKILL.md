@@ -105,6 +105,7 @@ Docker Spaces have **different secrets handling** than Gradio/Streamlit Spaces.
 ### Variables
 
 #### Buildtime
+
 Passed as Docker `build-arg`:
 
 ```dockerfile
@@ -115,11 +116,13 @@ RUN predict.py $MODEL_REPO_NAME
 Set these in Space Settings → Variables. They're **public** and visible in duplicates.
 
 #### Runtime
+
 Injected as regular environment variables. Access via `os.environ.get("VAR_NAME")`.
 
 ### Secrets
 
 #### Buildtime
+
 Secrets are **mounted as files** at buildtime. If you created a secret named `SECRET_EXAMPLE`:
 
 ```dockerfile
@@ -133,6 +136,7 @@ RUN --mount=type=secret,id=SECRET_EXAMPLE,mode=0444,required=true \
 ```
 
 #### Runtime
+
 Access as environment variables: `os.environ.get("SECRET_EXAMPLE")`
 
 See [secret-example Space](https://huggingface.co/spaces/DockerTemplates/secret-example).
@@ -169,15 +173,18 @@ Available Spaces GPU hardware (as of mid-2026):
 ### Framework-Specific Setup
 
 **PyTorch:**
+
 ```dockerfile
 RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 ```
+
 At runtime on GPU hardware, PyTorch auto-detects CUDA.
 
 **TensorFlow:**
 Default install works — no special Dockerfile changes needed.
 
 **JAX:**
+
 ```dockerfile
 RUN pip install -f https://storage.googleapis.com/jax-releases/jax_cuda_releases.html jax[cuda12_pip]
 ```

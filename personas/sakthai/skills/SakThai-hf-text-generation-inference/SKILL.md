@@ -20,6 +20,7 @@ tags:
 ## ⚠️ Maintenance Mode Notice
 
 As of 2025, **TGI is in maintenance mode**. Hugging Face recommends adopting these downstream engines for new projects:
+
 - **[vLLM](https://github.com/vllm-project/vllm)** — highest throughput, PagedAttention, general-purpose
 - **[SGLang](https://github.com/sgl-project/sglang)** — structured generation, efficient prefix caching
 - **[llama.cpp](https://github.com/ggerganov/llama.cpp)** — CPU/edge inference, local deployment

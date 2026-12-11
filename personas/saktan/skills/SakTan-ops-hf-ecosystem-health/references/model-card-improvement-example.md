@@ -5,6 +5,7 @@ Updated 2026-07-26 during ecosystem improvement cron run.
 ## Before
 
 The model card had:
+
 - Basic YAML frontmatter (7 tags)
 - Minimal description paragraph
 - Usage examples for llama.cpp, Python, Ollama
@@ -32,15 +33,19 @@ Missing: collection badge, Space badges, pipeline integration, LM Studio guide, 
 ## Key techniques discovered
 
 ### Badge row pattern
+
 ```
 [![Collection](https://img.shields.io/badge/🤗-SakThai%20Model%20Family-blue)](...)
 [![TTS Space](https://img.shields.io/badge/🔊-TTS%20Demo-brightgreen)](...)
 [![Benchmarks](https://img.shields.io/badge/📊-Benchmarks-orange)](...)
 ```
+
 Place right after the title paragraph, before `---`. Three badges max for visual balance.
 
 ### Pipeline integration table
+
 Shows the model's place in the broader family. Format:
+
 ```
 | Step | Model | Role |
 |------|-------|------|
@@ -50,13 +55,16 @@ Shows the model's place in the broader family. Format:
 ```
 
 ### Upload via hugingface_hub
+
 The HF token lives at `~/.cache/huggingface/token`. Read it directly — don't rely on env vars:
+
 ```python
 with open(os.path.expanduser("~/.cache/huggingface/token")) as f:
     token = f.read().strip()
 api = HfApi(token=token)
 api.upload_file(path_or_fileobj=readme.encode(), path_in_repo="README.md", ...)
 ```
+
 ### Ad-hoc verification
 
 After upload, write a temp verification script (use `write_file` to working directory — `/tmp` is blocked by the tool):
@@ -118,6 +126,7 @@ After the initial card overhaul, a follow-up cron pass identified additional gap
 ### Before (post-first-pass)
 
 The card had good content but:
+
 - **Collection link was broken** — the URL used a collection ID that returned 404 (`668e4e9a8b8f5c7e3b2d1a0c` vs correct `6a64745450b12d421c1f9f02`). This meant the model wasn't accessible from the collection despite being in it.
 - No downloads badge — missing social proof
 - Family links listed only names without download counts — no context for new users

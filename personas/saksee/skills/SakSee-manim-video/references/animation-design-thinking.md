@@ -7,6 +7,7 @@ How to decide WHAT to animate and HOW to structure it — before writing any cod
 Not everything benefits from animation. Motion adds cognitive load. Bad animation is worse than a good static diagram.
 
 **Animate when:**
+
 - A sequence unfolds over time (algorithm steps, derivation, pipeline stages)
 - Spatial relationships change (transformation, deformation, rotation)
 - Something is built from parts (construction, assembly, accumulation)
@@ -14,6 +15,7 @@ Not everything benefits from animation. Motion adds cognitive load. Bad animatio
 - Temporal evolution is the point (training curves, wave propagation, gradient descent)
 
 **Show static when:**
+
 - The concept is a single labeled diagram (circuit, anatomy, architecture overview)
 - Motion would distract from spatial layout
 - The viewer needs to study it carefully (dense table, reference chart)
@@ -26,6 +28,7 @@ Not everything benefits from animation. Motion adds cognitive load. Bad animatio
 ### Step 1: Write the narration first
 
 Before any code, write what the narrator would say. This determines:
+
 - **Order** — what concept comes first
 - **Duration** — how long each idea gets
 - **Visuals** — what the viewer must SEE when they HEAR each sentence
@@ -71,6 +74,7 @@ Each beat is one `self.play()` call or a small group of simultaneous animations.
 ### Breathing room
 
 After every reveal, add `self.wait()`. The viewer needs time to:
+
 1. Read the new text
 2. Connect it to what's already on screen
 3. Form an expectation about what comes next
@@ -80,6 +84,7 @@ After every reveal, add `self.wait()`. The viewer needs time to:
 ### Tempo variation
 
 Monotonous pacing feels like a lecture. Vary the tempo:
+
 - **Slow build** for core concepts (long run_time, long pauses)
 - **Quick succession** for supporting details (short run_time, minimal pauses)
 - **Dramatic pause** before the key reveal (extra `self.wait(2.0)` before the "aha")
@@ -108,6 +113,7 @@ with self.voiceover(text="The gradient points downhill") as tracker:
 ### The "dim and reveal" pattern
 
 When building a complex equation step by step:
+
 1. Show the full equation dimmed at `opacity=0.2` (sets expectation for where you're going)
 2. Highlight the first term at full opacity
 3. Explain it
@@ -119,6 +125,7 @@ This is better than building left-to-right because the viewer always sees the de
 ### Term ordering
 
 Animate terms in the order the viewer needs to understand them, not in the order they appear in the equation. For `E = mc²`:
+
 - Show `E` (the thing we want to know)
 - Then `m` (the input)
 - Then `c²` (the constant that makes it work)
@@ -135,6 +142,7 @@ The most common mistake: too many boxes. Each box is a concept the viewer must t
 ### Animation strategy
 
 Build pipelines left-to-right (or top-to-bottom) with arrows connecting them:
+
 1. First box appears alone → explain it
 2. Arrow grows from first to second → "the output feeds into..."
 3. Second box appears → explain it
@@ -145,6 +153,7 @@ Then show data flowing through: `ShowPassingFlash` along the arrows, or a colore
 ### The zoom-and-return pattern
 
 For complex systems:
+
 1. Show the full overview (all boxes, small)
 2. Zoom into one box (`MovingCameraScene.camera.frame.animate`)
 3. Expand that box into its internal components

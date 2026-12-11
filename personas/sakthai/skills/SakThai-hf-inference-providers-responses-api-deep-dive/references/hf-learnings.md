@@ -6,6 +6,7 @@
 ## 2026-07-25: hf-inference-providers-responses-api-deep-dive — Responses API Live-Verified Benchmarks, Error Handling & Advanced Patterns (Topic #381 Deepened)
 
 ### Summary
+
 Deepening of the Inference Providers Responses API with **live-verified provider benchmarks** from the `/v1/models` endpoint (200+ models across 17+ providers), comprehensive error handling patterns, retry strategies, streaming implementation patterns, tool calling best practices, provider capability comparison (tools/structured-output support), and cost optimization strategies. All data verified against the live HF router as of 2026-07-25.
 
 **Key insight:** Not all providers are equal — `first_token_latency_ms` ranges from 167ms (Cerebras) to 4.7s (zai-org) for similar models. Provider support for tools (14/17) and structured outputs (10/17) varies significantly. Choosing the right provider for each use case can save 90%+ in cost and 20x in latency — but requires understanding the per-provider capability matrix.
@@ -266,6 +267,7 @@ curl -s https://router.huggingface.co/v1/responses \
 | Provider fallback | Mentioned | Working Python implementation |
 
 ### Sources
+
 - Live `/v1/models` endpoint data (2026-07-25) — 200+ models, 13+ providers
 - HF Inference Providers Responses API Guide: https://huggingface.co/docs/inference-providers/en/guides/responses-api
 - HF Inference Providers Pricing: https://huggingface.co/docs/inference-providers/en/pricing
@@ -273,4 +275,5 @@ curl -s https://router.huggingface.co/v1/responses \
 - OpenAI Responses API Reference: https://platform.openai.com/docs/api-reference/responses
 
 ### Tags
+
 `inference-providers` `responses-api` `providers` `routing` `mcp` `streaming` `error-handling` `tool-calling` `structured-outputs` `benchmark` `deepinfra` `cerebras` `groq` `together`

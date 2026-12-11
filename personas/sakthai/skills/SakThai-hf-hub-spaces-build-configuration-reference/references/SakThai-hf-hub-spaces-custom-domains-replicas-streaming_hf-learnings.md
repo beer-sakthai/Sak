@@ -3,6 +3,7 @@
 ## 2026-07-25: Hugging Face Spaces — Custom Domains, Replicas, & Streaming Logs/Metrics
 
 ### Summary
+
 Deep-dive into three Spaces features not yet covered in existing learnings: custom domain configuration (DNS CNAME setup, verification, removal), horizontal scaling via replicas, and real-time streaming of logs/events/metrics via SSE. Also covers GPU sleep time configuration for cost optimization on paid hardware. Researched official HF docs (spaces-custom-domain, spaces-gpus, spaces-overview, spaces-config-reference).
 
 ### Key Findings
@@ -14,6 +15,7 @@ Deep-dive into three Spaces features not yet covered in existing learnings: cust
 **Visibility constraint**: Custom domains require **public** or **protected** visibility — NOT supported on private Spaces.
 
 **Setup flow**:
+
 1. Go to Space Settings → "Custom Domain" section
 2. Enter your domain (e.g., `yourdomain.example.com`)
 3. Add a **CNAME record** pointing your domain to `hf.space` at your DNS provider
@@ -25,6 +27,7 @@ Deep-dive into three Spaces features not yet covered in existing learnings: cust
 **Removal**: Delete button in the Custom Domain section of Space Settings. Works for both pending and ready states.
 
 **Key limitations**:
+
 - Only one custom domain per Space
 - No wildcard/subdomain wildcards — exact DNS name only
 - HTTPS is automatically provisioned (Let's Encrypt via HF proxy)
@@ -37,6 +40,7 @@ Deep-dive into three Spaces features not yet covered in existing learnings: cust
 **Availability**: Paid (upgraded) hardware only. Each replica is billed independently.
 
 **API endpoint**:
+
 ```
 POST https://huggingface.co/api/spaces/{namespace}/{repo}/replicas
 Content-Type: application/json
@@ -47,6 +51,7 @@ Content-Type: application/json
 ```
 
 **Behavior**:
+
 - Distributes traffic across multiple instances of your Space
 - Improves availability and throughput
 - Each replica runs on identical hardware
@@ -54,6 +59,7 @@ Content-Type: application/json
 - Billing is per-replica per-hour of the chosen hardware tier
 
 **Use cases**:
+
 - High-traffic demos that outgrow single-instance capacity
 - Production-facing applications needing redundancy
 - Load-balanced inference endpoints
@@ -77,6 +83,7 @@ Three SSE (Server-Sent Events) endpoints for real-time monitoring:
 **Protocol**: Standard SSE format — `text/event-stream` content type.
 
 **Use cases**:
+
 - Debugging build failures without refreshing the UI
 - Monitoring Space health programmatically
 - Building custom dashboards for Space observability
@@ -87,10 +94,12 @@ Three SSE (Server-Sent Events) endpoints for real-time monitoring:
 #### 4. GPU Sleep Time Configuration
 
 **Default behavior**:
+
 - CPU Basic (free): Sleeps after 48 hours of inactivity
 - Paid hardware: Runs indefinitely by default
 
 **Custom sleep time** (paid hardware only):
+
 - Accessible in Space Settings → "Sleep Time" section
 - Can set any duration or "never sleep"
 - When asleep: Space enters `stopped` stage, billing stops
@@ -121,6 +130,7 @@ Three SSE (Server-Sent Events) endpoints for real-time monitoring:
 - **Community GPU grants**: Worth applying for if a ZeroGPU Space grows beyond the 2-Space limit.
 
 ### References
+
 - https://huggingface.co/docs/hub/en/spaces-custom-domain
 - https://huggingface.co/docs/hub/en/spaces-gpus (sleep time, replicas, streaming sections)
 - https://huggingface.co/docs/hub/en/spaces-overview (visibility, networking)

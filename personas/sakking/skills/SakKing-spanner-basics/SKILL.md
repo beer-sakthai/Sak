@@ -17,10 +17,10 @@ This skill provides core workflows and guidance for administering and developing
 
 ## Core Principles
 
--   **Performance First:** Spanner scales horizontally. Efficiency is tied to
+- **Performance First:** Spanner scales horizontally. Efficiency is tied to
     Primary Key design. Always warn against using monotonically increasing/decreasing
     values (like sequential timestamps) as the first part of a primary key to avoid hotspots.
--   **Schema Design:** Prefer interleaved tables for strongly related parent-child data
+- **Schema Design:** Prefer interleaved tables for strongly related parent-child data
     that is frequently accessed together.
 
 ## Safety
@@ -32,13 +32,13 @@ This skill provides core workflows and guidance for administering and developing
 
 ### Schema Evolution & DDL
 
-1.  Use `gcloud spanner databases ddl update` to apply schema updates (such as CREATE, ALTER, or DROP tables and indexes).
-2.  Reference [schema-design.md](references/schema-design.md) for guidelines on primary key selection and interleaved tables.
+1. Use `gcloud spanner databases ddl update` to apply schema updates (such as CREATE, ALTER, or DROP tables and indexes).
+2. Reference [schema-design.md](references/schema-design.md) for guidelines on primary key selection and interleaved tables.
 
 ### Diagnosing Performance Issues
 
-1.  Use `SPANNER_SYS` tables to identify slow or resource-intensive queries.
-2.  For example, query `SPANNER_SYS.QUERY_STATS_TOP_HOUR` to find queries with the highest CPU usage.
+1. Use `SPANNER_SYS` tables to identify slow or resource-intensive queries.
+2. For example, query `SPANNER_SYS.QUERY_STATS_TOP_HOUR` to find queries with the highest CPU usage.
 
 ## Reference Directory
 

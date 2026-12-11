@@ -226,6 +226,7 @@ When the user says "tell customers why our prices are this way" or "we should ex
 **Closing line pattern:** "We're not trying to maximise profit. We're trying to prove that people who have nothing can still build something worth paying for."
 
 **HTML example:**
+
 ```html
 <section class="why-section" id="pricing">
   <div class="container">
@@ -420,6 +421,7 @@ When the business has authentic stories, case studies, or detailed documentation
 ```
 
 **Benefits of showcasing authentic content:**
+
 1. **Builds Trust** - Real stories and case studies demonstrate credibility
 2. **Provides Social Proof** - Evidence of actual results achieved
 3. **Increases Transparency** - Showing your work builds confidence
@@ -431,6 +433,7 @@ When the business has authentic stories, case studies, or detailed documentation
 When implementing a Stories & Reports section, organize your content effectively:
 
 **Directory Structure:**
+
 ```
 diaries/
   _summaries/
@@ -449,6 +452,7 @@ diaries/
 
 **Summary Files:**
 Create summary files that provide easy access to all documentation:
+
 - `all-reports-summary.md` - Comprehensive overview of all reports
 - `stories-and-reports-summary.md` - Focused summary of featured content
 
@@ -459,6 +463,7 @@ This organization makes it easy for visitors to find relevant content and for se
 For businesses offering deferred payment, add a trust badge that repeats the message in key sections:
 
 **After Process steps:**
+
 ```html
 <div class="reveal" style="text-align:center;margin-top:48px;">
   <div style="display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:8px 20px;font-size:13px;color:var(--text2);">
@@ -468,6 +473,7 @@ For businesses offering deferred payment, add a trust badge that repeats the mes
 ```
 
 **After services list:**
+
 ```html
 <div class="reveal" style="text-align:center;margin-top:48px;padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);">
   <p style="color:var(--text2);font-size:14px;font-style:italic;margin:0;">
@@ -481,11 +487,13 @@ For businesses offering deferred payment, add a trust badge that repeats the mes
 ### 12. Deployment Prep
 
 Before deployment, the page is ready to go static:
+
 - **0 dependencies** — pure HTML/CSS/JS, no build step
 - One file — deploy by uploading `index.html` to any static host
 - Google Fonts loads from CDN — works offline after first cache
 
 For deployment you need credentials (one-time setup):
+
 - **GitHub Pages**: `gh auth login` → create repo → push → enable Pages
 - **Vercel**: `npx vercel deploy` (opens browser for login first time)
 - **Netlify**: `npx netlify deploy --prod` (opens browser for login first time)

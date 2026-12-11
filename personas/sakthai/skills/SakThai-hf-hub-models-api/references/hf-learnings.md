@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-hub-models-api — Comprehensive Deep Dive
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub Models REST API — the primary
 programmatic interface for discovering, searching, filtering, and inspecting the
 1M+ models hosted on the Hub. Covers the list/search endpoint with all filter
@@ -193,6 +194,7 @@ Each sibling is an object describing a file:
 ```
 
 For `meta-llama/Llama-3.1-8B`, the siblings include:
+
 - `.gitattributes`, `LICENSE`, `README.md`, `USE_POLICY.md`
 - `config.json`, `generation_config.json`
 - `model-00001-of-00004.safetensors` through `model-00004-of-00004.safetensors`
@@ -245,6 +247,7 @@ Tags follow naming conventions that encode multiple dimensions:
 #### `inference` field
 
 The `inference` field indicates Serverless Inference availability:
+
 - `"warm"` — Ready for inference (loaded on GPU, zero cold-start)
 - `"cold"` — Not recently used, may have cold-start delay
 - `"?"` — Status unknown or not supported
@@ -462,6 +465,7 @@ def get_weight_summary(model_id):
 ## 2026-07-24 hf-hub-models-architecture-tags — Architecture, Pipeline & Library Tags on the Hub
 
 ### Summary
+
 Deep dive into how Hugging Face Hub models are tagged with architecture identifiers, pipeline tags, library names, and custom metadata — and how this tag system drives model discovery, inference widget selection, AutoClass resolution, and API behavior. Covers the `pipeline_tag`, `library_name`, `tags`, `config.architectures`, and Auto-mapping resolution chain, all verified against the production API.
 
 ### The Tag Hierarchy
@@ -648,6 +652,7 @@ The `auto_map` dictionary maps AutoClass names to their custom class paths. This
 ```
 
 Without `auto_map`, the Hub falls back to:
+
 1. `architectures[0]` → lookup in Transformers' `MODEL_FOR_XXX_MAPPING`
 2. `model_type` → lookup in Transformers' `CONFIG_MAPPING`
 3. If neither matches → `AutoModel` fallback
@@ -669,6 +674,7 @@ tags:
 ```
 
 These tags are indexed by the Hub search API and are **user-defined**. They serve as:
+
 - Additional discoverability signals
 - Community-driven categorization
 - Framework/compatibility indicators
@@ -858,6 +864,7 @@ def get_autoclass_map(model_id):
 | **Tags vs search** | `tags` array can be large (20+ items) but `search` is the only way to query them | Use `search` parameter for broad discovery, `pipeline_tag`+`library_name` for precise filtering |
 
 ### References
+
 - https://huggingface.co/docs/hub/en/models-the-hub
 - https://huggingface.co/docs/hub/en/model-cards
 - https://huggingface.co/docs/hub/api
@@ -866,6 +873,7 @@ def get_autoclass_map(model_id):
 - https://huggingface.co/docs/transformers/main/en/main_classes/pipelines
 
 ### Key Takeaways
+
 1. `pipeline_tag` is the primary task classifier — determines widget, inference routing, and search filtering.
 2. `library_name` tells the Hub which framework authored the model, enabling automatic loading and widget rendering.
 3. `config.json.architectures[0]` and `model_type` drive AutoClass resolution; `auto_map` bridges community models.

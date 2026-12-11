@@ -5,6 +5,7 @@ Documented 2026-07-29 — how to detect newly appeared HF repos that aren't yet 
 ## Why This Matters
 
 New models, datasets, or Spaces can appear in the HF API without any journal entry recording their creation. They silently become part of the ecosystem with:
+
 - No promotion on existing cards (missing from family tables)
 - Stale summary counts ("N models" vs actual count)
 - Potential 0-byte data files (empty scaffold)

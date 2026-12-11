@@ -6,6 +6,7 @@
 It overlaps with the newly created `hf-fine-grained-tokens` (gated repos) on access control.
 
 **Boundary:**
+
 - `hf-fine-grained-tokens` = token creation / org policies / RBAC / service accounts
 - `hf-gated-repos` = per-repo gating configuration and user access-request lifecycle
 
@@ -23,6 +24,7 @@ Cross-profile write required from `sakthai` profile using `write_file`/`patch` w
 It covers SentenceTransformer, CrossEncoder, SparseEncoder, Inference API feature-extraction usage, TEI serving, and MTEB benchmarking.
 
 **Potential overlaps with existing hermesagent skills:**
+
 - `hf-inference-client` — may also cover generic feature-extraction; boundary is that sentence-transformers skill is domain-specific (embeddings, reranking, MTEB, model family selection).
 - `hf-tei` — covers generic TEI deployment; sentence-transformers skill adds model-selection guidance and domain-specific examples.
 - `hf-inference-endpoints` — general endpoint hosting; sentence-transformers skill focuses on embedding-specific configuration.

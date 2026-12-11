@@ -42,11 +42,13 @@ Trusted Publishers use **OpenID Connect (OIDC)** to prove a CI job's identity, t
 ## Two Flavors
 
 ### 1. Repo Publisher (write access)
+
 - Configured on a repo's **Settings → Trusted Publishers**.
 - Returns a token with **write access to that single repo** only.
 - Use it to publish model checkpoints, datasets, Spaces, or kernels from CI.
 
 ### 2. User Publisher (read gated repos)
+
 - Configured on your **account Authentication settings → CI/CD Access**.
 - Returns a **read-only** token with the `gated-repos` scope.
 - Use it to download gated models or datasets from CI jobs.
@@ -161,6 +163,7 @@ No client authentication is needed — the OIDC ID token authenticates the reque
 | `resource` | Yes | A Hub repo (`namespace/name`, `datasets/namespace/name`, `spaces/namespace/name`, `kernels/namespace/name`) or a Hub **username** (no slash) for a user-scoped token. |
 
 **Success response:**
+
 ```json
 {
   "access_token": "hf_jwt_…",
@@ -171,6 +174,7 @@ No client authentication is needed — the OIDC ID token authenticates the reque
 ```
 
 **Common errors:**
+
 - `invalid_request`: Missing/malformed parameter or bad `resource` format.
 - `invalid_grant`: Repo/user not found; no publisher matches this issuer; claims don't match; signature or audience check failed; account locked.
 

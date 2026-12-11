@@ -16,6 +16,7 @@ Generate professional, dark-themed technical architecture diagrams as standalone
 ## Scope
 
 **Best suited for:**
+
 - Software system architecture (frontend / backend / database layers)
 - Cloud infrastructure (VPC, regions, subnets, managed services)
 - Microservice / service-mesh topology
@@ -23,6 +24,7 @@ Generate professional, dark-themed technical architecture diagrams as standalone
 - Anything with a tech-infra subject that fits a dark, grid-backed aesthetic
 
 **Look elsewhere first for:**
+
 - Physics, chemistry, math, biology, or other scientific subjects
 - Physical objects (vehicles, hardware, anatomy, cross-sections)
 - Floor plans, narrative journeys, educational / textbook-style visuals
@@ -43,6 +45,7 @@ Based on [Cocoon AI's architecture-diagram-generator](https://github.com/Cocoon-
 ### Output Location
 
 Save diagrams to a user-specified path, or default to the current working directory:
+
 ```
 ./[project-name]-architecture.html
 ```
@@ -50,6 +53,7 @@ Save diagrams to a user-specified path, or default to the current working direct
 ### Preview
 
 After saving, suggest the user open it:
+
 ```bash
 # macOS
 open ./my-architecture.html
@@ -74,6 +78,7 @@ Use specific `rgba` fills and hex strokes to categorize components:
 | **External** | `rgba(30, 41, 59, 0.5)` | `#94a3b8` (slate-400) |
 
 ### Typography & Background
+
 - **Font:** JetBrains Mono (Monospace), loaded from Google Fonts
 - **Sizes:** 12px (Names), 9px (Sublabels), 8px (Annotations), 7px (Tiny labels)
 - **Background:** Slate-950 (`#020617`) with a subtle 40px grid pattern
@@ -88,11 +93,14 @@ Use specific `rgba` fills and hex strokes to categorize components:
 ## Technical Implementation Details
 
 ### Component Rendering
+
 Components are rounded rectangles (`rx="6"`) with 1.5px strokes. To prevent arrows from showing through semi-transparent fills, use a **double-rect masking technique**:
+
 1. Draw an opaque background rect (`#0f172a`)
 2. Draw the semi-transparent styled rect on top
 
 ### Connection Rules
+
 - **Z-Order:** Draw arrows *early* in the SVG (after the grid) so they render behind component boxes
 - **Arrowheads:** Defined via SVG markers
 - **Security Flows:** Use dashed lines in rose color (`#fb7185`)
@@ -101,6 +109,7 @@ Components are rounded rectangles (`rx="6"`) with 1.5px strokes. To prevent arro
   - *Regions:* Large dashed (`8,4`), amber color, `rx="12"`
 
 ### Spacing & Layout Logic
+
 - **Standard Height:** 60px (Services); 80-120px (Large components)
 - **Vertical Gap:** Minimum 40px between components
 - **Message Buses:** Must be placed *in the gap* between services, not overlapping them
@@ -109,12 +118,14 @@ Components are rounded rectangles (`rx="6"`) with 1.5px strokes. To prevent arro
 ## Document Structure
 
 The generated HTML file follows a four-part layout:
+
 1. **Header:** Title with a pulsing dot indicator and subtitle
 2. **Main SVG:** The diagram contained within a rounded border card
 3. **Summary Cards:** A grid of three cards below the diagram for high-level details
 4. **Footer:** Minimal metadata
 
 ### Info Card Pattern
+
 ```html
 <div class="card">
   <div class="card-header">
@@ -129,6 +140,7 @@ The generated HTML file follows a four-part layout:
 ```
 
 ## Output Requirements
+
 - **Single File:** One self-contained `.html` file
 - **No External Dependencies:** All CSS and SVG must be inline (except Google Fonts)
 - **No JavaScript:** Use pure CSS for any animations (like pulsing dots)

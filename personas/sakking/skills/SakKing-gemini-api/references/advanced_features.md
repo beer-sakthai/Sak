@@ -1,6 +1,7 @@
 # Advanced Features
 
 ## Content Caching
+
 Cache large documents or contexts to reduce cost and latency.
 
 Only use explicit caching if asked directly. Implicit caching is enabled by default and automatically provides cost savings when cache hits occur.
@@ -40,6 +41,7 @@ response = client.models.generate_content(
 ```
 
 ## Batch Prediction
+
 For processing large datasets asynchronously.
 
 ```python

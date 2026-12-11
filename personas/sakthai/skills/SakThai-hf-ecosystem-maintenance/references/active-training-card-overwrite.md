@@ -34,6 +34,7 @@ for c in commits:
 ```
 
 **Signs of active training:**
+
 - Recent commits (within the last hour) containing "Training in progress"
 - Commit interval is regular (~5-10 minutes between steps)
 - Auto-generated README with `generated_from_trainer`, `trl`, `sft` tags only

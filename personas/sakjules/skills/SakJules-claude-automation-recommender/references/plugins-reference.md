@@ -92,6 +92,7 @@ Plugins are installable collections of skills, commands, agents, and hooks. Inst
 ## When to Recommend Plugins
 
 **Recommend plugin installation when:**
+
 - User wants to install Claude Code automations from Anthropic's official repository or another shared marketplace
 - User needs multiple related capabilities
 - Team wants standardized workflows

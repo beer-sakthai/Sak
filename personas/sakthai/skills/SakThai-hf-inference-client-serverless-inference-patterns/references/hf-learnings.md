@@ -386,6 +386,7 @@ Every Hugging Face user receives **monthly credits** for Inference Providers:
 #### 5.3 Organization Billing
 
 To use Team/Enterprise included credits, specify the organization via header:
+
 ```
 X-HF-Bill-To: your-org-name
 ```
@@ -393,11 +394,13 @@ X-HF-Bill-To: your-org-name
 #### 5.4 Free Tier Credit Optimization
 
 $0.10/month translates to roughly:
+
 - **~10,000-20,000** lightweight chat completions (small models, short outputs)
 - **~100-200** tool-calling calls with moderate output
 - **~3-5** image generations (if using image models)
 
 **Zero-cost strategies:**
+
 1. Use `:cheapest` policy to minimize per-call costs
 2. Check `is_free: true` models via `/v1/models` endpoint
 3. Cache responses for repeated queries
@@ -494,6 +497,7 @@ except Exception as e:
 | **Dependency** | `huggingface_hub` (Python) | `openai` (Python) or any HTTP client |
 
 **When to use which:**
+
 - Use **OpenAI SDK** for: chat completion, Responses API, streaming, function calling, structured outputs — any pattern that maps to the chat/router endpoint
 - Use **InferenceClient** for: image generation, audio (TTS/ASR), embeddings, feature extraction — tasks not available through the chat router
 

@@ -49,12 +49,14 @@ function windowResized() {
 ## Coordinate System
 
 ### P2D (Default)
+
 - Origin: top-left (0, 0)
 - X increases rightward
 - Y increases downward
 - Angles: radians by default, `angleMode(DEGREES)` to switch
 
 ### WEBGL
+
 - Origin: center of canvas
 - X increases rightward, Y increases **upward**, Z increases toward viewer
 - To get P2D-like coordinates in WEBGL: `translate(-width/2, -height/2)`
@@ -139,6 +141,7 @@ pop();
 ## Offscreen Buffers (createGraphics)
 
 Offscreen buffers are separate canvases you can draw to and composite. Essential for:
+
 - **Layered composition** — background, midground, foreground
 - **Persistent trails** — draw to buffer, fade with semi-transparent rect, never clear
 - **Masking** — draw mask to buffer, apply with `image()` or pixel operations

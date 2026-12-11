@@ -51,12 +51,14 @@ Trained on FineWeb (20B tokens) → evaluated zero-shot on a 1B MiniCPM across 1
 UltraX wins on **all 10 benchmarks** (ARC-C, ARC-E, CSQA, HellaSwag, MMLU, OBQA, PIQA, SIQA, WinoGrande, SciQ). At the 16B-token checkpoint it already reaches 45.5 avg vs raw's 44.3 at 20B — demonstrating **stronger data efficiency**.
 
 **Human evaluation** (100 samples × 6 judges):
+
 - UltraX: **9.60/10** (σ=0.85)
 - ProX-C: **9.17/10** (σ=1.57)
 - Noise edits: 0.38% vs 2.59%
 - Overall win rate vs ProX-C: 22.90% UltraX better, 65.30% tie, 11.80% ProX-C better
 
 **Qualitative wins:**
+
 - Preserves product specifications that ProX-C deletes
 - Restores concatenated form fields via `add_line` calls (12 insertions)
 - Correctly identifies gibberish/SEO spam and calls `remove_all()`

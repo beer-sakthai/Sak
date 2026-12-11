@@ -31,24 +31,32 @@ core **Care-stage** function of SakTan as Deputy 2 and Keeper of Daily Operation
 ## Audit Checklist
 
 1. **System & Environment Health**:
+
    ```bash
    sakthai doctor --json
    ```
+
 2. **6-Persona Working Files & Eval Readiness**:
+
    ```bash
    sakthai eval personas
    sakthai eval audit --all-personas
    ```
+
 3. **Shard Memory Integrity & Backups**:
+
    ```bash
    for p in sakthai sakking saktan saksee saksit sakjules; do
      sakthai memory --persona "$p" healthcheck
    done
    ```
+
 4. **Active Daemons & Process State**:
+
    ```bash
    pgrep -a -f "sakthai" || systemctl --user status "sakthai-*"
    ```
+
 5. **Cross-Persona Signal Verification**:
    - Check SakSee rate limit bans: `sakthai memory family --tag rate-limit-ban --personas saksee --limit 50`
    - Check SakSit stalled drafts: `sakthai memory family "CYCLE PAUSED: saksit" --tag cycle-paused --tag awaiting-beer --limit 20`

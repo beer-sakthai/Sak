@@ -24,18 +24,22 @@ Recurring cron workflow: poll HF Hub's trending API, pick an uncovered model, re
 ## Trigger
 
 Scheduled cron job (`ticker_heartbeat` tracks last-run timestamp). Run each tick when:
+
 - The job file at `~/profiles/sakthai/cron/jobs.json` has an active entry with `script` pointing to this workflow.
 - Ticker state files at `~/profiles/sakthai/cron/ticker_*` indicate readiness.
 
 ## Step-by-step
 
 ### 1. Read tracker
+
 ```bash
 cat ~/profiles/sakthai/cron/hf-trending-covered.json
 ```
+
 The tracker is a JSON list of model IDs already covered.
 
 ### 2. Fetch trending models
+
 Use Python with an HF token for authenticated access (avoids 401s on gated repos and returns richer data):
 
 ```python
@@ -77,9 +81,11 @@ def is_dataset(repo):
 Other useful fields: `downloads`, `likes`, `gated`, `lastModified`.
 
 ### 3. Pick one uncovered model
+
 Pre-filter by repo type using the key-detection helpers from Step 2 — only keep weight models. Then intersect against the tracker list.
 
 Skip:
+
 - Items whose `repoData` lacks `safetensors` / `numParameters` (Spaces, datasets, traces)
 - Models already in tracker
 - Gated models
@@ -93,6 +99,7 @@ Skip:
 Two approaches — use whichever fits the available tooling.
 
 #### 4a. Via HF API (raw HTTP)
+
 ```python
 import urllib.request, json
 
@@ -113,15 +120,18 @@ with urllib.request.urlopen(req, timeout=15) as r:
 ```
 
 **Gotchas:**
+
 - Gated models raise `HTTP 401` on both info and README — wrap in try/except.
 - `numParameters` may be missing for LoRAs, datasets, or non-weight repos.
 - `safetensors` field structure varies — check keys before accessing.
 - Some trending IDs don't match canonical IDs — if `/api/models/{id}` 404s, drop it.
 - **Composio unavailable fallback** — `references/hf-api-fallbacks.md` documents `curl` + `read_file` patterns when EXA_SEARCH is blocked (Enhanced Controls, 4300). Never pipe `curl` to `python3` (tirith blocks it); save to file first. Use HF Models/Spaces APIs directly:
+
   ```bash
   curl -s "https://huggingface.co/api/models?search=<term>&sort=downloads&direction=-1&limit=20" -o /tmp/models.json
   curl -s "https://huggingface.co/api/spaces?search=<term>&sort=likes&direction=-1&limit=10" -o /tmp/spaces.json
   ```
+
   Read via `read_file` tool — no pipe needed.
 
 #### 4b. Via EXA_SEARCH / Composio (for HF doc/skill research)
@@ -142,6 +152,7 @@ When researching HF documentation (not a specific model's README) or when buildi
 ```
 
 **Why this is better than raw HTTP for research:**
+
 - Searches across ALL HF docs (hub, huggingface_hub, API, etc.) simultaneously
 - Returns semantic content — no need to parse HTML or guess which page to fetch
 - `includeDomains: ["huggingface.co"]` scopes results to official HF docs
@@ -154,7 +165,9 @@ When researching HF documentation (not a specific model's README) or when buildi
 Write 2–3 paragraphs covering: architecture, use case, specifications, benchmarks (from README and card data). Include key numbers (param count, license, downloads, likes). For skill-building sessions, deliver the full skill content as the report body instead of generic paragraphs.
 
 ### 5. Update tracker
+
 Append the new model ID to the JSON list:
+
 ```python
 import json
 with open('~/profiles/sakthai/cron/hf-trending-covered.json', 'r') as f:
@@ -165,6 +178,7 @@ with open('~/profiles/sakthai/cron/hf-trending-covered.json', 'w') as f:
 ```
 
 ### 6. Sync to GitHub
+
 ```bash
 # Copy profile skills into the skills repo
 cp -a ~/profiles/sakthai/skills/. /opt/data/sakthai-skills-repo/
@@ -177,6 +191,7 @@ git push origin main
 ```
 
 **Gotchas:**
+
 - `git commit` may say "nothing to commit" if the files are already in HEAD from a previous cycle — this is fine, `git push` will say "Everything up-to-date".
 - `git push` may fail if the local branch has diverged — run `git pull --rebase` first.
 - Only push if there's actually a new commit (check `git status --short` first for efficiency).

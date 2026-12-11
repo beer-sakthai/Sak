@@ -9,6 +9,7 @@ This directory contains official LaTeX templates for major machine learning and 
 ### Option 1: VS Code with LaTeX Workshop (Recommended)
 
 **Setup:**
+
 1. Install [TeX Live](https://www.tug.org/texlive/) (full distribution recommended)
    - macOS: `brew install --cask mactex`
    - Ubuntu: `sudo apt install texlive-full`
@@ -18,6 +19,7 @@ This directory contains official LaTeX templates for major machine learning and 
    - Open VS Code → Extensions (Cmd/Ctrl+Shift+X) → Search "LaTeX Workshop" → Install
 
 **Usage:**
+
 - Open any `.tex` file in VS Code
 - Save the file (Cmd/Ctrl+S) → Auto-compiles to PDF
 - Click the green play button or use `Cmd/Ctrl+Alt+B` to build
@@ -25,6 +27,7 @@ This directory contains official LaTeX templates for major machine learning and 
 - Side-by-side view: `Cmd/Ctrl+Alt+V` then drag tab
 
 **Settings** (add to VS Code `settings.json`):
+
 ```json
 {
   "latex-workshop.latex.autoBuild.run": "onSave",
@@ -78,6 +81,7 @@ latexmk -pdf -pvc main.tex
 ### Troubleshooting Compilation
 
 **"File not found" errors:**
+
 ```bash
 # Ensure you're in the template directory
 cd templates/icml2026
@@ -85,6 +89,7 @@ pdflatex example_paper.tex
 ```
 
 **Bibliography not appearing:**
+
 ```bash
 # Run bibtex after first pdflatex
 pdflatex main.tex
@@ -94,6 +99,7 @@ pdflatex main.tex  # Resolves references
 ```
 
 **Missing packages:**
+
 ```bash
 # TeX Live package manager
 tlmgr install <package-name>
@@ -129,6 +135,7 @@ tlmgr install <package-name>
 ```
 
 Key files:
+
 - `icml2026.sty` - Style file
 - `icml2026.bst` - Bibliography style
 - `example_paper.tex` - Example document
@@ -146,6 +153,7 @@ Key files:
 ```
 
 Key files:
+
 - `iclr2026_conference.sty` - Style file
 - `iclr2026_conference.bst` - Bibliography style
 - `iclr2026_conference.tex` - Example document
@@ -163,6 +171,7 @@ Key files:
 ```
 
 Key files:
+
 - `acl.sty` - Style file
 - `acl_natbib.bst` - Bibliography style
 - `acl_latex.tex` - Example document
@@ -180,6 +189,7 @@ Key files:
 ```
 
 Key files:
+
 - `aaai2026.sty` - Style file
 - `aaai2026.bst` - Bibliography style
 
@@ -196,6 +206,7 @@ Key files:
 ```
 
 Key files:
+
 - `colm2025_conference.sty` - Style file
 - `colm2025_conference.bst` - Bibliography style
 
@@ -221,6 +232,7 @@ Key files:
 ### Anonymization
 
 For submission, ensure:
+
 - No author names in `\author{}`
 - No acknowledgments section
 - No grant numbers

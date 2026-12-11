@@ -14,6 +14,7 @@ tags:
 # HF Hub Fork & Sync — Server-Side Repo Duplication, File Copy & Bucket Sync
 
 ## Overview
+
 Server-side repo duplication (`duplicate_repo`), file copying (`copy_files`), and bucket sync (`sync_bucket`) enable full-history, zero-download copies on the Hub, plus rsync-style local↔cloud data sync. These operations preserve git history, LFS objects, and (optionally) Space configuration — all without a local round-trip for full-repo copies.
 
 > **Note:** HF "forks" are not linked like GitHub forks. `duplicate_repo()` creates an independent server-side git clone with no automatic upstream tracking. See `references/hf-learnings.md` for fork sync workflows.
@@ -30,6 +31,7 @@ Server-side repo duplication (`duplicate_repo`), file copying (`copy_files`), an
 ## Quick Reference
 
 ### Duplicate a repo
+
 ```python
 from huggingface_hub import duplicate_repo
 
@@ -50,6 +52,7 @@ hf repos duplicate org/model me/model --exist-ok
 ```
 
 ### Copy files between repos
+
 ```python
 from huggingface_hub import copy_files
 
@@ -61,6 +64,7 @@ hf repos cp hf://org/model/config.json hf://me/model/config.json
 ```
 
 ### Sync local↔bucket
+
 ```python
 from huggingface_hub import HfApi
 HfApi().sync_bucket("./data", "hf://buckets/me/bucket/data")
@@ -71,6 +75,7 @@ hf sync ./data hf://buckets/me/bucket/data
 ```
 
 ## See Also
+
 - `references/hf-learnings.md` — Full deep-dive (379 lines) covering:
   - `duplicate_repo()` Python & CLI reference
   - `copy_files()` with `hf://` URI patterns

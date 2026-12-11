@@ -1,7 +1,5 @@
 # Critical Implementation Notes
 
-
-
 ### Performance — Disable FES First
 
 The Friendly Error System (FES) adds up to 10x overhead. Disable it in every production sketch:
@@ -254,13 +252,16 @@ If the user asks for creative, experimental, surprising, or unconventional outpu
 - **Distance Association** — when the user gives a single concept and wants exploration ("make something about time")
 
 ### Conceptual Blending
+
 1. Name two distinct visual systems (e.g., particle physics + handwriting)
 2. Map correspondences (particles = ink drops, forces = pen pressure, fields = letterforms)
 3. Blend selectively — keep mappings that produce interesting emergent visuals
 4. Code the blend as a unified system, not two systems side-by-side
 
 ### SCAMPER Transformation
+
 Take a known generative pattern (flow field, particle system, L-system, cellular automata) and systematically transform it:
+
 - **Substitute**: replace circles with text characters, lines with gradients
 - **Combine**: merge two patterns (flow field + voronoi)
 - **Adapt**: apply a 2D pattern to a 3D projection
@@ -270,6 +271,7 @@ Take a known generative pattern (flow field, particle system, L-system, cellular
 - **Reverse**: run the simulation backward, invert the parameter space
 
 ### Distance Association
+
 1. Anchor on the user's concept (e.g., "loneliness")
 2. Generate associations at three distances:
    - Close (obvious): empty room, single figure, silence

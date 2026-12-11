@@ -47,10 +47,12 @@ All 17 GitHub Actions workflows active (not 20 — verified by file count). Last
 ## Cron Jobs — 🔴 CRITICAL (file store empty)
 
 The Hermes cron file store under the sakthai profile is empty. Neither `~/.hermes/profiles/sakthai/cron/` nor `~/.hermes/cron/sakthai/` contains a `jobs.json`. This may mean:
+
 - Hermes manages jobs internally (not on-disk)
 - Jobs were cleared since the last session (previously reported as 10 active)
 
 **10 jobs were reported active in the first 2026-07-26 snapshot**:
+
 - HF Quick Check (every 2m)
 - HF Auto Improve (every 5m)
 - HF Report & Plan (every 10m)
@@ -67,21 +69,26 @@ All were configured to deliver to Telegram chat-id 8618306046. Status since then
 ## Collections Audit
 
 ### sakthai-model-family
+
 - **Expected**: All 12 models + 4 datasets + 2 Spaces = **18 items**
 - **Actual**: Only 4 models (1.5b, 0.5b, 7b, 7b-128k)
 - **Gap**: 14 items missing — all tools models, code model, vision, TTS, embeddings, all 4 datasets, both Spaces
 
 ### sakthai-context
+
 - 4 context models — correct and well-scoped
 
 ### sakthai-models
+
 - Misnamed: contains 1 dataset (SimpleToolCalling), not models
 - Should be renamed or merged
 
 ### Build
+
 - 0 items, last updated Feb 2026 — stale, should be deleted
 
 ### Recommendation
+
 Merge into one authoritative "SakThai Ecosystem" collection containing all 18 items. Delete stale `Build` collection. Delete or rename `sakthai-models`.
 
 ## SOUL.md Validation

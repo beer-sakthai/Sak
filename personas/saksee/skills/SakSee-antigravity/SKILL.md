@@ -45,6 +45,7 @@ agy changelog                           # Show release notes
 ```
 
 Short aliases:
+
 - `-p` → `--print`
 - `-i` → `--prompt-interactive`
 - `-c` → `--continue`
@@ -128,6 +129,7 @@ asyncio.run(main())
 ```
 
 **Key API facts:**
+
 | Fact | Detail |
 |------|--------|
 | Context manager | `async with Agent(config=...) as agent:` — REQUIRED |

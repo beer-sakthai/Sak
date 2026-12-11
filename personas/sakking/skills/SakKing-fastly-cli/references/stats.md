@@ -122,6 +122,7 @@ fastly stats realtime --service-id SERVICE_ID --json
 ```
 
 Real-time stats show:
+
 - Requests per second
 - Bandwidth
 - Cache hit ratio
@@ -187,6 +188,7 @@ fastly ip-list
 ```
 
 Use IP ranges for:
+
 - Firewall allowlists at origin
 - Identifying Fastly traffic
 - Security group configuration

@@ -94,6 +94,7 @@ mob.to_corner(UL, buff=0.5)               # corner
 ## VGroup vs Group
 
 **VGroup** is for collections of shapes (VMobjects only — Circle, Square, Arrow, Line, MathTex):
+
 ```python
 shapes = VGroup(circle, square, arrow)
 shapes.arrange(DOWN, buff=0.5)
@@ -101,6 +102,7 @@ shapes.set_color(BLUE)
 ```
 
 **Group** is for mixed collections (Text + shapes, or any Mobject types):
+
 ```python
 # Text objects are Mobjects, not VMobjects — use Group when mixing
 labeled_shape = Group(circle, Text("Label").next_to(circle, DOWN))

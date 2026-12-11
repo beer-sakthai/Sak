@@ -36,6 +36,7 @@ This model is part of MyCoolLibrary.
 from my_cool_library import MyCoolModel
 model = MyCoolModel.from_pretrained("{{ repo_id }}")
 ```
+
 """
 
 class MyCoolModel(
@@ -46,6 +47,7 @@ class MyCoolModel(
     tags=["computer-vision", "image-classification"],
 ):
     ...
+
 ```
 
 ## 5. Custom Coders for Complex Config Types
@@ -82,6 +84,7 @@ Note: `@dataclass` types are handled automatically — `coders` is only needed f
 ## 6. Best Practices
 
 ### For library maintainers
+
 1. **Prefer class inheritance** — it's more maintainable and gives users the full HF API surface for free
 2. **Use safetensors** — `PyTorchModelHubMixin` already does; for other frameworks, use `.safetensors` format
 3. **Set `library_name`** — makes all your models searchable on the Hub
@@ -90,12 +93,14 @@ Note: `@dataclass` types are handled automatically — `coders` is only needed f
 6. **Handle local and remote paths** — `from_pretrained` should accept both a directory path and a model ID
 
 ### For users
+
 1. **Use `save_pretrained` for local backups** — saves model, config, and model card
 2. **`push_to_hub` accepts all `upload_folder` params** — use `allow_patterns`/`ignore_patterns` to filter files
 3. **Config is automatically serialized** — no need to manually save `config.json`
 4. **Model card is auto-generated** — but you can override by writing `README.md` in `save_pretrained()`
 
 ### Known behaviors
+
 - `model.eval()` is called automatically on `from_pretrained` — call `model.train()` if needed
 - Config is NOT serialized if `_save_pretrained` already writes `config.json` — the mixin skips overwriting
 - Downloaded files respect HF caching — shared cache with `transformers`, `datasets`, etc.

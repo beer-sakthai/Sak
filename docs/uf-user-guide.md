@@ -11,9 +11,11 @@ pip install -e ".[dev]"
 ```
 
 Required env in `.env`:
+
 - `ANTHROPIC_API_KEY`
 
 Optional:
+
 - `OPENAI_API_KEY` / `OPENAI_API_BASE`
 - `GOOGLE_API_KEY`
 - `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`
@@ -27,6 +29,7 @@ python scripts/serve_api.py
 ```
 
 Then open:
+
 - Dashboard: http://localhost:3002/
 - API stages: http://localhost:3002/api/stages
 - API ecosystem: http://localhost:3002/api/ecosystem

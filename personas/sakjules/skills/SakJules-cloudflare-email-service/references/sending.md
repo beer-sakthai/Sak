@@ -60,6 +60,7 @@ const response = await env.EMAIL.send({
 ## Attachments
 
 **Important:** The Workers binding and REST API handle attachment content differently:
+
 - **Workers binding:** `content` accepts `string | ArrayBuffer | ArrayBufferView`. Strings are treated as **raw content** (not base64). For text files, pass the raw string. For binary files (images, PDFs), pass an `ArrayBuffer`. Note: `ArrayBuffer` does not work with `"remote": true` in local dev — deploy to test binary attachments.
 - **REST API:** `content` is always a **base64-encoded string**. See [rest-api.md](rest-api.md).
 

@@ -162,6 +162,7 @@ const pipe = await pipeline('text-generation', 'model-id', {
 ```
 
 **Use cases:**
+
 - Override default generation parameters
 - Adjust model-specific settings
 - Test different configurations without modifying model files
@@ -180,11 +181,10 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ```
 
 **Default behavior:**
+
 - If not specified, uses `env.cacheDir` (default: `./.cache`)
 - Only applies when `env.useFSCache = true` (Node.js)
 - Browser cache uses Cache API (configured via `env.cacheKey`)
-
-
 
 ### Local Files Only
 
@@ -197,17 +197,17 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ```
 
 **Use cases:**
+
 - Offline applications
 - Air-gapped environments
 - Testing with pre-downloaded models
 - Production deployments with bundled models
 
 **Important:**
+
 - Model must already be cached or available locally
 - Throws error if model not found locally
 - Requires `env.allowLocalModels = true`
-
-
 
 ### Model Revision
 
@@ -232,12 +232,14 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 **Default:** `'main'` (latest version)
 
 **Use cases:**
+
 - Pin to stable release for production
 - Test experimental features
 - Reproduce results with specific model version
 - Work with models under development
 
 **Important:**
+
 - Only applies to remote models (Hugging Face Hub)
 - Ignored for local file paths
 - Each revision is cached separately
@@ -255,11 +257,10 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 **Default:** `'onnx'`
 
 **Use cases:**
+
 - Custom model repository structure
 - Multiple model variants in same repo
 - Organizational preferences
-
-
 
 ### Model File Name
 
@@ -273,13 +274,12 @@ const pipe = await pipeline('text-generation', 'model-id', {
 ```
 
 **Use cases:**
+
 - Models with non-standard file names
 - Select specific model variant
 - Encoder-decoder models with separate files
 
 **Note:** Currently only valid for encoder-only or decoder-only models.
-
-
 
 ## Device and Performance Options
 
@@ -300,6 +300,7 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ```
 
 **Common devices:**
+
 - `'wasm'` - WebAssembly (CPU, most compatible)
 - `'webgpu'` - WebGPU (GPU acceleration in supported runtimes)
 - `'cpu'` - CPU
@@ -322,11 +323,10 @@ const pipe = await pipeline('automatic-speech-recognition', 'model-id', {
 ```
 
 **WebGPU Requirements:**
+
 - Runtime with WebGPU support (browser, Node.js, Bun, or Deno)
 - Compatible hardware/driver stack
 - Adequate GPU memory
-
-
 
 ### Data Type (Quantization)
 
@@ -355,6 +355,7 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ```
 
 **Common data types:**
+
 - `'fp32'` - 32-bit floating point (full precision)
 - `'fp16'` - 16-bit floating point (half precision)
 - `'q8'` - 8-bit quantized (good balance)
@@ -384,8 +385,6 @@ const pipe = await pipeline('automatic-speech-recognition', 'model-id', {
 | `q8` | Small | Fast | Good | Production, CPU inference |
 | `q4` | Smallest | Fastest | Acceptable | Edge devices, real-time apps |
 
-
-
 ### External Data Format
 
 For models >= 2GB, ONNX uses external data format:
@@ -403,11 +402,13 @@ const pipe = await pipeline('text-generation', 'large-model-id', {
 ```
 
 **How it works:**
+
 - Models >= 2GB split weights into separate files
 - Main file: `model.onnx` (structure only)
 - Data files: `model.onnx_data` or `model.onnx_data_0`, `model.onnx_data_1`, etc.
 
 **Default behavior:**
+
 - `false` - No external data (models < 2GB)
 - `true` - Load external data automatically
 - `number` - Load this many external data chunks
@@ -424,8 +425,6 @@ const pipe = await pipeline('text-generation', 'large-model-id', {
   }
 });
 ```
-
-
 
 ### Session Options
 
@@ -458,12 +457,11 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 | `freeDimensionOverrides` | Override dynamic dimensions (e.g., `{ batch_size: 1 }`) | - |
 
 **Use cases:**
+
 - Fine-tune performance for specific hardware
 - Debug model execution issues
 - Override dynamic shapes
 - Control memory usage
-
-
 
 ## Common Configuration Patterns
 

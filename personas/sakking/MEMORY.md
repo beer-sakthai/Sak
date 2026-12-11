@@ -1,4 +1,5 @@
 # MEMORY.md — SakKing 👑
+>
 > *TDD Execution, CLI Runner, Subagent Dispatch, Full-Skill Rollup & Deputy 1 Routing — Memory Store & Execution Registry*
 
 ---
@@ -77,6 +78,7 @@ sakthai memory --persona sakking deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🌐 Playwright Browser MCP (`playwright`)**:
   - `npx -y @playwright/mcp@0.0.83` (pinned in `config/mcp.json`, never `@latest`)
 - **🔍 Chrome DevTools MCP (`chrome-devtools`)**:

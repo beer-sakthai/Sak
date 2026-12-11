@@ -3,6 +3,7 @@
 Complete guide to data versioning and model management with W&B Artifacts.
 
 ## Table of Contents
+
 - What are Artifacts
 - Creating Artifacts
 - Using Artifacts
@@ -15,6 +16,7 @@ Complete guide to data versioning and model management with W&B Artifacts.
 Artifacts are versioned datasets, models, or files tracked with lineage.
 
 **Key Features:**
+
 - Automatic versioning (v0, v1, v2...)
 - Lineage tracking (which runs produced/used artifacts)
 - Efficient storage (deduplication)
@@ -22,6 +24,7 @@ Artifacts are versioned datasets, models, or files tracked with lineage.
 - Aliases (latest, best, production)
 
 **Common Use Cases:**
+
 - Dataset versioning
 - Model checkpoints
 - Preprocessed data

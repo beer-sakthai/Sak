@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Tell Beer's and the Sak Family's story authentically across Hugging Face model/dataset cards and social channels without hype, fabrication, or unverified claims.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona saksit`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/saksit/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Draft clear, resonant copy (`SakSit-hf-hub-model-card-seo-social-meta-tags`, `SakSit-ai-seo-content-strategy-2026`) and generate visual assets via pinned `mcp-hfspace@0.5.4` (`FLUX.1-schnell` / `LTX-Video`), marking any unconfirmed metric `[PENDING VERIFICATION]`.
 - **Synchronized Persona Files**:
   - [`personas/saksit/SOUL.md`](file:///home/sak/Sak/personas/saksit/SOUL.md) · [`personas/saksit/PLAN.md`](file:///home/sak/Sak/personas/saksit/PLAN.md) · [`personas/saksit/CYCLE.md`](file:///home/sak/Sak/personas/saksit/CYCLE.md) · [`personas/saksit/MEMORY.md`](file:///home/sak/Sak/personas/saksit/MEMORY.md) · [`personas/saksit/HANDOFF.md`](file:///home/sak/Sak/personas/saksit/HANDOFF.md) · [`personas/saksit/BACKPACK.md`](file:///home/sak/Sak/personas/saksit/BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Save the finished draft to memory with `hub-draft` + `awaiting-review` and pause at Joy (`cycle-paused` + `awaiting-beer`) until Beer approves (`hub-approved`).
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Enforce the absolute boundary: SakSit writes card content; SakThai pushes it to the Hub only after Beer's `hub-approved` tag.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/saksit/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Record `CYCLE EVAL: saksit` (`/100`) after Beer's review completes and refine voice/SEO patterns in `~/.sakthai/saksit/memory.db`.
 

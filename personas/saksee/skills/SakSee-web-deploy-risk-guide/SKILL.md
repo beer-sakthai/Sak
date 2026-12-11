@@ -54,6 +54,7 @@ Deploying a static site through GitHub + Vercel looks simple, but a single bad c
 
 2. **Run the pre-deploy verification script**
    - Invoke via `terminal`:
+
      ```bash
      python3 scripts/verify-deploy.py \
        --owner beer-sakthai \
@@ -61,11 +62,13 @@ Deploying a static site through GitHub + Vercel looks simple, but a single bad c
        --url https://house-of-sak.vercel.app/ \
        --local index.html
      ```
+
    - The script exits non-zero if the local file is not valid HTML.
 
 3. **Commit safely via Composio MCP**
    - Do NOT paste file content directly into `mcp_composio_COMPOSIO_MULTI_EXECUTE_TOOL` arguments — that path is prone to placeholder-string accidents.
    - Use `execute_code` to read local files into variables and POST to `https://connect.composio.dev/mcp`:
+
      ```python
      import requests, json, uuid, base64
      API_KEY = "<MCP_COMPOSIO_API_KEY>"
@@ -84,17 +87,22 @@ Deploying a static site through GitHub + Vercel looks simple, but a single bad c
      }, timeout=10)
      # ... build multi_execute payload with real file contents ...
      ```
+
    - Use `GITHUB_COMMIT_MULTIPLE_FILES` inside `COMPOSIO_MULTI_EXECUTE_TOOL`.
 
 4. **Verify the deployed site**
    - Check GitHub raw content first:
+
      ```bash
      curl -s https://raw.githubusercontent.com/<owner>/<repo>/main/index.html | head -5
      ```
+
    - Then check Vercel response:
+
      ```bash
      curl -sI https://<site>.vercel.app/
      ```
+
    - Finally use `browser_navigate` to https://<site>.vercel.app/ and `browser_console` to inspect `document.title` and `document.body.innerHTML`.
 
 5. **Recover from a bad commit**

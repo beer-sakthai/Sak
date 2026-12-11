@@ -17,6 +17,7 @@ tags:
 # InferenceClient Image Generation Patterns
 
 ## Overview
+
 Hugging Face's `InferenceClient` provides a serverless API for image generation models without needing local GPUs. This skill covers all image generation endpoints, parameter tuning, and error handling patterns.
 
 ## API Methods

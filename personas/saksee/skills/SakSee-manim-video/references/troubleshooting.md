@@ -3,6 +3,7 @@
 ## LaTeX Errors
 
 **Missing raw string** (the #1 error):
+
 ```python
 # WRONG: MathTex("\\frac{1}{2}")  -- \\f is form-feed
 # RIGHT: MathTex(r"\frac{1}{2}")
@@ -13,6 +14,7 @@
 **LaTeX not installed**: `which pdflatex` -- install texlive-full or mactex.
 
 **Missing package**: Add to preamble:
+
 ```python
 tex_template = TexTemplate()
 tex_template.add_to_preamble(r"\usepackage{mathrsfs}")
@@ -42,6 +44,7 @@ equations = VGroup(MathTex(r"a"), MathTex(r"b"))
 **Rule:** If the group contains any `Text()`, use `Group`. If it's all shapes or all `MathTex`, `VGroup` is fine.
 
 **FadeOut everything:** Always use `Group(*self.mobjects)`, not `VGroup(*self.mobjects)`:
+
 ```python
 self.play(FadeOut(Group(*self.mobjects)))  # safe for mixed types
 ```
@@ -84,6 +87,7 @@ MarkupText('<span letter_spacing="6000">HERMES</span>', font_size=18)
 ## Animation Errors
 
 **Invisible animation** -- mobject never added:
+
 ```python
 # WRONG: circle = Circle(); self.play(circle.animate.set_color(RED))
 # RIGHT: self.play(Create(circle)); self.play(circle.animate.set_color(RED))
@@ -92,12 +96,14 @@ MarkupText('<span letter_spacing="6000">HERMES</span>', font_size=18)
 **Transform confusion** -- after Transform(A, B), A is on screen, B is not. Use ReplacementTransform if you want B.
 
 **Duplicate animation** -- same mobject twice in one play():
+
 ```python
 # WRONG: self.play(c.animate.shift(RIGHT), c.animate.set_color(RED))
 # RIGHT: self.play(c.animate.shift(RIGHT).set_color(RED))
 ```
 
 **Updater fights animation**:
+
 ```python
 mob.suspend_updating()
 self.play(mob.animate.shift(RIGHT))

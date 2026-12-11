@@ -127,6 +127,7 @@ def tr(msg_id, content):
 ```
 
 Then chain naturally:
+
 ```python
 t1 = tc("assess_energy", {"current_charge": 72})
 t2 = tc("hf_search_models", {"task": "text-generation", "sort": "likes", "limit": 3})
@@ -225,6 +226,7 @@ This approach preserves the example (tool calls, schema references, IDs) while f
 ### Trust pass is non-optional
 
 The Trust stage is not a nice-to-have — it is where quality regressions get caught. In v6:
+
 - First upload had 0 structural errors but 75 short responses from volume-batch templates
 - Trust pass removed 156 low-quality examples and fixed the remaining 22 short responses inline
 - Final dataset: 0 structural errors, 0 short responses, 663 examples

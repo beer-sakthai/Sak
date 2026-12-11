@@ -23,6 +23,7 @@ Gated repositories on the Hugging Face Hub allow model/dataset authors to requir
 Both **models** and **datasets** support gating, with identical APIs and configuration options. Spaces do NOT support gating.
 
 **Key concepts:**
+
 - **Automatic approval** — default; any user gets access immediately after filling the form
 - **Manual approval** — author must explicitly accept each request
 - **Gating Group Collections** (Team/Enterprise) — grant/reject access to a collection of repos at once
@@ -108,6 +109,7 @@ The Hub automatically collects the user's **username** and **email** in every ga
 ### Via the Hub UI
 
 Settings → "Review access requests" → modal with three lists:
+
 - **Pending** — users waiting for approval (only when manual approval)
 - **Accepted** — users with access; can reject or cancel (move to pending)
 - **Rejected** — blocked users; cannot request again
@@ -130,6 +132,7 @@ Auth: Bearer token with **write** access to the repo
 **Datasets:** Same paths, replace `/api/models/` with `/api/datasets/`.
 
 **Handle payload:**
+
 ```json
 {
   "status": "accepted",
@@ -141,6 +144,7 @@ Auth: Bearer token with **write** access to the repo
 Valid status values: `"accepted"`, `"rejected"`, `"pending"`
 
 **Grant payload:**
+
 ```json
 {
   "user": "username"
@@ -208,16 +212,21 @@ Must be logged in to a HF account. Visit the model/dataset page → fill the for
 
 1. **`hf auth login`** (CLI) — saves token to `~/.cache/huggingface/token`
 2. **`login()`** in Python:
+
    ```python
    from huggingface_hub import login
    login(token="hf_...")  # or interactive
    ```
+
 3. **`token` parameter** in library methods:
+
    ```python
    from transformers import AutoModel
    model = AutoModel.from_pretrained("gated-org/model", token="hf_...")
    ```
+
 4. **`huggingface_hub`** download:
+
    ```python
    from huggingface_hub import hf_hub_download
    path = hf_hub_download("gated-org/model", "model.safetensors",

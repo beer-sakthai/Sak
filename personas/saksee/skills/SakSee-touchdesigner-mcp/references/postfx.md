@@ -19,6 +19,7 @@ bloom.par.blendmode = 'add'   # 'add' or 'screen'
 ```
 
 **Audio reactive bloom:**
+
 ```python
 bloom.par.strength.mode = ParMode.EXPRESSION
 bloom.par.strength.expr = "op('audio_env')['envelope'][0] * 3.0 + 0.5"
@@ -121,6 +122,7 @@ void main() {
 ```
 
 **Audio-reactive variant** — spike aberration on beats:
+
 ```glsl
 uniform float uBeat;
 void main() {
@@ -158,6 +160,7 @@ void main() {
 ```
 
 **Tips:**
+
 - `uDecay = 0.95` → medium trail
 - `uDecay = 0.98` → long comet tail
 - Set `glslTOP` format to `rgba16float` for smooth gradients

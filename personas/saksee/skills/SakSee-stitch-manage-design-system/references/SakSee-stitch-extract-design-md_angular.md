@@ -56,6 +56,7 @@ $theme: mat.m2-define-light-theme((
 ```
 
 **What to extract:**
+
 - Palette choices → map to functional color roles
 - Typography config → maps directly to the hierarchy section
 - Light vs dark theme → atmosphere
@@ -101,6 +102,7 @@ component styles:
 ## PrimeNG / Nebular / NG-ZORRO
 
 If component libraries are used:
+
 - **PrimeNG (v17/v18/v19+)**: Look for modern theme configuration in `src/app.config.ts` (e.g., `providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.app-dark' } } })`). Check for Tailwind v4 integration via `@plugin 'tailwindcss-primeui'` in CSS assets. Inspect CSS custom properties defined by PrimeNG tokens (`--primary-color`, `--surface-*`).
 - **Nebular**: `nb-theme()` in `styles.scss` with custom theme object.
 - **NG-ZORRO (Ant Design for Angular)**: `ng-zorro-antd.less` variables
@@ -109,6 +111,7 @@ If component libraries are used:
 ## Modern Angular (v17 - v19) Standalone Components & Control Flow
 
 In modern Angular repositories:
+
 - **Standalone Components (`@Component({ standalone: true })`)**: Components import their own dependencies directly without NgModules. Inspect `templateUrl` and `styleUrl(s)` in component metadata to locate the template and style files.
 - **Control Flow (`@if`, `@for`, `@switch`)**: Notice how conditional layouts and lists are structured in `.html` templates when analyzing component density and spacing rules.
 - **Signals & Zoneless (`signal()`, `input()`, `computed()`, `provideZonelessChangeDetection()`)**: Dynamic styling or theme toggling is often driven by signals bound to `[class.dark]` or custom CSS classes in templates. Notice `app.config.ts` for app-wide providers.
@@ -116,6 +119,7 @@ In modern Angular repositories:
 ## Responsive Patterns
 
 Check for:
+
 - `@media` queries in `styles.scss` and component styles
 - Angular CDK `BreakpointObserver` usage in components
 - Tailwind responsive prefixes if Tailwind is configured

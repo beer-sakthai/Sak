@@ -32,6 +32,7 @@ Each action has an **event name** in `scope.action` format (e.g., `repo.create`,
 **Core changes:** `org.create`, `org.delete`, `org.restore`, `org.rename`
 
 **Settings changes** (granular `org.settings.*` — available for actions after June 16, 2026):
+
 - `org.settings.profile` — Profile, storage regions, resource groups, publisher gating
 - `org.settings.regions` — Storage region configuration
 - `org.settings.resource_groups` — Resource group settings
@@ -44,6 +45,7 @@ Each action has an **event name** in `scope.action` format (e.g., `repo.create`,
 **Backward compatibility note:** Events before June 16, 2026 use `org.update_settings` (legacy). Integrations parsing `type` should handle both.
 
 **Security management:**
+
 - `org.rotate_token` — API token rotation
 - `org.token_approval.enabled`, `.disabled`, `.authorization_request`, `.authorization_request.authorized`, `.authorization_request.revoked`, `.authorization_request.denied`
 - `org.sso_login`, `org.sso_join` — SSO logins and joins
@@ -123,6 +125,7 @@ Audit Logs and Webhooks are complementary monitoring tools. This table maps what
 | Comments | ❌ Not available | ✅ `comment` | Only webhooks capture new comments |
 
 **Key takeaway:** Audit Logs and Webhooks have **zero overlap**. They cover disjoint event sets. A comprehensive monitoring strategy requires both:
+
 - **Webhooks** for real-time repo, discussion, and code activity
 - **Audit logs** (periodic export) for org management, security, billing, and compliance
 

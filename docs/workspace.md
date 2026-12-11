@@ -58,6 +58,7 @@ MCP configurations are stored in `~/.sakthai/mcp.json` (or persona configs under
 During runtime, tools are automatically discovered, filtered against configured `tools` allowlists, and prefixed with `<server_name>__` to prevent namespace collisions.
 
 Developers can inspect, probe, and list MCP tools using:
+
 ```bash
 sakthai mcp list [--persona <name>] [--json]
 sakthai mcp ping [<server_name>] [--persona <name>]

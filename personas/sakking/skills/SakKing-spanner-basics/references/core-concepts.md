@@ -8,13 +8,13 @@ SQL dialects: GoogleSQL and PostgreSQL.
 
 ## Key Features
 
-*   **Global Scale**: Spanner scales horizontally across rows, regions, and
+* **Global Scale**: Spanner scales horizontally across rows, regions, and
     continents.
-*   **Strong Consistency**: Spanner provides external consistency for
+* **Strong Consistency**: Spanner provides external consistency for
     transactions, ensuring that all reads see the most recent writes.
-*   **Multi-Dialect**: Supports GoogleSQL (ANSI 2011 with extensions) and
+* **Multi-Dialect**: Supports GoogleSQL (ANSI 2011 with extensions) and
     PostgreSQL.
-*   **Multi-Model**: Integrates relational, key-value, graph (Spanner Graph),
+* **Multi-Model**: Integrates relational, key-value, graph (Spanner Graph),
     and search capabilities.
 
 ## Architectures

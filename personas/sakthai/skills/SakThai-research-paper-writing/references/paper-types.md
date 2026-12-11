@@ -19,6 +19,7 @@ Guide for writing non-standard paper types: theory papers, survey/tutorial paper
 ### When to Write a Theory Paper
 
 Your paper should be a theory paper if:
+
 - The main contribution is a theorem, bound, impossibility result, or formal characterization
 - Experiments are supplementary validation, not the core evidence
 - The contribution advances understanding rather than achieving state-of-the-art numbers
@@ -86,6 +87,7 @@ $\epsilon$-stationary point.
 ```
 
 **Rules for theorem statements:**
+
 - State all assumptions explicitly (numbered, with names)
 - Include the formal bound, not just "converges at rate O(·)"
 - Add a plain-language corollary: "In particular, this means..."
@@ -229,6 +231,7 @@ The taxonomy is the core intellectual contribution of a survey. It should:
 - **Be visualized**: A figure showing the taxonomy is almost always helpful
 
 **Example taxonomy axes for "LLM Reasoning" survey:**
+
 - By technique: chain-of-thought, tree-of-thought, self-consistency, tool use
 - By training requirement: prompting-only, fine-tuned, RLHF
 - By reasoning type: mathematical, commonsense, logical, causal

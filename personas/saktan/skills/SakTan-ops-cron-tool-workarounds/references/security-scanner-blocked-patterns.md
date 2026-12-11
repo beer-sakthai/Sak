@@ -5,6 +5,7 @@
 ## 1. `write_file` to `/tmp` — "protected system/credential file"
 
 **Error:**
+
 ```
 Write denied: '/tmp/hermes-verify-healthcheck-yval.py' is a protected system/credential file.
 ```
@@ -12,6 +13,7 @@ Write denied: '/tmp/hermes-verify-healthcheck-yval.py' is a protected system/cre
 **Root cause:** The Tirith scanner in cron mode treats the `/tmp` directory as a system-level temp path. Writing files there from agent tools is denied as a credential/security risk, even for benign verification scripts.
 
 **Exception:** Python's `tempfile.NamedTemporaryFile(dir='/tmp')` called from within a `terminal()` command CAN write to `/tmp` because it runs inside a shell process, not through the `write_file` tool gate. This is safe for temp verification scripts:
+
 ```python
 # This works in terminal() even though write_file to /tmp is blocked:
 script = tempfile.NamedTemporaryFile(
@@ -38,6 +40,7 @@ On the ad-hoc verification naming convention, the system expects scripts at `/tm
 ## 2. `rm` — "Mass file deletion" security block
 
 **Error (after 3+ cumulative deletions in a session window):**
+
 ```
 Security scan — [CRITICAL] Mass file deletion in a short window: 4 non-build files were deleted within 20s.
 ```
@@ -56,6 +59,7 @@ You can batch multiple removals in one call. Single-file deletion even via `os.r
 ## 3. `execute_code` — "BLOCKED: cron mode"
 
 **Error:**
+
 ```
 BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Cron jobs run without a user present to approve it.
 ```
@@ -93,6 +97,7 @@ print('YAML parsed OK:', data['model_id'])
 ## 4. Pipe to interpreter — "curl | python3" blocked
 
 **Error:**
+
 ```
 Security scan — [HIGH] Pipe to interpreter: curl | python3: Command pipes output from 'curl' directly to interpreter 'python3'.
 ```
@@ -125,6 +130,7 @@ with open('/tmp/data.json') as f:
 ## 6. Heredoc with emoji — "variation selector characters detected"
 
 **Error:**
+
 ```
 Security scan — [MEDIUM] Variation selector characters detected: Content contains Unicode variation selectors (VS1-256)
 ```
@@ -132,6 +138,7 @@ Security scan — [MEDIUM] Variation selector characters detected: Content conta
 **Root cause:** The Tirith scanner inspects heredoc content for Unicode variation selectors (used in emoji like ✅ ⚠️ ❌ 🚀 🔥). When a `<< 'PYEOF'` heredoc contains emoji in the embedded code or strings, the scanner flags it as potential steganographic encoding.
 
 **Trigger examples:**
+
 ```bash
 # ❌ BLOCKED — emoji in heredoc strings or print statements:
 uv run python3 << 'PYEOF'
@@ -151,6 +158,7 @@ PYEOF
 **Workarounds (pick one):**
 
 1. **Write to file then run** (most reliable):
+
    ```bash
    # Step 1: write the script (no heredoc needed)
    write_file(path="/opt/data/hermes-verify-task.py", content="""..."""
@@ -160,6 +168,7 @@ PYEOF
    # Step 3: clean up
    uv run python3 -c "import os; os.remove('/opt/data/hermes-verify-task.py')"
    ```
+
    The `write_file` tool bypasses the heredoc scanner entirely because the content is streamed through the tool API, not via a shell heredoc.
 
 2. **Use text markers without emoji** (simplest for output):
@@ -170,6 +179,7 @@ PYEOF
    - `🚀` → `[DONE]`
 
 3. **Two-step tempfile** (when /tmp is accessible via Python):
+
    ```python
    # Inside a terminal() command, not a heredoc:
    uv run python3 -c "
@@ -182,6 +192,7 @@ PYEOF
    os.unlink(t.name)
    "
    ```
+
    The emoji is inside a Python string literal (passed via `-c`), not a shell heredoc — scanner doesn't inspect `-c` string content for variation selectors.
 
 ## When These Apply

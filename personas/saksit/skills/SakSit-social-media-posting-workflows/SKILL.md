@@ -67,6 +67,7 @@ Brief / Topic ──► Decode Intent & Check Stored Context (Drive/Memory)
 ## 3. Reference Documents
 
 For specialized platform rules, request decoder tables, and debugging runbooks:
+
 - [Beer's Brief Request Decoder Patterns](./references/beer-brief-request-patterns.md)
 - [Beer Story Framing & Tone Rules](./references/beer-story-framing-rules.md)
 - [Cross-Platform Adaptation Patterns](./references/cross-platform-adaptation-pattern.md)

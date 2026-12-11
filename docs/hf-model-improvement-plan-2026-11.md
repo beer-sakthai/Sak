@@ -54,6 +54,7 @@ flowchart TD
 ## 📅 Phased Implementation Timeline (7-Day Sprint)
 
 ### 🔴 Phase 1: Critical Bug Fixes & Metadata Hygiene (Day 1) — ✅ COMPLETED
+
 *Focus: Eliminate blocking errors and ensure all repositories pass Hugging Face Hub indexing.*
 
 - [x] **Task 1.1: Fix `sakthai-context-7b-128k` Weight Availability & Status Notice**
@@ -72,6 +73,7 @@ flowchart TD
 ---
 
 ### 🟡 Phase 2: GGUF Quantization & Local LLM Expansion (Days 2–3)
+
 *Focus: Capture the Ollama, llama.cpp, and LM Studio audience.*
 
 - [ ] **Task 2.1: Quantize `sakthai-context-1.5b-merged-v2`**
@@ -91,6 +93,7 @@ flowchart TD
 ---
 
 ### 🟢 Phase 3: Interactive Demo Spaces & Community Growth (Days 4–5) — ✅ COMPLETED
+
 *Focus: Turn static model repositories into interactive live demos.*
 
 - [x] **Task 3.1: Launch `sakthai-vision-demo` Space**
@@ -107,6 +110,7 @@ flowchart TD
 ---
 
 ### 🔵 Phase 4: Showcase Curation & Automated Health Monitoring (Days 6–7) — ✅ COMPLETED
+
 *Focus: Long-term discoverability, cross-promotion, and automated health checks.*
 
 - [x] **Task 4.1: Complete `sakthai-model-family` Collection (18/18 Items)**
@@ -137,6 +141,7 @@ flowchart TD
 ## 🛠️ Next Steps
 
 When you are ready to proceed, choose where to start:
+
 1. **Fix Critical Repositories First**: Immediately patch `sakthai-context-0.5b-tools-sft-v2` metadata and inspect `sakthai-context-7b-128k` weights.
 2. **Quantize v2 to GGUF**: Run `llama.cpp` quantization on `sakthai-context-1.5b-merged-v2` to boost its downloads.
 3. **Build Spaces First**: Scaffold the Gradio demo Spaces for Vision and TTS.

@@ -7,6 +7,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ## Code Review Agents
 
 ### code-reviewer
+
 **Best for**: Automated code quality checks on large codebases
 
 | Recommend When | Detection |
@@ -22,6 +23,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ---
 
 ### security-reviewer
+
 **Best for**: Security-focused code review
 
 | Recommend When | Detection |
@@ -38,6 +40,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ---
 
 ### test-writer
+
 **Best for**: Generating comprehensive test coverage
 
 | Recommend When | Detection |
@@ -55,6 +58,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ## Specialized Agents
 
 ### api-documenter
+
 **Best for**: API documentation generation
 
 | Recommend When | Detection |
@@ -71,6 +75,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ---
 
 ### performance-analyzer
+
 **Best for**: Finding performance bottlenecks
 
 | Recommend When | Detection |
@@ -87,6 +92,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ---
 
 ### ui-reviewer
+
 **Best for**: Frontend accessibility and UX review
 
 | Recommend When | Detection |
@@ -104,6 +110,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ## Utility Agents
 
 ### dependency-updater
+
 **Best for**: Safe dependency updates
 
 | Recommend When | Detection |
@@ -119,6 +126,7 @@ Subagents are specialized Claude instances that run in parallel, each with their
 ---
 
 ### migration-helper
+
 **Best for**: Framework/version migrations
 
 | Recommend When | Detection |

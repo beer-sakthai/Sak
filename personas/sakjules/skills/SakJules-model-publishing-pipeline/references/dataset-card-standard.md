@@ -91,9 +91,11 @@ what keeps the benchmark valid.
 ## 4. Lean rules inherited from the model-card standard
 
 - **One downloads badge, dynamic, never hardcoded.** For datasets:
+
   ```html
   <img src="https://img.shields.io/badge/dynamic/json?url=https%3A//huggingface.co/api/datasets/Nanthasit/REPO&query=%24.downloads&label=downloads&color=blue&cacheSeconds=3600" alt="Downloads"/>
   ```
+
   Not `shields.io/endpoint` — that renders `invalid properties: label, message`.
 - **No funnel sections** — no "Growing the Ecosystem", "Low-Download Gems",
   "Support the Project", no zero-download pleas.

@@ -3,11 +3,13 @@
 ## 2026-07-23: hf-bitsandbytes-quantization
 
 ### Summary
+
 Researched the bitsandbytes library's integration with Hugging Face Transformers for k-bit quantization (8-bit and 4-bit), enabling large model inference and training on consumer GPUs with dramatically reduced memory.
 
 ### Key Concepts
 
 **Three Main Features:**
+
 1. **8-bit optimizers** — block-wise quantization for Adam/AdamW/etc. maintaining 32-bit performance at fraction of memory cost
 2. **LLM.int8()** — vector-wise quantization for inference, quantizes most features to 8-bit, outliers handled with 16-bit matmul (no quality loss)
 3. **QLoRA (4-bit)** — quantizes model to 4-bit + trains LoRA adapters. Uses NF4 data type
@@ -15,6 +17,7 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 **Hardware Support:** NVIDIA CUDA, Intel XPU, Intel Gaudi HPU, CPU
 
 **BitsAndBytesConfig Parameters:**
+
 - `load_in_4bit=True/load_in_8bit=True` — enable quantization
 - `bnb_4bit_quant_type="nf4"` — NF4 (QLoRA paper) vs "fp4"
 - `bnb_4bit_compute_dtype=torch.bfloat16` — compute dtype for speed
@@ -24,12 +27,14 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 - `llm_int8_enable_fp32_cpu_offload=True` — offload to CPU
 
 **QLoRA Pipeline:**
+
 1. Load base model with `load_in_4bit=True`, `bnb_4bit_quant_type="nf4"`
 2. Apply PEFT LoRA config
 3. Train only LoRA adapters
 4. Merge or keep separate for inference
 
 **Resources:**
+
 - Paper: QLoRA (https://hf.co/papers/2305.14314)
 - Blog: "Making LLMs even more accessible with bitsandbytes, 4-bit quantization and QLoRA" (https://huggingface.co/blog/4bit-transformers-bitsandbytes)
 
@@ -38,6 +43,7 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 ## 2026-07-23: hf-hub-model-download-stats
 
 ### Summary
+
 Researched the Hugging Face Hub's model download counting methodology — how the Hub tracks downloads server-side using per-library query files, handles edge cases like Diffusers and GGUF, and provides Publisher Analytics for granular logs.
 
 ### Key Concepts
@@ -45,6 +51,7 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 **Query Files System:** The Hub counts downloads by monitoring HTTP GET/HEAD requests to library-specific query files. Default query files are `config.json`, `config.yaml`, `hyperparams.yaml`, `params.json`, `meta.yaml`. Libraries can override these with custom `countDownloads` filters.
 
 **Per-Library Query Files:**
+
 - **Default**: `config.json`, `config.yaml`, `hyperparams.yaml`, `params.json`, `meta.yaml`
 - **Nemo**: All `.nemo` files
 - **GGUF**: All `.gguf` files (self-contained, no library dependency)
@@ -55,6 +62,7 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 **Publisher Analytics:** Enterprise solution providing anonymized request-level access logs for organizations needing granular data (unique downloaders, CI/CD filtering, etc.).
 
 ### Resources
+
 - https://huggingface.co/docs/hub/en/models-download-stats — official docs
 - https://huggingface.co/docs/hub/en/publisher-analytics — Publisher Analytics
 
@@ -63,9 +71,11 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 ## 2026-07-24: hf-hub-upload-strategies (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive on uploading files, folders, and large models to the Hugging Face Hub. Covered all 7 major upload methods (CLI, Python API, resumable, Rust-accelerated, Xet-backed), their comparison matrix, use-case strategies, error handling patterns, and best practices.
 
 ### Key Insights
+
 - Comparison matrix of 9 upload methods across dimensions (resumable, concurrent, atomic)
 - `upload_large_folder` uses a `.hfupload` manifest for resumability
 - `hf_transfer` (Rust, `pip install hf_transfer`) provides 2-3× faster uploads for >5 GB files
@@ -76,6 +86,7 @@ Comprehensive deep-dive on uploading files, folders, and large models to the Hug
 - Always validate after upload with `api.repo_info()` or `api.list_repo_tree()`
 
 ### Also this run
+
 |- Fixed `author: SakThai` and `license: MIT` on all 84 SKILL.md files in the profile
 |- Pushed 85 files changed (674 additions) to GitHub
 
@@ -84,9 +95,11 @@ Comprehensive deep-dive on uploading files, folders, and large models to the Hug
 ## 2026-07-24: hf-transformers-generation-config-deep-dive (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (v5.14.0). Extended Entry 59 with full parameter reference, generation mode auto-detection, logits processor pipeline (16 stages), custom stopping criteria, SynthIDText watermarking, assisted generation (speculative decoding with DSLA), continuous batching for production serving, custom generation methods (Hub repos and callables), streaming (TextStreamer/TextIteratorStreamer), CFG via negative prompts, and 6 production best practices.
 
 ### Key Insights
+
 - **Length control**: Always prefer `max_new_tokens` over `max_length` to avoid prompt truncation
 - **Watermarking**: Two systems — SynthIDText (DeepMind, recommended) and simple WatermarkingConfig; both enable detection without state
 - **Speculative decoding**: 2-3x speedup with `assistant_model`; 1.5x with `prompt_lookup_num_tokens` (no assistant needed); DSLA adapts budget dynamically
@@ -97,6 +110,7 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 - **CFG**: Negative prompt guidance via `guidance_scale` (experimental)
 
 ### Fields covered in detail
+
 - 7 parameter categories (length, output, sampling, contrastive, watermarking, assisted, advanced) with 50+ parameters
 - 7 generation modes (greedy, sampling, beam, beam-sampling, contrastive, diverse beam, assisted)
 - Full logits processor pipeline order with 16 stages
@@ -107,6 +121,7 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 - 6 production best practices with code examples
 
 ### Repository search tag
+
 - Saved to ~/profiles/sakthai/skills/references/hf-learnings.md (Entry 91)
 
 ---
@@ -114,11 +129,13 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 ## 2026-07-24: hf-optimum-cpu-inference-deep-dive (Expanded Deep Dive)
 
 ### Summary
+
 Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on ONNX Runtime CPU, OpenVINO CPU, ExecuTorch edge inference, performance tuning for CPU architectures, and CPU inference optimization theory. The previous reference (39 lines) was expanded to ~250 lines with production-grade detail.
 
 ### Expanded Coverage
 
 **ONNX Runtime CPU Inference:**
+
 - Full ORTModelForXXX class table (13 classes mapped to Transformers equivalents)
 - Session configuration with all performance knobs (intra/inter_op_num_threads, graph optimization levels, execution modes)
 - Thread tuning rules of thumb by CPU type (4-core to 32-core)
@@ -128,6 +145,7 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 - 5 known limitations for LLM on CPU
 
 **OpenVINO CPU Inference:**
+
 - Full OVModelForXXX class table (9 classes)
 - Performance hints (LATENCY, THROUGHPUT, CUMULATIVE_THROUGHPUT)
 - INT4/INT8 weight compression with configurable group sizes (32/128/256)
@@ -135,11 +153,13 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 - Compilation cache (CACHE_DIR) for fast reload
 
 **ExecuTorch Edge Inference:**
+
 - Export and reload pipeline with INT8 quantization
 - Backend delegation (XNNPACK, MPS, CoreML)
 - Decision table for when to use each inference backend
 
 **CPU Inference Theory:**
+
 - Why CPU inference is memory-bandwidth bound (Roofline analysis)
 - Quantization-to-speedup mapping (FP32 → INT4 = ~6×)
 - Kernel fusion strategies (operator fusion, constant folding, layout optimization)
@@ -154,6 +174,7 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 ## 2026-07-24: hf-mcp-server (Deep Dive — Source Code Analysis)
 
 ### Summary
+
 Deep-dive into the official `huggingface/hf-mcp-server` (⭐263) open-source repository. Analyzed the full source tree to document all 28 built-in MCP tools, the bouquet/mix tool-grouping system, proxy tools via CSV, Gradio Space dynamic discovery, sandbox execution, Hub Jobs, and the HF Skills directory resource extension. Prior knowledge was limited to setup; this adds tool-level API reference, configuration reference for all env vars, and architectural understanding.
 
 ### Canonical Built-in Tools (from tool-ids.ts)
@@ -260,6 +281,7 @@ news,https://example.com/mcp,JSON
 ### HF Skills Resources (SEP-2640)
 
 The server supports the `io.modelcontextprotocol/skills` extension via `resources/directory/read`. The `HF_SKILLS_DIR` environment variable points to a prebuilt skills distribution directory containing a `skill://index.json` with:
+
 - Per-entry frontmatter, url + digest
 - `archives[]` array with `.tar.gz` archives
 - Full expanded SKILL.md tree
@@ -268,6 +290,7 @@ The server supports the `io.modelcontextprotocol/skills` extension via `resource
 ### Gradio Space MCP Integration
 
 Gradio apps (6.x+) can become MCP servers with `mcp_server=True` in `.launch()` or `export GRADIO_MCP_SERVER=True`. The HF MCP Server's `use_space` tool discovers MCP spaces dynamically at runtime. The `dynamic_space_tool` module handles:
+
 - Runtime discovery of MCP-compatible Spaces
 - Schema resolution (tools/list → tool definitions)
 - Direct tool calling (tools/call)
@@ -289,6 +312,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 | **Docker** | `docker pull ghcr.io/evalstate/hf-mcp-server:latest` |
 
 ### Key Insights
+
 - The MCP server repo is at `huggingface/hf-mcp-server` (not in the huggingface-hub Python package) — it's a standalone TypeScript/Node.js project
 - It uses `pnpm` for build management with Corepack (v10.12.3)
 - Three npm packages: `@llmindset/hf-mcp-server` (STDIO), `@llmindset/hf-mcp-server-http` (StreamableHTTP), `@llmindset/hf-mcp-server-json` (StreamableHTTP JSON) — all v0.3.35
@@ -298,6 +322,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 - The `hf_fs` tool is the primary entry point — it handles most Hub interactions and is the most commonly used
 
 ### Resources
+
 - Source repo: https://github.com/huggingface/hf-mcp-server
 - NPM package: `@llmindset/hf-mcp-server` (v0.3.35)
 - Settings page: https://huggingface.co/settings/mcp
@@ -311,6 +336,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 ## 2026-07-24: hf-trl-grpo-deep-dive (Deep Dive — Full Source & Docs Analysis)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face TRL library's GRPOTrainer implementation — the Group Relative Policy Optimization (GRPO) algorithm that powers DeepSeek-R1 and modern LLM reasoning RL. Covers the full algorithm (generation, advantage computation, KL estimation, loss computation), all 5 loss formulations (GRPO, DAPO, Dr. GRPO, SAPO, VESPO), GRPOConfig parameters, reward function patterns (sync/async, multi-task, format, accuracy, logging), vLLM integration (colocate/server mode with importance sampling correction), environment factory for agent training, multi-environment routing, VLM training, and entropy regularization (static + adaptive).
 
 ### Core Algorithm: 4-Step Pipeline
@@ -320,12 +346,15 @@ GRPO is an **online learning algorithm** — it iteratively improves using data 
 **Step 1 — Generate completions:** At each training step, sample a batch of prompts and generate G completions (controlled by `num_generations`, default 8) per prompt using the current policy π_θ.
 
 **Step 2 — Compute advantage (group normalization):** For each group of G completions, compute rewards using reward function(s), then normalize within the group:
+
 ```
 Â_{i,t} = (r_i - mean(r)) / std(r)
 ```
+
 This group-relative normalization is what gives GRPO its name — it compares completions for the same prompt against each other rather than using a separate value function (critic), eliminating the need for a value model entirely (major memory saving vs PPO).
 
 **Advantage scaling options** (controlled by `scale_rewards` in GRPOConfig):
+
 | Value | Behavior |
 |-------|----------|
 | `"group"` (default) | Local group-level normalization — mean at group, std at group. Can introduce question-level difficulty bias. |
@@ -333,17 +362,21 @@ This group-relative normalization is what gives GRPO its name — it compares co
 | `"batch"` | Mean at group level, std at batch level — more robust reward shaping (recommended by Lite PPO paper) |
 
 **Step 3 — Estimate KL divergence:** Uses the Schulman et al. (2020) KL approximator (not the exact KL) to penalize divergence from reference policy:
+
 ```
 D_KL[π_θ || π_ref] = π_ref(o_t|...)/π_θ(o_t|...) - log(π_ref/π_θ) - 1
 ```
+
 Controlled by `beta` parameter. Default is 0.0 (KL term disabled) — modern research (Open-Reasoner-Zero, DAPO, Understanding R1-Zero-Like) shows KL not essential. Set `beta` to non-zero to enable.
 
 **Step 4 — Compute loss:** The objective maximizes advantage while keeping the model close to the reference:
+
 ```
 L_GRPO(θ) = -1/Σ|o_i| * Σ_i Σ_t [ (π_θ / π_θ_stopgrad) * Â_{i,t} - β * D_KL ]
 ```
 
 When `num_iterations > 1` (multiple updates per generation), uses a clipped Surrogate objective:
+
 ```
 L = -1/Σ|o_i| * Σ_i Σ_t [ min(r(θ)Â, clip(r(θ), 1-ε, 1+ε)Â) - β*D_KL ]
 ```
@@ -361,11 +394,15 @@ L = -1/Σ|o_i| * Σ_i Σ_t [ min(r(θ)Â, clip(r(θ), 1-ε, 1+ε)Â) - β*D_KL ]
 **Key insight about DAPO vs GRPO:** In long-CoT scenarios, the original GRPO's sample-level loss under-penalizes longer responses, leading to poorer quality outputs. DAPO's token-level normalization assigns more balanced rewards regardless of response length, making it the TRL default.
 
 ### SAPO Soft Gating Mechanism
+
 SAPO replaces GRPO's binary clipping with a sigmoid-based soft gating function:
+
 ```
 f_{i,t}(x) = σ(τ_{i,t}(x - 1)) * 4/τ_{i,t}
 ```
+
 where τ depends on advantage sign:
+
 - τ_pos = 1.0 (default) for positive advantage (good actions — permissive)
 - τ_neg = 1.05 (default) for negative advantage (bad actions — stricter)
 
@@ -374,6 +411,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 ### GRPOConfig — Complete Parameter Reference
 
 **Generation parameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `num_generations` | 8 | Completions per prompt (G). Batch size must be divisible by this |
@@ -386,6 +424,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `repetition_penalty` | 1.0 | Penalty for repeating tokens |
 
 **RL hyperparameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `beta` | 0.0 | KL penalty coefficient (0 = disabled) |
@@ -399,6 +438,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `mask_truncated_completions` | False | Mask truncated sequences in loss computation |
 
 **SAPO/VESPO-specific:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `sapo_temperature_pos` | 1.0 | τ_pos for positive advantage (SAPO) |
@@ -409,6 +449,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `vespo_lambda_neg` | 2.0 | VESPO λ for negative advantage |
 
 **Entropy regularization:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `entropy_coef` | 0.0 | Entropy bonus coefficient (static) |
@@ -420,6 +461,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `top_entropy_quantile` | 1.0 | Entropy computed over top-quantile tokens only |
 
 **vLLM acceleration:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `use_vllm` | False | Enable vLLM for generation |
@@ -433,12 +475,14 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `vllm_importance_sampling_clip_min` | None | Lower bound for importance sampling ratio |
 
 **Transformers continuous batching:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `use_transformers_continuous_batching` | False | Use transformers' built-in continuous batching (no server needed) |
 | `transformers_continuous_batching_config` | None | Dict: `use_cuda_graph`, `max_memory_percent` (default 0.5) |
 
 **Agent training:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `max_tool_calling_iterations` | None | Max tool call loops per generation |
@@ -449,6 +493,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `importance_sampling_level` | `"token"` | Token or sequence level for IS |
 
 **Logging & debugging:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `log_completions` | False | Log sample completions for inspection |
@@ -460,9 +505,11 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 When using vLLM for generation, the inference engine and training engine can produce different outputs due to precision effects and hardware optimization — creating a distribution shift that turns the on-policy RL problem into an off-policy one.
 
 **Truncated Importance Sampling (TIS)** corrects this by clipping the importance weight ρ:
+
 ```
 ρ ← clip(ρ, C_min, C_max)
 ```
+
 Generalized from the original TIS paper (single upper-bound) to two-sided clipping, inspired by IcePop.
 
 **Masked Importance Sampling (MIS)** sets out-of-range ratios to zero, discarding those samples from the gradient entirely.
@@ -477,6 +524,7 @@ Generalized from the original TIS paper (single upper-bound) to two-sided clippi
 ### Reward Functions — Complete Pattern Reference
 
 **Signature requirements:**
+
 - Accept `prompts`, `completions`, `completion_ids`, `trainer_state`, `log_extra`, `log_metric`, `environments`, and any dataset column names as keyword args
 - Return `list[float | None]` — one float per completion, or None to skip that reward for that sample
 - Can be sync (`def`) or async (`async def`) — async functions run concurrently via `asyncio.gather`
@@ -497,6 +545,7 @@ Generalized from the original TIS paper (single upper-bound) to two-sided clippi
 GRPO supports **agent training** where models call tools during generation and learn from the outcome:
 
 **Tools** (`tools=`) — stateless Python functions (sync or async) with type hints and Google-style docstrings:
+
 ```python
 def multiply(a: int, b: int) -> int:
     \"\"\"Multiplies two integers.\"\"\"
@@ -504,6 +553,7 @@ def multiply(a: int, b: int) -> int:
 ```
 
 **Environments** (`environment_factory=`) — stateful objects with reserved methods:
+
 - `reset(**kwargs)` — required; returns prompt string or None
 - `get_reward() -> float` — optional; environment self-scores its internal state
 - Any public method → exposed as a tool to the model
@@ -553,11 +603,13 @@ def multiply(a: int, b: int) -> int:
 ### Scaling to 70B+ Models
 
 To train a 70B model with GRPO on multiple nodes:
+
 1. **DeepSpeed ZeRO-3** — distributes model states across GPUs
 2. **vLLM server mode** — separate node(s) for generation
 3. **SLURM allocation** — e.g., 4 training nodes + 1 vLLM node
 
 SLURM script pattern:
+
 ```bash
 #SBATCH --nodes=5 --gres=gpu:8
 srun --nodes=4 accelerate launch ... train_grpo.py --server_ip $VLLM_NODE &
@@ -576,6 +628,7 @@ srun --nodes=1 trl vllm-serve --model Qwen/Qwen2.5-72B --tensor_parallel_size 8 
 - Multi-environment routing via dataset `environment` column enables single training run across heterogeneous tasks
 
 ### Resources
+
 - TRL GRPO Trainer docs: https://huggingface.co/docs/trl/main/en/grpo_trainer
 - DeepSeekMath paper (original GRPO): https://hf.co/papers/2402.03300
 - DeepSeek-R1 paper: https://hf.co/papers/2501.12948
@@ -593,6 +646,7 @@ srun --nodes=1 trl vllm-serve --model Qwen/Qwen2.5-72B --tensor_parallel_size 8 
 ## 2026-07-24: hf-peft-prefix-tuning-and-p-tuning
 
 ### Summary
+
 Researched Prefix Tuning and P-Tuning — two established "soft prompting" PEFT methods that train small continuous prompt embeddings (virtual tokens) rather than modifying model weights. Also covers Prompt Tuning as the third member of this family. These methods are distinct from LoRA/DoRA in that they add trainable tokens to the input or hidden states rather than low-rank weight decompositions.
 
 ### Key Concepts
@@ -608,12 +662,14 @@ PEFT groups Prefix Tuning, P-Tuning, and Prompt Tuning under "Soft Prompting" �
 Prefix Tuning prepends a sequence of trainable "prefix" vectors to the keys and values of the multi-head attention at every transformer layer. These prefix vectors are not actual token embeddings — they are continuous parameters that interact with the attention mechanism as if they were key-value pairs from virtual tokens.
 
 **Mechanism:**
+
 - Adds `num_virtual_tokens` learnable vectors per transformer layer
 - Vectors are split: half for key prefix, half for value prefix (`2 * num_layers * hidden` per prefix)
 - A **PrefixEncoder** (2-layer MLP) transforms the raw embeddings — the MLP is discarded after training, keeping only the learned prefix
 - The prefix is concatenated with the actual KV cache at each attention layer during forward pass
 
 **Configuration (`PrefixTuningConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual prefix tokens per layer |
@@ -622,6 +678,7 @@ Prefix Tuning prepends a sequence of trainable "prefix" vectors to the keys and 
 | `init_weights="zero"` | Initialize so prefix is near no-op (reduces training variance) |
 
 **Code Example:**
+
 ```python
 from peft import PrefixTuningConfig, get_peft_model
 
@@ -637,6 +694,7 @@ model.print_trainable_parameters()
 
 **KV-Cache Initialization (new in main):**
 PEFT now supports `initialize_kv_prefix_from_text()` — initializes the prefix from an existing text's KV cache instead of random. Only works when `prefix_projection=False` (raw KV prefix).
+
 ```python
 from peft import initialize_kv_prefix_from_text
 initialize_kv_prefix_from_text(
@@ -647,6 +705,7 @@ initialize_kv_prefix_from_text(
 ```
 
 **Key Properties:**
+
 - 1000x fewer params than full fine-tuning, comparable performance
 - Works better in low-data settings
 - Introduces latency because prefix is concatenated at every layer's attention (unlike Prompt Tuning)
@@ -661,12 +720,14 @@ initialize_kv_prefix_from_text(
 P-Tuning injects trainable prompt embeddings anywhere in the input sequence (not just prepended), optimized by a prompt encoder (bidirectional LSTM or MLP). Designed primarily for NLU tasks and works with both GPT and BERT-style models.
 
 **Mechanism:**
+
 - Adds `num_virtual_tokens` learnable embeddings inserted at chosen positions in the input
 - A **prompt encoder** (LSTM with 2 layers by default, or MLP) reparameterizes the embeddings to find better continuous prompts
 - Introduces **anchor tokens** — special tokens that indicate component boundaries in the input, improving performance
 - Unlike Prefix Tuning: (1) tokens can go anywhere in the sequence (not just beginning), (2) tokens are only added to the input embedding layer (not every transformer layer), (3) anchor tokens provide structural hints
 
 **Configuration (`PromptEncoderConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual tokens to insert |
@@ -676,6 +737,7 @@ P-Tuning injects trainable prompt embeddings anywhere in the input sequence (not
 | `encoder_reparameterization_type` | "MLP" or "LSTM" (default: MLP) |
 
 **Code Example:**
+
 ```python
 from peft import PromptEncoderConfig, get_peft_model
 
@@ -690,6 +752,7 @@ model.print_trainable_parameters()
 ```
 
 **Key Properties:**
+
 - Original paper: "GPT Understands, Too" (Liu et al., 2021)
 - On LAMA knowledge probing, GPT recovers 64% P@1 (20+ point improvement over previous best)
 - Comparable or better than BERT on SuperGLUE in supervised and few-shot settings
@@ -704,6 +767,7 @@ model.print_trainable_parameters()
 The simplest soft prompting method — a single learnable embedding prepended to the input. No per-layer injection, no encoder network. Soft prompt is just a single `nn.Embedding` layer.
 
 **Configuration (`PromptTuningConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual tokens prepended |
@@ -712,6 +776,7 @@ The simplest soft prompting method — a single learnable embedding prepended to
 | `tokenizer_name_or_path` | Tokenizer for the init text |
 
 **Code Example:**
+
 ```python
 from peft import PromptTuningConfig, PromptTuningInit, get_peft_model
 
@@ -728,6 +793,7 @@ model.print_trainable_parameters()
 ```
 
 **Key Properties:**
+
 - Most parameter-efficient of the three (only input embeddings, no encoder)
 - Original paper: "The Power of Scale for Parameter-Efficient Prompt Tuning" (Lester et al., 2021)
 - Performance scales with model size — large models match full fine-tuning
@@ -749,6 +815,7 @@ model.print_trainable_parameters()
 | Year/Paper | 2021 (Li & Liang) | 2021 (Liu et al.) | 2021 (Lester et al.) |
 
 ### Resources
+
 - Prefix Tuning paper: https://hf.co/papers/2101.00190
 - P-Tuning paper (GPT Understands, Too): https://hf.co/papers/2103.10385
 - Prompt Tuning paper: https://hf.co/papers/2104.08691
@@ -764,6 +831,7 @@ model.print_trainable_parameters()
 ## 2026-07-24: hf-hub-fsspec (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Hub's fsspec integration via `HfFileSystem` — a Pythonic file-system interface to the Hub that enables treating remote repositories and buckets as local filesystems. Used by pandas, DuckDB, Zarr, Dask, Polars, and any library supporting the fsspec protocol. Covers architecture, URL scheme, 60+ methods, authentication, integrations, performance tradeoffs, and production best practices.
 
 ### Architecture
@@ -794,6 +862,7 @@ hf://[<repo_type_prefix>]<repo_id>[@<revision>]/<path/in/repo>
 | **Path** | `/data/train.csv` | Path inside the repository |
 
 **Examples:**
+
 - `hf://bert-base-uncased/config.json` — model file
 - `hf://datasets/username/my-dataset/data/train.csv` — dataset file  
 - `hf://spaces/username/my-space/app.py` — Space file
@@ -884,6 +953,7 @@ hf://[<repo_type_prefix>]<repo_id>[@<revision>]/<path/in/repo>
 ### Integrations (Full Ecosystem)
 
 **Pandas:**
+
 ```python
 import pandas as pd
 # Read from Hub
@@ -896,6 +966,7 @@ df.to_parquet("hf://buckets/my-username/my-bucket/results.parquet")
 ```
 
 **DuckDB (remote SQL queries on Hub files):**
+
 ```python
 from huggingface_hub import HfFileSystem
 import duckdb
@@ -907,6 +978,7 @@ df = duckdb.query(f"SELECT col1, COUNT(*) FROM '{fs_file}' GROUP BY col1").df()
 ```
 
 **Zarr (array store):**
+
 ```python
 import zarr, numpy as np
 # Write
@@ -918,6 +990,7 @@ with zarr.open_group("hf://my-username/my-model/embeddings", mode="r") as root:
 ```
 
 **Dask & Polars:**
+
 ```python
 # Dask
 import dask.dataframe as dd
@@ -983,6 +1056,7 @@ df = pl.read_csv("hf://datasets/my-username/my-dataset/train.csv")
 7. **Avoid for model weight downloads** — use `hf_hub_download` for large checkpoints (it supports resumption, `hf_transfer`, and local caching)
 
 ### Resources
+
 - HfFileSystem guide: https://huggingface.co/docs/huggingface_hub/main/en/guides/hf_file_system
 - HfFileSystem API reference: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/hf_file_system
 - fsspec documentation: https://filesystem-spec.readthedocs.io/en/latest/
@@ -993,16 +1067,19 @@ df = pl.read_csv("hf://datasets/my-username/my-dataset/train.csv")
 ## 2026-07-24: hf-datasets-server-advanced-query (Deep Dive — Full API Reference with Real-World Testing)
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets Server REST API — every endpoint tested live against `stanfordnlp/imdb`. Covers /splits, /first-rows, /rows (with offset/length), /search, /filter (with where/orderby), /parquet, /size, /statistics, /is-valid. Documents real response structures, error behavior, pagination mechanics, the filter predicate syntax, and partial indexing limits (5GB ceiling for /filter).
 
 ### Endpoint Reference
 
 #### 1. `/splits` — List configs and splits
+
 Returns all config/split tuples for a dataset.
 
 ```
 GET https://datasets-server.huggingface.co/splits?dataset=stanfordnlp/imdb
 ```
+
 ```json
 {
   "splits": [
@@ -1016,10 +1093,12 @@ GET https://datasets-server.huggingface.co/splits?dataset=stanfordnlp/imdb
 ```
 
 **Notes:**
+
 - Always use fully qualified dataset names (e.g. `stanfordnlp/imdb`, not `imdb`)
 - The `pending` and `failed` arrays show splits that are still processing or errored
 
 #### 2. `/first-rows` — Quick preview of first rows
+
 Returns the first rows of a split with feature metadata. No pagination — always shows exactly 100 rows (the first page).
 
 ```
@@ -1027,6 +1106,7 @@ GET https://datasets-server.huggingface.co/first-rows?dataset=stanfordnlp/imdb&c
 ```
 
 **Response structure:**
+
 ```json
 {
   "dataset": "stanfordnlp/imdb",
@@ -1043,6 +1123,7 @@ GET https://datasets-server.huggingface.co/first-rows?dataset=stanfordnlp/imdb&c
 ```
 
 **Feature type mapping:**
+
 | HF Type | dtype | JSON representation |
 |---------|-------|-------------------|
 | Value   | string/int/float/bool | `{"dtype": "string", "_type": "Value"}` |
@@ -1052,11 +1133,13 @@ GET https://datasets-server.huggingface.co/first-rows?dataset=stanfordnlp/imdb&c
 **Key insight:** ClassLabel features return integer indices in `rows`, not string labels. Map from the `features[].type.names` array.
 
 #### 3. `/rows` — Paginated row access with optional WHERE filter
+
 ```
 GET https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&config=plain_text&split=train&offset=0&length=3
 ```
 
 **Parameters:**
+
 | Param | Required | Default | Notes |
 |-------|----------|---------|-------|
 | `dataset` | Yes | — | Fully qualified name |
@@ -1067,6 +1150,7 @@ GET https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&config=
 | `where` | No | — | **Predicate string** (not JSON!) |
 
 **Response:**
+
 ```json
 {
   "features": [...],
@@ -1078,6 +1162,7 @@ GET https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&config=
 ```
 
 **The `where` parameter uses predicate syntax, not JSON:**
+
 - Correct: `"label">0` or `"label">=0 AND "label"<=1`
 - Correct: `"name"='Simone' OR "children"=0`
 - INCORRECT: `{"label": 1}` (JSON object — silently ignored on `/rows`)
@@ -1088,6 +1173,7 @@ GET https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&config=
 **Pagination:** `num_rows_total` gives total rows, `num_rows_per_page` is the page size. Iterate by incrementing `offset` by `length` each request.
 
 #### 4. `/filter` — Full-featured row filtering
+
 The dedicated filtering endpoint with proper predicate support.
 
 ```
@@ -1095,6 +1181,7 @@ GET https://datasets-server.huggingface.co/filter?dataset=ibm/duorc&config=SelfR
 ```
 
 **Supported operators in `where`:**
+
 | Operator | Example | Note |
 |----------|---------|------|
 | `=` (equals) | `"age"=30` | String values use single quotes: `"name"='Alice'` |
@@ -1106,20 +1193,24 @@ GET https://datasets-server.huggingface.co/filter?dataset=ibm/duorc&config=SelfR
 | `NOT` | `NOT "age"=30` | |
 
 **Sorting with `orderby`:**
+
 - Ascending (default): `orderby="age"`
 - Descending: `orderby="age" DESC`
 
 **Partial indexing warning:**
 Datasets > 5GB are only partially indexed for /filter. Check the `partial` field:
+
 - `"partial": true` — filtering is on first 5GB only
 - `"partial": false` — full dataset indexed
 
 #### 5. `/search` — Text search within a split
+
 ```
 GET https://datasets-server.huggingface.co/search?dataset=stanfordnlp/imdb&config=plain_text&split=train&query=terrible&limit=2
 ```
 
 **Parameters:**
+
 | Param | Required | Description |
 |-------|----------|-------------|
 | `dataset` | Yes | Fully qualified |
@@ -1132,11 +1223,13 @@ GET https://datasets-server.huggingface.co/search?dataset=stanfordnlp/imdb&confi
 **Behavior observed:** The search endpoint returned a 502 Bad Gateway for the imdb dataset with "terrible" — suggesting search may time out on large textual datasets. Tends to work better on smaller or structured datasets.
 
 #### 6. `/parquet` — List available Parquet exports
+
 ```
 GET https://datasets-server.huggingface.co/parquet?dataset=stanfordnlp/imdb
 ```
 
 **Response:**
+
 ```json
 {
   "parquet_files": [
@@ -1164,11 +1257,13 @@ GET https://datasets-server.huggingface.co/parquet?dataset=stanfordnlp/imdb
 ```
 
 **Key insights:**
+
 - Parquet URL path uses `refs%2Fconvert%2Fparquet` (URL-encoded `refs/convert/parquet`) — auto-generated by HF
 - Each split has its own Parquet file(s) with size in bytes
 - Multiple Parquet files per split if the dataset is large (sharded)
 
 **Usage with DuckDB/Polars:**
+
 ```python
 from huggingface_hub import HfFileSystem
 import duckdb
@@ -1180,11 +1275,13 @@ df = duckdb.query(f"SELECT * FROM read_parquet('{url}') WHERE label = 1 LIMIT 10
 ```
 
 #### 7. `/size` — Dataset size breakdown
+
 ```
 GET https://datasets-server.huggingface.co/size?dataset=stanfordnlp/imdb&config=plain_text
 ```
 
 **Response:**
+
 ```json
 {
   "size": {
@@ -1216,6 +1313,7 @@ GET https://datasets-server.huggingface.co/size?dataset=stanfordnlp/imdb&config=
 ```
 
 **Field meanings:**
+
 | Field | Meaning |
 |-------|---------|
 | `num_bytes_original_files` | Size of original (non-Parquet) data files |
@@ -1226,11 +1324,13 @@ GET https://datasets-server.huggingface.co/size?dataset=stanfordnlp/imdb&config=
 **Compression ratio signal:** Compare `num_bytes_parquet_files` vs `num_bytes_memory` to estimate Parquet compression ratio. For imdb: ~20MB vs 33MB per split (~1.6x compression on text).
 
 #### 8. `/statistics` — Column-level statistics
+
 ```
 GET https://datasets-server.huggingface.co/statistics?dataset=stanfordnlp/imdb&config=plain_text&split=train
 ```
 
 **Response:**
+
 ```json
 {
   "num_examples": 25000,
@@ -1282,11 +1382,13 @@ GET https://datasets-server.huggingface.co/statistics?dataset=stanfordnlp/imdb&c
 **Histogram interpretation:** 10-bin histogram. `bin_edges` has 11 values (edges of 10 bins). `hist[i]` = count of rows in range `[bin_edges[i], bin_edges[i+1])`.
 
 #### 9. `/is-valid` — Check dataset viewer status
+
 ```
 GET https://datasets-server.huggingface.co/is-valid?dataset=stanfordnlp/imdb
 ```
 
 **Response:**
+
 ```json
 {
   "preview": true,
@@ -1310,10 +1412,13 @@ GET https://datasets-server.huggingface.co/is-valid?dataset=stanfordnlp/imdb
 | 502 | Bad Gateway | Timeout on large search queries |
 
 **Error response format:**
+
 ```json
 {"error": "The dataset has been renamed. Please use the current dataset name."}
 ```
+
 or
+
 ```json
 {"error": "Parameter 'where' contains errors or invalid symbols"}
 ```
@@ -1342,6 +1447,7 @@ or
 9. **Single config vs multi-config**: Datasets with one config return `/splits` normally; `/configs` endpoint returns "Not Found" for single-config datasets — use `/splits` to discover configs instead
 
 ### Resources
+
 - Datasets Server OpenAPI spec: https://datasets-server.huggingface.co/openapi.json (uses ReDoc)
 - Filter docs: https://huggingface.co/docs/dataset-viewer/en/filter
 - Rows docs: https://huggingface.co/docs/dataset-viewer/en/rows
@@ -1354,21 +1460,26 @@ or
 ## 2026-07-24: hf-transformers-gguf-integration (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive into the Transformers v4.46+ GGUF integration — loading GGUF format models directly via `AutoModelForCausalLM.from_pretrained()` with `gguf_file` parameter, without requiring llama.cpp Python bindings. Covers the GGUF format architecture, all quantization types (Q2_K through Q8_0 with bit-widths and formulas), the hub integration (GGUF viewer, JS parser, model discovery), conversion workflow, supported architectures, and production best practices.
 
 ### GGUF Format Overview
+
 GGUF (GPT-Generated Unified Format) is a **single-file binary format** that bundles both model metadata and tensors, designed for use with GGML/llama.cpp — a fast C/C++ inference framework. Unlike tensor-only formats (safetensors), GGUF encodes:
+
 - Standardized metadata header (architecture, tokenizer config, hyperparameters)
 - All tensor weights in a single file
 - Support for many quantized data types (2-bit through 8-bit)
 
 **Key advantages:**
+
 - Single-file deployment (no `model-00001-of-00002.safetensors` splits)
 - Extreme memory efficiency via quantization (4-bit and below)
 - Community standard for local/edge inference (LlamaFile, Ollama, LM Studio)
 - Hub-native viewer for inspecting metadata & tensors without downloading
 
 ### Transformers GGUF Integration (v4.46+)
+
 Starting in Transformers v4.46, you can load GGUF models **directly** without llama-cpp-python:
 
 ```python
@@ -1388,6 +1499,7 @@ model = AutoModelForCausalLM.from_pretrained(
 **Mechanism:** The `gguf_file` parameter tells Transformers to locate the specified GGUF file within the model repo, parse its metadata header to determine the architecture (e.g., LlamaForCausalLM, MistralForCausalLM), and load the weights into the appropriate PyTorch model class — converting quantized weights back to the specified float dtype.
 
 ### Supported Architectures
+
 | Architecture | Transformers Class |
 |---|---|
 | Llama / Llama-2 / Llama-3 | `LlamaForCausalLM` |
@@ -1403,6 +1515,7 @@ model = AutoModelForCausalLM.from_pretrained(
 | Whisper | `WhisperForConditionalGeneration` |
 
 ### Complete GGUF Quantization Type Reference
+
 All quantization types from the GGUF specification, as documented on the Hub:
 
 | Type | Bits/Weight | Block Structure | Category |
@@ -1431,7 +1544,9 @@ All quantization types from the GGUF specification, as documented on the Hub:
 **Picking the right quantization:** K-quant types (Q2_K–Q6_K) are the recommended family — they use importance-aware block sizing. Q4_K_M is the default choice for most users (4.5 bpw, good quality). Q5_K_M for higher quality when you have the memory. Q2_K for extreme compression (small but reduced reasoning). The newer IQ (Importance-aware Quant) types push below 3 bits for specialized use cases.
 
 ### GGUF ↔ Transformers Conversion Workflow
+
 **HF → GGUF:** Use llama.cpp's conversion script:
+
 ```bash
 python ${llama_cpp_dir}/convert-hf-to-gguf.py ${hf_model_directory} \
     --outfile model.q4_k_m.gguf --outtype q4_k_m
@@ -1440,12 +1555,14 @@ python ${llama_cpp_dir}/convert-hf-to-gguf.py ${hf_model_directory} \
 **GGUF → Transformers:** Load directly with `gguf_file` parameter. Once loaded, you can continue training with PEFT LoRA, export to safetensors, or convert back to GGUF.
 
 ### Hub Integration Features
+
 1. **GGUF File Viewer** — Built-in viewer showing metadata & tensor info on model pages
 2. **@huggingface/gguf parser** — JS package that parses GGUF metadata from remote URLs
 3. **Tag filtering** — https://huggingface.co/models?library=gguf
 4. **Library tag** — Repos use `library_name: gguf` in YAML frontmatter
 
 ### Production Best Practices
+
 1. **Q4_K_M** for best quality/size trade-off; Q5_K_M for higher quality
 2. **Load with bfloat16** on compatible hardware for optimal dequantization speed
 3. **GGUF for deployment**, safetensors for training — or load GGUF then PEFT LoRA
@@ -1453,6 +1570,7 @@ python ${llama_cpp_dir}/convert-hf-to-gguf.py ${hf_model_directory} \
 5. **Always specify `--outtype`** when converting; default may not match needs
 
 ### Resources
+
 - Transformers GGUF docs: https://huggingface.co/docs/transformers/en/gguf
 - Hub GGUF docs: https://huggingface.co/docs/hub/en/gguf
 - llama.cpp repo: https://github.com/ggml-org/llama.cpp
@@ -1504,6 +1622,7 @@ The Hub's built-in GGUF file viewer provides a web UI for inspecting GGUF files 
 | **Key-values** | Model architecture, tokenizer config, hyperparameters |
 
 **Example URLs:**
+
 - `https://huggingface.co/TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF?show_tensors=mixtral-8x7b-instruct-v0.1.Q4_0.gguf`
 - `https://huggingface.co/TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF/tree/main?show_tensors=mixtral-8x7b-instruct-v0.1.Q5_K_M.gguf`
 
@@ -1542,6 +1661,7 @@ The [`ggml-org/gguf-my-repo`](https://huggingface.co/spaces/ggml-org/gguf-my-rep
 The Hub documents 25+ quantization types across 3 families. Here's the canonical classification:
 
 **Unquantized / Float Types:**
+
 | Type | Bits/Weight | Notes |
 |------|-------------|-------|
 | F64 | 64 | Double-precision IEEE 754 |
@@ -1554,6 +1674,7 @@ The Hub documents 25+ quantization types across 3 families. Here's the canonical
 | I8 | 8 | 8-bit integer |
 
 **K-Quant Types (Recommended — Importance-Aware Block Sizing):**
+
 | Type | Bits/Weight | Block Structure | Use Case |
 |------|-------------|-----------------|----------|
 | Q8_K | 8.0 | 256 weights/block | Intermediate results, near-lossless |
@@ -1568,6 +1689,7 @@ The Hub documents 25+ quantization types across 3 families. Here's the canonical
 | Q2_K | 2.625 | 16 blocks × 16 weights | Extreme compression, reduced reasoning |
 
 **Importance-Aware Quant (IQ) Types (Sub-3-bit):**
+
 | Type | Bits/Weight | Notes |
 |------|-------------|-------|
 | IQ4_NL | 4.25 | 256-weight super-blocks + importance matrix |
@@ -1581,6 +1703,7 @@ The Hub documents 25+ quantization types across 3 families. Here's the canonical
 | IQ1_M | 1.75 | 1-bit medium variant |
 
 **Next-Generation Types:**
+
 | Type | Bits/Weight | Description |
 |------|-------------|-------------|
 | TQ1_0 | ~1.0 | Ternary quantization (weights in {-1, 0, +1}) |
@@ -1604,6 +1727,7 @@ Q8_0, Q8_1, Q5_0, Q5_1, Q4_0, Q4_1 — these use simple round-to-nearest quantiz
 ### Supported Architectures (Current as of Transformers v5.14.1)
 
 The `ggml.py` module supports GGUF loading for these architectures:
+
 - **Llama family:** Llama, Llama-2, Llama-3, Gemma2, Gemma3, Gemma4
 - **Mistral family:** Mistral, Mixtral
 - **Qwen family:** Qwen2, Qwen2MoE, Qwen3, MiniMax-M2.1 (added March 2026)
@@ -1624,6 +1748,7 @@ The `ggml.py` module supports GGUF loading for these architectures:
 ### Zero-Cost Relevance
 
 Every feature documented here is **100% free and open-source**:
+
 - Transformers GGUF loading — no API calls, no inference credits
 - Hub tensor viewer — free, no download required
 - `gguf-my-repo` Space — free Community hardware
@@ -1633,6 +1758,7 @@ Every feature documented here is **100% free and open-source**:
 For Beer's use case: His 0.5B (380 MB) and 1.5B (934 MB) GGUF models can be loaded and experimented with directly via Transformers on CPU — no GPU needed. The June 2026 small model optimisation makes this even more efficient.
 
 ### References
+
 - Transformers GGUF docs: https://huggingface.co/docs/transformers/en/gguf
 - Hub GGUF docs: https://huggingface.co/docs/hub/en/gguf
 - GGUF quantization types: https://huggingface.co/docs/hub/en/gguf#quantization-types

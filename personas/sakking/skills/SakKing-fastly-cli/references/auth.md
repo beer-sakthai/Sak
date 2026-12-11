@@ -217,6 +217,7 @@ fastly service list
 ```
 
 **Priority order**:
+
 1. `--token` flag (with a raw API token)
 2. `FASTLY_API_TOKEN` environment variable
 3. Default stored token (configured via `fastly auth use`)

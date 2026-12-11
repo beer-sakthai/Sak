@@ -1,6 +1,7 @@
 # Sample Prompts
 
 * User prompt:
+
 ```
 I want to use `prod` as development environment.
 copy the tuned model `projects/${PROJECT_NUMBER}/locations/${REGION}/models/${MODEL_ID}`

@@ -5,11 +5,13 @@ Guide to running evaluation across multiple GPUs using data parallelism and tens
 ## Overview
 
 Distributed evaluation speeds up benchmarking by:
+
 - **Data Parallelism**: Split evaluation samples across GPUs (each GPU has full model copy)
 - **Tensor Parallelism**: Split model weights across GPUs (for large models)
 - **Pipeline Parallelism**: Split model layers across GPUs (for very large models)
 
 **When to use**:
+
 - Data Parallel: Model fits on single GPU, want faster evaluation
 - Tensor/Pipeline Parallel: Model too large for single GPU
 
@@ -20,6 +22,7 @@ Distributed evaluation speeds up benchmarking by:
 Each GPU loads a full copy of the model and processes a subset of evaluation data.
 
 **Single Node (8 GPUs)**:
+
 ```bash
 accelerate launch --multi_gpu --num_processes 8 \
   -m lm_eval --model hf \
@@ -37,6 +40,7 @@ accelerate launch --multi_gpu --num_processes 8 \
 Split model weights across GPUs for models too large for single GPU.
 
 **Without accelerate launcher**:
+
 ```bash
 lm_eval --model hf \
   --model_args \
@@ -50,6 +54,7 @@ lm_eval --model hf \
 **With 8 GPUs**: 70B model (140GB) / 8 = 17.5GB per GPU ✅
 
 **Advanced sharding**:
+
 ```bash
 lm_eval --model hf \
   --model_args \
@@ -63,6 +68,7 @@ lm_eval --model hf \
 ```
 
 **Options**:
+
 - `device_map_option`: `"auto"` (default), `"balanced"`, `"balanced_low_0"`
 - `max_memory_per_gpu`: Max memory per GPU (e.g., `"40GB"`)
 - `max_cpu_memory`: Max CPU memory for offloading
@@ -73,6 +79,7 @@ lm_eval --model hf \
 Use both for very large models.
 
 **Example: 70B model on 16 GPUs (2 copies, 8 GPUs each)**:
+
 ```bash
 accelerate launch --multi_gpu --num_processes 2 \
   -m lm_eval --model hf \
@@ -89,6 +96,7 @@ accelerate launch --multi_gpu --num_processes 2 \
 ### Configuration with `accelerate config`
 
 Create `~/.cache/huggingface/accelerate/default_config.yaml`:
+
 ```yaml
 compute_environment: LOCAL_MACHINE
 distributed_type: MULTI_GPU
@@ -99,6 +107,7 @@ mixed_precision: bf16
 ```
 
 **Then run**:
+
 ```bash
 accelerate launch -m lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -112,6 +121,7 @@ vLLM provides highly optimized distributed inference.
 ### Tensor Parallelism
 
 **Single Node (4 GPUs)**:
+
 ```bash
 lm_eval --model vllm \
   --model_args \
@@ -128,6 +138,7 @@ lm_eval --model vllm \
 ### Data Parallelism
 
 **Multiple model replicas**:
+
 ```bash
 lm_eval --model vllm \
   --model_args \
@@ -144,6 +155,7 @@ lm_eval --model vllm \
 ### Combined Tensor + Data Parallelism
 
 **Example: 8 GPUs = 4 TP × 2 DP**:
+
 ```bash
 lm_eval --model vllm \
   --model_args \
@@ -180,6 +192,7 @@ lm_eval --model vllm \
 ### Data Replication
 
 **8 replicas on 8 GPUs**:
+
 ```bash
 torchrun --nproc-per-node=8 --no-python \
   lm_eval --model nemo_lm \
@@ -195,6 +208,7 @@ torchrun --nproc-per-node=8 --no-python \
 ### Tensor Parallelism
 
 **4-way tensor parallelism**:
+
 ```bash
 torchrun --nproc-per-node=4 --no-python \
   lm_eval --model nemo_lm \
@@ -209,6 +223,7 @@ torchrun --nproc-per-node=4 --no-python \
 ### Pipeline Parallelism
 
 **2 TP × 2 PP on 4 GPUs**:
+
 ```bash
 torchrun --nproc-per-node=4 --no-python \
   lm_eval --model nemo_lm \
@@ -300,17 +315,20 @@ Model fits on single GPU?
 ### Memory Estimation
 
 **Rule of thumb**:
+
 ```
 Memory (GB) = Parameters (B) × Precision (bytes) × 1.2 (overhead)
 ```
 
 **Examples**:
+
 - 7B FP16: 7 × 2 × 1.2 = 16.8GB ✅ Fits A100 40GB
 - 13B FP16: 13 × 2 × 1.2 = 31.2GB ✅ Fits A100 40GB
 - 70B FP16: 70 × 2 × 1.2 = 168GB ❌ Need TP=4 or TP=8
 - 70B BF16: 70 × 2 × 1.2 = 168GB (same as FP16)
 
 **With tensor parallelism**:
+
 ```
 Memory per GPU = Total Memory / TP
 ```
@@ -323,6 +341,7 @@ Memory per GPU = Total Memory / TP
 ### HuggingFace with SLURM
 
 **Submit job**:
+
 ```bash
 #!/bin/bash
 #SBATCH --nodes=4
@@ -338,6 +357,7 @@ srun accelerate launch --multi_gpu \
 ```
 
 **Submit**:
+
 ```bash
 sbatch eval_job.sh
 ```
@@ -345,6 +365,7 @@ sbatch eval_job.sh
 ### Manual Multi-Node Setup
 
 **On each node, run**:
+
 ```bash
 accelerate launch \
   --multi_gpu \
@@ -359,6 +380,7 @@ accelerate launch \
 ```
 
 **Environment variables**:
+
 - `MASTER_IP`: IP of rank 0 node
 - `NODE_RANK`: 0, 1, 2, 3 for each node
 
@@ -367,6 +389,7 @@ accelerate launch \
 ### 1. Start Small
 
 Test on small sample first:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-70b-hf,parallelize=True \
@@ -385,6 +408,7 @@ watch -n 1 nvidia-smi
 ```
 
 Look for:
+
 - GPU utilization > 90%
 - Memory usage stable
 - All GPUs active
@@ -409,6 +433,7 @@ Look for:
 ### 5. Check Communication
 
 For data parallelism, check network bandwidth:
+
 ```bash
 # Should see InfiniBand or high-speed network
 nvidia-smi topo -m
@@ -419,17 +444,21 @@ nvidia-smi topo -m
 ### "CUDA out of memory"
 
 **Solutions**:
+
 1. Increase tensor parallelism:
+
    ```bash
    --model_args tensor_parallel_size=8  # Was 4
    ```
 
 2. Reduce batch size:
+
    ```bash
    --batch_size 4  # Was 16
    ```
 
 3. Lower precision:
+
    ```bash
    --model_args dtype=int8  # Quantization
    ```
@@ -437,11 +466,13 @@ nvidia-smi topo -m
 ### "NCCL error" or Hanging
 
 **Check**:
+
 1. All GPUs visible: `nvidia-smi`
 2. NCCL installed: `python -c "import torch; print(torch.cuda.nccl.version())"`
 3. Network connectivity between nodes
 
 **Fix**:
+
 ```bash
 export NCCL_DEBUG=INFO  # Enable debug logging
 export NCCL_IB_DISABLE=0  # Use InfiniBand if available
@@ -450,11 +481,13 @@ export NCCL_IB_DISABLE=0  # Use InfiniBand if available
 ### Slow Evaluation
 
 **Possible causes**:
+
 1. **Data loading bottleneck**: Preprocess dataset
 2. **Low GPU utilization**: Increase batch size
 3. **Communication overhead**: Reduce parallelism degree
 
 **Profile**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -468,6 +501,7 @@ lm_eval --model hf \
 **Symptom**: GPU 0 at 100%, others at 50%
 
 **Solution**: Use `device_map_option=balanced`:
+
 ```bash
 --model_args parallelize=True,device_map_option=balanced
 ```

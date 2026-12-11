@@ -51,12 +51,14 @@ def concatenate_datasets(
 ### Horizontal (axis=1)
 
 **Map-style:**
+
 - All datasets must have the **same number of rows** (`ValueError` if not)
 - Checks column names are unique across datasets (`_check_column_names`)
 - Uses `pyarrow.concat_tables(axis=1)` — column-wise concat
 - No index offsetting needed; flattens indices if present
 
 **Iterable:**
+
 - Wraps ex_iterables in `HorizontallyConcatenatedMultiSourcesExamplesIterable`
 - Rebaches Arrow ex_iterables to ensure consistent batch sizes
 - The Arrow batch size is determined by `get_arrow_writer_batch_size_from_features()` or `config.DEFAULT_MAX_BATCH_SIZE` (typically 1000)
@@ -125,6 +127,7 @@ indices = (offsets.reshape(1, -1) + np.arange(min_length).reshape(-1, 1)).flatte
 ```
 
 Example: lengths [3, 4, 5], offsets [0, 3, 7], min_length=3
+
 ```
 offsets        → [[0, 3, 7]]
 arange(0..3)   → [[0], [1], [2]]
@@ -141,6 +144,7 @@ indices = (indices + offsets).flatten()
 ```
 
 Example: lengths [3, 4, 3], offsets [0, 3, 7], max_length=4
+
 ```
 arange(0..4) → [[0],[1],[2],[3]]
 mod lengths  → [[0,0,0],[1,1,1],[2,2,2],[0,3,0]]
@@ -167,6 +171,7 @@ for start, end in chunks:
 ```
 
 For lengths [3, 4, 3]:
+
 - Chunk (0,3): take indices 0,1,2 from each of 3 datasets → [0,3,7,1,4,8,2,5,9]; datasets 0 and 2 exhausted
 - Chunk (3,4): take index 3 from remaining dataset 1 → [6]
 - Final: [0,3,7,1,4,8,2,5,9,6] — exactly 10 = 3+4+3 samples, each appearing once

@@ -12,6 +12,7 @@ Fetched: 2026-07-30
 When you visit a model page on the Hugging Face Hub, you'll see a "Google Colab"/ "Kaggle" button in the "Use this model" drop down. Clicking this will generate a ready-to-run notebook with basic code to load and test the model. This is perfect for quick prototyping, inference testing, or fine-tuning experiments — all without leaving your browser.
 
 Users can also access a ready-to-run notebook by appending /colab to the model card's URL. As an example, for Gemma 3 4B IT model:
+
 - Model: https://huggingface.co/google/gemma-3-4b-it
 - Colab: https://huggingface.co/google/gemma-3-4b-it/colab
 - Kaggle: https://huggingface.co/google/gemma-3-4b-it/kaggle

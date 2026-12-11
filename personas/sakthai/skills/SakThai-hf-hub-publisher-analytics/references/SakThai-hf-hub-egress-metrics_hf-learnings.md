@@ -15,6 +15,7 @@ Comprehensive reference on the Hugging Face Hub egress metrics system — a feat
 **Egress** refers to data transfer out of the Hugging Face Hub to users and services. Every time you download a model, stream a dataset, pull a Space Docker image, or access a file via the Hub API, you consume egress bandwidth.
 
 Key egress sources:
+
 - **Model downloads** — `transformers`, `safetensors`, GGUF, and other model files downloaded via `from_pretrained()` or direct HTTP
 - **Dataset downloads** — data files streamed or downloaded via `datasets.load_dataset()` or the Datasets Server API
 - **Space traffic** — Docker image pulls, model downloads within Spaces, and inference widget requests
@@ -115,6 +116,7 @@ The Hugging Face Hub cache system (`~/.cache/huggingface/hub/`) stores previousl
 - **Prevents re-downloads** of large model files across sessions
 - **Store cache on large disk** if processing many models
 - **Monitor cache size** with `huggingface_hub` utilities:
+
   ```python
   from huggingface_hub import scan_cache_dir
   cache_info = scan_cache_dir()
@@ -183,9 +185,11 @@ While the dashboard requires authentication, the expected flow is:
 ---
 
 ## Skill Created
+
 `hf-hub-egress-metrics/` — complete reference with dashboard access, org breakdown, CDN coverage, PRO plan bandwidth benefits, and zero-cost monitoring strategies.
 
 ## Sources
+
 - HF Hub Changelog: `https://huggingface.co/changelog/egress` (Jul 21, 2026)
 - HF Hub Billing Docs: `https://huggingface.co/docs/hub/en/billing`
 - HF Hub Rate Limits: `https://huggingface.co/docs/hub/en/rate-limits`

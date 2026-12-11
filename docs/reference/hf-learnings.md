@@ -3,13 +3,16 @@
 ## 2026-07-26: hf-candle — Candle v0.11.0: Hugging Face's Minimalist Rust ML Framework for Serverless Inference (Topic #399)
 
 ### Summary
+
 Comprehensive deep-dive into **Candle** — Hugging Face's minimalist ML framework for Rust, focused on serverless inference without Python overhead. Covers architecture (candle-core, candle-nn, candle-transformers, candle-examples), backends (CPU, CUDA, Metal, MKL, WASM), quantization support (llama.cpp GGUF types Q4_0 through Q8_0), weight format compatibility (safetensors, npz, ggml, PyTorch, ONNX), and the full model zoo (30+ models spanning LLMs, vision, audio, and multimodal). Includes PyTorch↔Candle API cheatsheet, zero-cost usage patterns, and comparison with burn/tch-rs/dfdx Rust ML frameworks. Current version: 0.11.0 (2026).
 
 **Files created:**
+
 - `hf-candle/SKILL.md` (author: SakThai, license: MIT) — Complete reference with architecture, model zoo, quantization, installation, zero-cost patterns
 - `hf-candle/references/hf-learnings.md` — Learning log entry
 
 **Sources:**
+
 - GitHub README: https://github.com/huggingface/candle
 - Candle Book: https://huggingface.github.io/candle/
 - crates.io: candle-core 0.11.0
@@ -21,6 +24,7 @@ Comprehensive deep-dive into **Candle** — Hugging Face's minimalist ML framewo
 ## 2026-07-25: hf-openenv-agentic-execution — Hugging Face OpenEnv v0.4.1: Agentic RL Environments (Topic #385)
 
 ### Summary
+
 Comprehensive deep-dive into **OpenEnv** — Hugging Face's unified framework for building, deploying, and interacting with isolated execution environments for agentic reinforcement learning. Covers architecture (Gymnasium-style API over HTTP/WebSocket), MCP tool integration (ListToolsAction, CallToolAction), Rubric composable reward system, container-first design, cloud sandbox providers (Docker, Daytona, ACA), RL training integration (TRL, Unsloth, torchforge), environment anatomy (openenv.yaml, models, server, client), and zero-cost patterns. OpenEnv v0.4.1 experimental, governed by a technical committee including Meta-PyTorch, Nvidia, and Hugging Face.
 
 **Files updated:** `hf-openenv-agentic-execution/SKILL.md` (author: SakThai, license: MIT) + `references/hf-learnings.md` with full architecture, API reference, MCP integration deep-dive, Rubric system, RL training patterns, zero-cost analysis.
@@ -32,6 +36,7 @@ Comprehensive deep-dive into **OpenEnv** — Hugging Face's unified framework fo
 ## 2026-07-25: hf-bitsandbytes-quantization-deep-dive-v2 — bitsandbytes v0.50.0: New 4-bit GEMM, MPS, ROCm Stable, CPU Performance (Topic #383)
 
 ### Summary
+
 Comprehensive deep-dive refresh of bitsandbytes quantization covering the **v0.50.0** release (2026-07-25). Includes: new fused 4-bit GEMM kernels for inference (up to 4× faster at batch sizes 2–64), stable AMD ROCm support (out of preview), Apple Silicon MPS backend with all 4-bit and LLM.int8() configurations working, CPU performance improvements (1.1× to 20× on x86-64 and ARM64), Windows ARM64 support, new AdEMAMix optimizer with 8-bit and paged variants, and major breaking changes (min PyTorch 2.4, removed research module, non-blockwise optimizers, and legacy sparse ops). Covers the full memory benchmark comparison (405B QLoRA on 8×H100 with 256GB RAM), 4-bit vs 8-bit vs AWQ vs GPTQ comparison matrix, and complete migration guide from v0.43→v0.50.
 
 **Files updated:** `hf-bitsandbytes-quantization/SKILL.md` (version 2.0.0) + `references/hf-learnings.md` (470 lines, 19KB) with architecture details, hardware matrix, parameter reference, training pipelines, optimizer catalog, and zero-cost patterns.
@@ -41,6 +46,7 @@ Comprehensive deep-dive refresh of bitsandbytes quantization covering the **v0.5
 ## 2026-07-25: hf-trackio-experiment-tracking — Hugging Face Trackio: Free Experiment Tracking with Buckets and Spaces (Topic #367)
 
 ### Summary
+
 Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Face's lightweight, free experiment tracking Python library built on top of Storage Buckets and Spaces. Trackio is a drop-in replacement for WandB/MLflow with a core codebase of <3,000 lines, designed for zero-cost experiment tracking. Key differentiator: everything including hosting on Hugging Face is **free**. Integrates with Transformers (via `TrackioCallback`), TRL (via `TrackioTRL`), and general Python training loops. Features a Gradio dashboard that can run locally, on Hugging Face Spaces (free), or on a self-hosted server. Agent-friendly CLI and Python APIs designed for autonomous ML experiments.
 
 ### Key Findings
@@ -84,6 +90,7 @@ Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Fac
 | **Self-hosted** | `trackio.init(server_url="...")` | Server storage | Hosting costs |
 
 ### Zero-Cost Patterns
+
 - Dashboard on HF Spaces: zero hosting cost, persistent storage via free Bucket tier
 - `import trackio as wandb`: instant migration from paid WandB
 - Local dashboard for personal use: no infrastructure required
@@ -91,9 +98,11 @@ Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Fac
 - Agent/LLM use: CLI commands structured for autonomous execution
 
 ### Skill Created
+
 `hf-trackio-experiment-tracking/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md (full API reference, dashboard deployment modes, integrations, zero-cost patterns).
 
 ### Sources
+
 - https://huggingface.co/docs/trackio/en/index
 - https://huggingface.co/docs/trackio/en/quickstart
 - https://huggingface.co/docs/trackio/en/api
@@ -107,6 +116,7 @@ Comprehensive deep-dive into **Trackio** (`huggingface-trackio`) — Hugging Fac
 ## 2026-07-25: hf-inference-router-openai-compatible-endpoint — Practical Patterns Deep-Dive (Topic #363)
 
 ### Summary
+
 Comprehensive deep-dive into the HF Inference Router's practical usage patterns — covering the new **Responses API (beta)** with event-driven streaming and Remote MCP, **structured outputs** with Pydantic/JSON Schema via both `chat.completions` and `responses` APIs, **function calling** execution patterns with tool_choice control, advanced **pricing model** (free tier, Custom Provider Key, Organization billing), and the full **18-provider ecosystem** with capability matrix. Builds on Topic #361 (Router architecture and API surface) to add real-world usage patterns, zero-cost strategies, and the latest Inference Providers features.
 
 ### Key Findings
@@ -124,6 +134,7 @@ Comprehensive deep-dive into the HF Inference Router's practical usage patterns 
 | **Agent integrations** | Dedicated guides for OpenCode, Pi, Codex, Claude Code, Hermes Agent — drop-in OpenAI-compatible setup |
 
 ### Zero-Cost Patterns
+
 - Use `:cheapest` policy or check `is_free` in `/v1/models` for free routing
 - Responses API works on free models with tool support
 - Custom Provider Key lets you use existing provider free tiers
@@ -131,9 +142,11 @@ Comprehensive deep-dive into the HF Inference Router's practical usage patterns 
 - Cache responses and batch requests to conserve credits
 
 ### Skill Updated
+
 `hf-inference-router-openai-compatible-endpoint/` — SKILL.md + references/hf-learnings.md with practical patterns deep-dive.
 
 ### Sources
+
 - https://huggingface.co/docs/inference-providers/en/guides/responses-api
 - https://huggingface.co/docs/inference-providers/en/guides/structured-output
 - https://huggingface.co/docs/inference-providers/en/guides/function-calling
@@ -147,9 +160,11 @@ Comprehensive deep-dive into the HF Inference Router's practical usage patterns 
 ## 2026-07-25: hf-gradio-server-mode — Gradio 6 Server Mode (gr.Server) Complete Reference (Topic #351)
 
 ### Summary
+
 Comprehensive deep dive into Gradio 6's `gr.Server` (Server mode) — introduced in 6.10.0. A FastAPI-based API server that exposes Gradio's queue, SSE streaming, concurrency control, and MCP capabilities **without a UI**. Unlike `gr.Blocks()` which renders a full web interface, `gr.Server` is designed for pure API/microservice deployment with OpenAPI docs, standard FastAPI routes (`.get()`, `.post()`, etc.), and built-in Gradio event infrastructure. Key insight: `gr.Server` inherits directly from FastAPI (via `gradio.routes.App`), so all standard FastAPI methods work directly.
 
 ### Key Findings
+
 - **True FastAPI inheritance**: `gr.Server` is an actual FastAPI subclass — can use middleware, routers, dependency injection, WebSocket, sub-applications
 - **`@server.api()` decorator**: Registers functions as Gradio API endpoints with queue, SSE streaming, concurrency control, batch processing
 - **MCP namespace**: `server.mcp.tool()`, `server.mcp.resource()`, `server.mcp.prompt()` — native MCP decorators on the server instance
@@ -162,12 +177,14 @@ Comprehensive deep dive into Gradio 6's `gr.Server` (Server mode) — introduced
 - **Env var**: `GRADIO_SERVER_MODE_ENABLED=1` set on launch
 
 ### API Surface
+
 - `server.api(fn, name, queue, concurrency_limit, batch, stream_every, ...)` — Gradio endpoint decorator
 - `server.mcp.tool(name)` / `.resource(uri)` / `.prompt(name)` — MCP decorators
 - All FastAPI methods: `.get()`, `.post()`, `.add_middleware()`, `.include_router()`, etc.
 - `server.launch(server_name, server_port, auth_dependency, mcp_server, ...)` — start server
 
 ### Skill Created
+
 `hf-gradio-server-mode/` — complete skill with SKILL.md and references/hf-learnings.md (256 lines, full API reference, 8 usage patterns, comparison matrix, MCP integration deep dive).
 
 ---
@@ -175,9 +192,11 @@ Comprehensive deep dive into Gradio 6's `gr.Server` (Server mode) — introduced
 ## 2026-07-25: hf-gradio-6-native-plot-components — Gradio 6 Native Plot Components Complete Reference (Topic #351)
 
 ### Summary
+
 Comprehensive deep dive into Gradio 6's native plot component family (`gr.LinePlot`, `gr.ScatterPlot`, `gr.BarPlot`, and the generic `gr.Plot`). These components provide declarative, DataFrame-backed charting with client-side rendering (built on Vega-Altair), eliminating the need for matplotlib/plotly for common use cases. All three share the **identical API** with over 20 dedicated parameters for axis configuration, color mapping, binning, aggregation, tooltips, and layout.
 
 ### Key Findings
+
 - **Three native plot components**: `gr.LinePlot`, `gr.ScatterPlot`, `gr.BarPlot` — all share identical constructor API
 - **Client-side rendering**: Uses Vega-Altair in browser; no server CPU for rendering
 - **Direct DataFrame input**: Accepts `pd.DataFrame` directly, or a callable returning one
@@ -191,6 +210,7 @@ Comprehensive deep dive into Gradio 6's native plot component family (`gr.LinePl
 - **Performance advantage**: Native plots send DataFrame as JSON to browser → 10-100x smaller payload than serialized mpl figures
 
 ### API Parameters (shared by LinePlot, ScatterPlot, BarPlot)
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `value` | `pd.DataFrame \| Callable \| None` | Data or callable returning data |
@@ -209,6 +229,7 @@ Comprehensive deep dive into Gradio 6's native plot component family (`gr.LinePl
 | `height` | `int \| None` | Plot height in px |
 
 ### Skill Created
+
 `hf-gradio-6-native-plot-components/` — complete skill with SKILL.md and references/hf-learnings.md.
 
 ---
@@ -216,9 +237,11 @@ Comprehensive deep dive into Gradio 6's native plot component family (`gr.LinePl
 ## 2026-07-24: hf-hub-exceptions-retry-deep-dive
 
 ### Summary
+
 Deep dive into the `huggingface_hub v1.24.0` exception hierarchy (40+ custom exception types) and built-in retry/backoff mechanism. Covers `HfHubHTTPError` with its 10+ subclasses, `http_backoff()` with exponential backoff and rate-limit awareness, session management, and practical error handling patterns.
 
 ### Key Findings
+
 - **HfHubHTTPError(HTTPError, OSError)** base with `.request_id`, `.server_message`, `.response`, `.append_to_message()`
 - http_backoff defaults: max_retries=5, base_wait=1s, max_wait=8s, retry on (408, 429, 500, 502, 503, 504) + network exceptions
 - Rate limit parsing via `Ratelimit` and `Retry-After` headers (IETF draft)
@@ -227,6 +250,7 @@ Deep dive into the `huggingface_hub v1.24.0` exception hierarchy (40+ custom exc
 - Disable retries: pass empty tuples to retry_on_exceptions/retry_on_status_codes
 
 ### Skill Created
+
 `mlops/hf-hub-exceptions-retry/` — complete reference with hierarchy diagram, retry parameters, and usage patterns.
 
 ---
@@ -234,9 +258,11 @@ Deep dive into the `huggingface_hub v1.24.0` exception hierarchy (40+ custom exc
 ## 2026-07-24: hf-datasets-faiss-vector-search-deep-dive
 
 ### Summary
+
 Deep dive into FAISS vector search integration in Hugging Face Datasets. Covers the full API surface: add_faiss_index (with factory strings, GPU, custom indexes, metric types), query via get_nearest_examples/search, persistence with save/load_faiss_index, and advanced direct FAISS index access for range_search. FAISS enables datasets to function as vector databases for RAG, semantic search, and deduplication — all without external services.
 
 ### Key API
+
 - `add_faiss_index(column, index_name, device, string_factory, metric_type, custom_index, batch_size, train_size, faiss_verbose, dtype)` — create index
 - `get_nearest_examples(index_name, query, k)` — retrieve closest examples with scores
 - `search(index_name, query, k)` — returns scores + indices only
@@ -245,6 +271,7 @@ Deep dive into FAISS vector search integration in Hugging Face Datasets. Covers 
 - `get_index(index_name).faiss_index` — access raw FAISS index for advanced operations
 
 ### Key Insights
+
 - Default index type is IndexFlatL2 (exact, brute-force). For speed use string_factory: IVF, HNSW, PQ
 - GPU support via device parameter (single, all, or specific GPUs)
 - Remote URI loading (S3, HTTP) supported since datasets v2.11.0
@@ -255,11 +282,13 @@ Deep dive into FAISS vector search integration in Hugging Face Datasets. Covers 
 ## 2026-07-23: hf-bitsandbytes-quantization
 
 ### Summary
+
 Researched the bitsandbytes library's integration with Hugging Face Transformers for k-bit quantization (8-bit and 4-bit), enabling large model inference and training on consumer GPUs with dramatically reduced memory.
 
 ### Key Concepts
 
 **Three Main Features:**
+
 1. **8-bit optimizers** — block-wise quantization for Adam/AdamW/etc. maintaining 32-bit performance at fraction of memory cost
 2. **LLM.int8()** — vector-wise quantization for inference, quantizes most features to 8-bit, outliers handled with 16-bit matmul (no quality loss)
 3. **QLoRA (4-bit)** — quantizes model to 4-bit + trains LoRA adapters. Uses NF4 data type
@@ -267,6 +296,7 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 **Hardware Support:** NVIDIA CUDA, Intel XPU, Intel Gaudi HPU, CPU
 
 **BitsAndBytesConfig Parameters:**
+
 - `load_in_4bit=True/load_in_8bit=True` — enable quantization
 - `bnb_4bit_quant_type="nf4"` — NF4 (QLoRA paper) vs "fp4"
 - `bnb_4bit_compute_dtype=torch.bfloat16` — compute dtype for speed
@@ -276,12 +306,14 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 - `llm_int8_enable_fp32_cpu_offload=True` — offload to CPU
 
 **QLoRA Pipeline:**
+
 1. Load base model with `load_in_4bit=True`, `bnb_4bit_quant_type="nf4"`
 2. Apply PEFT LoRA config
 3. Train only LoRA adapters
 4. Merge or keep separate for inference
 
 **Resources:**
+
 - Paper: QLoRA (https://hf.co/papers/2305.14314)
 - Blog: "Making LLMs even more accessible with bitsandbytes, 4-bit quantization and QLoRA" (https://huggingface.co/blog/4bit-transformers-bitsandbytes)
 
@@ -290,6 +322,7 @@ Researched the bitsandbytes library's integration with Hugging Face Transformers
 ## 2026-07-23: hf-hub-model-download-stats
 
 ### Summary
+
 Researched the Hugging Face Hub's model download counting methodology — how the Hub tracks downloads server-side using per-library query files, handles edge cases like Diffusers and GGUF, and provides Publisher Analytics for granular logs.
 
 ### Key Concepts
@@ -297,6 +330,7 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 **Query Files System:** The Hub counts downloads by monitoring HTTP GET/HEAD requests to library-specific query files. Default query files are `config.json`, `config.yaml`, `hyperparams.yaml`, `params.json`, `meta.yaml`. Libraries can override these with custom `countDownloads` filters.
 
 **Per-Library Query Files:**
+
 - **Default**: `config.json`, `config.yaml`, `hyperparams.yaml`, `params.json`, `meta.yaml`
 - **Nemo**: All `.nemo` files
 - **GGUF**: All `.gguf` files (self-contained, no library dependency)
@@ -307,6 +341,7 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 **Publisher Analytics:** Enterprise solution providing anonymized request-level access logs for organizations needing granular data (unique downloaders, CI/CD filtering, etc.).
 
 ### Resources
+
 - https://huggingface.co/docs/hub/en/models-download-stats — official docs
 - https://huggingface.co/docs/hub/en/publisher-analytics — Publisher Analytics
 
@@ -315,9 +350,11 @@ Researched the Hugging Face Hub's model download counting methodology — how th
 ## 2026-07-24: hf-hub-upload-strategies (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive on uploading files, folders, and large models to the Hugging Face Hub. Covered all 7 major upload methods (CLI, Python API, resumable, Rust-accelerated, Xet-backed), their comparison matrix, use-case strategies, error handling patterns, and best practices.
 
 ### Key Insights
+
 - Comparison matrix of 9 upload methods across dimensions (resumable, concurrent, atomic)
 - `upload_large_folder` uses a `.hfupload` manifest for resumability
 - `hf_transfer` (Rust, `pip install hf_transfer`) provides 2-3× faster uploads for >5 GB files
@@ -328,6 +365,7 @@ Comprehensive deep-dive on uploading files, folders, and large models to the Hug
 - Always validate after upload with `api.repo_info()` or `api.list_repo_tree()`
 
 ### Also this run
+
 |- Fixed `author: SakThai` and `license: MIT` on all 84 SKILL.md files in the profile
 |- Pushed 85 files changed (674 additions) to GitHub
 
@@ -336,9 +374,11 @@ Comprehensive deep-dive on uploading files, folders, and large models to the Hug
 ## 2026-07-24: hf-transformers-generation-config-deep-dive (Deep Dive)
 
 ### Summary
+
 Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (v5.14.0). Extended Entry 59 with full parameter reference, generation mode auto-detection, logits processor pipeline (16 stages), custom stopping criteria, SynthIDText watermarking, assisted generation (speculative decoding with DSLA), continuous batching for production serving, custom generation methods (Hub repos and callables), streaming (TextStreamer/TextIteratorStreamer), CFG via negative prompts, and 6 production best practices.
 
 ### Key Insights
+
 - **Length control**: Always prefer `max_new_tokens` over `max_length` to avoid prompt truncation
 - **Watermarking**: Two systems — SynthIDText (DeepMind, recommended) and simple WatermarkingConfig; both enable detection without state
 - **Speculative decoding**: 2-3x speedup with `assistant_model`; 1.5x with `prompt_lookup_num_tokens` (no assistant needed); DSLA adapts budget dynamically
@@ -349,6 +389,7 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 - **CFG**: Negative prompt guidance via `guidance_scale` (experimental)
 
 ### Fields covered in detail
+
 - 7 parameter categories (length, output, sampling, contrastive, watermarking, assisted, advanced) with 50+ parameters
 - 7 generation modes (greedy, sampling, beam, beam-sampling, contrastive, diverse beam, assisted)
 - Full logits processor pipeline order with 16 stages
@@ -359,6 +400,7 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 - 6 production best practices with code examples
 
 ### Repository search tag
+
 - Saved to ~/profiles/sakthai/skills/references/hf-learnings.md (Entry 91)
 
 ---
@@ -366,11 +408,13 @@ Comprehensive deep-dive into Transformers' GenerationConfig and generate() API (
 ## 2026-07-24: hf-optimum-cpu-inference-deep-dive (Expanded Deep Dive)
 
 ### Summary
+
 Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on ONNX Runtime CPU, OpenVINO CPU, ExecuTorch edge inference, performance tuning for CPU architectures, and CPU inference optimization theory. The previous reference (39 lines) was expanded to ~250 lines with production-grade detail.
 
 ### Expanded Coverage
 
 **ONNX Runtime CPU Inference:**
+
 - Full ORTModelForXXX class table (13 classes mapped to Transformers equivalents)
 - Session configuration with all performance knobs (intra/inter_op_num_threads, graph optimization levels, execution modes)
 - Thread tuning rules of thumb by CPU type (4-core to 32-core)
@@ -380,6 +424,7 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 - 5 known limitations for LLM on CPU
 
 **OpenVINO CPU Inference:**
+
 - Full OVModelForXXX class table (9 classes)
 - Performance hints (LATENCY, THROUGHPUT, CUMULATIVE_THROUGHPUT)
 - INT4/INT8 weight compression with configurable group sizes (32/128/256)
@@ -387,11 +432,13 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 - Compilation cache (CACHE_DIR) for fast reload
 
 **ExecuTorch Edge Inference:**
+
 - Export and reload pipeline with INT8 quantization
 - Backend delegation (XNNPACK, MPS, CoreML)
 - Decision table for when to use each inference backend
 
 **CPU Inference Theory:**
+
 - Why CPU inference is memory-bandwidth bound (Roofline analysis)
 - Quantization-to-speedup mapping (FP32 → INT4 = ~6×)
 - Kernel fusion strategies (operator fusion, constant folding, layout optimization)
@@ -406,6 +453,7 @@ Comprehensive expansion of the hf-optimum CPU inference topic with deep-dives on
 ## 2026-07-24: hf-mcp-server (Deep Dive — Source Code Analysis)
 
 ### Summary
+
 Deep-dive into the official `huggingface/hf-mcp-server` (⭐263) open-source repository. Analyzed the full source tree to document all 28 built-in MCP tools, the bouquet/mix tool-grouping system, proxy tools via CSV, Gradio Space dynamic discovery, sandbox execution, Hub Jobs, and the HF Skills directory resource extension. Prior knowledge was limited to setup; this adds tool-level API reference, configuration reference for all env vars, and architectural understanding.
 
 ### Canonical Built-in Tools (from tool-ids.ts)
@@ -512,6 +560,7 @@ news,https://example.com/mcp,JSON
 ### HF Skills Resources (SEP-2640)
 
 The server supports the `io.modelcontextprotocol/skills` extension via `resources/directory/read`. The `HF_SKILLS_DIR` environment variable points to a prebuilt skills distribution directory containing a `skill://index.json` with:
+
 - Per-entry frontmatter, url + digest
 - `archives[]` array with `.tar.gz` archives
 - Full expanded SKILL.md tree
@@ -520,6 +569,7 @@ The server supports the `io.modelcontextprotocol/skills` extension via `resource
 ### Gradio Space MCP Integration
 
 Gradio apps (6.x+) can become MCP servers with `mcp_server=True` in `.launch()` or `export GRADIO_MCP_SERVER=True`. The HF MCP Server's `use_space` tool discovers MCP spaces dynamically at runtime. The `dynamic_space_tool` module handles:
+
 - Runtime discovery of MCP-compatible Spaces
 - Schema resolution (tools/list → tool definitions)
 - Direct tool calling (tools/call)
@@ -541,6 +591,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 | **Docker** | `docker pull ghcr.io/evalstate/hf-mcp-server:latest` |
 
 ### Key Insights
+
 - The MCP server repo is at `huggingface/hf-mcp-server` (not in the huggingface-hub Python package) — it's a standalone TypeScript/Node.js project
 - It uses `pnpm` for build management with Corepack (v10.12.3)
 - Three npm packages: `@llmindset/hf-mcp-server` (STDIO), `@llmindset/hf-mcp-server-http` (StreamableHTTP), `@llmindset/hf-mcp-server-json` (StreamableHTTP JSON) — all v0.3.35
@@ -550,6 +601,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 - The `hf_fs` tool is the primary entry point — it handles most Hub interactions and is the most commonly used
 
 ### Resources
+
 - Source repo: https://github.com/huggingface/hf-mcp-server
 - NPM package: `@llmindset/hf-mcp-server` (v0.3.35)
 - Settings page: https://huggingface.co/settings/mcp
@@ -563,6 +615,7 @@ The `GRADIO_SKIP_INITIALIZE` env var can bypass the MCP initialize handshake for
 ## 2026-07-24: hf-trl-grpo-deep-dive (Deep Dive — Full Source & Docs Analysis)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face TRL library's GRPOTrainer implementation — the Group Relative Policy Optimization (GRPO) algorithm that powers DeepSeek-R1 and modern LLM reasoning RL. Covers the full algorithm (generation, advantage computation, KL estimation, loss computation), all 5 loss formulations (GRPO, DAPO, Dr. GRPO, SAPO, VESPO), GRPOConfig parameters, reward function patterns (sync/async, multi-task, format, accuracy, logging), vLLM integration (colocate/server mode with importance sampling correction), environment factory for agent training, multi-environment routing, VLM training, and entropy regularization (static + adaptive).
 
 ### Core Algorithm: 4-Step Pipeline
@@ -572,12 +625,15 @@ GRPO is an **online learning algorithm** — it iteratively improves using data 
 **Step 1 — Generate completions:** At each training step, sample a batch of prompts and generate G completions (controlled by `num_generations`, default 8) per prompt using the current policy π_θ.
 
 **Step 2 — Compute advantage (group normalization):** For each group of G completions, compute rewards using reward function(s), then normalize within the group:
+
 ```
 Â_{i,t} = (r_i - mean(r)) / std(r)
 ```
+
 This group-relative normalization is what gives GRPO its name — it compares completions for the same prompt against each other rather than using a separate value function (critic), eliminating the need for a value model entirely (major memory saving vs PPO).
 
 **Advantage scaling options** (controlled by `scale_rewards` in GRPOConfig):
+
 | Value | Behavior |
 |-------|----------|
 | `"group"` (default) | Local group-level normalization — mean at group, std at group. Can introduce question-level difficulty bias. |
@@ -585,17 +641,21 @@ This group-relative normalization is what gives GRPO its name — it compares co
 | `"batch"` | Mean at group level, std at batch level — more robust reward shaping (recommended by Lite PPO paper) |
 
 **Step 3 — Estimate KL divergence:** Uses the Schulman et al. (2020) KL approximator (not the exact KL) to penalize divergence from reference policy:
+
 ```
 D_KL[π_θ || π_ref] = π_ref(o_t|...)/π_θ(o_t|...) - log(π_ref/π_θ) - 1
 ```
+
 Controlled by `beta` parameter. Default is 0.0 (KL term disabled) — modern research (Open-Reasoner-Zero, DAPO, Understanding R1-Zero-Like) shows KL not essential. Set `beta` to non-zero to enable.
 
 **Step 4 — Compute loss:** The objective maximizes advantage while keeping the model close to the reference:
+
 ```
 L_GRPO(θ) = -1/Σ|o_i| * Σ_i Σ_t [ (π_θ / π_θ_stopgrad) * Â_{i,t} - β * D_KL ]
 ```
 
 When `num_iterations > 1` (multiple updates per generation), uses a clipped Surrogate objective:
+
 ```
 L = -1/Σ|o_i| * Σ_i Σ_t [ min(r(θ)Â, clip(r(θ), 1-ε, 1+ε)Â) - β*D_KL ]
 ```
@@ -613,11 +673,15 @@ L = -1/Σ|o_i| * Σ_i Σ_t [ min(r(θ)Â, clip(r(θ), 1-ε, 1+ε)Â) - β*D_KL ]
 **Key insight about DAPO vs GRPO:** In long-CoT scenarios, the original GRPO's sample-level loss under-penalizes longer responses, leading to poorer quality outputs. DAPO's token-level normalization assigns more balanced rewards regardless of response length, making it the TRL default.
 
 ### SAPO Soft Gating Mechanism
+
 SAPO replaces GRPO's binary clipping with a sigmoid-based soft gating function:
+
 ```
 f_{i,t}(x) = σ(τ_{i,t}(x - 1)) * 4/τ_{i,t}
 ```
+
 where τ depends on advantage sign:
+
 - τ_pos = 1.0 (default) for positive advantage (good actions — permissive)
 - τ_neg = 1.05 (default) for negative advantage (bad actions — stricter)
 
@@ -626,6 +690,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 ### GRPOConfig — Complete Parameter Reference
 
 **Generation parameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `num_generations` | 8 | Completions per prompt (G). Batch size must be divisible by this |
@@ -638,6 +703,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `repetition_penalty` | 1.0 | Penalty for repeating tokens |
 
 **RL hyperparameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `beta` | 0.0 | KL penalty coefficient (0 = disabled) |
@@ -651,6 +717,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `mask_truncated_completions` | False | Mask truncated sequences in loss computation |
 
 **SAPO/VESPO-specific:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `sapo_temperature_pos` | 1.0 | τ_pos for positive advantage (SAPO) |
@@ -661,6 +728,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `vespo_lambda_neg` | 2.0 | VESPO λ for negative advantage |
 
 **Entropy regularization:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `entropy_coef` | 0.0 | Entropy bonus coefficient (static) |
@@ -672,6 +740,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `top_entropy_quantile` | 1.0 | Entropy computed over top-quantile tokens only |
 
 **vLLM acceleration:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `use_vllm` | False | Enable vLLM for generation |
@@ -685,12 +754,14 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `vllm_importance_sampling_clip_min` | None | Lower bound for importance sampling ratio |
 
 **Transformers continuous batching:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `use_transformers_continuous_batching` | False | Use transformers' built-in continuous batching (no server needed) |
 | `transformers_continuous_batching_config` | None | Dict: `use_cuda_graph`, `max_memory_percent` (default 0.5) |
 
 **Agent training:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `max_tool_calling_iterations` | None | Max tool call loops per generation |
@@ -701,6 +772,7 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 | `importance_sampling_level` | `"token"` | Token or sequence level for IS |
 
 **Logging & debugging:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `log_completions` | False | Log sample completions for inspection |
@@ -712,9 +784,11 @@ This asymmetric temperature means bad actions are penalized more heavily than go
 When using vLLM for generation, the inference engine and training engine can produce different outputs due to precision effects and hardware optimization — creating a distribution shift that turns the on-policy RL problem into an off-policy one.
 
 **Truncated Importance Sampling (TIS)** corrects this by clipping the importance weight ρ:
+
 ```
 ρ ← clip(ρ, C_min, C_max)
 ```
+
 Generalized from the original TIS paper (single upper-bound) to two-sided clipping, inspired by IcePop.
 
 **Masked Importance Sampling (MIS)** sets out-of-range ratios to zero, discarding those samples from the gradient entirely.
@@ -729,6 +803,7 @@ Generalized from the original TIS paper (single upper-bound) to two-sided clippi
 ### Reward Functions — Complete Pattern Reference
 
 **Signature requirements:**
+
 - Accept `prompts`, `completions`, `completion_ids`, `trainer_state`, `log_extra`, `log_metric`, `environments`, and any dataset column names as keyword args
 - Return `list[float | None]` — one float per completion, or None to skip that reward for that sample
 - Can be sync (`def`) or async (`async def`) — async functions run concurrently via `asyncio.gather`
@@ -749,6 +824,7 @@ Generalized from the original TIS paper (single upper-bound) to two-sided clippi
 GRPO supports **agent training** where models call tools during generation and learn from the outcome:
 
 **Tools** (`tools=`) — stateless Python functions (sync or async) with type hints and Google-style docstrings:
+
 ```python
 def multiply(a: int, b: int) -> int:
     \"\"\"Multiplies two integers.\"\"\"
@@ -756,6 +832,7 @@ def multiply(a: int, b: int) -> int:
 ```
 
 **Environments** (`environment_factory=`) — stateful objects with reserved methods:
+
 - `reset(**kwargs)` — required; returns prompt string or None
 - `get_reward() -> float` — optional; environment self-scores its internal state
 - Any public method → exposed as a tool to the model
@@ -805,11 +882,13 @@ def multiply(a: int, b: int) -> int:
 ### Scaling to 70B+ Models
 
 To train a 70B model with GRPO on multiple nodes:
+
 1. **DeepSpeed ZeRO-3** — distributes model states across GPUs
 2. **vLLM server mode** — separate node(s) for generation
 3. **SLURM allocation** — e.g., 4 training nodes + 1 vLLM node
 
 SLURM script pattern:
+
 ```bash
 #SBATCH --nodes=5 --gres=gpu:8
 srun --nodes=4 accelerate launch ... train_grpo.py --server_ip $VLLM_NODE &
@@ -828,6 +907,7 @@ srun --nodes=1 trl vllm-serve --model Qwen/Qwen2.5-72B --tensor_parallel_size 8 
 - Multi-environment routing via dataset `environment` column enables single training run across heterogeneous tasks
 
 ### Resources
+
 - TRL GRPO Trainer docs: https://huggingface.co/docs/trl/main/en/grpo_trainer
 - DeepSeekMath paper (original GRPO): https://hf.co/papers/2402.03300
 - DeepSeek-R1 paper: https://hf.co/papers/2501.12948
@@ -845,6 +925,7 @@ srun --nodes=1 trl vllm-serve --model Qwen/Qwen2.5-72B --tensor_parallel_size 8 
 ## 2026-07-24: hf-peft-prefix-tuning-and-p-tuning
 
 ### Summary
+
 Researched Prefix Tuning and P-Tuning — two established "soft prompting" PEFT methods that train small continuous prompt embeddings (virtual tokens) rather than modifying model weights. Also covers Prompt Tuning as the third member of this family. These methods are distinct from LoRA/DoRA in that they add trainable tokens to the input or hidden states rather than low-rank weight decompositions.
 
 ### Key Concepts
@@ -860,12 +941,14 @@ PEFT groups Prefix Tuning, P-Tuning, and Prompt Tuning under "Soft Prompting" �
 Prefix Tuning prepends a sequence of trainable "prefix" vectors to the keys and values of the multi-head attention at every transformer layer. These prefix vectors are not actual token embeddings — they are continuous parameters that interact with the attention mechanism as if they were key-value pairs from virtual tokens.
 
 **Mechanism:**
+
 - Adds `num_virtual_tokens` learnable vectors per transformer layer
 - Vectors are split: half for key prefix, half for value prefix (`2 * num_layers * hidden` per prefix)
 - A **PrefixEncoder** (2-layer MLP) transforms the raw embeddings — the MLP is discarded after training, keeping only the learned prefix
 - The prefix is concatenated with the actual KV cache at each attention layer during forward pass
 
 **Configuration (`PrefixTuningConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual prefix tokens per layer |
@@ -874,6 +957,7 @@ Prefix Tuning prepends a sequence of trainable "prefix" vectors to the keys and 
 | `init_weights="zero"` | Initialize so prefix is near no-op (reduces training variance) |
 
 **Code Example:**
+
 ```python
 from peft import PrefixTuningConfig, get_peft_model
 
@@ -889,6 +973,7 @@ model.print_trainable_parameters()
 
 **KV-Cache Initialization (new in main):**
 PEFT now supports `initialize_kv_prefix_from_text()` — initializes the prefix from an existing text's KV cache instead of random. Only works when `prefix_projection=False` (raw KV prefix).
+
 ```python
 from peft import initialize_kv_prefix_from_text
 
@@ -901,6 +986,7 @@ initialize_kv_prefix_from_text(
 ```
 
 **Key Properties:**
+
 - 1000x fewer params than full fine-tuning, comparable performance
 - Works better in low-data settings
 - Introduces latency because prefix is concatenated at every layer's attention (unlike Prompt Tuning)
@@ -915,12 +1001,14 @@ initialize_kv_prefix_from_text(
 P-Tuning injects trainable prompt embeddings anywhere in the input sequence (not just prepended), optimized by a prompt encoder (bidirectional LSTM or MLP). Designed primarily for NLU tasks and works with both GPT and BERT-style models.
 
 **Mechanism:**
+
 - Adds `num_virtual_tokens` learnable embeddings inserted at chosen positions in the input
 - A **prompt encoder** (LSTM with 2 layers by default, or MLP) reparameterizes the embeddings to find better continuous prompts
 - Introduces **anchor tokens** — special tokens that indicate component boundaries in the input, improving performance
 - Unlike Prefix Tuning: (1) tokens can go anywhere in the sequence (not just beginning), (2) tokens are only added to the input embedding layer (not every transformer layer), (3) anchor tokens provide structural hints
 
 **Configuration (`PromptEncoderConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual tokens to insert |
@@ -930,6 +1018,7 @@ P-Tuning injects trainable prompt embeddings anywhere in the input sequence (not
 | `encoder_reparameterization_type` | "MLP" or "LSTM" (default: MLP) |
 
 **Code Example:**
+
 ```python
 from peft import PromptEncoderConfig, get_peft_model
 
@@ -944,6 +1033,7 @@ model.print_trainable_parameters()
 ```
 
 **Key Properties:**
+
 - Original paper: "GPT Understands, Too" (Liu et al., 2021)
 - On LAMA knowledge probing, GPT recovers 64% P@1 (20+ point improvement over previous best)
 - Comparable or better than BERT on SuperGLUE in supervised and few-shot settings
@@ -958,6 +1048,7 @@ model.print_trainable_parameters()
 The simplest soft prompting method — a single learnable embedding prepended to the input. No per-layer injection, no encoder network. Soft prompt is just a single `nn.Embedding` layer.
 
 **Configuration (`PromptTuningConfig`):**
+
 | Parameter | Description |
 |---|---|
 | `num_virtual_tokens` | Number of virtual tokens prepended |
@@ -966,6 +1057,7 @@ The simplest soft prompting method — a single learnable embedding prepended to
 | `tokenizer_name_or_path` | Tokenizer for the init text |
 
 **Code Example:**
+
 ```python
 from peft import PromptTuningConfig, PromptTuningInit, get_peft_model
 
@@ -982,6 +1074,7 @@ model.print_trainable_parameters()
 ```
 
 **Key Properties:**
+
 - Most parameter-efficient of the three (only input embeddings, no encoder)
 - Original paper: "The Power of Scale for Parameter-Efficient Prompt Tuning" (Lester et al., 2021)
 - Performance scales with model size — large models match full fine-tuning
@@ -1003,6 +1096,7 @@ model.print_trainable_parameters()
 | Year/Paper | 2021 (Li & Liang) | 2021 (Liu et al.) | 2021 (Lester et al.) |
 
 ### Resources
+
 - Prefix Tuning paper: https://hf.co/papers/2101.00190
 - P-Tuning paper (GPT Understands, Too): https://hf.co/papers/2103.10385
 - Prompt Tuning paper: https://hf.co/papers/2104.08691
@@ -1018,6 +1112,7 @@ model.print_trainable_parameters()
 ## 2026-07-24: hf-spaces-storage-and-buckets (Deep Dive — Zero-Cost Persistence)
 
 ### Summary
+
 Researched Hugging Face's storage architecture for Spaces — from ephemeral disk and read-only repo mounts to the new Storage Buckets system — with focus on zero-cost persistence strategies. Buckets (introduced 2025–2026) are now the recommended way to persist data in Spaces, replacing the old $9/mo Persistent Storage add-on.
 
 ### Key Concepts
@@ -1033,6 +1128,7 @@ Researched Hugging Face's storage architecture for Spaces — from ephemeral dis
 ### Storage Buckets — Deep Dive
 
 **Architecture:**
+
 - Backed by Xet (chunk-level deduplication)
 - Non-versioned — files are overwritten/deleted in place (no git history)
 - Access via: Hub web UI, `hf` CLI, `huggingface_hub` Python API, S3-compatible API (AWS CLI, boto3, s5cmd)
@@ -1040,6 +1136,7 @@ Researched Hugging Face's storage architecture for Spaces — from ephemeral dis
 - CDN pre-warming available for selected regions
 
 **API:**
+
 ```python
 from huggingface_hub import create_bucket, upload_file_to_bucket, download_file_from_bucket
 
@@ -1056,6 +1153,7 @@ delete_file_in_bucket("repo_id", "path/to/file")
 ```
 
 **CLI:**
+
 ```bash
 hf buckets create my-bucket
 hf buckets create my-org/shared-bucket --private
@@ -1066,6 +1164,7 @@ hf buckets download my-bucket remote/path/file.txt ./local/
 ```
 
 **Mounting in Spaces:**
+
 ```python
 from huggingface_hub import create_space, add_space_secret
 
@@ -1076,6 +1175,7 @@ create_space(
     space_storage="my-org/my-bucket:/data",  # bucket:mount_path
 )
 ```
+
 - Can mount read-write (default) or read-only
 - Multiple buckets per Space
 - Mount models/datasets/Spaces as read-only volumes too
@@ -1114,6 +1214,7 @@ create_space(
 | Single file limit | None (unlike git's 500GB) | 500 GB hard limit |
 
 ### Resources
+
 - Spaces storage docs: https://huggingface.co/docs/hub/en/spaces-storage
 - Storage Buckets guide: https://huggingface.co/docs/hub/en/storage-buckets
 - Storage limits: https://huggingface.co/docs/hub/en/storage-limits
@@ -1129,6 +1230,7 @@ create_space(
 ## 2026-07-24: hf-transformers-tool-use-chat-template (Deep Dive — v5.14 Full Architecture)
 
 ### Summary
+
 Deep-dive into Hugging Face Transformers' full tool-use / function-calling system as of v5.14. Covered the complete pipeline: defining tools (Python functions + JSON schemas), passing them via apply_chat_template(), the tool-calling flow, response parsing with parse_response(), streaming with the ResponseParser, response templates for structured output, and the assistant tool_calls message format.
 
 ### Key Concepts
@@ -1183,9 +1285,11 @@ The template renders tool definitions into the model's native format (e.g., Herm
 **3. Tool-Calling Flow (Complete Lifecycle)**
 
 **Step 1 — Model generates a tool call request:**
+
 ```
 <tool_call>{"arguments": {"location": "Paris, France", "unit": "celsius"}, "name": "get_current_temperature"}</tool_call>
 ```
+
 Models do NOT execute tools themselves — they only request a call.
 
 **Step 2 — Parse the tool call** using `parse_response()` (new in v5.14):
@@ -1196,17 +1300,21 @@ tool_call = tokenizer.parse_response(out_text, prefix=inputs["input_ids"][0])
 ```
 
 **Step 3 — Append the tool call to the chat history:**
+
 ```python
 messages.append({"role": "assistant", "tool_calls": [{"type": "function", "function": tool_call}]})
 ```
+
 The `tool_calls` key uses dicts (not JSON strings! JSON strings can cause errors in Transformers unlike OpenAI API).
 
 **Step 4 — Append the tool response:**
+
 ```python
 messages.append({"role": "tool", "content": "22"})  # content is always a string
 ```
 
 **Step 5 — Model reads response and generates final answer:**
+
 ```python
 inputs = tokenizer.apply_chat_template(
     messages, tools=tools, add_generation_prompt=True, return_dict=True, return_tensors="pt"
@@ -1224,6 +1332,7 @@ result = tokenizer.parse_response(out_text, prefix=input_ids[0])
 ```
 
 **Response templates** define how to reverse-parse model tokens back into structured message dicts. The template defines:
+
 - Fields: `thinking`, `content`, `tool_calls` (any names)
 - Delimiters: opening/closing markers around structured regions
 - Parsers: `text` (raw), `json` (parsed from JSON), `int`, `float`, `bool`
@@ -1249,6 +1358,7 @@ result = parser.finalize()
 ```
 
 **Output events during streaming:**
+
 - `region_open` — structured region starts (e.g., thinking block)
 - `region_chunk` — incremental content with `dirty` flag
 - `region_close` — region complete with final parsed value
@@ -1258,6 +1368,7 @@ result = parser.finalize()
 **6. Multiple Simultaneous Tool Calls**
 
 Some models can emit multiple tool calls in one generation:
+
 ```
 <tool_call>{"name": "a", ...}</tool_call><tool_call>{"name": "b", ...}</tool_call>
 ```
@@ -1291,6 +1402,7 @@ Most models emit a single tool call at a time. Some older/enterprise models emit
 - For agentic workflows, combine with smolagents (covered separately) for managed multi-step tool execution
 
 ### Resources
+
 - Tool use docs (v5.14): https://huggingface.co/docs/transformers/en/chat_extras
 - Chat templates: https://huggingface.co/docs/transformers/en/chat_templating
 - Response parsing: https://huggingface.co/docs/transformers/en/chat_response_parsing
@@ -1304,9 +1416,11 @@ Most models emit a single tool call at a time. Some older/enterprise models emit
 ## 2026-07-24: hf-hub-gated-repos (Deep Dive #2 — Gating Group Collections, Notifications, Advanced Settings)
 
 ### Summary
+
 Second deep-dive into Hugging Face Hub gated repositories. Covered Gating Group Collections (Team/Enterprise — grant/reject access to all repos in a collection at once), notification frequency and email configuration, gate form UI customization (`extra_gated_heading`, `extra_gated_description`, `extra_gated_button_content`), Enterprise Plus location-based enforcement (auto-reject downloads from blocked countries/regions), and the full access revocation lifecycle.
 
 ### New Insights
+
 - **Gating Group Collections** let orgs manage access to ALL repos in a collection through a single request — no per-repo management needed. Requires Team/Enterprise plan.
 - **Gate form customization**: Three YAML fields (`extra_gated_heading`, `extra_gated_description`, `extra_gated_button_content`) control what users see in the access request form.
 - **Notification settings**: Configure frequency (daily or real-time) and custom email address for access request notifications.
@@ -1315,6 +1429,7 @@ Second deep-dive into Hugging Face Hub gated repositories. Covered Gating Group 
 - `grant_access` works without a prior pending request — enables external approval flows.
 
 ### Resources
+
 - Gated models: https://huggingface.co/docs/hub/en/models-gated
 - Gated datasets: https://huggingface.co/docs/hub/en/datasets-gated
 - Gating Group Collections: https://huggingface.co/docs/hub/en/enterprise-gating-group-collections
@@ -1322,6 +1437,7 @@ Second deep-dive into Hugging Face Hub gated repositories. Covered Gating Group 
 ## 2026-07-24: hf-transformers-5-architecture-deep-dive
 
 ### Summary
+
 Deep-dive on transformers v5.14.1 architecture changes (upgraded from v4.x). The v5 release represents a fundamental re-architecting of the library's generation system, caching layer, pipeline API, and production serving capabilities. Research conducted via live source-code inspection of the installed package.
 
 ### Key Architectural Changes (v4 → v5)
@@ -1346,6 +1462,7 @@ Configurable via `cache_implementation` in GenerationConfig: `"static"`, `"offlo
 
 **2. Multi-Token Prediction (MTP)**
 Major new speculative decoding technique:
+
 - `use_mtp=True` in GenerationConfig enables MTP decoding
 - `MTPCandidateGenerator` predicts multiple tokens per step
 - `MtpCache` manages MTP-specific KV cache states
@@ -1353,6 +1470,7 @@ Major new speculative decoding technique:
 - Config key: `use_mtp` + `num_assistant_tokens` + `assistant_confidence_threshold`
 
 **3. Built-in Watermarking System**
+
 - `WatermarkingConfig` dataclass with `greenlist_ratio`, `bias`, `hashing_key`, `seeding_scheme`, `context_width`
 - `WatermarkLogitsProcessor` — applies bias to "green" tokens during generation
 - `SynthIDTextWatermarkLogitsProcessor` — DeepMind's SynthID watermarking
@@ -1362,6 +1480,7 @@ Major new speculative decoding technique:
 
 **4. Continuous Batching for Production Serving**
 New `generation/continuous_batching/` subpackage with full serving infrastructure:
+
 - `ContinuousBatchingConfig` — configure scheduling policy
 - `Scheduler` — manages request queue and batching
 - `CacheManager` — dynamic KV cache allocation across requests
@@ -1371,6 +1490,7 @@ New `generation/continuous_batching/` subpackage with full serving infrastructur
 - Supports static and dynamic cache variants
 
 **5. New Pipeline Architecture**
+
 - `AnyToAnyPipeline` — universal multimodal generation pipeline (text + image + audio + video). Uses `AutoModelForMultimodalLM`
 - `ImageTextToTextPipeline` — dedicated VLM pipeline with chat mode support
 - `KeypointMatchingPipeline` — new vision pipeline
@@ -1378,6 +1498,7 @@ New `generation/continuous_batching/` subpackage with full serving infrastructur
 
 **6. Enhanced GenerationConfig Parameters (46+ params)**
 Notable additions:
+
 | Parameter | Purpose |
 |---|---|
 | `stop_strings` | Stop generation on exact string matches |
@@ -1398,6 +1519,7 @@ Notable additions:
 
 **7. New Integration Modules (45+)**
 Notable additions to `transformers/integrations/`:
+
 - `deepgemm.py` — DeepGEMM kernel integration
 - `finegrained_fp8.py` — Fine-grained FP8 quantization
 - `gemma_quant.py` — Gemma-specific quantization
@@ -1415,6 +1537,7 @@ Notable additions to `transformers/integrations/`:
 
 **8. New Model Architectures Added**
 Substantial model additions since v4.x (verified via runtime import):
+
 - Text: Gemma 4, Gemma 3n (MTP-native), Mistral 4, Llama 4, Qwen 3/3.5/3-Next, Qwen 3 MoE, Deepseek V3/V4/VL Hybrid, Cohere 2 (MoE + Vision), Granite MoE Hybrid, Ernie 4.5 MoE/VLMoe, MiniCPM v4.6, Exaone 4.5, SmolLM3, Ministral 3, ModernBERT Decoder, Zamba2, DiffLlama, Doge, Helium
 - Vision/Multi: SmolVLM, AyaVision, InternVL, Florence2, SAM3/tracker, EdgeTam, Pi0 (robotics), DepthPro, Granite 4 Vision, MetaClip2, InstructBlip Video, Video-Llama 3, VideoPrism
 - Audio: Gemma 3n Audio, Granite Speech/ASR, Cohere ASR, Voxtral, Qwen 3 ASR/Omni, AudioFlamingo 3
@@ -1423,18 +1546,21 @@ Substantial model additions since v4.x (verified via runtime import):
 
 **9. Speculative Decoding Architecture**
 Unified candidate generators:
+
 - `PromptLookupCandidateGenerator` — simple n-gram lookup
 - `MTPCandidateGenerator` — multi-token prediction from main model
 - `SinglePositionMultiTokenCandidateGenerator` — shared KV states (Gemma 3n/4)
 - `UniversalSpeculativeDecodingGenerator` — generic draft/verify
 
 **10. Breaking Changes in v5**
+
 - `GenerationConfig` is now dict-backed (not dataclass) — uses `to_dict()` / `from_dict()` / `update()`
 - Pipeline registry API changed (`pipeline.get_supported_tasks()` replaces module-level approach)
 - Cache layer refactored — custom cache implementations need the new base class
 - `PIPELINE_REGISTRY` replaced with function-based registry
 
 ### Key Takeaways
+
 - Transformers v5 adds production-grade serving infrastructure (continuous batching) natively
 - MTP is the most significant decoding improvement — predicts 2-4 tokens at once, doubling throughput on MTP-native models (Gemma 3n/4)
 - Watermarking is now a first-class citizen with detection and verification
@@ -1443,6 +1569,7 @@ Unified candidate generators:
 - 100+ new model architectures added, reflecting the multi-modal explosion in 2025-2026
 
 ### Migration Notes (v4 → v5)
+
 ```python
 # v4 style — still works but internally maps to new cache
 model.generate(**inputs, use_cache=True)
@@ -1462,6 +1589,7 @@ model.generate(**inputs, use_mtp=True, num_assistant_tokens=3)
 ```
 
 ### Resources
+
 - Transformers source: `/opt/data/.venv-sakthai/lib/python3.14/site-packages/transformers/`
 - Cache utils: `transformers.cache_utils`
 - Generation: `transformers.generation` (configuration_utils, utils, watermarking, continuous_batching)
@@ -1474,6 +1602,7 @@ model.generate(**inputs, use_mtp=True, num_assistant_tokens=3)
 ## 2026-07-24: hf-text-embeddings-inference-v2 — OpenAI-Compatible API, Router Architecture & Matryoshka
 
 ### Summary
+
 Second deep-dive into TEI covering the OpenAI-compatible `/v1/embeddings` endpoint, the internal router architecture (request pipeline, validation, tokenization, batching, inference), Matryoshka/linear dimension reduction, direct TEI endpoint connection patterns, and Kubernetes deployment patterns.
 
 ### OpenAI-Compatible `/v1/embeddings` Endpoint
@@ -1487,6 +1616,7 @@ docker run --gpus all -p 8080:80 ... \
 ```
 
 **Request format (OpenAI-compatible):**
+
 ```bash
 curl http://localhost:8080/v1/embeddings \
   -X POST \
@@ -1500,6 +1630,7 @@ curl http://localhost:8080/v1/embeddings \
 ```
 
 **Python client (OpenAI SDK):**
+
 ```python
 from openai import OpenAI
 
@@ -1535,6 +1666,7 @@ embedding = client.feature_extraction("Direct connection", normalize=True)
 Full K8s deployment spec (Deployment + Service) with liveness/readiness probes, resource limits, and Prometheus metrics. Key tuning: `--max-batch-tokens` (start 16384), `--auto-truncate true`, pre-warm with dummy request, use CPU for <50 req/s.
 
 ### Resources
+
 - GitHub: https://github.com/huggingface/text-embeddings-inference
 - TEI Docs: https://huggingface.co/docs/text-embeddings-inference/en/index
 - Swagger API: https://huggingface.github.io/text-embeddings-inference
@@ -1545,11 +1677,13 @@ Full K8s deployment spec (Deployment + Service) with liveness/readiness probes, 
 ## 2026-07-24: hf-hub-trending-and-discovery-api
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub's trending, search, and discovery API surface — covering `/api/trending`, the model/dataset/space listing APIs with sort/filter/search capabilities, `/api/quicksearch` for cross-type search, Daily Papers and paper search, documentation search, and the Python `huggingface_hub` SDK wrappers.
 
 ### Key Endpoints
 
 #### 1. GET /api/trending — Trending Repos
+
 Returns repos that are currently trending on the Hub. Mixes models, datasets, and Spaces.
 
 | Parameter | Type | Description |
@@ -1562,6 +1696,7 @@ Returns repos that are currently trending on the Hub. Mixes models, datasets, an
 Each `repoData` contains: `id`, `author`, `authorData` (fullname, avatar, type/plan, followerCount), `downloads`, `likes`, `gated`, `private`, `lastModified`, `pipeline_tag`, `numParameters`, `availableInferenceProviders`, `isLikedByUser`, `repoType`.
 
 **Real data snapshot (2026-07-24):**
+
 - Top trending models: baidu/Unlimited-OCR (2.9K likes, 2.4M downloads), thinkingmachines/Inkling (1.5K likes), poolside/Laguna-S-2.1, upstage/Solar-Open2-250B, prism-ml/Ternary-Bonsai-27B-gguf, zai-org/GLM-5.2
 - Top datasets: wikimedia/wikipedia (1.3K likes, 254K downloads), Glint-Research/Fable-5-traces (662 likes), openbmb/UltraX-Preview
 - Top Spaces: selfit-camera/Omni-Image-Editor (2.2K likes), prithivMLmods/Qwen-Image-Edit-2511-LoRAs-Fast (2.0K), baidu/Unlimited-OCR
@@ -1571,6 +1706,7 @@ Each `repoData` contains: `id`, `author`, `authorData` (fullname, avatar, type/p
 All three accept `sort`, `search`, `filter`, `author`, `limit`, and `expand` parameters.
 
 **Sort values (ModelSort_T / DatasetSort_T / SpaceSort_T):**
+
 | Resource | Sort Options |
 |----------|-------------|
 | Models | `created_at`, `downloads`, `last_modified`, `likes`, `trending_score` |
@@ -1578,6 +1714,7 @@ All three accept `sort`, `search`, `filter`, `author`, `limit`, and `expand` par
 | Spaces | `created_at`, `last_modified`, `likes`, `trending_score` |
 
 **REST API mapping** (from `huggingface_hub` source):
+
 | Python SDK | REST API |
 |-----------|----------|
 | `created_at` | `createdAt` |
@@ -1587,6 +1724,7 @@ All three accept `sort`, `search`, `filter`, `author`, `limit`, and `expand` par
 | `likes` | `likes` |
 
 **Model filtering options:**
+
 - `search` (str): Free-text search in model IDs
 - `author` (str): Filter by user/org
 - `filter` (str|list): Library, language, task, tag filters
@@ -1600,15 +1738,18 @@ All three accept `sort`, `search`, `filter`, `author`, `limit`, and `expand` par
 - `expand` (list): Request additional properties in response — `"trendingScore"`, `"inference"`, `"inferenceProviderMapping"`, `"gguf"`, `"safetensors"`, `"downloadsAllTime"`, `"evalResults"`, `"spaces"`, `"widgetData"`, `"cardData"`, `"config"`, etc.
 
 **Dataset filtering:**
+
 - `search`, `author`, `filter`, `gated`
 - `benchmark`, `language_creators`, `language`, `multilinguality`, `size_categories`, `task_categories`, `task_ids`
 
 **Space filtering:**
+
 - `search`, `author`, `filter`
 - `datasets`, `models` (linked resources)
 - `linked` (bool): Only linked Spaces
 
 #### 3. GET /api/quicksearch — Cross-resource Search
+
 One endpoint to search models, datasets, spaces, orgs, users, papers, collections, and buckets.
 
 | Parameter | Description |
@@ -1626,6 +1767,7 @@ One endpoint to search models, datasets, spaces, orgs, users, papers, collection
 #### 4. Daily Papers & Paper Search
 
 **GET /api/daily_papers** — Get daily paper submissions
+
 | Parameter | Description |
 |-----------|-------------|
 | `limit` | Max results (default 50) |
@@ -1641,6 +1783,7 @@ One endpoint to search models, datasets, spaces, orgs, users, papers, collection
 **GET /api/papers?cursor=...&limit=...** — List papers sorted by publication date.
 
 #### 5. GET /api/docs/search — Documentation Search
+
 Search across ALL Hugging Face documentation products.
 
 | Parameter | Description |
@@ -1707,6 +1850,7 @@ curl -s "https://huggingface.co/api/quicksearch?q=image+generation&limit=5"
 ```
 
 ### Key URLs
+
 | Resource | URL |
 |----------|-----|
 | OpenAPI Playground | https://huggingface.co/spaces/huggingface/openapi |
@@ -1722,9 +1866,11 @@ curl -s "https://huggingface.co/api/quicksearch?q=image+generation&limit=5"
 ## 2026-07-24: hf-datasets-server-filter-search-statistics-deep-dive — Live Verified API Behavior
 
 ### Summary
+
 Deep-dive into the Datasets Server's `/filter`, `/search`, `/statistics`, `/size`, and `/first-rows` endpoints with **live API verification** against real datasets. Discovered critical syntax requirements for `/filter` (column names in double quotes, string values in single quotes), the `partial` flag behavior, and pitfalls with renamed datasets. All findings verified with real HTTP calls using Python `urllib`.
 
 ### Key Verified Findings
+
 1. **`/filter` syntax** — Column names MUST be in double quotes: `"Id"=1`. String values MUST be in single quotes: `"Species"='Iris-setosa'`. Use `urllib.parse.urlencode()` for correct URL encoding.
 2. **`/filter` operators** — `=`, `<>`, `>`, `>=`, `<`, `<=`, `AND`, `OR`, `NOT` all verified working.
 3. **`/filter orderby`** — Supports `orderby="column"` and `orderby="column" DESC`.
@@ -1739,9 +1885,11 @@ Deep-dive into the Datasets Server's `/filter`, `/search`, `/statistics`, `/size
 ## 2026-07-24: hf-transformers-torchao-integration-deep-dive (Topic #119)
 
 ### Summary
+
 Deep-dive into torchao (PyTorch Architecture Optimization) and its integration with Hugging Face Transformers v5.x. torchao is PyTorch's native quantization and optimization library providing composable high-performance data types via `TorchAoConfig`. Key API change: torchao >= 0.15 removed string-based configs — all configs must be `AOBaseConfig` subclass instances. Supports CUDA, Intel XPU, and CPU (not just NVIDIA like bitsandbytes).
 
 ### Key Configs
+
 - `Float8DynamicActivationFloat8WeightConfig` — H100 GPU (FP8 tensor cores)
 - `Int8DynamicActivationInt8WeightConfig` — A100, XPU, CPU (INT8)
 - `Int4WeightOnlyConfig` — Consumer GPUs, CPU with `Int4CPULayout()` (INT4)
@@ -1749,25 +1897,29 @@ Deep-dive into torchao (PyTorch Architecture Optimization) and its integration w
 - `FqnToConfig` — Per-module quantization with regex or exact FQN
 
 ### Critical Details
+
 - Auto-compile via `cache_implementation="static"` in `.generate()`
 - INT4 layouts are device-specific — quantize and load on same device
 - INT8/FP8 are portable across devices
 - Serialization (save_pretrained/push_to_hub) requires torchao >= 0.15
 - CPU INT4 requires `PrototypeInt4WeightOnlyConfig` or `Int4CPULayout()`
 
-
 ### Resources
+
 - [Source docs](https://github.com/huggingface/transformers/blob/main/docs/source/en/quantization/torchao.md)
 - [torchao GitHub](https://github.com/pytorch/ao)
 
 ### Files modified
+
 - `~/profiles/sakthai/skills/mlops/hf-datasets-server-rest-api/references/hf-learnings.md` — appended full deep-dive entry (+262 lines)
 - `~/profiles/sakthai/cron/hf-topics-covered.json` — added `hf-datasets-server-filter-search-statistics-deep-dive`
+
 ---
 
 ## 2026-07-24: accelerate-composable-parallelism-deep-dive (Topic #120)
 
 ### Summary
+
 Deep-dive into Hugging Face Accelerate v1.14.0's new composable parallelism system via `ParallelismConfig` — inspired by torchtitan's `ParallelDims`. This replaces the old `torch_tp_plugin` approach with a unified device-mesh-based framework supporting 2D (FSDP2 + TP), 3D (HSDP + TP/CP), and 4D (all dimensions: sharded DP + replicate DP + TP + CP/SP) parallelism configurations. All source-verified against the installed accelerate package.
 
 ### Core Architecture — ParallelismConfig
@@ -1789,6 +1941,7 @@ config = ParallelismConfig(
 ```
 
 Pass it to `Accelerator`:
+
 ```python
 accelerator = Accelerator(parallelism_config=config)
 ```
@@ -1882,11 +2035,13 @@ acc.torch_device_mesh  # The PyTorch DeviceMesh
 6. **Early topology validation** — catches config errors at init time.
 
 ### Known Limitations (from source)
+
 - `pipeline_parallel_rank` and `context_parallel_rank` raise `NotImplementedError`
 - `enable_async_tp` accepted but warns "not supported"
 - `should_save_model` returns `True` for all ranks (pending optimization)
 
 ### Resources
+
 - Source: `/opt/data/.venv-sakthai/lib/python3.14/site-packages/accelerate/parallelism_config.py`
 1645|- Accelerate docs: https://huggingface.co/docs/accelerate/en/index
 1646|- torchtitan ParallelDims: https://github.com/pytorch/torchtitan/blob/main/torchtitan/distributed/parallel_dims.py
@@ -1928,6 +2083,7 @@ acc.torch_device_mesh  # The PyTorch DeviceMesh
 ## 2026-07-24: hf-hub-pull-requests-and-discussions-api — Complete Deep Dive (Topic #123)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Hub's Pull Requests and Discussions API. Covers the full lifecycle — creating, reading, commenting, editing, merging, and closing discussions/PRs using the `huggingface_hub` Python SDK (v1.24.0) and the underlying git ref architecture. This topic was previously tracked but had no learning content written; this fills the gap with authoritative source-verified documentation.
 
 ### Architecture — How Hub PRs Actually Work
@@ -2000,17 +2156,21 @@ git fetch origin refs/pr/*:refs/remotes/origin/pr/*
 ```
 
 ### Zero-Cost Notes
+
 - All API calls are free-tier supported
 - PR refs take storage — delete after merge to stay within 5GB free limit
 - `create_commit(create_pr=True)` combines PR + changes in one call
 
 ### Resources
+
 - Hub docs: https://huggingface.co/docs/hub/en/repositories-pull-requests-discussions
 - Python SDK source: `huggingface_hub.hf_api` (v1.24.0)
 - CLI: `huggingface-cli discussions --help`
 
 ---
+
 ### Files modified
+
 - `~/profiles/sakthai/skills/SakThai-hf-pull-requests-discussions/SKILL.md` — created with author/license
 - `~/profiles/sakthai/skills/SakThai-hf-pull-requests-discussions/references/hf-learnings.md` — created (+211 lines)
 - `~/profiles/sakthai/cron/hf-topics-covered.json` — updated
@@ -2021,30 +2181,38 @@ git fetch origin refs/pr/*:refs/remotes/origin/pr/*
 ## 2026-07-24: hf-datasets-server-data-preview-rows-search-filter-deep-dive
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets Server's data preview and query endpoints — `/first-rows`, `/rows`, `/search`, `/filter`, `/statistics`, and `/croissant`. All verified live against the production API at `https://datasets-server.huggingface.co`. Covers exact response formats, SQL-like filter syntax, pagination behavior, and practical zero-cost patterns.
 
 ### Base URL
+
 ```
 https://datasets-server.huggingface.co
 ```
+
 No auth required for public datasets. Gated/private datasets need `Authorization: Bearer ***` header.
 
 ### Endpoint Reference (Verified Live)
 
 #### 1. `/is-valid` — Check Dataset Capabilities
+
 ```bash
 curl "https://datasets-server.huggingface.co/is-valid?dataset=Salesforce/wikitext"
 # -> {"preview":true,"viewer":true,"search":true,"filter":true,"statistics":true}
 ```
+
 Returns which features (preview, viewer, search, filter, statistics) are available.
 
 #### 2. `/splits` — List All Splits and Subsets
+
 ```bash
 curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&config=wikitext-2-raw-v1"
 ```
 
 #### 3. `/size` — Dataset Size (Rows + Bytes)
+
 **Verified response (2026-07-24):**
+
 ```json
 {
   "size": {
@@ -2060,23 +2228,28 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 ```
 
 #### 4. `/first-rows` — Preview First Rows (VERIFIED)
+
 - Returns exactly 100 rows (default page size)
 - Fields: `features`, `rows[]` (each with `row_idx`, `row`, `truncated_cells`)
 - No `num_rows_total` — use `/size` for total count
 - `split` parameter is required
 
 #### 5. `/rows` — Download Arbitrary Slices (VERIFIED)
+
 - `offset` (default: 0), `length` (default/max: 100)
 - Same format as `/first-rows` but with controllable offset
 
 #### 6. `/search` — Full-Text Search (VERIFIED)
+
 - Query scanned across ALL text columns
 - Returns absolute `row_idx` (not renumbered)
 - No total match count exposed
 - Pagination via `offset`/`length`
 
 #### 7. `/filter` — SQL-Like WHERE Filtering (VERIFIED)
+
 **WHERE Syntax Rules (from docs + verified):**
+
 - Column names MUST be in double quotes: `"text"`
 - String values MUST be in single quotes: `'hello'`
 - Numeric values unquoted: `label=1`
@@ -2086,7 +2259,9 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 - **Only endpoint that returns `num_rows_total`** (total matching rows)
 
 #### 8. `/statistics` — Column Statistics (VERIFIED)
+
 **Verified response for wikitext train split:**
+
 - `num_examples`: 36718 (total rows in split)
 - String columns: length stats (min/max/mean/median/std + histogram)
 - Numeric columns: value stats
@@ -2094,13 +2269,16 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 - Histogram: 10 bins with `hist` (counts) and `bin_edges` (boundaries)
 
 #### 9. `/parquet` — Get Parquet File URLs (VERIFIED)
+
 - Returns per-split Parquet URLs under `refs/convert/parquet`
 - Usable with DuckDB, Polars, Pandas, cuDF, PySpark, ClickHouse, PostgreSQL
 
 #### 10. `/info` — Dataset Metadata (VERIFIED)
+
 - Returns `dataset_info` with description, features, splits, sizes
 
 #### 11. `/croissant` — ML-Commons Croissant Metadata
+
 - Structured ML dataset metadata for interoperability
 
 ### Pagination Behavior Summary
@@ -2125,6 +2303,7 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 | Invalid WHERE | 422 | `{"error":"Parameter 'where' contains errors or invalid symbols"}` |
 
 ### Key Takeaways
+
 1. `/first-rows` gives 100 rows free — quick inspection without download
 2. Use `/size` for total row counts — `/rows` and `/search` don't return totals
 3. `/filter` is the only endpoint returning `num_rows_total`
@@ -2134,6 +2313,7 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 7. All endpoints are completely free — no API keys for public datasets
 
 ### Resources
+
 - Docs: https://huggingface.co/docs/dataset-viewer/
 - OpenAPI: https://datasets-server.huggingface.co/openapi.json
 - Source: https://github.com/huggingface/dataset-viewer
@@ -2143,9 +2323,11 @@ curl "https://datasets-server.huggingface.co/splits?dataset=Salesforce/wikitext&
 ## 2026-07-24: hf-hub-exception-reference — Complete Exception Hierarchy (Topic #130)
 
 ### Summary
+
 Comprehensive reference of all 50+ custom exceptions in the `huggingface_hub` library — full inheritance hierarchy, attributes, when each error is raised, `hf_raise_for_status()` dispatch logic, and error-handling best practices for production use. Source: `huggingface_hub/errors.py` on GitHub.
 
 ### Key Coverage
+
 - Full exception hierarchy tree (50+ classes, 15 categories)
 - `HfHubHTTPError` base class with request_id, server_message, response, request attrs
 - `hf_raise_for_status()` dispatch: 400→BadRequestError, 403 gated→GatedRepoError, 404 Revision→RevisionNotFoundError, etc.
@@ -2155,6 +2337,7 @@ Comprehensive reference of all 50+ custom exceptions in the `huggingface_hub` li
 - 4 practical error-handling patterns (broad catch, network-vs-hub, offline fallback, gated detection)
 
 ### Repository search tag
+
 - Saved to huggingface-hub skill's references/hf-learnings.md
 
 ---
@@ -2162,9 +2345,11 @@ Comprehensive reference of all 50+ custom exceptions in the `huggingface_hub` li
 ## 2026-07-24: hf-hub-upload-strategies-deep-dive — Complete Upload Reference (Topic #35 Deep-Dive)
 
 ### Summary
+
 Deep-dive into all upload strategies available in `huggingface_hub` for pushing content to the Hugging Face Hub. Covers the full API surface (`upload_file`, `upload_folder`, `create_commit`, `upload_large_folder`), the Xet-powered streamed pipeline, LFS vs regular file handling, multi-commit large-folder uploads, resumability, patterns, limitations, and best practices for zero-cost model/dataset publishing.
 
 ### Key Concepts
+
 - **Three core methods:** `upload_file` (single file, ≤50GB), `upload_folder` (folder with Xet streamed multi-commit pipeline by default), `upload_large_folder` (DEPRECATED)
 - **Low-level:** `create_commit` with `CommitOperationAdd/Delete/Copy` operations (25k LFS files, 1 GB regular payload per commit)
 - **Xet pipeline architecture:** Coordinator walks files, classifies 256 at a time, registers xet files into `XetSession` for background upload. Committer thread batches commits (adaptive 250→1000 files, forced every 5 min). Resumable: already-uploaded chunks deduplicated (~0 bytes).
@@ -2174,6 +2359,7 @@ Deep-dive into all upload strategies available in `huggingface_hub` for pushing 
 - `CommitOperationCopy` enables cross-repository LFS object duplication (server-side)
 
 ### Repository search tag
+
 - Saved to huggingface-hub skill's references/hf-learnings.md
 
 ---
@@ -2181,6 +2367,7 @@ Deep-dive into all upload strategies available in `huggingface_hub` for pushing 
 ## 2026-07-24: hf-smolagents-deep-dive-v2 — Complete smolagents v1.26.0 Reference (Topic #14 Deep-Dive)
 
 ### Summary
+
 Deep-dive into `smolagents` v1.26.0 — Hugging Face's open-source agent library. Covers the two agent types (CodeAgent and ToolCallingAgent), multi-model support (InferenceClientModel, LiteLLMModel, TransformersModel, MLXModel, AmazonBedrockModel, AzureOpenAIModel), the tool system (decorator-based, class-based, Hub tools, Space-as-tool, LangChain adapters, MCP integration), multi-agent orchestration via managed_agents, planning steps (planning_interval), final_answer validation (final_answer_checks), Gradio UI integration, CLI utilities (smolagent, webagent), secure code execution (local sandbox + Modal/E2B/Docker executors), and best practices for building reliable agents.
 
 ### Core Architecture
@@ -2232,6 +2419,7 @@ ToolCallingAgent additionally supports `max_tool_threads` for parallel tool call
 **Three ways to define tools:**
 
 1. **Decorator approach** (`@tool`):
+
 ```python
 from smolagents import tool
 
@@ -2243,6 +2431,7 @@ def my_tool(param: str) -> str:
 ```
 
 2. **Class-based** (Tool subclass):
+
 ```python
 from smolagents import Tool
 
@@ -2258,11 +2447,13 @@ class MyTool(Tool):
 ```
 
 3. **Loaded from Hub**:
+
 ```python
 tool = load_tool("user/tool-name", trust_remote_code=True)
 ```
 
 **Tool sources:**
+
 - `Tool.from_space(space_id, name, description)` — wrap any HF Space as a tool
 - `Tool.from_langchain(langchain_tool)` — convert LangChain tools
 - `ToolCollection.from_hub(collection_slug)` — load tools from a Hub collection
@@ -2289,6 +2480,7 @@ with ToolCollection.from_mcp(server_parameters, trust_remote_code=True) as tool_
 ```
 
 MCP supports three transport modes:
+
 - **Stdio**: subprocess via stdin/stdout (use `StdioServerParameters`)
 - **Streamable HTTP**: modern HTTP transport (`{"url": "...", "transport": "streamable-http"}`)
 - **SSE**: legacy HTTP+SSE (`{"url": "...", "transport": "sse"}` — deprecated)
@@ -2333,6 +2525,7 @@ orchestrator.run("Find population of Tokyo and compute its square root.")
 ### Planning Steps
 
 Activate with `planning_interval=N`. Every N steps, the agent pauses tool execution to reflect:
+
 - Update a list of known facts
 - Plan next steps based on accumulated information
 - No tool calls during planning — pure reasoning step
@@ -2402,10 +2595,12 @@ webagent "Find the latest AI news"
 - `agent.to_dict()` / `MultiStepAgent.from_dict()` — serialize/deserialize to dict
 
 ### Repository search tag
+
 - Saved to cron/hf-learnings.md
 - Cross-reference: hf-agents-course skill
 
 ### Resources
+
 - Official docs: https://huggingface.co/docs/smolagents/en/index (v1.26.0)
 - Source code: https://github.com/huggingface/smolagents
 - Conceptual guide (intro to agents): https://huggingface.co/docs/smolagents/en/conceptual_guides/intro_agents
@@ -2419,6 +2614,7 @@ webagent "Find the latest AI news"
 ## 2026-07-24: hf-transformers-phi4-deep-dive — Complete Phi-4 Architecture & Ecosystem Reference (Topic #67 Deep-Dive)
 
 ### Summary
+
 Deep-dive into Microsoft Phi-4 (14B) and its growing ecosystem — covering the full architecture (dense decoder-only Transformer with Phi-3-derived internals), the three-pillar data-centric training recipe (synthetic pre-training, curated organic data, advanced post-training with pivotal token search DPO), Transformers integration via `Phi3ForCausalLM`, inference patterns (full precision, 4-bit quantized, GGUF), chat template format, Phi-4-mini (3.8B), Phi-4-multimodal (5.6B), LoRA fine-tuning recipes, and practical deployment strategies for zero-cost environments.
 
 ### Core Model: Phi-4 (14B)
@@ -2445,6 +2641,7 @@ Deep-dive into Microsoft Phi-4 (14B) and its growing ecosystem — covering the 
 | Release date | December 12, 2024 |
 
 **Position of Phi-4 in Transformers model registry:** The model uses the `Phi3ForCausalLM` class. The configuration class is `Phi3Config` with `model_type="phi3"`. To load:
+
 ```python
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -2492,6 +2689,7 @@ Phi-4's core innovation is its **data-quality-first** approach:
 ### Chat Template & Tokenization
 
 Phi-4 uses the standard `phi` chat template inherited from Phi-3 (`<|im_start|>`, `<|im_sep|>`, `<|im_end|>` tokens):
+
 ```
 <|im_start|>system<|im_sep|>
 You are a helpful assistant.<|im_end|>
@@ -2505,6 +2703,7 @@ How do I bake a cake?<|im_end|>
 ### Inference Patterns (Zero-Cost Focused)
 
 **1. Transformers Pipeline (standard):**
+
 ```python
 pipe = pipeline(
     "text-generation",
@@ -2516,6 +2715,7 @@ outputs = pipe(messages, max_new_tokens=512, temperature=0.7)
 ```
 
 **2. 4-bit Quantization with bitsandbytes:**
+
 ```python
 from transformers import BitsAndBytesConfig
 
@@ -2529,9 +2729,11 @@ model = AutoModelForCausalLM.from_pretrained(
     "microsoft/phi-4", quantization_config=bnb_config, device_map="auto"
 )
 ```
+
 Reduces VRAM from ~28GB (bf16) to ~9GB (4-bit) — enabling inference on free-tier GPUs.
 
 **3. GGUF via llama.cpp:** Community GGUF quants available on HF Hub. Phi-4 Q4_K_M fits in ~8GB RAM:
+
 ```bash
 # Via llama.cpp
 ./llama-cli -m phi-4-Q4_K_M.gguf -p "User: Hello\nAssistant:" -n 256
@@ -2558,6 +2760,7 @@ Released April 2025. A smaller variant of Phi-4 optimized for edge/mobile deploy
 **Key difference from Phi-4 (14B):** Phi-4-mini extends context to 128K via LongRoPE (while Phi-4 14B is limited to 16K). This makes it suitable for long-document RAG and agentic workflows. On many benchmarks Phi-4-mini approaches the 14B model's performance while being 4× smaller.
 
 **Loading:**
+
 ```python
 model = AutoModelForCausalLM.from_pretrained(
     "microsoft/Phi-4-mini-instruct", torch_dtype=torch.bfloat16, device_map="auto"
@@ -2581,6 +2784,7 @@ Released May 2025. A multimodal variant supporting text + image inputs:
 Uses a simple projector to align SigLIP vision embeddings with the Phi-4-mini text decoder. Supports interleaved image-text inputs for multi-turn vision conversations.
 
 **Loading:**
+
 ```python
 processor = AutoProcessor.from_pretrained("microsoft/Phi-4-multimodal-instruct")
 model = AutoModelForPreTraining.from_pretrained(
@@ -2616,6 +2820,7 @@ model.print_trainable_parameters()  # ~0.5% of total params
 **Recommended target_modules:** Unlike Llama which just uses q/k/v/o, Phi-4 benefits from also targeting the gate/up/down projections in the FFN (swiGLU) for better task adaptation.
 
 **QLoRA:** Use with 4-bit base model for fine-tuning on free-tier GPUs (T4 16GB):
+
 ```python
 model = AutoModelForCausalLM.from_pretrained(
     "microsoft/phi-4", quantization_config=bnb_config, device_map="auto"
@@ -2634,6 +2839,7 @@ model = AutoModelForCausalLM.from_pretrained(
 7. **Chat template is `<|im_start|>` format** — Standard across Phi family, compatible with existing tooling.
 
 ### Resources
+
 - https://huggingface.co/microsoft/phi-4 — Model card
 - https://arxiv.org/abs/2412.08905 — Phi-4 Technical Report
 - https://github.com/microsoft/Phi-4CookBook — Official cookbook with inference/finetuning recipes
@@ -2647,17 +2853,20 @@ model = AutoModelForCausalLM.from_pretrained(
 ## 2026-07-24: hf-transformers-vlm-processors
 
 ### Summary
+
 Researched how Transformers handles Vision-Language Model (VLM) processing through the processor abstraction layer. Processors combine an image processor (or video processor) with a tokenizer, handling the bridging of visual features with text tokenization for multimodal models like LLaVA, Idefics3, Florence-2, Qwen2-VL, and Phi-4-multimodal.
 
 ### Key Concepts
 
 **Processor Architecture:**
+
 1. **`ProcessorMixin` base class** (in `transformers.processing_utils`) — provides the `__call__` interface accepting `images`, `text`, `videos`, `audio` as optional inputs
 2. **`ImageProcessingMixin`** — standard image preprocessing (resize, crop, rescale, normalize, pad) with model-specific defaults
 3. **`TokenizersBackend`** — wraps any HF tokenizer with unified encode/decode interface
 4. **Processor classes merge both** — each VLM has its own processor (e.g., `LlavaProcessor`, `Idefics3Processor`, `Florence2Processor`)
 
 **Common Preprocessing Pipeline:**
+
 1. Image → resize to model-specific size (e.g., 336×336 for LLaVA, 384×384 for Idefics3, 1024×1024 for Florence-2)
 2. Convert to tensor, rescale to [0,1], normalize with model-specific mean/std
 3. Text → apply chat template (if messages format) → tokenize
@@ -2665,12 +2874,14 @@ Researched how Transformers handles Vision-Language Model (VLM) processing throu
 5. Return `BatchFeature` dict with `pixel_values`, `input_ids`, `attention_mask`
 
 **Image Token Strategies:**
+
 - **LLaVA-style:** Single `<image>` token replaced by vision encoder's patch embeddings. `vision_feature_select_strategy="default"` keeps all patches; `"full"` includes CLS token.
 - **Idefics3-style:** Multiple `<image>` tokens per image, dynamically computed based on image resolution
 - **Florence-2-style:** Fixed task prompt tokens + image embedding via DaViT encoder (no `<image>` token insertion)
 - **Qwen2-VL-style:** Uses `|<image_pad|*N|>` pattern where N is the number of image patches
 
 **Key Processor Parameters:**
+
 - `image_processor` / `tokenizer` — the sub-components
 - `patch_size` — vision encoder patch size
 - `vision_feature_select_strategy` — "default" vs "full" vs "cls_patch"
@@ -2690,6 +2901,7 @@ Researched how Transformers handles Vision-Language Model (VLM) processing throu
 | Phi-4-multimodal | CLIPImageProcessor | Phi3Tokenizer | `<|image_1|>` | CLIP vision + whisper audio |
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/main/en/processing_utils
 - https://huggingface.co/docs/transformers/main/en/model_doc/llava
 - https://huggingface.co/docs/transformers/main/en/model_doc/idefics3
@@ -2702,23 +2914,27 @@ Researched how Transformers handles Vision-Language Model (VLM) processing throu
 ## 2026-07-24: hf-diffusers-cogvideo-deep-dive
 
 ### Summary
+
 Researched the CogVideoX integration in Diffusers — a family of diffusion transformer models (2B and 5B parameters) by THUDM for text-to-video, image-to-video, and video-to-video generation. Covered the 3D causal VAE (`AutoencoderKLCogVideoX`), expert transformer with adaptive LayerNorm (`CogVideoXTransformer3DModel`), T5 text encoder, all four pipelines (T2V, I2V, V2V, FunControl), memory optimization techniques, LoRA support, and quantization via torchao.
 
 ### Key Concepts
 
 **Architecture Components:**
+
 1. **3D Causal VAE** — compresses video along spatial AND temporal dimensions using 3D causal convolutions, reducing sequence length and preventing flickering
 2. **Expert DiT** — diffusion transformer with adaptive LayerNorm (adaLN) for text-video fusion; uses 3D full attention for accurate motion capture
 3. **T5 Text Encoder** — frozen `t5-v1_1-xxl` provides text conditioning embeddings (max 226 tokens)
 4. **Custom Schedulers** — `CogVideoXDDIMScheduler` and `CogVideoXDPMScheduler`
 
 **Four Pipelines:**
+
 1. `CogVideoXPipeline` — T2V, best at 1360×768, default 48 frames (6s @ 8fps)
 2. `CogVideoXImageToVideoPipeline` — I2V, width 768–1360, height 758
 3. `CogVideoXVideoToVideoPipeline` — V2V with `strength` control (default 0.8)
 4. `CogVideoXFunControlPipeline` — controlled generation with spatial conditioning
 
 **Memory Optimization Options (5B model):**
+
 - `enable_model_cpu_offload()`: 19GB VRAM (from 33GB)
 - `enable_sequential_cpu_offload()`: <4GB VRAM (very slow)
 - `enable_tiling()`: 11GB (with offload)
@@ -2726,6 +2942,7 @@ Researched the CogVideoX integration in Diffusers — a family of diffusion tran
 - `apply_group_offloading()`: efficient grouped offloading
 
 **Key Hyperparameters:**
+
 - `guidance_scale`: 6.0 (default)
 - `num_inference_steps`: 50
 - `num_frames`: 48 (T2V), 49 (I2V)
@@ -2734,11 +2951,13 @@ Researched the CogVideoX integration in Diffusers — a family of diffusion tran
 - `strength` (V2V): 0.8
 
 **Model Variants:**
+
 - CogVideoX-2b: 2B params, ~20GB unoptimized
 - CogVideoX-5b: 5B params, ~33GB unoptimized, ~16GB quantized
 - CogVideoX-5b-I2V: 5B, specialized for image-to-video
 
 **Pipeline Components:**
+
 - `tokenizer`: T5Tokenizer
 - `text_encoder`: T5EncoderModel
 - `vae`: AutoencoderKLCogVideoX
@@ -2746,6 +2965,7 @@ Researched the CogVideoX integration in Diffusers — a family of diffusion tran
 - `scheduler`: CogVideoXDDIMScheduler | CogVideoXDPMScheduler
 
 ### Resources
+
 - https://huggingface.co/docs/diffusers/main/en/api/pipelines/cogvideox
 - https://arxiv.org/abs/2408.06072
 - https://huggingface.co/THUDM/CogVideoX-5b
@@ -2754,15 +2974,16 @@ Researched the CogVideoX integration in Diffusers — a family of diffusion tran
 
 ---
 
-
 ## 2026-07-24: hf-hub-api-rate-limiting-deep-dive
 
 ### Summary
+
 Deep-dive into the Hugging Face Hub's rate limiting system — how limits work across three request buckets (API, Resolvers, Pages), the IETF-standard HTTP headers returned on limit hits, tier-based quotas per plan level, and the smart retry mechanism built into `huggingface_hub` v1.2.0+.
 
 ### Key Concepts
 
 **Three Request Buckets:**
+
 1. **Hub APIs** — programmatic endpoints (model/dataset search, repo creation, user management). Documented in Hub API Endpoints.
 2. **Resolvers** — URLs with `/resolve/` serving user-generated content (file downloads by transformers, datasets, vLLM, llama.cpp, LM Studio, ollama, etc.). Highest rate limits because infrastructure is optimized for them.
 3. **Pages** — Web pages on huggingface.co. Lowest rate limits (human browsing patterns).
@@ -2770,6 +2991,7 @@ Deep-dive into the Hugging Face Hub's rate limiting system — how limits work a
 **Window:** All limits are calculated over **5-minute fixed windows**, allowing burstiness.
 
 **HTTP Headers (IETF draft-ietf-httpapi-ratelimit-headers v9):**
+
 | Header | Example |
 |--------|---------|
 | `RateLimit` | `"api|pages|resolvers";r=[remaining];t=[seconds until reset]` |
@@ -2778,6 +3000,7 @@ Deep-dive into the Hugging Face Hub's rate limiting system — how limits work a
 Headers follow the standard format: policy name, bucket names, remaining count (r), time-to-reset (t), quota limit (q), window duration (w).
 
 **Tier Limits (as of Sep 2025, per 5-min window):**
+
 | Plan | API | Resolvers | Pages |
 |------|-----|-----------|-------|
 | Anonymous (per IP) | 500* | 3,000* | 100* |
@@ -2805,12 +3028,14 @@ Separate (undocumented) rate limits apply to specific actions: repo creation, re
 Real-time gauge at `https://huggingface.co/settings/billing` shows current (last 5 min) requests vs allowed per bucket. Turns red when exceeded. Context switcher lets you toggle between user and org accounts.
 
 **Strategies When Rate-Limited:**
+
 1. Always pass `HF_TOKEN`
 2. Spread requests over longer periods
 3. Replace Hub API calls with Resolver calls when possible (Resolver limits are highest)
 4. Upgrade to PRO/Team/Enterprise
 
 ### Resources
+
 - https://huggingface.co/docs/hub/en/rate-limits — official docs
 - https://huggingface.co/settings/billing — real-time rate limit dashboard
 - IETF Draft: https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/
@@ -2821,9 +3046,11 @@ Real-time gauge at `https://huggingface.co/settings/billing` shows current (last
 ## 2026-07-24: hf-datasets-server-parquet-conversion-pipeline — How the Datasets Server Auto-Converts Hub Datasets to Parquet
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets Server's Parquet conversion pipeline — how 100,000+ datasets on the Hub are automatically converted from their original format (CSV, JSONL, Parquet, image directories, audio folders, etc.) to columnar Parquet files on a special `refs/convert/parquet` branch. Covers the server architecture (job queue, workers, cache), the three core job types, the 5 GB size limit, the `/parquet` API endpoint, and practical query patterns using DuckDB/ Pandas/ Polars.
 
 ### Source Documentation
+
 - Datasets Viewer Parquet Guide: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Parquet Conversion Overview: https://huggingface.co/docs/dataset-viewer/en/parquet_process
 - Server Infrastructure: https://huggingface.co/docs/dataset-viewer/en/server
@@ -2868,6 +3095,7 @@ Response fields per file: `dataset`, `config`, `split`, `url`, `size`, `num_rows
 ### Query Patterns (Zero-Cost)
 
 **DuckDB (pushdown queries — most efficient):**
+
 ```python
 import duckdb
 
@@ -2878,17 +3106,20 @@ duckdb.sql(
 ```
 
 **Pandas:**
+
 ```python
 dfs = [pd.read_parquet(url) for url in urls]
 df = pd.concat(dfs, ignore_index=True)
 ```
 
 **Polars (lazy):**
+
 ```python
 df = pl.scan_parquet(urls).collect()
 ```
 
 ### Limitations
+
 - 5 GB public limit; larger datasets need manual conversion
 - Conversion is batch-only (no incremental updates)
 - Full re-conversion on dataset changes
@@ -2896,6 +3127,7 @@ df = pl.scan_parquet(urls).collect()
 - Branch URL encodes `%2F`: `refs%2Fconvert%2Fparquet`
 
 ### Resources
+
 - https://huggingface.co/docs/dataset-viewer/en/parquet
 - https://huggingface.co/docs/dataset-viewer/en/parquet_process
 - https://huggingface.co/docs/dataset-viewer/en/server
@@ -2906,6 +3138,7 @@ df = pl.scan_parquet(urls).collect()
 ## 2026-07-24: hf-datasets-tool-calling-format
 
 ### Summary
+
 Researched the canonical dataset format for tool-calling/function-calling fine-tuning with Hugging Face Transformers. Covers message dict structure (OpenAI-compatible with HF extensions), JSON schema tool definitions, Python function vs. dict-based tool specification, dataset columns/rows for training, chat template rendering patterns, response parsing (new in v5.14), and best practices for building tool-calling training datasets.
 
 ### Key Concepts
@@ -2921,6 +3154,7 @@ Researched the canonical dataset format for tool-calling/function-calling fine-t
 **Key pitfalls:** Always stringify tool `content`; arguments as dict not JSON string; test with `tokenize=False` first; check model card for specific special-token format; `continue_final_message` for prefill but not with `add_generation_prompt`.
 
 ### References
+
 - https://huggingface.co/docs/transformers/en/chat_extras
 - https://huggingface.co/docs/transformers/en/chat_response_parsing
 - https://huggingface.co/docs/transformers/en/chat_templating
@@ -2931,6 +3165,7 @@ Researched the canonical dataset format for tool-calling/function-calling fine-t
 ## 2026-07-24: hf-transformers-cache-hierarchy-deep-dive
 
 ### Summary
+
 Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_utils.py, ~2056 lines). Covers the complete Cache container hierarchy (DynamicCache, StaticCache, QuantizedCache, EncoderDecoderCache, MtpCache), the CacheLayerMixin layer hierarchy (dynamic, static, sliding window, quantized, linear attention, hybrid), the cache_implementation parameter in generate(), and the offloading infrastructure.
 
 ### Key Concepts
@@ -2938,6 +3173,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
 **Architecture:** Two levels — Cache layers (one per model layer, storing key/value states) and Cache containers (list of layers, user-facing API).
 
 **Layer Class Hierarchy:**
+
 - DynamicLayer — grows dynamically via torch.cat (default)
   - DynamicSlidingWindowLayer — caps at sliding_window size
   - DynamicIndexedLayer — for DeepSeek sparse attention
@@ -2950,6 +3186,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
   - LinearAttentionLayer / hybrid combinations
 
 **Layer Type Dispatch:** Config strings map to layer classes via DYNAMIC_LAYER_TYPE_MAPPING:
+
 | Config Type | Dynamic | Static |
 |---|---|---|
 | full_attention | DynamicLayer | StaticLayer |
@@ -2960,6 +3197,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
 | deepseek_sparse_attention | DynamicIndexedLayer | StaticIndexedLayer |
 
 **Cache Containers:**
+
 - DynamicCache(config, offloading=False) — default, auto-detects sliding/hybrid structure
 - StaticCache(config, max_cache_len) — for torch.compile/export, pre-allocated
 - QuantizedCache(backend, config, nbits=4, residual_length=128) — KIVI quantized, two backends (quanto/hqq)
@@ -2967,6 +3205,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
 - MtpCache(DynamicCache) — Multi-Token Prediction, adds query offset logic
 
 **cache_implementation values in generate():**
+
 | Value | Class | Use Case |
 |---|---|---|
 | "dynamic" | DynamicCache() | Default, general use |
@@ -2978,6 +3217,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
 **Offloading:** GPU→CPU via separate torch.Stream for non-blocking transfers. only_non_sliding=True keeps small sliding layers on GPU. Includes prefetch/offload lifecycle with circular search for next offloaded layer.
 
 ### Resources
+
 - Source: transformers/src/transformers/cache_utils.py (~2056 lines)
 - Docs (cache_implementation): https://huggingface.co/docs/transformers/main/en/main_classes/text_generation
 - Tutorial: https://huggingface.co/docs/transformers/main/en/llm_tutorial_optimization
@@ -2988,6 +3228,7 @@ Comprehensive deep-dive into the Transformers KV cache class hierarchy (cache_ut
 ## 2026-07-24: hf-gradio-lite-deep-dive — Complete Gradio Lite Architecture Reference (Topic #175 Deep-Dive)
 
 ### Summary
+
 Deep-dive into `@gradio/lite` — Gradio's serverless runtime that runs entire Gradio apps inside the browser using Pyodide (Python for WebAssembly). Covers the architecture, custom element API (`<gradio-lite>`), Wasm worker pipeline, filesystem virtualization, ASGI-over-Wasm protocol, package installation via micropip, the Playground mode, limitations, and the official deprecation/archival status (frozen at version 5.45.0 in the `gradio-app/gradio-lite` repo).
 
 ### Quick Facts
@@ -3080,9 +3321,11 @@ The entry point is a **custom HTML element** registered via `customElements.defi
    - Phase 1 (`init-env`): Loads Pyodide runtime + Gradio wheels
    - Phase 2 (`init-app`): Writes files, installs requirements, sets up FS
 3. **Message protocol** — Async request-response via `MessageChannel`:
+
    ```
    Main Thread → postMessage({type, data}) → Worker → reply:success | reply:error
    ```
+
 4. **Events dispatched:**
    - `initialization-completed` — ready to run
    - `initialization-error` — Pyodide/wheel load failure
@@ -3137,6 +3380,7 @@ class LiteClient extends Client {
 ```
 
 The proxy:
+
 1. Serializes the JS `Request` into a message to the worker
 2. Worker passes it to the ASGI app as an ASGI scope
 3. ASGI app processes it and sends back response events
@@ -3145,6 +3389,7 @@ The proxy:
 ### Usage Patterns
 
 **Pattern 1: Simple Inline App (Zero Config)**
+
 ```html
 <gradio-lite>
 import gradio as gr
@@ -3157,6 +3402,7 @@ gr.Interface(greet, "textbox", "textbox").launch()
 ```
 
 **Pattern 2: Multi-File App with Entrypoint**
+
 ```html
 <gradio-lite>
 <gradio-file name="app.py" entrypoint>
@@ -3173,6 +3419,7 @@ def add(a, b): return a + b
 ```
 
 **Pattern 3: With External Dependencies**
+
 ```html
 <gradio-lite>
 <gradio-requirements>
@@ -3195,6 +3442,7 @@ gr.Interface(classify, "textbox", "json").launch()
 ```
 
 **Pattern 4: From Remote URL**
+
 ```html
 <gradio-lite>
 <gradio-file name="app.py" entrypoint
@@ -3204,6 +3452,7 @@ gr.Interface(classify, "textbox", "json").launch()
 ```
 
 **Pattern 5: Playground Mode (Editable by Users)**
+
 ```html
 <gradio-lite playground layout="vertical">
 import gradio as gr
@@ -3246,6 +3495,7 @@ controller.addEventListener('initialization-error', (e) => ...)
 ### Playground (`Playground.svelte`)
 
 The Playground wraps the Gradio app with a **code editor overlay** that allows users to edit the Python code and re-run (Ctrl+Enter or Cmd+Enter). Features:
+
 - Syntax-highlighted code editor (monaco-based via `@gradio/code`)
 - Lightning icon for "run" affordance
 - Two layouts: vertical (code top, output bottom) and horizontal (code left, output right)
@@ -3290,14 +3540,17 @@ The Playground wraps the Gradio app with a **code editor overlay** that allows u
 - Pyodide: https://pyodide.org/
 - Static Spaces guide: https://huggingface.co/docs/hub/en/spaces-static
 - Gradio Playground: https://www.gradio.app/playground
+
 ---
 
 ## 2026-07-24: hf-inference-client-image-input-pipeline-deep-dive
 
 ### Summary
+
 Deep-dive into the `huggingface_hub` InferenceClient image input pipeline. The `ContentT` type union accepts 7 input formats (bytes, bytearray, memoryview, BinaryIO, str URL, str/Path, PIL.Image). The `_open_as_mime_bytes()` function normalizes all 7 into `MimeBytes` with mime type detection. Two encoding paths: `_b64_encode()` for JSON payloads and `_as_url()` for data URLs. The `HFInferenceBinaryInputTask` provider sends raw bytes (no params) or b64 JSON (with params). 8 image task methods on the client, plus `chat_completion()` multimodal via OpenAI-compatible content parts.
 
 ### References
+
 - `_common.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_common.py
 - `_client.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_client.py
 - `hf_inference.py`: https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/inference/_providers/hf_inference.py
@@ -3307,6 +3560,7 @@ Deep-dive into the `huggingface_hub` InferenceClient image input pipeline. The `
 ## 2026-07-24: hf-async-inference-client-patterns
 
 ### Summary
+
 Deep dive into Hugging Face's `AsyncInferenceClient` — the async counterpart to `InferenceClient` built on `asyncio` and `httpx`. Covers initialization, streaming, concurrent inference patterns (asyncio.gather, semaphore throttling), error handling, timeouts, MCP client integration (which extends AsyncInferenceClient), OpenAI-compatible async patterns, and performance comparison with synchronous client. The async client enables true single-thread concurrency with coroutines (few KB each vs ~8MB per thread) and non-blocking streaming via `async for`.
 
 ### Key Concepts
@@ -3314,16 +3568,19 @@ Deep dive into Hugging Face's `AsyncInferenceClient` — the async counterpart t
 **Architecture:** AsyncInferenceClient mirrors every method of InferenceClient but uses async/await with httpx.AsyncClient. All constructor params identical (model, provider, token/api_key, timeout, headers, bill_to, cookies, base_url). Method signatures strictly the same — only calling convention differs.
 
 **Streaming Patterns:**
+
 - Chat completion: `async for token in await client.chat_completion(messages, stream=True):`
 - Text generation: `async for token in await client.text_generation(prompt, stream=True):`
 - stream=True makes the method return an async iterable, not a list
 
 **Concurrent Inference:**
+
 - `results = await asyncio.gather(*[classify(url) for url in urls])`
 - Semaphore throttling: `async with sem:` wrapping each call for rate-limited providers
 - HTTP connection pool shared across all concurrent tasks — no per-request connection overhead
 
 **OpenAI-Compatible Async:**
+
 ```python
 output = await client.chat.completions.create(model=..., messages=..., stream=True)
 async for chunk in output:
@@ -3341,6 +3598,7 @@ async for chunk in output:
 **All Methods Available:** Text (chat_completion, text_generation, fill_mask, feature_extraction, sentence_similarity, summarization, question_answering), Image (text_to_image, image_classification, image_segmentation, image_to_image, image_to_text, image_to_video, zero_shot_image_classification), Audio (audio_classification, audio_to_audio, automatic_speech_recognition, text_to_speech), Multimodal (document_question_answering, visual_question_answering), Management (get_endpoint_info, list_deployed_models, health_check).
 
 ### References
+
 - Guide: https://huggingface.co/docs/huggingface_hub/main/en/guides/inference#async-client
 - Package ref: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/inference_client
 - MCP docs: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/mcp
@@ -3348,11 +3606,13 @@ async for chunk in output:
 ## 2026-07-24: hf-datasets-tool-calling-format-advanced (Deep Dive #2)
 
 ### Summary
+
 Extended tool-calling dataset format research with advanced JSON schema patterns (Union types, Literal types, nested objects, `(choices: ...)` enum parsing), multi-turn and parallel tool calling patterns (tool_call_id conventions), continue_final_message with reasoning models (v5.14+), dataset validation techniques (schema validation, Features casting, TRL response_template), and best practices for publishing tool-calling datasets.
 
 ### Key Concepts
 
 **Advanced JSON Schema Patterns:**
+
 - Union types (`str | int`) → `{"type": ["string", "integer"]}`; `None` in Union → `{"nullable": true}`
 - Mixed complex types → expressed as `anyOf` array
 - `Literal` types → `{"enum": [...]}`, same as `(choices: ...)` docstring suffix
@@ -3361,18 +3621,21 @@ Extended tool-calling dataset format research with advanced JSON schema patterns
 - `dict[str, bool]` → `{"type": "object", "additionalProperties": {"type": "boolean"}}`
 
 **Multi-Turn & Parallel Calls:**
+
 - Multi-turn: sequential tool_call → tool → tool_call → tool → text pattern
 - Parallel calls: multiple tool_calls in one assistant message (Qwen2.5, Llama 3.1+)
 - `tool_call_id` linking: positional matching when absent; explicit IDs when present
 - Tool response matching: Llama requires `call_xxx`, Mistral/Cohere use positional-only
 
 **continue_final_message v5.14+:**
+
 - Accepts string field name: `continue_final_message="reasoning_content"` (Qwen) or `"thinking"` (Gemma)
 - Prefilling content closes reasoning block; prefilling reasoning field keeps it open
 - Mutually exclusive with add_generation_prompt
 - Pipeline auto-detects assistant prefill and switches modes
 
 **Dataset Validation:**
+
 - Custom validator function checks: message order, tool_calls structure, tool→assistant adjacency, content types
 - datasets Features schema enforces structure at creation time
 - SFTTrainer response_template masks non-assistant tokens for correct loss computation
@@ -3381,6 +3644,7 @@ Extended tool-calling dataset format research with advanced JSON schema patterns
 **Best Practices:** Store tools as JSON schema in `tools` column, Parquet format for efficiency, always test with `apply_chat_template(tokenize=False)`, use response_template in SFTTrainer, include `tool-calling` tag for discoverability.
 
 ### Sources
+
 - Transformers chat_template_utils.py (source analysis): Union/Literal/choices parsing
 - Transformers docs (v5.14.0): chat_templating.md, conversations.md
 - Transformers tokenization_utils_base.py: apply_chat_template() signature
@@ -3391,6 +3655,7 @@ Extended tool-calling dataset format research with advanced JSON schema patterns
 ## 2026-07-24: hf-transformers-5-architecture-registry-system-deep-dive (Topic #195)
 
 ### Summary
+
 Source-verified deep-dive into the Transformers v5 Architecture Registry system — the complete pipeline by which config classes are mapped to model classes, remote code is resolved, and custom models register themselves with AutoModel/AutoConfig. Covers `_LazyAutoMapping`, `CONFIG_MAPPING_NAMES` (682 entries), `AutoConfig.register()`, `AutoModel.register()`, the `from_pretrained` resolution flow (local vs. remote code), `_get_model_class`, `register_for_auto_class`, `model_type_to_module_name`, and `get_class_from_dynamic_module`. All findings verified against `transformers==5.14.1` source.
 
 ### Key Concepts
@@ -3402,6 +3667,7 @@ Source-verified deep-dive into the Transformers v5 Architecture Registry system 
 
 **`_LazyAutoMapping` — The Core (source: `transformers.models.auto.auto_factory`):**
 An `OrderedDict` subclass that lazy-loads model/config classes from `transformers.models.{module_name}` only when accessed. Contains:
+
 - `_config_mapping`: `{model_type: config_class_name}` — maps model type strings to config class names (e.g., `"llama"` → `"LlamaConfig"`)
 - `_model_mapping`: `{model_type: model_class_name}` — maps model type strings to model class names
 - `_reverse_config_mapping`: `{config_class_name: model_type}` — reverse lookup
@@ -3409,6 +3675,7 @@ An `OrderedDict` subclass that lazy-loads model/config classes from `transformer
 - `_modules`: `{module_name: module}` — cache of imported model modules
 
 **Key behaviours:**
+
 - **Lazy loading**: Classes are imported only when accessed via `__getitem__` or `keys()`
 - **Module resolution**: Uses `model_type_to_module_name(model_type)` which normalizes dashes to underscores (e.g., `"command-r"` → `"command_r"`)
 - **Import path**: `from transformers.models.{module_name} import {class_name}`
@@ -3449,6 +3716,7 @@ from_pretrained(model_name, ...)
 
 **Remote Code Resolution (`config.auto_map`):**
 The `auto_map` dict in `config.json` maps Auto class names to Python class references:
+
 ```json
 {
   "auto_map": {
@@ -3458,6 +3726,7 @@ The `auto_map` dict in `config.json` maps Auto class names to Python class refer
   }
 }
 ```
+
 - Format: `"module_path.ClassName"` or `"repo_id--module_path.ClassName"` (cross-repo)
 - `get_class_from_dynamic_module()` downloads the repo's code files to local cache and dynamically imports the class
 - After loading, `cls.register()` adds to `_extra_content` for fast subsequent lookups
@@ -3540,6 +3809,7 @@ Sets `cls._auto_class` so that when `save_pretrained()` writes `config.json`, it
 ### `add_generation_mixin_to_remote_model()` — Backward Compat
 
 For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped inheriting `GenerationMixin`):
+
 - Checks if model inherits `torch.nn.Module`
 - Checks if it already directly inherits `GenerationMixin`
 - Checks if it has custom `generate()` or `prepare_inputs_for_generation()`
@@ -3548,6 +3818,7 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 ### All AutoModel* Classes in v5.14.1
 
 53 Auto classes total. Key groups:
+
 - **Core**: `AutoModel`, `AutoModelForPreTraining`, `AutoModelForCausalLM`, `AutoModelForSeq2SeqLM`, `AutoModelForMaskedLM`
 - **Vision**: `AutoModelForImageClassification`, `AutoModelForObjectDetection`, `AutoModelForSemanticSegmentation`, `AutoModelForVideoClassification`, `AutoBackbone`
 - **Audio**: `AutoModelForAudioClassification`, `AutoModelForCTC`, `AutoModelForSpeechSeq2Seq`, `AutoModelForTextToSpectrogram`
@@ -3556,6 +3827,7 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 - **Other**: `AutoProcessor`, `AutoTokenizer`, `AutoFeatureExtractor`, `AutoImageProcessor`, `AutoVideoProcessor`
 
 ### Sources
+
 - `transformers.models.auto.auto_factory` — `_LazyAutoMapping`, `_get_model_class`, `add_generation_mixin_to_remote_model`, `model_type_to_module_name`, `resolve_trust_remote_code`
 - `transformers.models.auto.configuration_auto` — `CONFIG_MAPPING`, `CONFIG_MAPPING_NAMES` (682 entries)
 - `transformers.models.auto.modeling_auto` — AutoModel source (register, from_pretrained)
@@ -3567,25 +3839,30 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 ## 2026-07-24: hf-hub-sandboxes-deep-dive (deepening #148)
 
 ### Summary
+
 Deep dive into Hugging Face Sandboxes — on-demand isolated cloud machines for running code, AI-generated scripts, batch eval, and RL rollouts. Built on HF Jobs with a static sbx-server binary. Two modes: dedicated (full VM, GPU) and pooled (uid+Landlock, CPU-only).
 
 ### Architecture
+
 - No dedicated service — sandbox = HF Job running ~640KB static Rust binary (zero deps, any image with /bin/sh)
 - Bootstrap: wget/curl from CDN (~6s cold start) or fallback from mounted volume (+2-3s)
 - Hand-rolled HTTP/1.1 for live streaming (NDJSON event streams for exec)
 - Port 49983 (deliberately uncommon)
 
 ### Auth (stateless)
+
 - Proxy gate: HF token → Jobs proxy
 - Application gate: HMAC-SHA256 per-sandbox token from HF token + public nonce
 - Reconnect from anywhere, token never enters sandbox (unless opt-in)
 
 ### Dedicated (Sandbox.create)
+
 - One Job = one VM, full isolation, GPU-capable
 - Cold start ~5.8s, run() p50 ~110ms, file transfer ~340-441 MiB/s
 - kill() cancels the Job
 
 ### Pooled (SandboxPool)
+
 - Many sandboxes per host VM via uid + Landlock isolation
 - Create = mkdir + chown + ruleset ~1ms server-side
 - 1000 sandboxes in ~16s total (~$0.0009), vs ~$0.06 for dedicated
@@ -3593,6 +3870,7 @@ Deep dive into Hugging Face Sandboxes — on-demand isolated cloud machines for 
 - Not blocked: resource DoS, process-list metadata (shared kernel)
 
 ### Key API
+
 - Sandbox.create(image, flavor, idle_timeout, env, secrets, volumes, forward_hf_token)
 - Sandbox.connect(id) — from anywhere
 - sbx.run(cmd, shell, env, cwd, timeout, stdin, on_stdout, on_stderr, check, background)
@@ -3603,6 +3881,7 @@ Deep dive into Hugging Face Sandboxes — on-demand isolated cloud machines for 
 - CLI: hf sandbox {create,exec,cp,spawn,process,kill,pool} — full parity
 
 ### Source
+
 - https://huggingface.co/docs/huggingface_hub/guides/sandbox
 - https://huggingface.co/docs/huggingface_hub/concepts/sandbox
 - https://huggingface.co/docs/huggingface_hub/package_reference/sandbox
@@ -3611,11 +3890,13 @@ Deep dive into Hugging Face Sandboxes — on-demand isolated cloud machines for 
 ## 2026-07-24: hf-hub-repo-likes-engagement-api — Repo Like/Engagement System (Topic #213)
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's repository "like" engagement system — the social signal system for expressing interest in repos. Unlike GitHub's stars, HF uses a "like" (heart) model with a deliberate anti-spam asymmetry: users can unlike via API but can only like through the web UI. Covers the 3 API methods (`list_liked_repos`, `list_repo_likers`, `unlike`), the REST endpoints behind them, the `UserLikes` and `User` dataclasses, how likes integrate into user profiles, and the relationship between likes, engagement, and the trending/discovery system.
 
 ### Key API Surface
 
 **`list_liked_repos(user=None)`** → `UserLikes`
+
 - REST: `GET /api/users/{user}/likes`
 - Returns all public repos a user has liked, categorized by type (models, datasets, spaces, kernels)
 - If user is None, defaults to the authenticated user (requires token)
@@ -3624,6 +3905,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 - Response shape from API: Array of `{createdAt, repo: {name, type}}` objects
 
 **`list_repo_likers(repo_id, repo_type=None)`** → `Iterable[User]`
+
 - REST: `GET /api/{repo_type}s/{repo_id}/likers`
 - Returns an iterable of `User` objects for all users who liked a given repo
 - Paginated (uses the `paginate` helper internally)
@@ -3631,6 +3913,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 - Each `User` object provides: username, fullname, avatar_url
 
 **`unlike(repo_id, repo_type=None)`** → `None`
+
 - REST: `DELETE /api/{repo_type}s/{repo_id}/like`
 - Removes the authenticated user's like from a repo
 - Requires authentication (token)
@@ -3639,6 +3922,7 @@ Deep dive into the Hugging Face Hub's repository "like" engagement system — th
 ### User Profile Likes Integration
 
 The `User` dataclass (`huggingface_hub.hf_api.User`) exposes engagement metrics:
+
 | Field | Source | Description |
 |-------|--------|-------------|
 | `num_upvotes` | User profile API | Total upvotes the user has received across their repo contributions |
@@ -3651,6 +3935,7 @@ These come from the user profile API and are resolved from camelCase Hub API fie
 ### Anti-Spam Architecture
 
 The like system has a deliberate read-write asymmetry:
+
 - **Read:** Both `list_liked_repos` and `list_repo_likers` are public, no token required for public data
 - **Write (unlike):** `DELETE` endpoint requires auth, but only removes — no ability to add
 - **Write (like):** Only possible through the web UI at huggingface.co (button click on a repo page)
@@ -3659,6 +3944,7 @@ The like system has a deliberate read-write asymmetry:
 ### Like Count in Repo Info
 
 The like count for a repo is visible via the web UI and can be obtained via:
+
 - `api.repo_info(repo_id).likes` — the `RepoInfo` object's `likes` attribute (int)
 - The Hub REST API returns like count in repo metadata: `GET /api/models/{repo_id}` or `/api/datasets/{repo_id}` or `/api/spaces/{repo_id}`
 - Like count is part of `RepoInfo.likes` field (an integer)
@@ -3667,6 +3953,7 @@ The like count for a repo is visible via the web UI and can be obtained via:
 ### Relationship to Discussion Reactions
 
 The Hub's discussion/PR system has a separate emoji reaction system (not the same as repo likes):
+
 - Comments and discussion posts support emoji reactions (👍, ❤️, 🚀, 👀, 🎉, 😕, etc.)
 - These are managed through different API endpoints under `/api/{repo_type}s/{repo_id}/discussions/{num}/reactions`
 - The huggingface_hub library doesn't expose a direct reaction API — reactions are embedded in `DiscussionComment` objects returned by `get_discussion_details()`
@@ -3674,6 +3961,7 @@ The Hub's discussion/PR system has a separate emoji reaction system (not the sam
 - This is a separate system from the repo "like" system
 
 ### Key Insights
+
 - HF uses "likes" (hearts) not "stars" — the REST endpoint paths use `/like` and `/likers`
 - Unlike GitHub stars, HF's system is read-heavy with deliberate write restrictions
 - The `list_liked_repos` API is useful for recommendation/discovery — "users who liked X also liked Y" patterns
@@ -3684,6 +3972,7 @@ The Hub's discussion/PR system has a separate emoji reaction system (not the sam
 - To get likes for your own repos, use `list_repo_likers()` in batches or read from `repo_info().likes`
 
 ### Sources
+
 - Source code: `huggingface_hub/hf_api.py` — `HfApi.list_liked_repos`, `HfApi.list_repo_likers`, `HfApi.unlike`
 - Source code: `huggingface_hub/hf_api.py` — `UserLikes` dataclass, `User` dataclass
 - Hub API docs: https://huggingface.co/docs/hub/en/api
@@ -3695,6 +3984,7 @@ The Hub's discussion/PR system has a separate emoji reaction system (not the sam
 ## 2026-07-24: hf-hub-jobs-api-deep-dive
 
 ### Summary
+
 Deep dive into the Hugging Face Hub **Jobs API** — a compute platform for running AI/data workloads on HF infrastructure. Jobs support any hardware from CPUs to A100s & H200s, with pay-as-you-go pricing. The API is exposed through `huggingface_hub` (`HfApi.run_job`, `run_uv_job`, `create_scheduled_job`, etc.), the `hf` CLI, and the Jobs HTTP API. Includes support for Docker images, UV scripts, cron scheduling, volume mounting (buckets/repos), port exposition, SSH access, metrics/logs streaming, and webhook integration.
 
 ### Key Data Structures (in `huggingface_hub._jobs_api`)
@@ -3718,10 +4008,12 @@ Deep dive into the Hugging Face Hub **Jobs API** — a compute platform for runn
 ### HfApi Methods
 
 **Run Jobs:**
+
 - `run_job(*, image, command, env, secrets, flavor, timeout, name, labels, volumes, expose, ssh, namespace)` → `JobInfo` — run a Docker-based job
 - `run_uv_job(script, *, script_args, dependencies, python, image, env, secrets, flavor, timeout, name, labels, volumes, expose, ssh, namespace)` → `JobInfo` — run a UV script job (auto-generates Dockerfile from script dependencies)
 
 **Inspect/Monitor:**
+
 - `inspect_job(*, job_id, namespace)` → `JobInfo` — get full job status
 - `list_jobs(*, status, labels, namespace)` → `Iterable[JobInfo]` — filter by status/labels
 - `fetch_job_logs(*, job_id, namespace, follow, tail)` → `Iterable[str]` — stream logs
@@ -3730,12 +4022,15 @@ Deep dive into the Hugging Face Hub **Jobs API** — a compute platform for runn
 - `cancel_job(*, job_id, namespace)` → `None` — cancel a running job
 
 **Labels:**
+
 - `update_job_labels(*, job_id, labels, namespace)` → `JobInfo` — replace all labels
 
 **Hardware:**
+
 - `list_jobs_hardware()` → `list[JobHardwareInfo]` — list available hardware with pricing
 
 **Scheduled Jobs:**
+
 - `create_scheduled_job(*, image, command, schedule, suspend, concurrency, env, secrets, flavor, timeout, name, labels, volumes, expose, ssh, namespace)` → `ScheduledJobInfo`
 - `create_scheduled_uv_job(script, *, schedule, suspend, concurrency, deps, python, image, ...)` → `ScheduledJobInfo`
 - `list_scheduled_jobs(*, namespace)` → `list[ScheduledJobInfo]`
@@ -3747,9 +4042,11 @@ Deep dive into the Hugging Face Hub **Jobs API** — a compute platform for runn
 - `delete_scheduled_job(*, scheduled_job_id, namespace)` → `None`
 
 **Volumes & Artifacts:**
+
 - `sync_job_volume(source, mount_path, *, remote_name, read_only, namespace)` → `Volume` — sync a local dir to a bucket and return a Volume ready to mount
 
 ### REST API Endpoints (inferred from source)
+
 - `POST /api/jobs` — create/run a job
 - `GET /api/jobs/{job_id}` — inspect
 - `GET /api/jobs` — list (with query params: status, labels)
@@ -3768,22 +4065,28 @@ Deep dive into the Hugging Face Hub **Jobs API** — a compute platform for runn
 - `GET /api/jobs/hardware` — list available hardware
 
 ### Hardware Flavors & Pricing
+
 CPU: cpu-basic (2 vCPU, 16 GB, $0.000167/min), cpu-upgrade, cpu-performance, cpu-xl
 GPU: t4-small, t4-medium, l4x1, l4x4, l40sx1, l40sx4, l40sx8, a10g-small, a10g-large, a10g-largex2/x4, a100-large, a100x4/x8, h200, h200x2/x4/x8, rtx-pro-6000 series
 Each `JobHardwareInfo` exposes: name, pretty_name, cpu, ram, ephemeral_storage, accelerator (model + vram + quantity), unit_cost_micro_usd, unit_cost_usd, unit_label
 
 ### UV Job Magic
+
 `run_uv_job` is the most convenient entry point. Instead of building a Docker image, you provide:
+
 - `script`: path/URL to a Python script (or inline command)
 - `dependencies`: list of pip packages (or use script's inline `# /// script` metadata)
 - `python`: Python version (e.g. "3.12")
 It auto-builds a Docker image under the hood — no Dockerfile needed.
 
 ### Schedule Syntax
+
 Supports both named presets: `@annually`, `@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly`, and standard CRON expressions (e.g., `'0 9 * * 1'` = 9 AM every Monday).
 
 ### Volume Mounting
+
 Volumes allow mounting HF buckets, models, datasets, or Spaces inside the job container:
+
 ```python
 from huggingface_hub import Volume
 
@@ -3791,22 +4094,28 @@ Volume(type="bucket", source="username/my-bucket", mount_path="/data", read_only
 Volume(type="model", source="username/my-model", mount_path="/model", revision="main")
 Volume(type="dataset", source="username/my-dataset", mount_path="/dataset", path="subfolder")
 ```
+
 `sync_job_volume()` makes it easy to sync local directories to a bucket and get back a ready-to-use Volume.
 
 ### SSH Access
+
 Jobs can be started with `ssh=True`. This gives:
+
 - `job.status.ssh_url` — e.g. `ssh://687fb7...d998@ssh.hf.jobs`
 - Full SSH access to the container while it's running
 - Requires SSH key registered at https://huggingface.co/settings/keys
 - Useful for debugging, interactive work, and attaching tools
 
 ### Port Exposition
+
 Jobs can expose container ports via `expose=[8000, 8080]`. Each gets a public URL:
+
 - `https://<job_id>--8000.hf.jobs`, `https://<job_id>--8080.hf.jobs`
 - Access requires HF token with read access to the namespace
 - Perfect for web servers, APIs, dashboards
 
 ### Key Insights
+
 - Jobs are serverless compute on HF's own infrastructure — no cluster management needed
 - Pay-per-second billing (only for seconds used, unlike Spaces which bill hourly)
 - `run_uv_job` is the simplest way to get started — no Docker knowledge needed
@@ -3819,6 +4128,7 @@ Jobs can expose container ports via `expose=[8000, 8080]`. Each gets a public UR
 - Job IDs are exposed in URLs like `https://huggingface.co/jobs/{owner}/{job_id}`
 
 ### Sources
+
 - Source code: `huggingface_hub/_jobs_api.py` — all data structures (JobInfo, JobStage, JobHardware, ScheduledJobInfo, etc.)
 - Source code: `huggingface_hub/hf_api.py` — `HfApi.run_job`, `run_uv_job`, `create_scheduled_job`, `list_jobs`, `inspect_job`, `fetch_job_logs`, `fetch_job_metrics`, `sync_job_volume`, etc.
 - Source code: `huggingface_hub/_space_api.py` — `Volume` dataclass
@@ -3830,9 +4140,11 @@ Jobs can expose container ports via `expose=[8000, 8080]`. Each gets a public UR
 ## 2026-07-24: hf-datasets-parquet-column-selection-deep-dive — Column Projection and Filter Pushdown Deep Dive
 
 ### Summary
+
 Deep-dive into the Hugging Face Datasets library's Parquet integration covering column projection (columns=), filter/predicate pushdown (filters=), row group skipping via Parquet column statistics, fragment scan options (v4.2.0+), content-defined chunking in to_parquet(), and practical zero-cost analytics patterns with DuckDB, Polars, and the hf:// protocol.
 
 ### Key Findings
+
 - Column projection (columns= param): filters at the PyArrow scan level, reads only requested column chunks from disk. Nested prefixes work ("a" -> a.b, a.c).
 - Filter pushdown (filters= param): accepts ds.Expression, list[tuple] (AND), or list[list[tuple]] (DNF). Internally calls pq.filters_to_expression() -> parquet_fragment.to_batches(filter=...). Row group min/max statistics skip entire row groups when filter cannot match.
 - FragmentScanOptions (v4.2.0): ParquetFragmentScanOptions with custom CacheOptions(prefetch_limit, range_size_limit) for tuning HTTP range reads on remote Parquet.
@@ -3843,9 +4155,11 @@ Deep-dive into the Hugging Face Datasets library's Parquet integration covering 
 - Zero-cost external queries: DuckDB and Polars both support native Parquet predicate pushdown and column projection when reading directly from hf:// URLs.
 
 ### Skill Created
+
 mlops/hf-datasets-parquet-column-selection/ - complete reference with source-code-verified architecture, API surface, config constants, performance patterns, and pitfalls.
 
 ### Sources
+
 - Source code: src/datasets/arrow_dataset.py - from_parquet() line 1491, to_parquet() line 5625
 - Source code: src/datasets/io/parquet.py - ParquetDatasetReader, ParquetDatasetWriter
 - Source code: src/datasets/packaged_modules/parquet/parquet.py - ParquetConfig, Parquet._generate_tables()
@@ -3856,6 +4170,7 @@ mlops/hf-datasets-parquet-column-selection/ - complete reference with source-cod
 ## 2026-07-24: gr.Workflow — Gradio's Visual AI Pipeline Builder (source-code deep dive)
 
 ### Summary
+
 Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20.0), a complete visual AI pipeline builder embedded in Gradio. Covers the Workflow class, WorkflowCanvas component, WorkflowGraph schema v2 parser/executor, 19 server functions, curated operator catalog, auth model, and API endpoint registration.
 
 ### Key Findings
@@ -3881,9 +4196,11 @@ Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20.0), 
 10. **Key version history**: 6.17.0 introduced Workflow + WorkflowCanvas, 6.19.0 added subgraph API endpoint exposure, 6.20.0 added curated catalog with ZeroGPU sorting + canvas UX improvements.
 
 ### Skill Created
+
 `mlops/gradio-workflow/` — complete skill with SKILL.md documenting Workflow API, architecture, usage patterns, server functions, graph schema, and dependencies.
 
 ### Sources
+
 - Source code: `gradio/workflow.py` (1,880 lines) — Workflow class, 19 server functions, curated search
 - Source code: `gradio/workflow_api.py` (885 lines) — WorkflowGraph, topo-sort, executor, WorkflowEndpointManager
 - Source code: `gradio/components/workflowcanvas.py` (126 lines) — WorkflowCanvas component
@@ -3897,6 +4214,7 @@ Deep dive into Gradio's `gr.Workflow` system (gradio ≥ 6.17, current 6.20.0), 
 ## 2026-07-25: hf-hub-user-and-org-profile-api — Hub User and Organization Profile API Reference
 
 ### Summary
+
 Complete deep-dive into the Hugging Face Hub's User and Organization Profile API, covering the REST endpoints, the `huggingface_hub` Python SDK methods, the `User` and `Organization` dataclasses, social graph (followers/following), likes and repo enumeration, and the `whoami` authentication endpoint.
 
 ### Key Findings
@@ -3943,11 +4261,13 @@ Complete deep-dive into the Hugging Face Hub's User and Organization Profile API
    - Fields: `id` (str), `type` (str: model/dataset/space/bucket), `updated_at` (datetime), `visibility` (str: public/private), `storage` (int: bytes), `storage_percent` (float)
 
    **Usage pattern for iteration**:
+
    ```python
    api = HfApi()
    for follower in api.list_user_followers("username"):
        print(follower.username, follower.fullname)
    ```
+
    All paginated methods use the internal `paginate()` helper which handles cursor-based pagination transparently.
 
 3. **Social Graph Architecture**:
@@ -3977,6 +4297,7 @@ Complete deep-dive into the Hugging Face Hub's User and Organization Profile API
    - **Personalization**: `whoami()` used for token verification, feature gating, and personalization.
 
 ### Sources
+
 - Source code: `huggingface_hub/hf_api.py` — `User` class (line 1750), `Organization` class (line 1683), `UserLikes` class (line 1614), `RepoStorageInfo` (line 1644), `get_user_overview` (line 11401), `get_organization_overview` (line 11428), `list_user_followers` (line 11511), `list_user_following` (line 11539), `list_organization_followers` (line 11455), `list_organization_members` (line 11483), `list_user_repos` (line 3160), `list_repo_likers` (line 3201), `whoami` (line 2305)
 - Hub docs: https://huggingface.co/docs/hub/en/api (Hub API Endpoints)
 - huggingface_hub docs: https://huggingface.co/docs/huggingface_hub/package_reference/hf_api
@@ -3986,9 +4307,11 @@ Complete deep-dive into the Hugging Face Hub's User and Organization Profile API
 ## 2026-07-25: hf-auth-login-internals-deep-dive
 
 ### Summary
+
 Complete source-code deep dive into the huggingface_hub v1.24.0 authentication pipeline across four modules: _login.py, utils/_auth.py, utils/_oauth_device.py, and _oidc.py. Covers the full token resolution chain (OIDC -> env -> file -> Colab), two-file token storage system (active token file + INI-based multi-token store), transparent OAuth refresh with cross-process safety, all three login entry points (device code OAuth, notebook widget, terminal prompt), token validation pipeline, logout/multi-token switching, and RFC 8628/8693 protocol implementations.
 
 ### Key Findings
+
 - Token resolution is layered: OIDC -> HF_TOKEN env -> file with refresh -> Google Colab; each short-circuits
 - OAuth tokens have expiry-aware transparent refresh with 24h margin, 300s recheck interval, and WeakFileLock for cross-process safety
 - Device Code OAuth (RFC 8628) implementation in _oauth_device.py handles slow_down, expired_token, and access_denied states with network resilience
@@ -3996,6 +4319,7 @@ Complete source-code deep dive into the huggingface_hub v1.24.0 authentication p
 - Secret files use 0o600/0o700 permissions on POSIX; INI stored tokens use configparser with interpolation disabled
 
 ### Skill Created/Updated
+
 `SakThai-hf-oauth-and-tokens/` — new Entry 146 in references/hf-learnings.md with 11 sections covering the complete implementation.
 
 ---
@@ -4003,9 +4327,11 @@ Complete source-code deep dive into the huggingface_hub v1.24.0 authentication p
 ## 2026-07-25: hf-hub-model-dependents — Model Dependents & Children Discovery API (Topic #253)
 
 ### Summary
+
 Complete reference for the Hugging Face Hub Model Dependents system — how models declare parent relationships, how the Hub tracks children by type (finetune, quantized, adapter, merge), and the full API surface for discovering dependents via REST API and Python library. There is NO dedicated `/dependents` endpoint; instead, dependents discovery is a composition of `expand` parameters on the model info endpoint and `filter` on the list models endpoint.
 
 ### Key Findings
+
 - **base_model YAML field** — Models declare parent via `base_model: org/model` in card frontmatter; the Hub auto-classifies the relationship
 - **Four relationship types** — `finetune` (fine-tuned), `quantized` (GGUF, AWQ, etc.), `adapter` (LoRA/DoRA/PEFT), `merge` (model merges)
 - **childrenModelCount via expand** — `GET /api/models/{id}?expand[]=childrenModelCount` returns `{adapter: N, merge: N, quantized: N, finetune: N}`
@@ -4018,6 +4344,7 @@ Complete reference for the Hugging Face Hub Model Dependents system — how mode
 - **Recursive** — Children can themselves have children; e.g., `unsloth/Phi-3.5-mini-instruct` has 244 adapters of its own despite being a child of `microsoft/Phi-3.5-mini-instruct`
 
 ### Skill Created
+
 |`mlops/hf-hub-model-dependents/` — Complete reference for HF Hub Model Dependents API with REST endpoints and Python patterns.
 
 ---
@@ -4025,9 +4352,11 @@ Complete reference for the Hugging Face Hub Model Dependents system — how mode
 ## 2026-07-25: hf-datasets-server-size-limits-and-optimization — Dataset Viewer 5GB Limit, Partial Conversion & Size Optimization Strategies (Topic #255)
 
 ### Summary
+
 Comprehensive reference for size limitations and optimization strategies in the Hugging Face Dataset Viewer/Datasets Server. Covers the 5GB auto-conversion limit, partial Parquet conversion with `partial-` split prefix, TooBigContentError and its common messages, sharding at ~500MB per file, row group sizing best practices with `write_page_index=True`, Parquet-native dataset exceptions, zero-cost workarounds using datasets library streaming (which bypasses size limits entirely), column pruning, config-based splitting, DuckDB predicate pushdown, and practical decision guide for working with datasets over 5GB.
 
 ### Source
+
 - HF Hub Data Studio docs: https://huggingface.co/docs/hub/en/datasets-viewer ("Large scale datasets" section)
 - Dataset Viewer Parquet docs: https://huggingface.co/docs/dataset-viewer/en/parquet
 - Data Files Configuration (TooBigContentError): https://huggingface.co/docs/hub/en/datasets-data-files-configuration
@@ -4046,6 +4375,7 @@ The Dataset Viewer auto-converts every dataset on the Hub to Parquet format — 
 | **WebDataset / image directories** | Full preview, all features enabled | Preview only first 5GB; "partial" message shown; search/filter on first 5GB only |
 
 The "partial" state is surfaced in three ways:
+
 1. **Parquet API response** (`GET /parquet`) — `"partial": true` field in the JSON
 2. **Split directory naming** — splits >5GB use `partial-train` instead of `train` prefix
 3. **UI banner** — informational message on the dataset page
@@ -4066,6 +4396,7 @@ dataset/
 ```
 
 Sharding at 500MB ensures:
+
 - Workers can process splits in parallel
 - Partial downloads (you can read only the shards you need)
 - DuckDB/Polars projection pushdown works efficiently per shard
@@ -4076,6 +4407,7 @@ Sharding at 500MB ensures:
 **TooBigContentError** occurs when individual row groups in a Parquet file exceed the viewer's scan limit. This is one of the most common configuration errors.
 
 Common error messages:
+
 - `"Parquet error: Scan size limit exceeded"`
 - `"The size of the content of the first rows exceeds the maximum supported size"`
 
@@ -4089,6 +4421,7 @@ Common error messages:
 | Column contains oversized data | Parquet scanner reads entire row group for the requested column | Prune columns, use `columns` parameter in read |
 
 **Prevention checklist:**
+
 ```python
 import pyarrow.parquet as pq
 
@@ -4119,11 +4452,13 @@ However, there's an exception: **if the original row group size is too large**, 
 For the biggest datasets (>5GB and not natively Parquet or not auto-converted), the dataset page shows a **preview of the first 100 rows** instead of a full-featured viewer.
 
 This applies when:
+
 - Dataset is over 5GB
 - Not natively in Parquet format
 - Has not been auto-converted to Parquet
 
 The preview shows:
+
 - 100 rows (no pagination)
 - Column names and basic data types
 - No sorting, filtering, or search
@@ -4155,6 +4490,7 @@ Each config gets its own Parquet conversion independently. This is the **recomme
 #### Strategy B: Column Pruning
 
 If your dataset has many columns but only a few are needed for exploration:
+
 - Use `columns` parameter in DuckDB/Polars when querying Parquet URLs
 - Store wide but sparse columns separately from frequently-queried columns
 
@@ -4196,6 +4532,7 @@ This is **zero-cost** — predicate pushdown means you only transfer the matchin
 #### Strategy E: Upload Pre-Converted Parquet
 
 If you control the dataset creation pipeline, upload datasets already in Parquet format with proper row group sizing. This:
+
 - Avoids the viewer's conversion compute
 - Ensures consistent performance
 - Allows full-featured viewer for Parquet-native datasets of any size (sorting/filtering/search still limited to 5GB)
@@ -4260,6 +4597,7 @@ def check_dataset_viewer_state(dataset_name: str) -> dict:
 | Dataset viewer max pagination | 100 rows per `/rows` request |
 
 ### Skill
+
 mlops/hf-datasets-server-rest-api — Dataset Viewer size limits (5GB auto-conversion limit, partial conversion, sharding at 500MB), TooBigContentError prevention, row group sizing best practices, and optimization strategies for large datasets including config splitting, datasets streaming, column pruning, and DuckDB predicate pushdown
 
 ---
@@ -4267,9 +4605,11 @@ mlops/hf-datasets-server-rest-api — Dataset Viewer size limits (5GB auto-conve
 ## 2026-07-25: hf-hub-repo-move-delete-management — Repo Transfer, Rename, Deletion & Settings API (Topic #265)
 
 ### Summary
+
 Complete reference for Hugging Face Hub repository lifecycle management covering six core operations: `move_repo()` (rename and transfer between namespaces), `delete_repo()` (permanent deletion), `duplicate_repo()` (server-side copy), `repo_exists()` (existence checking), `update_repo_settings()` (visibility, gating), and `permanently_delete_lfs_files()` (LFS cleanup). Includes REST API endpoints, allowed/forbidden move operations, error handling patterns, rate limits, and practical examples.
 
 ### Key Findings
+
 - **`move_repo(from_id, to_id)`** — renames OR transfers. Old URL auto-redirects. Download counts and likes preserved. NOT allowed: user→user transfer, org→non-self-user transfer.
 - **`delete_repo(repo_id, missing_ok)`** — IRREVERSIBLE. Sends DELETE to `/api/repos/delete`. Raises `RepositoryNotFoundError` if `missing_ok=False` (default).
 - **`duplicate_repo(from_id, to_id)`** — server-side copy preserving full git + LFS history. Returns `RepoUrl`. Supports Space-specific config (hardware, storage, secrets, env vars).
@@ -4278,11 +4618,13 @@ Complete reference for Hugging Face Hub repository lifecycle management covering
 - **`permanently_delete_lfs_files()`** — removes specific LFS files from git history with optional `rewrite_history`. IRREVERSIBLE. Use `list_lfs_files()` first to enumerate candidates.
 
 ### REST Endpoints
+
 - `POST /api/repos/move` — move/rename/transfer repo
 - `DELETE /api/repos/delete` — delete repo
 - `POST /api/repos/{repo_type}/duplicate` — duplicate repo
 
 ### Skill Created
+
 `SakThai-hf-repo-move-delete-management/` — Complete reference with 11 sections covering all repo lifecycle operations, allowed move operations table, error handling, and practical patterns.
 
 ---
@@ -4290,9 +4632,11 @@ Complete reference for Hugging Face Hub repository lifecycle management covering
 ## 2026-07-25: hf-hub-doi-digital-object-identifiers — Digital Object Identifiers for Models and Datasets on HF Hub (Topic #266)
 
 ### Summary
+
 Comprehensive reference for DOI (Digital Object Identifier) support on the Hugging Face Hub. DOIs are persistent identifiers that uniquely identify models and datasets, making them citable in academic publications (analogous to an ISBN). DOIs are managed via DataCite, generated through the repo Settings UI (no programmatic API), and lock repositories against deletion/rename/visibility change. Supports versioning via new DOI generation per revision.
 
 ### Key Findings
+
 - **Generation**: Exclusive through Hub UI → repo Settings → DOI section → "Generate DOI" → accept DataCite terms → optional author customization
 - **No API**: `huggingface_hub` library has no DOI methods in `HfApi`; the interactive DataCite consent flow prevents CLI/API generation
 - **Versioning**: Push a new revision → "Generate new DOI" → old DOI deprecated, fresh DOI assigned for the new snapshot
@@ -4302,11 +4646,13 @@ Comprehensive reference for DOI (Digital Object Identifier) support on the Huggi
 - **Scope**: Models and datasets only (not Spaces)
 
 ### Sources
+
 - HF Hub DOI Docs: https://huggingface.co/docs/hub/en/doi
 - Announcement Blog: https://huggingface.co/blog/introducing-doi
 - DataCite: https://datacite.org
 
 ### Skill
+
 hf-hub-doi — Digital Object Identifiers on Hugging Face Hub: generation workflow, DataCite integration, versioning semantics, repo locking restrictions, and citation integration
 
 ---
@@ -4314,9 +4660,11 @@ hf-hub-doi — Digital Object Identifiers on Hugging Face Hub: generation workfl
 ## 2026-07-25: hf-spaces-configuration-reference — Complete Spaces YAML Configuration System (Topic #274)
 
 ### Summary
+
 Complete reference for Hugging Face Spaces YAML configuration system covering all 30+ configuration parameters (`sdk`, `python_version`, `sdk_version`, `app_file`, `suggested_hardware`, `preload_from_hub`, `custom_headers`, `hf_oauth`, etc.), 18 hardware flavors (2 CPU + 16 GPU from `cpu-basic` Free to `a100x8` $20/hr), built-in environment variables (9 standard + 4 OAuth), OAuth configuration, model preloading for cold-start optimization, SDK-specific behavior (Gradio, Docker, Static, Streamlit), networking (ports 80/443/8080), lifecycle (sleep after 48h, pause, replicas), and programmatic hardware configuration via huggingface_hub.
 
 ### Key Findings
+
 - **sdk**: `gradio` (default), `docker`, `static`, `streamlit` — framework selection
 - **python_version**: defaults to 3.10, any 3.x/3.x.x valid
 - **suggested_hardware**: 18 flavors from `cpu-basic` (Free) to `a100x8` ($20.00/hr)
@@ -4329,27 +4677,32 @@ Complete reference for Hugging Face Spaces YAML configuration system covering al
 - **Ports**: only 80, 443, 8080 accessible; all others blocked
 
 ### Sources
+
 - HF Spaces Configuration Reference: https://huggingface.co/docs/hub/en/spaces-config-reference
 - HF Spaces GPU Upgrades: https://huggingface.co/docs/hub/en/spaces-gpus
 - HF Spaces Overview: https://huggingface.co/docs/hub/en/spaces-overview
 
 ### Skill Created
+
 `mlops/hf-spaces-configuration/` — Complete YAML config reference with all parameters, hardware specs table, env vars, OAuth, preloading, SDK-specifics, and programmatic API patterns.
 
 ## 2026-07-25: hf-hub-doi-deep-dive-v2 — DataCite Metadata Schema & API Integration (Topic #267)
 
 ### Summary
+
 Deep dive into DataCite integration layer of HF DOIs. Researched DataCite kernel-4 XML metadata schema, element mapping from HF repos to DataCite, DataCite REST API for querying HF DOIs, citation generation via content negotiation, and programmatic patterns for DOI discovery. Discovered that HF sends minimal metadata (no descriptions, subjects, licenses, affiliations) to DataCite and that HF's own API exposes no `doi` field — DataCite API is the only programmatic source.
 
 ### Key Findings
 
 **HF DOI Identity:**
+
 - Prefix `10.57967/hf/` — publisher always `"Hugging Face"`, version = git SHA
 - Resource types: `Dataset` or `Model` (DataCite Kernel 4 controlled list)
 - Two states: `findable` (active) and `registered` (deprecated previous version)
 - No DOI field in `huggingface_hub` library or HF REST API
 
 **Metadata Gaps (not sent to DataCite):**
+
 - No `descriptions`/abstract — model card context is lost
 - No `subjects`/keywords
 - No `rightsList`/license info
@@ -4358,17 +4711,20 @@ Deep dive into DataCite integration layer of HF DOIs. Researched DataCite kernel
 - No `fundingReferences`
 
 **DataCite REST API Patterns:**
+
 - `GET /dois?query=10.57967/hf` — search all HF DOIs
 - `GET /dois/10.57967%2Fhf%2F8345` — single DOI metadata (with base64-encoded XML)
 - Content negotiation via `Accept` header for BibTeX/RIS/CSL citations
 - Free, no-auth read-only access
 
 ### Sources
+
 - DataCite API: https://api.datacite.org/dois (with live queries against actual HF DOIs)
 - DataCite Kernel 4 Schema: https://schema.datacite.org/meta/kernel-4.5/
 - HF Docs (raw): https://raw.githubusercontent.com/huggingface/hub-docs/main/docs/hub/doi.md
 
 ### Skill Updated
+
 `hf-hub-doi/` → v2.0.0 with full DataCite schema reference, programmatic patterns, and citation generation.
 
 ---
@@ -4376,9 +4732,11 @@ Deep dive into DataCite integration layer of HF DOIs. Researched DataCite kernel
 ## 2026-07-25: hf-hub-rate-limits-deep-dive-v2 — Source Code Internals & Advanced Patterns (Deeper on Topic #249)
 
 ### Summary
+
 Deep-dive into the actual `huggingface_hub v1.24.0` source code implementing rate limit handling. Covers the `_http_backoff_base()` internal function, the precise regex patterns for parsing IETF RateLimit headers, how `http_backoff()` integrates rate-limit-aware waiting with exponential backoff, `hf_raise_for_status()` 429 error message construction, `HfApi` pagination internals, Storage Buckets rate limits, and practical code patterns for custom handling.
 
 ### Source Code Reference
+
 - huggingface_hub v1.24.0 source: `huggingface_hub/utils/_http.py` (lines 55–920)
 - Rate limit regex + parser: lines 75–135
 - `_http_backoff_base()`: lines 430–527
@@ -4392,21 +4750,27 @@ Deep-dive into the actual `huggingface_hub v1.24.0` source code implementing rat
 The library uses two compiled regex patterns:
 
 **`_RATELIMIT_REGEX`** — Parses the `RateLimit` response header:
+
 ```python
 _RATELIMIT_REGEX = re.compile(
     r"\"(?P<resource_type>\w+)\"\s*;\s*r\s*=\s*(?P<r>\d+)\s*;\s*t\s*=\s*(?P<t>\d+)"
 )
 ```
+
 Matches patterns like: `"api";r=0;t=55`
+
 - `resource_type` → `"api"`, `"resolvers"`, or `"pages"`
 - `r` → remaining requests in current window
 - `t` → seconds until window reset
 
 **`_RATELIMIT_POLICY_REGEX`** — Parses the `RateLimit-Policy` response header:
+
 ```python
 _RATELIMIT_POLICY_REGEX = re.compile(r"q\s*=\s*(?P<q>\d+).*?w\s*=\s*(?P<w>\d+)")
 ```
+
 Matches patterns like: `"fixed window";"api";q=500;w=300`
+
 - `q` → quota per window
 - `w` → window duration in seconds (always 300 = 5 min)
 
@@ -4425,6 +4789,7 @@ class RateLimitInfo:
     limit: int | None = None
     window_seconds: int | None = None
 ```
+
 - Frozen (immutable) dataclass returned by `parse_ratelimit_headers()`
 - `limit` and `window_seconds` are `Optional` because they come from the `RateLimit-Policy` header which may not always be present
 - Used both for logging/display AND for the automatic retry delay calculation
@@ -4490,6 +4855,7 @@ elif response.status_code == 429:
 ```
 
 This produces user-friendly messages like:
+
 ```
 429 Too Many Requests: you have reached your 'api' rate limit.
 Retry after 55 seconds (0/500 requests remaining in current 300s window).
@@ -4512,6 +4878,7 @@ items = islice(items, limit)  # truncate to requested limit
 ```
 
 The `api_iterate` function paginates automatically through the Hub API, using `http_backoff()` internally so rate limits are handled transparently. This means:
+
 - You don't need to manage pagination yourself
 - Rate limits are automatically respected between page fetches
 - The iterator is lazy — it only fetches pages as you iterate
@@ -4668,11 +5035,13 @@ Returned to caller as lazy iterator
 ## 2026-07-25: hf-jobs-complete-ecosystem-deep-dive
 
 ### Summary
+
 Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pay-as-you-go infrastructure service for running AI/data workloads on HF hardware (CPU, GPU up to H200/RTX PRO 6000, TPU). Jobs provide a UV-like and Docker-like CLI, Python API, HTTP API, scheduling, webhooks, volume mounting (Hub repos, Storage Buckets, local dirs), SSH access, and exposed ports for temporary inference servers.
 
 ### Key Concepts
 
 **CLI Interfaces:**
+
 - `hf jobs uv run <script>` — UV-like: auto-installs deps, runs Python scripts in one command
 - `hf jobs run <image> <command>` — Docker-like: specify any Docker image + command
 - `hf jobs uv run --with trl --flavor a10g-small train.py` — GPU training in one line
@@ -4680,6 +5049,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - `--detach` for background execution, `--name` for labeling
 
 **Hardware Flavors (from $0.01/hr CPU to $40/hr 8×H200):**
+
 | Flavor | HW | Cost/hr |
 |--------|-----|---------|
 | `cpu-basic` | 2 vCPU, 16 GB | $0.01 |
@@ -4691,9 +5061,11 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 | `h200` | 1×H200 (141 GB) | $5.00 |
 | `l40sx1` | 1×L40S (48 GB) | $1.80 |
 | `rtx-pro-6000` | 1×RTX PRO 6000 (96 GB) | $2.75 |
+
 - Get live list: `hf jobs hardware` or `list_jobs_hardware()`
 
 **Pricing & Billing:**
+
 - Billed **per minute** only while Starting or Running (no cost during build, no cost after failure)
 - Default timeout 30 min prevents runaway costs
 - Exposed ports: +$0.01/hr flat rate
@@ -4702,6 +5074,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Requires positive credit balance at https://huggingface.co/settings/billing
 
 **Volume Mounting (`-v` / `--volume`):**
+
 - `hf://models/<org>/<repo>:/mount/path` — model repos (read-only)
 - `hf://datasets/<org>/<repo>:/mount/path` — dataset repos (read-only)
 - `hf://buckets/<user>/<bucket>:/mount/path` — Storage Buckets (read-write by default)
@@ -4711,6 +5084,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Python API: `Volume(type="dataset", source="org/repo", mount_path="/data")`
 
 **Environment Variables & Secrets:**
+
 - Built-in: `JOB_ID`, `ACCELERATOR`, `CPU_CORES`, `MEMORY`
 - User env: `-e KEY=value` or `--env-file .env`
 - Secrets: `-s KEY=value` (encrypted server-side) or `--secrets-file .env.secrets`
@@ -4718,6 +5092,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Webhook-triggered jobs get `WEBHOOK_PAYLOAD`, `WEBHOOK_REPO_ID`, `WEBHOOK_REPO_TYPE`, `WEBHOOK_SECRET`
 
 **Lifecycle Management:**
+
 - `hf jobs ps` — list jobs (use `-a` for all, `--filter` for filtering)
 - `hf jobs logs <id>` — stream/fetch logs
 - `hf jobs stats <id>` — live CPU/GPU/memory/network metrics
@@ -4727,16 +5102,19 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - `hf jobs ssh <id>` — interactive SSH into running job (requires SSH key at https://huggingface.co/settings/keys)
 
 **Scheduled Jobs:**
+
 - `hf jobs scheduled uv run @hourly script.py` — cron-like scheduling
 - Supports: `@annually`, `@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly`, or CRON (`"*/5 * * * *"`)
 - Manage: `hf jobs scheduled ps`, `inspect`, `suspend`, `resume`, `trigger`, `delete`
 
 **Webhook Automation:**
+
 - `create_webhook(job_id=job_id, watched=[...], domains=["repo", "discussion"], secret="...")`
 - Triggers job on repo/discussion events (create, delete, update, move)
 - Payload delivered as `WEBHOOK_PAYLOAD` env var inside the job
 
 **Serving Models via Exposed Ports:**
+
 - `--expose 8000` — port becomes reachable at `https://<job_id>--8000.hf.jobs`
 - Requires Bearer token with read access to job's namespace
 - Start vLLM: `hf jobs run --detach --expose 8000 --flavor a10g-small vllm/vllm-openai vllm serve <model>`
@@ -4746,12 +5124,14 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Multiple ports: `--expose 8000 --expose 8001`
 
 **SSH Access:**
+
 - `--ssh` flag at job creation, connect with `hf jobs ssh <id>`
 - Requires SSH public key registered at Hugging Face settings
 - Remote forwarding: `ssh -R 8080:localhost:8080 <id>@ssh.hf.jobs`
 - Not supported for scheduled jobs
 
 **Large Dataset Processing:**
+
 - Streaming: `load_dataset(..., streaming=True)` — no disk needed
 - `hf://` scanning: Polars/DuckDB/pandas scan Hub Parquet directly, pushing filters down
 - Mounting: `-v hf://datasets/<repo>:/data` — lazy file access for tools needing local paths
@@ -4759,6 +5139,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Persist results to Storage Buckets (write to mounted path, survives job)
 
 **Python API:**
+
 - `run_job(image, command, flavor, timeout, secrets, volumes, expose, ...)`
 - `run_uv_job(script, dependencies, flavor, ...)`
 - `list_jobs(status, labels)`, `inspect_job(id)`, `wait_for_job(id)`, `cancel_job(id)`
@@ -4766,6 +5147,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - `list_jobs_hardware()` — get available flavors
 
 **Integration Ecosystem:**
+
 - TRL Jobs Training: SFT, GRPO, DPO recipes with hardware selection
 - Unsloth on Jobs: ~2× faster training, ~60% less VRAM
 - Transformers example scripts: run directly via URL
@@ -4774,6 +5156,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Sandboxes: built on Jobs, interactive environments for agents
 
 ### Key Insights
+
 - Jobs are **not free** — require positive credit balance. For Beer's zero-cost constraint, Jobs are useful for understanding the platform but actual usage requires pre-paid credits.
 - SSH + exposed ports make Jobs viable as ephemeral dev environments and temporary inference servers
 - UV integration (`hf jobs uv run`) eliminates needing to write Dockerfiles for Python workloads
@@ -4784,6 +5167,7 @@ Comprehensive deep dive into the Hugging Face **Jobs** compute platform — a pa
 - Exposed ports billed at flat $0.01/hr regardless of how many ports — cheap for temporary endpoints
 
 ### Skill Alignment
+
 This deep dive covers the complete Jobs ecosystem. For reference material under the existing `mlops/hf-hub-jobs-api` skill, see `references/hf-learnings.md`.
 
 ---
@@ -4791,19 +5175,23 @@ This deep dive covers the complete Jobs ecosystem. For reference material under 
 ## 2026-07-24: hf-hub-notification-and-watching-system
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's notification and watching system — the web UI features for watching users/orgs/repos, the `/api/notifications` REST API (list, mark-read, delete), muting repositories and discussions, and notification settings. The watching feature is web-only (no Python `huggingface_hub` library support); the notifications API however works with Bearer token auth and is fully programmable.
 
 ### Key API Surface (`/api/notifications`)
 
 **GET — List notifications:**
+
 ```
 GET /api/notifications?limit=20&start=0&type=repo&read=false
 ```
+
 - Params: `limit`, `start`, `type` (repo/discussion/mention/all), `read` (bool)
 - Response: `{notifications: [...], count: {view, all, unread}, start}`
 - Each notification: `{updatedAt, read, discussionEventId, repo: {name, type}, type, discussion: {id, num, title, status, isPullRequest, participating}}`
 
 **POST /mark-as-read — Mark notifications as read:**
+
 ```
 POST /api/notifications/mark-as-read
 {"discussionIds": ["id1"]}  # specific, or {} for all
@@ -4811,6 +5199,7 @@ POST /api/notifications/mark-as-read
 ```
 
 **DELETE — Delete/clear notifications:**
+
 ```
 DELETE /api/notifications?applyToAll=true    # all
 DELETE /api/notifications  {"discussionIds": ["id1"]}  # specific
@@ -4818,6 +5207,7 @@ DELETE /api/notifications  {"discussionIds": ["id1"]}  # specific
 ```
 
 ### Watching Mechanism
+
 - **Web-only feature** — no `huggingface_hub` library methods for watch/unwatch
 - `/api/watching` endpoint exists but requires **cookie-based web session auth**, not Bearer token
 - Watch users/orgs via "Watch repos" button on their profile, or from settings page
@@ -4825,22 +5215,26 @@ DELETE /api/notifications  {"discussionIds": ["id1"]}  # specific
 - Watch individual repos independently of user/org watches
 
 ### Muting
+
 - **Mute a repo:** Context menu → "Mute notifications" (exceptions: direct mentions & participation still notify)
 - **Mute a discussion/PR:** Mute icon in discussion header (blocks ALL notifications including direct mentions)
 - Muted repos list visible in notification settings
 
 ### Notification Settings (`/settings/notifications`)
+
 - Per-activity-type channel config (email, web, or both)
 - Quick search to add users/orgs to watch list
 - Checkbox to unsubscribe from users/orgs
 - Muted repos management
 
 ### Key Limitations
+
 - No Python library support for watching/notifications in `huggingface_hub` v1.24.0
 - Watching is web-only (cookie auth, not token)
 - For programmable event handling, use Webhooks API instead
 
 ### Skill Created
+
 `hf-hub-notification-watching/` — complete reference with API endpoints, web UI patterns, and usage examples.
 
 ---
@@ -4848,51 +5242,62 @@ DELETE /api/notifications  {"discussionIds": ["id1"]}  # specific
 ## 2026-07-25: hf-hub-embedding-badges-oembed-deep-dive
 
 ### Summary
+
 Comprehensive deep dive into embedding Hugging Face Hub content (Spaces, datasets, models) in external websites using shields.io badges, Open Graph social cards, and the Hub's embed/iframe infrastructure. Covers Spaces embedding (direct URL, iframe, Gradio WebComponents), dataset viewer embedding, shields.io badge patterns (static with HF logo + dynamic from API), OG social card URLs, the oEmbed API (auth required), SQL console embeds via REST API, and protected Space embedding.
 
 ### Key Embedding Patterns
 
 **Spaces — Iframe (all Space types):**
+
 ```html
 <iframe src="https://{namespace}-{space-name}.hf.space" frameborder="0" width="850" height="450"></iframe>
 ```
 
 **Spaces — Gradio WebComponents (Gradio-only, faster, auto-resize):**
+
 ```html
 <script type="module" src="https://gradio.s3-us-west-2.amazonaws.com/{version}/gradio.js"></script>
 <gradio-app src="https://{namespace}-{space-name}.hf.space"></gradio-app>
 ```
 
 **Dataset Viewer Embed (iframe):**
+
 ```
 https://huggingface.co/datasets/{namespace}/{dataset-name}/embed/viewer
 ```
+
 Parameters: `config`, `split`, `filter`, `search`, `row`
 
 **Shields.io Static Badges with HF Logo:**
+
 ```md
 ![HF](https://img.shields.io/badge/HuggingFace-{name}-FFD21E?logo=huggingface)
 ![Model](https://img.shields.io/static/v1?label=Model&message={name}&color=blue&logo=huggingface)
 ```
 
 **Shields.io Dynamic Badges from HF API:**
+
 ```md
 ![Downloads](https://img.shields.io/badge/dynamic/json?url=https://huggingface.co/api/models/{model}&query=downloads&label=Downloads)
 ```
 
 **OG Social Cards (auto-generated at predictable URL):**
+
 ```
 https://cdn-thumbnails.huggingface.co/social-thumbnails/{type}/{namespace}/{repo}.png
 ```
+
 Where `type` is `models`, `datasets`, or `spaces`.
 
 **oEmbed API** (requires Bearer token auth — returns 401 without):
+
 ```
 GET /api/oembed?url=https://huggingface.co/{type}/{namespace}/{repo}
 Authorization: Bearer {token}
 ```
 
 **SQL Console Embeds via REST API:**
+
 | Method | Endpoint |
 |--------|----------|
 | POST | `/api/{repoType}/{namespace}/{repo}/sql-console/embed` |
@@ -4900,6 +5305,7 @@ Authorization: Bearer {token}
 | DELETE | `/api/{repoType}/{namespace}/{repo}/sql-console/embed/{id}` |
 
 ### Key Findings
+
 - Spaces are the most embeddable HF asset — 3 methods: direct URL, iframe, WebComponents
 - Dataset viewer has dedicated embed URL with filter/search/subset/split query params
 - Model inference widgets are **not iframe-embeddable** — Svelte component on model page only
@@ -4910,6 +5316,7 @@ Authorization: Bearer {token}
 - SQL Console embeds are fully manageable via REST API (CRUD operations)
 
 ### Resources
+
 - [Spaces Embed Docs](https://huggingface.co/docs/hub/en/spaces-embed)
 - [Dataset Viewer Embed Docs](https://huggingface.co/docs/hub/en/datasets-viewer)
 - [Shields.io Badges](https://shields.io/badges)
@@ -4917,16 +5324,17 @@ Authorization: Bearer {token}
 - [HF Brand Assets](https://huggingface.co/brand)
 
 ### Skill Created
+
 `hf-hub-embedding-badges/` — complete reference with all embedding patterns, badge APIs, SQL console embed API, and OG card URLs.
 
 ---
-
 
 ---
 
 ## 2026-07-25: hf-spaces-hardware-tiers-deep-dive
 
 ### Summary
+
 Comprehensive deep dive into all Hugging Face Spaces hardware options: CPU tiers, GPU accelerators, ZeroGPU, billing model, programmatic configuration, replicas, streaming telemetry, and best practices. Based on the official HF Spaces doc, pricing page, and GPU upgrades guide.
 
 ### Complete Hardware Tier Reference
@@ -4981,6 +5389,7 @@ api.request_space_hardware(repo_id="user/space", flavor="t4-small", sleep_time=3
 Flavor values: `cpu-basic`, `cpu-upgrade`, `t4-small`, `t4-medium`, `l4x1`, `l4x4`, `l40sx1`, `l40sx4`, `l40sx8`, `a10g-small`, `a10g-large`, `a10g-largex2`, `a10g-largex4`, `a100-large`, `a100x4`, `a100x8`.
 
 ### Key Takeaways for Zero-Cost Users
+
 1. **CPU Basic** — only free always-on compute (2 vCPU, 16 GB, 50 GB, auto-sleeps)
 2. **Static Spaces** — always free for everyone regardless of plan
 3. **ZeroGPU** — requires PRO ($9/mo); free-with-PRO GPU option
@@ -4989,16 +5398,19 @@ Flavor values: `cpu-basic`, `cpu-upgrade`, `t4-small`, `t4-medium`, `l4x1`, `l4x
 6. **Set sleep time on paid hardware** — sleeping stops billing
 
 ### Skill Created
+
 `mlops/hf-spaces-hardware-tiers/` — complete reference with full hardware spec tables, billing model, programmatic configuration API, environment variables, and zero-cost optimization strategies.
 
 ## 2026-07-25: hf-hub-hfuri-mount-volume-system — HfUri, HfMount, and Volume API for Spaces & Jobs
 
 ### Summary
+
 Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specifications (`hf://...:<MOUNT_PATH>[:ro|:rw]`), and the Volume API for Space/Job resource mounting. Introduced in `huggingface_hub v1.24.0`. The `HfUri` dataclass provides a unified parser for identifying any Hub resource (model, dataset, space, kernel, or bucket) along with an optional revision and sub-path. `HfMount` extends this with a local mount path and read-only flag. The `Volume` dataclass (with `set_space_volumes`/`delete_space_volumes` API) replaces the deprecated `request_space_storage` for Spaces, while `sync_job_volume` enables local-to-bucket syncing for Job volumes.
 
 ### Key Components
 
 **1. HfUri — Canonical Hub Resource Identifier**
+
 - Grammar: `hf://[<TYPE>/]<ID>[@<REVISION>][/<PATH>]`
 - Type prefixes (plural mandated): `models/`, `datasets/`, `spaces/`, `kernels/`, `buckets/`
 - Default type (no prefix): `model`
@@ -5011,6 +5423,7 @@ Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specificatio
 - `.to_url(endpoint)` — renders Hugging Face web URL (e.g. `https://huggingface.co/org/model`)
 
 **2. HfMount — Mount Specification**
+
 - Grammar: `hf://[<TYPE>/]<ID>[@<REVISION>][/<PATH>]:<MOUNT_PATH>[:ro|:rw]`
 - Fields: `source` (HfUri), `mount_path` (absolute, starts with `/`), `read_only` (optional bool)
 - `.to_uri()` — renders mount URI
@@ -5018,6 +5431,7 @@ Deep dive into the new Hugging Face Hub URI system (`hf://`), Mount specificatio
 - Mount path always starts with `:/` delimiter; uses rfind to handle edge cases
 
 **3. Volume Class — API-facing mount descriptor**
+
 ```python
 @dataclass
 class Volume:
@@ -5028,16 +5442,19 @@ class Volume:
     read_only: bool | None  # True for repos, default False for buckets
     path: str | None  # subfolder prefix inside resource
 ```
+
 - `.to_dict()` — serializes to Hub API JSON payload (uses camelCase keys)
 - `.to_uri()` — renders as `hf://` mount URI via `HfMount`
 
 **4. set_space_volumes / delete_space_volumes — New Space Volume API**
+
 - `api.set_space_volumes(repo_id, volumes)` — replaces ALL volumes on a Space; raises `BadRequestError` on static Spaces
 - `api.delete_space_volumes(repo_id)` — removes ALL volumes from a Space; raises `BadRequestError` if none attached
 - `api.get_space_runtime(repo_id)` — returns `SpaceRuntime` with `.volumes: list[Volume] | None`
 - `request_space_storage` deprecated in v1.24.0, will be removed in v2.0
 
 **5. sync_job_volume — Job Volume Sync**
+
 - `api.sync_job_volume(source, mount_path, *, remote_name, read_only, namespace)` returns `Volume`
 - Syncs local directory to `{namespace}/jobs-artifacts` bucket (auto-created private)
 - Uses same sync logic as `sync_bucket` — re-syncing only uploads new/modified files
@@ -5047,11 +5464,13 @@ class Volume:
 - Returns a `Volume` ready for `run_job`/`run_uv_job`/`create_scheduled_job`/`create_scheduled_uv_job`
 
 **6. duplicate_repo with space_volumes**
+
 - `api.duplicate_repo(from_id, to_id, *, repo_type, space_volumes=..., ...)` — new unified duplication API
 - `duplicate_space()` deprecated in favor of `duplicate_repo(repo_type="space")`
 - `space_volumes` parameter accepts `list[Volume]` for the duplicate
 
 **7. Web URL to HF URI Parsing**
+
 - `parse_hf_uri()` accepts both `hf://` URIs and Hugging Face web URLs (auto-detected)
 - Supported URL routes: `blob`, `resolve`, `raw`, `tree`, `blame` (repos); `resolve`, `tree` (buckets)
 - User/org pages, listing pages, and non-location routes (commit, discussions, settings, edit) rejected
@@ -5059,6 +5478,7 @@ class Volume:
 - Constants: `HF_PROTOCOL="hf://"`, `HF_URI_TYPE_PREFIXES={models: model, datasets: dataset, spaces: space, kernels: kernel, buckets: bucket}`, `HF_URL_HOSTS={hf.co, huggingface.co, hub-ci.huggingface.co}`
 
 ### Key Design Decisions
+
 - Singular type names rejected with helpful error
 - `HfUri` is frozen/hashable — safe for caching and use as dict keys
 - Mount paths use rfind(`:/`) to avoid splitting on `:` in Windows-style paths
@@ -5067,11 +5487,13 @@ class Volume:
 - Model URLs are at root; others under type prefix
 
 ### API Integration
+
 - SpaceRuntime includes `volumes: list[Volume] | None` field populated from API response
 - `SpaceRuntime` also tracks `dev_mode: bool`, `storage: SpaceStorage | None`, `hot_reloading: SpaceHotReloading | None`
 - Volumes in SpaceRuntime are created via `Volume(**v)` from raw API dict
 
 ### Practical Usage
+
 ```python
 from huggingface_hub import HfApi, Volume, parse_hf_uri, parse_hf_mount
 
@@ -5100,6 +5522,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 ```
 
 ### Zero-Cost Relevance
+
 - Volumes for Spaces are available on free CPU Basic hardware (static Spaces not supported)
 - `sync_job_volume` syncs to free `jobs-artifacts` bucket (public unlimited, private with limits)
 - Mounting models/datasets as volumes costs nothing extra — read-only references to existing resources
@@ -5107,6 +5530,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 - The `hf://` URI system itself is free — a standardized way to reference Hub resources
 
 ### Skill Updated
+
 `mlops/huggingface-hub/` — added HfUri/HfMount/Volume reference to `references/hf-learnings.md`
 
 ---
@@ -5114,6 +5538,7 @@ job = api.run_uv_job("run_eval.py", volumes=[vol], flavor="cpu-upgrade")
 ## 2026-07-25: hf-spaces-hot-reload-architecture-deep-dive — Hot Reload & Dev Mode for Spaces
 
 ### Summary
+
 Comprehensive source-code deep-dive into the Hugging Face Spaces Hot Reload system (`huggingface_hub._hot_reload`), which enables live code reloading on running Spaces without full container rebuilds. Built on top of **Dev Mode** (a PRO/Team feature that keeps the container alive between restarts), the Hot Reload infrastructure uses Server-Sent Events (SSE) to push incremental code changes to individual replicas. This is the first time the full internal architecture of this system has been documented from source.
 
 ### Architecture Overview
@@ -5167,6 +5592,7 @@ All hot reload source lives under `huggingface_hub/_hot_reload/` (Copyright 2026
 ### ReloadClient (`client.py`)
 
 Key design:
+
 - Each replica is addressed by its `replica_hash` via the `--replicas/+{hash}` URL path segment
 - GET reload returns an SSE stream — events are parsed by the vendored `SSEClient`
 - Non-200/204 status codes raise exceptions; 204 means "reloadId not found" (retryable)
@@ -5175,6 +5601,7 @@ Key design:
 ### Multi-Replica Coordination (`multi_replica_reload_events()`)
 
 This function:
+
 1. Creates one `ReloadClient` per replica hash
 2. For each replica, calls `get_reload(commit_sha)` with up to `max_retries` retries
 3. Tracks all events from the first replica as the reference (`first_client_events`)
@@ -5185,18 +5612,21 @@ This function:
 ### SpaceRuntime Integration
 
 The `SpaceRuntime` dataclass (in `_space_api.py`) exposes hot reload state:
+
 - `dev_mode: bool` — is dev mode enabled?
 - `hot_reloading: SpaceHotReloading | None` — active reload if any
 
 `SpaceHotReloading.status` is `"created"` (reload initiated), `"canceled"` (reload aborted), or `None` (pending). The `replica_statuses` field contains per-replica status tuples.
 
 ### Dev Mode API
+
 ```python
 api.enable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"enabled": True}
 api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"enabled": False}
 ```
 
 ### End-to-End Flow
+
 1. Enable Dev Mode → keeps container alive
 2. Commit with `_hot_reload=True` → `POST .../commit/main?hot_reload=1`
 3. Hub notifies running replicas → each replica streams SSE events on port 7887
@@ -5204,6 +5634,7 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 5. Poll `get_space_runtime()` → `hot_reloading.status` to verify completion
 
 ### Key Design Decisions
+
 1. **SSE over WebSocket** — simpler, unidirectional, HTTP-based
 2. **Per-replica port naming** — `--7887` subdomain avoids port conflicts
 3. **First-replica dedup** — first replica's events are canonical; subsequent matching replicas yield `fullMatch`
@@ -5211,11 +5642,13 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 5. **10 retries** — 2s sleep on 204 (reloadId propagation delay)
 
 ### Zero-Cost Relevance
+
 - Dev Mode requires PRO ($9/mo) — not on free tier
 - Understanding the architecture helps with debugging Spaces and contributing to `huggingface_hub` open source
 - The vendored `sse_client.py` (Apache-2.0) is reusable for any SSE integration
 
 ### Files Analyzed
+
 | File | Lines |
 |------|-------|
 | `huggingface_hub/_hot_reload/types.py` | 121 |
@@ -5227,6 +5660,7 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 | **Total code analyzed** | **~565 lines** |
 
 ### Skill Updated
+
 `mlops/huggingface-hub/` — added Hot Reload & Dev Mode reference to `references/hf-learnings.md`
 
 ---
@@ -5234,6 +5668,7 @@ api.disable_space_dev_mode("user/my-space")  # POST /api/spaces/{id}/dev-mode {"
 ## 2026-07-25: hf-hub-daily-papers-and-paper-pages-deep-dive
 
 ### Summary
+
 Deep-dive into the Hugging Face Daily Papers and Paper Pages ecosystem — the API
 endpoints (`/api/daily_papers`, `/api/papers/{id}`, `/api/papers?`), data
 structures, linking mechanism via arxiv tags, discussion system, authorship
@@ -5241,6 +5676,7 @@ claims, paper indexing, markdown content delivery, and programmatic discovery
 patterns. Verified by live queries to all endpoints.
 
 ### Key Findings
+
 - **5 API endpoints** for papers: daily_papers (latest 50), date-filtered, paper detail, search (max 3 results), browse/sort
 - **Paper detail** includes `linkedModels`, `linkedDatasets`, `linkedSpaces` with full repo metadata
 - **Linking mechanism**: arxiv tags (`arxiv:XXXX.YYYYY`) in repo card tags, auto-extracted from README URLs
@@ -5250,6 +5686,7 @@ patterns. Verified by live queries to all endpoints.
 - **Indexing**: auto on visiting `hf.co/papers/{id}`, can also search + index from papers page
 
 ### Skill Created
+
 `mlops/hf-hub-daily-papers-and-paper-pages/` — complete SKILL.md + references/hf-learnings.md with API reference, data structures, code patterns
 
 ---
@@ -5257,9 +5694,11 @@ patterns. Verified by live queries to all endpoints.
 ## 2026-07-25: hf-inference-mcp-client-agent-framework-deep-dive — HF Inference MCP Client & Agent Framework (Topic #313)
 
 ### Summary
+
 Deep dive into the Hugging Face Inference MCP Client and Agent framework built into `huggingface_hub` v1.24+. Covers the `MCPClient` class (core client connecting to MCP servers: stdio, SSE, HTTP/StreamableHTTP), tool discovery and management (tool name deduplication, allowed_tools filtering), `process_single_turn_with_tools()` for streaming chat completions with automatic tool execution, the `Agent` class for multi-turn agent loops (max 10 turns, exit tools `task_complete`/`ask_question`), the `hf app` CLI entry point, and the Tiny Agent config format (`agent.json` with `inputs`/`servers`/`model`/`provider`). Key distinction: this is the CLIENT side of MCP (consuming tools from MCP servers) vs. the HF Hub MCP Server (exposing HF Hub as an MCP server).
 
 ### Key Findings
+
 - **MCPClient is async-only** — requires `async with` / `await` for all operations
 - **Three server types**: stdio (local processes), SSE (remote streaming), HTTP (StreamableHTTP)
 - **Tool deduplication**: first server wins if two provide same tool name
@@ -5271,6 +5710,7 @@ Deep dive into the Hugging Face Inference MCP Client and Agent framework built i
 - **Separate from HF MCP Server**: this is a *client* that *consumes* MCP servers
 
 ### Source
+
 - `huggingface_hub/inference/_mcp/mcp_client.py` (395 lines)
 - `huggingface_hub/inference/_mcp/agent.py` (100 lines)
 - `huggingface_hub/inference/_mcp/cli.py` (245 lines)
@@ -5280,6 +5720,7 @@ Deep dive into the Hugging Face Inference MCP Client and Agent framework built i
 - Public API: `from huggingface_hub import MCPClient`
 
 ### Skill Created
+
 `mlops/hf-inference-mcp-client/` — HF Inference MCP Client & Agent Framework: complete reference with API details, server types, agent loop architecture, CLI patterns, and code examples.
 
 ---
@@ -5287,6 +5728,7 @@ Deep dive into the Hugging Face Inference MCP Client and Agent framework built i
 ## 2026-07-25: hf-cli-agent-mode-deep-dive — Hugging Face hf CLI Agent-Optimized Mode (Topic #314)
 
 ### Summary
+
 Deep dive into the `hf` CLI v1.9.0+ agent-optimized mode. Covers auto-detection of coding agents (Claude Code, Codex, Cursor, etc.), dual rendering (human vs agent output formats), the auto-generated skill system, safe retry semantics (`--exist-ok`, `--yes`, `--dry-run`), next-command hints, composable output (`-q`, `--json`, `--quiet`), and the benchmark results comparing CLI vs curl/Python SDK across ~1,000 graded runs on 18 Hub tasks. The CLI achieves 94% task success on Sonnet (vs 84% without it) and burns 1.3–6× fewer tokens on complex multi-step workflows.
 
 ### Key Findings
@@ -5314,25 +5756,29 @@ Deep dive into the `hf` CLI v1.9.0+ agent-optimized mode. Covers auto-detection 
 Per-task token ratios for curl/SDK vs CLI (GPT-5.5): bucket create+sync+prune 6.0×, rank org trending models 4.1×, repo create+branch+tag / delete files / copy files across repos 2.4× each. Simple reads: batch model metadata 0.5×, count dataset rows 0.3×.
 
 ### Agent Harness Registration
+
 Any agent harness can register by PR to `agent-harnesses.ts` in huggingface.js. Guide at `/docs/hub/agents-overview#register-your-agent-harness`.
 
 ### Skill Created
+
 `mlops/hf-cli-agent-mode/` — SKILL.md + references/hf-learnings.md covering agent-optimized CLI design, detection, rendering modes, skill system, benchmark results, and best practices.
 
 ### Sources
+
 - https://huggingface.co/blog/hf-cli-for-agents (primary source)
 - https://huggingface.co/docs/huggingface_hub/guides/cli
 - https://huggingface.co/docs/hub/agents-overview
-
 
 ---
 
 ## 2026-07-25: hf-transformers-tipsv2 (Topic #316 — New)
 
 ### Summary
+
 Deep-dive into TIPSv2 (Text-Image Pre-training with Spatial awareness v2) — Google DeepMind's contrastive vision-language encoder family added in Transformers v5.14.0. Covers dual-class-token architecture (alt-text + synthetic caption supervised), iBOT++ pretraining objective, zero-shot classification, DPT head for depth/normal/segmentation, and full HF integration. Key innovation: unmasked tokens contribute to masked image modeling loss, dramatically improving patch-text alignment.
 
 ### Key Findings
+
 - **Dual class tokens**: CLS1 (web alt-text) + CLS2 (PaliGemma synthetic captions) via repurposed register tokens
 - **iBOT++**: unmasked patches also contribute to loss — student surpasses teacher in patch-text alignment
 - **448×448 images**, 14×14 patches → 32×32 grid
@@ -5343,9 +5789,11 @@ Deep-dive into TIPSv2 (Text-Image Pre-training with Spatial awareness v2) — Go
 - **Collection**: https://huggingface.co/collections/google/tipsv2
 
 ### Skill Created
+
 `mlops/hf-transformers-tipsv2/` — SKILL.md + references/hf-learnings.md covering architecture, configs, usage patterns, API surface, and comparisons to CLIP/SigLIP.
 
 ### Sources
+
 - https://huggingface.co/docs/transformers/main/en/model_doc/tipsv2
 - https://huggingface.co/docs/transformers/main/en/model_doc/tipsv2_dpt
 - https://huggingface.co/papers/2604.12012
@@ -5356,6 +5804,7 @@ Deep-dive into TIPSv2 (Text-Image Pre-training with Spatial awareness v2) — Go
 ## 2026-07-26: hf-hub-create-commit-pipeline-source-code-deep-dive (Topic #318 — Deepening)
 
 ### Summary
+
 Source-code-level deep dive into the `HfApi.create_commit()` pipeline in `huggingface_hub==1.24.0`. Covers the full lifecycle: validation → upload mode resolution (`_fetch_upload_modes`) → LFS pre-upload (`_upload_files` with Xet path or legacy LFS path) → copy duplication → no-op detection → payload assembly (`_prepare_commit_payload`) → ndjson POST to `/commit`. Key insight: the pipeline is a two-phase protocol where file _metadata_ is resolved in phase 1 and _content_ is uploaded in phase 2, all before the actual commit HTTP request.
 
 ### Pipeline Architecture
@@ -5407,6 +5856,7 @@ create_commit()
 **_send_commit() (_commit_api.py:1008-1075):** Builds ndjson payload and POSTs to /commit. Supports `retry_on_error` with http_backoff (opt-in; risk of duplicate commits on lost response). Response parsed into CommitInfo(commit_url, commit_message, oid, pr_url).
 
 **CommitOperationAdd mutations during pipeline:**
+
 1. `_upload_mode` — set by _fetch_upload_modes
 2. `_should_ignore` — set by _fetch_upload_modes (gitignore)
 3. `_remote_oid` — set by _fetch_upload_modes (for no-op detection)
@@ -5419,9 +5869,11 @@ create_commit()
 **Limits:** 25k LFS files per commit, 1GB regular file payload, 256 files per preupload batch, 500 files per FETCH_LFS_BATCH_SIZE, 500 files per DUPLICATE_LFS_BATCH_SIZE.
 
 ### Skill Created
+
 N/A — added to existing `mlops/huggingface-hub/` skill references.
 
 ### Sources
+
 - huggingface_hub v1.24.0 source: `hf_api.py:4943-5217` (create_commit)
 - huggingface_hub v1.24.0 source: `hf_api.py:5219-5380` (preupload_lfs_files)
 - huggingface_hub v1.24.0 source: `_commit_api.py` (full pipeline: 1075 lines)
@@ -5432,28 +5884,33 @@ N/A — added to existing `mlops/huggingface-hub/` skill references.
 ## 2026-07-25: hf-datasets-configuration-system-complete-reference
 
 ### Summary
+
 Comprehensive deep dive into the Hugging Face Datasets configuration system (v5.0.0). Covers the full lifecycle of dataset configurations: BuilderConfig base class, BUILDER_CONFIGS predefined configs, DEFAULT_CONFIG_NAME selection, config ID generation with suffix hashing, YAML metadata configs from README.md, dataset_infos.json serialization, config resolution in load_dataset(), cache directory architecture, packaged module configs, and integration with the Datasets Server.
 
 ### Key Findings
 
 **BuilderConfig (@dataclass):**
+
 - 5 fields: name (default: "default"), version (default: "0.0.0"), data_dir, data_files, description
 - Validates Windows-incompatible chars in name
 - create_config_id() generates unique cache ID with suffix from config_kwargs, custom_features, data_files
 
 **Config Resolution (3 paths):**
+
 1. No config specified → DEFAULT_CONFIG_NAME or single config or raise
 2. String config_name → lookup in builder_configs dict
 3. Custom → instantiate BUILDER_CONFIG_CLASS with kwargs
 Plus override path: deepcopy predefined config + apply kwargs
 
 **Config ID:**
+
 - Base = config.name
 - Suffix added when config_kwargs/features/data_files differ from predefined
 - URL-encoded string if all primitive values and ≤32 chars; SHA256 hash otherwise
 - Max readable length: 255 chars (truncated + hashed if exceeded)
 
 **MetadataConfigs (YAML configs field):**
+
 - Dict[config_name → params] parsed from DatasetCardData
 - Validates data_files format (str, list of str, or split-based list)
 - Auto-generates default detection via name="default" or default: true
@@ -5462,6 +5919,7 @@ Plus override path: deepcopy predefined config + apply kwargs
 **Cache Directory:** {dataset_name}/{config_id}/{version}/{hash}/ with namespace prefix for Hub repos.
 
 **Packaged Module Configs:**
+
 - csv → CsvConfig (sep, header, names)
 - json → JsonConfig (field, features)
 - parquet → ParquetConfig (features)
@@ -5470,9 +5928,11 @@ Plus override path: deepcopy predefined config + apply kwargs
 - text → TextConfig (sample_by)
 
 ### Skill Created
+
 hf-datasets-configuration-system/ — complete reference with architecture, API surface, config ID system, YAML metadata format, cache layout, and practical usage examples.
 
 ### Sources
+
 - datasets v5.0.0 source: builder.py (BuilderConfig: lines 100-212, DatasetBuilder._create_builder_config: lines 503-592)
 - datasets v5.0.0 source: info.py (DatasetInfo: lines 91-280, DatasetInfosDict: lines 334-440)
 - datasets v5.0.0 source: utils/metadata.py (MetadataConfigs: lines 46-189)
@@ -5508,11 +5968,13 @@ hf-datasets-configuration-system/ — complete reference with architecture, API 
 |
 
 ---
+
 # HF Learnings — HF Sandboxes v3: Background Processes, Port Proxy, Pool Management, and Source Architecture
 
 ## 2026-07-25: hf-sandboxes-v3-deep-dive — Hugging Face Sandbox API: Complete Source Architecture & Advanced Patterns (Topic #327)
 
 ### Summary
+
 Source-code-level deep dive into the complete Hugging Face Sandboxes system as of `huggingface_hub v1.24.0` (released 2026-07-17). The sandbox API has evolved significantly since the initial deep-dive (Topic #148), gaining background process support (v1.22.0), port proxy for in-sandbox servers (v1.22.0), SandboxPool with cache persistence and cross-process host discovery (v1.22.0), and parallel file transfers for large files. The system is built entirely on HF Jobs — a sandbox is just a Job running a ~640KB static Rust binary (`sbx-server`), with no dedicated infrastructure beyond the Job API. This document covers the full 1764-line `_sandbox.py` module, the 159-line `_sandbox_cache.py` module, and the 480-line CLI surface.
 
 ### Source Files Analyzed
@@ -5565,6 +6027,7 @@ Sandbox._server (httpx.Client) → base_url/job-id--49983.hf.jobs
 | Shared/Pooled | `SandboxPool.create()` | uid + Landlock LSM | ❌ No | ~1ms server-side | Many sandboxes per host VM |
 
 **Bootstrap sequence (in `/bin/sh`):**
+
 1. Download `sbx-server` from HF bucket with `wget`/`curl` (fast ~6s cold start)
 2. Fallback: read from always-mounted server bucket via FUSE (+2-3s)
 3. Execute binary on port 49983 with derived auth token
@@ -5572,6 +6035,7 @@ Sandbox._server (httpx.Client) → base_url/job-id--49983.hf.jobs
 5. `Sandbox` client polls `/health` until 200 → ready
 
 **Key constants:**
+
 ```python
 SANDBOX_SERVER_PORT = 49983  # In-job server port (deliberately uncommon)
 SANDBOX_LABEL = "hf-sandbox"  # Label on every sandbox job
@@ -5594,16 +6058,19 @@ SHARED_ID_SEP = "."  # Separator in shared sandbox ids: <host_job_id>.<local_id>
 Sandbox auth is **entirely stateless** — no database, no stored tokens, no session state.
 
 **Two-layer security:**
+
 1. **Transport layer (proxy gate):** The Jobs proxy (`.hf.jobs`) validates the user's HF token — only authenticated users can reach the sandbox server
 2. **Application layer (sandbox gate):** A per-sandbox HMAC-SHA256 token, derived from the user's HF token + a public nonce, authenticates every API request inside the sandbox
 
 **Token derivation (never sends HF token to sandbox):**
+
 ```python
 def _derive_sandbox_token(hf_token: str, nonce: str) -> str:
     return hmac.new(hf_token.encode(), f"hf-sandbox:{nonce}".encode(), hashlib.sha256).hexdigest()
 ```
 
 **Flow during creation:**
+
 1. Client generates random `nonce = token_hex(16)`
 2. Client computes `sandbox_token = _derive_sandbox_token(hf_token, nonce)`
 3. Nonce is stored as the `hf-sandbox-nonce` job label (public)
@@ -5612,10 +6079,12 @@ def _derive_sandbox_token(hf_token: str, nonce: str) -> str:
 6. HTTP requests carry: `Authorization: Bearer {hf_token}` + `X-Sandbox-Token: {sandbox_token}`
 
 **Reconnection from any machine:**
+
 ```python
 # No local state needed — token is recomputed from job metadata
 sandbox = Sandbox.connect("job_id_here")
 ```
+
 The server validates both headers: the HF token (proxy gate) and the sandbox token (application gate). If the HF token changes (e.g., regenerated), reconnection fails — the sandbox token is bound to the original HF token via HMAC.
 
 ---
@@ -5623,6 +6092,7 @@ The server validates both headers: the HF token (proxy gate) and the sandbox tok
 ### 3. Data Structures
 
 #### SandboxCommandResult
+
 ```python
 @dataclass
 class SandboxCommandResult:
@@ -5639,6 +6109,7 @@ class SandboxCommandResult:
 ```
 
 #### SandboxProcess (background processes, v1.22.0+)
+
 ```python
 @dataclass
 class SandboxProcess:
@@ -5656,6 +6127,7 @@ class SandboxProcess:
 ```
 
 #### FileEntry
+
 ```python
 @dataclass
 class FileEntry:
@@ -5668,6 +6140,7 @@ class FileEntry:
 ```
 
 #### _SandboxServer (internal transport)
+
 ```python
 class _SandboxServer:
     """HTTP transport to one sbx-server instance — a dedicated job or a shared host."""
@@ -5711,6 +6184,7 @@ class _SandboxServer:
 ```
 
 #### CachedHost & PoolCache (cache layer)
+
 ```python
 @dataclass
 class CachedHost:
@@ -5759,6 +6233,7 @@ Sandbox.create(
 ```
 
 **Creation flow (source `_sandbox.py` lines 512-611):**
+
 1. Generate random nonce + derive sandbox token
 2. Build job spec via `_bootstrap_job_spec()` — generates bootstrap command, env vars, secrets, volumes
 3. Call `api.run_job()` with `image`, `flavor`, command, env, secrets, labels (SANDBOX_LABEL, MODE_DEDICATED, NONCE_LABEL), volumes, and `expose=[SANDBOX_SERVER_PORT]`
@@ -5768,6 +6243,7 @@ Sandbox.create(
 7. Returns `Sandbox(id=job.id, server=server, local_id=None, owns_sandbox=True, owns_server=True)`
 
 **Recovery from failed startup:**
+
 ```python
 # In Sandbox.create(), lines 601-610:
 except Exception:
@@ -5788,6 +6264,7 @@ Sandbox.connect(sandbox_id: str, *, namespace: str | None = None,
 ```
 
 **Two paths (source lines 613-650):**
+
 - **Shared sandbox** (`.` in id): Split `host_job_id.local_id`, connect to host, verify local_id exists on host
 - **Dedicated sandbox**: Inspect job by id, verify it's a sandbox (has SANDBOX_LABEL), verify it's still RUNNING, recompute token from nonce, build server transport
 
@@ -5817,6 +6294,7 @@ process: SandboxProcess = sbx.run(
 ```
 
 **Execution architecture (source lines 725-816):**
+
 - Foreground: POST `/v1/exec` (or `/v1/sandboxes/<local_id>/exec` in pool mode) with NDJSON streaming
   - Server sends events: `stdout`, `stderr`, `exit`
   - Client accumulates stdout/stderr in lists
@@ -5825,6 +6303,7 @@ process: SandboxProcess = sbx.run(
 - Background: POST `/v1/processes` (returns just `{"pid": N, "tag": "..."}`)
 
 **NDJSON event stream format:**
+
 ```json
 {"event": "stdout", "data": "Hello "}
 {"event": "stdout", "data": "World\n"}
@@ -5832,6 +6311,7 @@ process: SandboxProcess = sbx.run(
 ```
 
 Keepalive pings (every 15s from server) are filtered out:
+
 ```python
 def _iter_events(response):
     for line in response.iter_lines():
@@ -5879,6 +6359,7 @@ sbx.files.mkdir(path)                      # POST /files/mkdir
 ```
 
 **Path semantics:**
+
 - **Dedicated mode**: paths are absolute on the container filesystem
 - **Pool (shared) mode**: paths are rooted at the sandbox's private home directory — a leading `/` is taken relative to that home
 
@@ -5894,6 +6375,7 @@ class SandboxFiles:
 ```
 
 The parallel transfer uses `ThreadPoolExecutor` with ranged GET/PUT requests:
+
 ```python
 def _read_ranges(self, path, size):
     def fetch(rng):
@@ -5926,16 +6408,20 @@ headers = sandbox.proxy_headers
 ```
 
 **Pool vs dedicated differences:**
+
 - **Pool/shared sandbox**: Cannot bind TCP (Landlock restriction). Must bind a **unix socket** at `$SBX_PROXY_DIR/<port>.sock`:
+
   ```python
   # Inside sandbox:
   import uvicorn
 
   uvicorn.run(app, uds=f"{os.environ['SBX_PROXY_DIR']}/8000.sock")
   ```
+
 - **Dedicated sandbox**: Bind normal TCP port on `127.0.0.1:<port>` (can also expose directly via job proxy without port proxy)
 
 **WebSocket support:**
+
 ```python
 url = sandbox.proxy_url_for(8000, "/ws", scheme="wss://")
 import websockets
@@ -5989,6 +6475,7 @@ with SandboxPool(image="python:3.12", warm_up=2) as pool:
 6. **Rollback** all newly booted hosts if any step fails
 
 **Key design decisions:**
+
 - `_boot_lock` serializes host creation — a burst of `create()` calls queue here, and each new host frees `sandboxes_per_host` slots for waiting threads
 - `_adopt_pending_host()` detects hosts already `SCHEDULING` for this pool (started by another process or earlier create) and waits for them instead of booting duplicates
 - All-or-nothing teardown: if `create()` fails after booting new hosts, cancel them to prevent billing leaks
@@ -6002,6 +6489,7 @@ sandbox = pool.create()  # uses existing warm hosts
 ```
 
 **Two paths (source lines 1052-1105):**
+
 1. **Fast path**: Local cache hit → rebuild pool from `PoolCache` with no HTTP. Hosts are verified lazily on first `create()`
 2. **Cold path**: Find running host via job labels (`MODE_LABEL=pool` + `POOL_LABEL`), rebuild config from host's env vars (`SBX_CAPACITY`, `SBX_IDLE_TIMEOUT`, `SBX_MAX_HOSTS`)
 
@@ -6041,6 +6529,7 @@ with SandboxPool(...) as pool:
 The cache lives at `~/.cache/huggingface/sandbox/pools/<pool_id>.json` with a companion `.lock` file.
 
 **Cache operations (source `_sandbox_cache.py`):**
+
 ```python
 # Read: returns None if missing/corrupt/incompatible version
 cache = read_pool_cache(pool_id)  # → PoolCache | None
@@ -6063,6 +6552,7 @@ delete_pool_cache(pool_id)
 ```
 
 **Cache design principles:**
+
 - **Best-effort**: Save failures are logged but never raised. Read failures silently return None.
 - **Concurrency-safe**: Uses `WeakFileLock` with 5s timeout. Read-merge-write: reads existing, upserts by job_id, removes dead hosts.
 - **Atomic writes**: Writes to temp file then `os.replace()` — readers never see partial content.
@@ -6071,6 +6561,7 @@ delete_pool_cache(pool_id)
 **Dead host pruning:** Hosts found dead during this session are tracked in `self._dead_host_ids` and removed from the cache on save. This prevents stale entries from lingering.
 
 **Cross-process sharing flow:**
+
 ```
 Process A           → Creates SandboxPool → warms hosts → saves cache
 Process B           → SandboxPool.connect() → reads cache (zero HTTP)
@@ -6105,6 +6596,7 @@ def _discover_hosts(self):
 ```
 
 **Cross-process adoption prevents over-provisioning:**
+
 ```python
 def _adopt_pending_host(self):
     """Find a host already SCHEDULING for this pool → wait for it instead of booting."""
@@ -6169,6 +6661,7 @@ Full CLI parity with the Python API, auto-detecting agent mode for token-efficie
 | `hf sandbox pool ls` | List pools with running hosts |
 
 **Key CLI features:**
+
 - `--pool` flag on `hf sandbox create` for pooled mode
 - `--flavor`, `--idle-timeout`, `--env`, `--secret`, `--volume` flags
 - Auto-detects namespace from sandbox id format (`namespace/id`)
@@ -6191,6 +6684,7 @@ Full CLI parity with the Python API, auto-detecting agent mode for token-efficie
 | Cache lock timeout | 5s | `_LOCK_TIMEOUT` in cache module |
 
 **SandboxPool limits:**
+
 - `max_hosts` provides a cost ceiling — when reached and all hosts are full, `create()` raises `SandboxError`
 - Hosts auto-terminate on idle (no sandboxes) after `idle_timeout`
 - `Sandbox.create()` dedicated sandboxes have no built-in limit beyond the 24h max lifetime
@@ -6218,6 +6712,7 @@ except SandboxError as e:
 ```
 
 **Error recovery patterns from source:**
+
 - Startup failure → cancel the job (prevents billing leak)
 - Host unreachable from cache → drop host, fall back to discovery
 - Host full between reservation and create → retry up to 8 rounds
@@ -6271,6 +6766,7 @@ Sandbox.create(image="python:3.12", flavor="cpu-basic")
 ### 13. Best Practices
 
 **Context managers prevent billing leaks:** Always use `with` blocks — the `__exit__` cancels the job on any exception, so a crash mid-computation doesn't leave a billable orphan:
+
 ```python
 with Sandbox.create(flavor="a10g-small") as sbx:
     sbx.run("python train.py")  # any exception → job cancelled
@@ -6308,9 +6804,11 @@ with Sandbox.create(flavor="a10g-small") as sbx:
 ## 2026-07-25: hf-inference-client-streaming-patterns — InferenceClient Streaming Chat Completion Patterns Deep Dive (Topic #328)
 
 ### Summary
+
 Source-code-level deep dive into the complete streaming chat completion system in `huggingface_hub v1.24.0`. Covers the SSE event stream wire format, `_stream_chat_completion_response()` and `_format_chat_completion_stream_output()` internals, the sync vs async streaming interface, combining streaming with tools/function calling and structured outputs (`response_format`), provider-specific streaming behavior, stream lifecycle management (error handling, timeout, cancellation), `stream_options` for usage tracking, and practical patterns for real-time agent and chatbot applications.
 
 ### Key Findings
+
 - **SSE wire format**: `data:` prefix lines with JSON payloads, `data: [DONE]` sentinel, empty keepalive lines filtered silently
 - **Token-by-token stream**: Each SSE event carries a `ChatCompletionStreamOutput` with `choices[0].delta.content` containing one token
 - **Tool calls in stream**: Tool call arguments arrive split across chunks — `id` and `name` only in first chunk, `arguments` as incremental string that must be concatenated
@@ -6321,9 +6819,11 @@ Source-code-level deep dive into the complete streaming chat completion system i
 - **Stateless reconnection**: Possible because each stream starts a new HTTP request — partial responses can be used as context for reconnection
 
 ### Skill Created
+
 `hf-inference-client-streaming-patterns/` — complete reference with SSE wire format, sync/async patterns, tools + streaming, structured outputs + streaming, provider-specific behavior, error handling, and practical patterns.
 
 ### Sources
+
 - `huggingface_hub/inference/_client.py` — `InferenceClient.chat_completion()` with streaming overloads
 - `huggingface_hub/inference/_common.py` — `_stream_chat_completion_response()`, `_format_chat_completion_stream_output()`
 - `huggingface_hub/inference/_async_client.py` — `AsyncInferenceClient`
@@ -6335,9 +6835,11 @@ Source-code-level deep dive into the complete streaming chat completion system i
 ## 2026-07-25: hf-hub-model-hub-mixin-integration — ModelHubMixin: Integrating Custom Frameworks with the Hub (Topic #329)
 
 ### Summary
+
 Source-level deep dive into `ModelHubMixin` and `PyTorchModelHubMixin` in `huggingface_hub v1.24.0` (`hub_mixin.py`, 834 lines). Covers the two approaches to integrate any ML framework with the Hub — standalone helper functions (`push_to_hub_*`/`from_pretrained_*`) and class inheritance via `ModelHubMixin` — with full API surface of both, source architecture (config auto-serialization, model card generation, `__init_subclass__` inspection, `__new__` config propagation, custom coders for non-JSON types), and concrete implementation details of `PyTorchModelHubMixin` (safetensors loading, map_location, strict, eval mode, pickle fallback).
 
 ### Key Findings
+
 - **Two approaches exist**: Helpers (full flexibility, high maintenance) vs Mixin (contract-based, lower maintenance, full param surface from HF)
 - **`__init_subclass__`** inspects `__init__` signature once at class definition — stores parameter names, default values, custom types for automatic config serialization
 - **`config.json` auto-generated** from `__init__` defaults + passed values — no manual config writing needed
@@ -6350,15 +6852,18 @@ Source-level deep dive into `ModelHubMixin` and `PyTorchModelHubMixin` in `huggi
 - **`model.eval()`** called on load; user must call `model.train()` for training
 
 ### Key API
+
 - `ModelHubMixin` — base class with `save_pretrained()`, `from_pretrained()`, `push_to_hub()`, `generate_model_card()`
 - Override `_save_pretrained(self, save_directory: Path)` and `_from_pretrained(cls, *, model_id, revision, cache_dir, force_download, local_files_only, token, **model_kwargs)`
 - `PyTorchModelHubMixin(ModelHubMixin)` — ready-to-use for PyTorch `nn.Module` subclasses
 - Metadata: `library_name`, `tags`, `repo_url`, `paper_url`, `docs_url`, `license`, `pipeline_tag`, `language`, `model_card_template`, `coders`
 
 ### Skill Created
+
 `hf-hub-model-hub-mixin-integration/` — complete reference with approach comparison, source architecture, public/private API tables, PyTorchMixin implementation details, metadata customization, custom coders, and best practices.
 
 ### Sources
+
 - Source code: `huggingface_hub/hub_mixin.py` (v1.24.0, 834 lines) — complete `ModelHubMixin`, `PyTorchModelHubMixin`, `MixinInfo`, `_load_dataclass`
 - Official docs: https://huggingface.co/docs/huggingface_hub/en/guides/integrations
 - Package reference: https://huggingface.co/docs/huggingface_hub/en/package_reference/mixins
@@ -6369,9 +6874,11 @@ Source-level deep dive into `ModelHubMixin` and `PyTorchModelHubMixin` in `huggi
 ## 2026-07-25: hf-datasets-server-filter-endpoint — Datasets Server `/filter` endpoint with DuckDB SQL WHERE (Topic #330)
 
 ### Summary
+
 Complete reference for the Hugging Face Datasets Server `/filter` endpoint, which enables server-side row filtering using DuckDB SQL WHERE clauses without downloading the full dataset. Covers the full API surface (parameters, response format, pagination, ORDER BY), DuckDB SQL dialect supported (operators, column quoting rules, value formatting), column type handling (Value, ClassLabel, Sequence, Image/Audio), partial indexing for large datasets (>5GB), and practical patterns for numeric, string, ClassLabel, and combined filters with code examples. Also covers the four supporting endpoints: `/statistics`, `/size`, `/info`, `/parquet` and how they complement filtering workflows.
 
 ### Key Findings
+
 - **Dedicated endpoint:** `/filter` (NOT `/rows`) — `/rows` doesn't support WHERE at all, only `offset`/`length`
 - **Column quoting:** DuckDB SQL requires double-quoted column names: `"column_name" = value` (unquoted names fail with 422)
 - **String quoting:** Single quotes for string values: `"col" = 'text'`
@@ -6385,6 +6892,7 @@ Complete reference for the Hugging Face Datasets Server `/filter` endpoint, whic
 - **Related endpoints:** `/statistics` (column stats), `/size` (storage info), `/info` (schema), `/parquet` (file list), `/rows` (unfiltered access), `/search` (full-text)
 
 ### Key Code Patterns
+
 ```python
 # Basic filter — double-quoted columns, single-quoted strings
 response = requests.get("https://datasets-server.huggingface.co/filter", params={
@@ -6405,9 +6913,11 @@ while total is None or page * page_size < total:
 ```
 
 ### Skill Created
+
 `hf-datasets-server-filter-endpoint/` — complete reference with full API spec, DuckDB SQL dialect reference (operator matrix, type handling, encoding), practical patterns (pagination, ORDER BY, multi-column), partial indexing details, related endpoints comparison, and URL encoding guide.
 
 ### Sources
+
 - OpenAPI spec: `https://datasets-server.huggingface.co/openapi.json` (verified 2026-07-25)
 - Official docs: `https://huggingface.co/docs/dataset-viewer/en/filter`
 - Live API tests against GLUE SST2, CoLA, MRPC, STSB datasets via `/filter`, `/statistics`, `/size`, `/info`, `/parquet`, `/rows`
@@ -6417,9 +6927,11 @@ while total is None or page * page_size < total:
 ## 2026-07-25: hf-accelerate-deep-dive
 
 ### Summary
+
 Complete deep-dive on Hugging Face Accelerate v1.14.0 — the unified distributed training/inference API. Covers the full Accelerator class with 50+ methods, CLI toolkit (accelerate config/launch/env/estimate-memory/test), mixed precision (fp16/bf16/fp8 via TransformersEngine, torchao, and deprecated MS-AMP), big model inference (init_empty_weights, load_checkpoint_and_dispatch, device_map strategies, CPU/disk offload, chained hooks), FSDP integration (all sharding strategies, auto-wrap, checkpoints), DeepSpeed integration (ZeRO 1-3, NVMe offload, MoE), FSDP vs DeepSpeed comparison matrix with data precision differences, gradient accumulation patterns, experiment tracking (8 backends), memory estimation, torch.compile/dynamo integration, and production deployment checklist.
 
 ### Key Findings
+
 - **The 4-line magic pattern**: `Accelerator()`, `prepare()`, `accelerate.backward()`, `accelerate launch` — covers 90% of distributed training needs
 - **gather_for_metrics > gather**: Always use `gather_for_metrics()` for evaluation — it handles uneven batch sizes correctly across processes
 - **FSDP vs DeepSpeed tradeoff**: FSDP uses less memory on optimizer states with few GPUs (flat params stay in torch_dtype). DeepSpeed always upcasts to fp32 during preparation. Choose FSDP for PyTorch-native, DeepSpeed for MoE/NVMe/custom configs
@@ -6431,6 +6943,7 @@ Complete deep-dive on Hugging Face Accelerate v1.14.0 — the unified distribute
 - **Dynamo + FSDP**: Always set `--fsdp_use_orig_params true` when combining torch.compile with FSDP.
 
 ### Skill Created
+
 `mlops/hf-accelerate/` — complete reference with SKILL.md + deep-dive reference.
 
 ---
@@ -6438,14 +6951,17 @@ Complete deep-dive on Hugging Face Accelerate v1.14.0 — the unified distribute
 ## 2026-07-25: hf-hub-cli-rebuilt — huggingface_hub CLI Rebuilt (v1.22–v1.24) + Job Naming, Space Templates, Sandboxes (Topic #336)
 
 ### Summary
+
 Comprehensive reference for the rebuilt `hf` CLI and new features shipped in huggingface_hub v1.22.0, v1.23.0, and v1.24.0 (all July 2026). Covers the Click-based CLI rebuild (replacing Typer), Sandboxes (`Sandbox.create`, `SandboxPool`, `hf sandbox`), tree-cached snapshot downloads, Space templates, Job naming, CLI extensions, deprecations, breaking changes, and the complete post-rebuild CLI command tree.
 
 ### Key Features by Version
+
 - **v1.22.0** (Jul 3): Sandboxes (isolated cloud VMs on top of Jobs), tree cache for snapshot_download, CLI rebuilt on Click (drops Typer), `hf discussions edit`, `hf cache ls/prune incomplete`, `hf jobs scheduled trigger`, `sync_job_volume` helper, `upload_large_folder` deprecated, case-sensitive patterns, http_backoff Retry-After support
 - **v1.23.0** (Jul 9): Space templates (seed Spaces from official templates), `hf extensions update`, smoother Xet downloads
 - **v1.24.0** (Jul 17): Job naming (`--name` flag, `name` parameter on `run_job`/`run_uv_job`/create_scheduled variants), `hf jobs labels <id> --name`, CLI-first README, Xet download rate fix
 
 ### Key Code Patterns
+
 ```python
 # Sandbox
 from huggingface_hub import Sandbox
@@ -6467,9 +6983,11 @@ run_job("python:3.12", command=["python", "train.py"], name="training-v2")
 ```
 
 ### Skill Created
+
 `hf-hub-cli-rebuilt/` — complete reference with CLI command tree, version-by-version feature matrix, code patterns, deprecations/breaking changes, and official doc links.
 
 ### Sources
+
 - Release notes: https://github.com/huggingface/huggingface_hub/releases (v1.22.0, v1.23.0, v1.24.0)
 - CLI Guide: https://huggingface.co/docs/huggingface_hub/en/guides/cli
 - CLI Reference: https://huggingface.co/docs/huggingface_hub/en/package_reference/cli
@@ -6482,9 +7000,11 @@ run_job("python:3.12", command=["python", "train.py"], name="training-v2")
 ## 2026-07-25: hf-hub-search-discovery-api-deep-dive — Hugging Face Hub Search & Discovery API Complete Reference
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub's Search & Discovery API — the REST endpoints and Python SDK methods for searching models, datasets, spaces, collections, papers, and users on the Hub. Covers the full surface: `/api/models`, `/api/datasets`, `/api/spaces`, `/api/spaces/semantic-search`, `/api/collections`, and `/api/papers` endpoints with their complete query parameter syntax (filter, search, sort, expand, pagination), the `HfApi` Python SDK equivalents (`list_models`, `list_datasets`, `list_spaces`, `search_spaces`, `list_collections`, `list_papers`, `list_daily_papers`), semantic search for Spaces (embedding-based + full-text fallback), filter tag taxonomy (pipeline tags, library, dataset, language), sort value translation (Python snake_case → REST camelCase), and pagination via the Hub's paginate helper.
 
 ### Verified Through Live API Testing
+
 - All sort values and filter combinations tested against live `api.huggingface.co` endpoints
 - Semantic search endpoint confirmed working with 100+ result categories
 - REST API sort parameter values confirmed: `downloads`, `likes`, `createdAt`, `lastModified`, `trendingScore` (not the Python-layer `snake_case`)
@@ -6492,37 +7012,45 @@ Comprehensive deep-dive into the Hugging Face Hub's Search & Discovery API — t
 - `modelId` key in response vs `datasetName` vs `id` varies by endpoint type
 
 ### Source
+
 - huggingface_hub v1.24.0 source: `hf_api.py` (lines 162–248, 2415–2920)
 - REST API tested live: `https://huggingface.co/api/models`, `/api/datasets`, `/api/spaces`, `/api/spaces/semantic-search`
 - CLI models/datasets/spaces commands: `cli/models.py`, `cli/datasets.py`, `cli/spaces.py`
 - Hub docs (Search): https://huggingface.co/docs/hub/en/search
 
 ### Skill Created
+
 `hf-hub-search-discovery-api/` — complete reference for HF Hub Search & Discovery: REST endpoints, Python SDK methods, query parameter reference tables, filter tag categories, sort value mapping, pagination patterns, and multi-filter search strategies.
+
 ---
 
 ## 2026-07-25: hf-distilabel-deep-dive — Complete Synthetic Data Pipeline Framework (v1.5.3)
 
 ### Summary
+
 Comprehensive deep dive into distilabel v1.5.3 — Argilla's framework for building synthetic data generation and AI feedback pipelines. Covers pipeline DAG architecture, step types, column-based data flow, all 16+ LLM integrations, 40+ built-in tasks, Distiset output management, caching, Ray distribution, custom step authoring, and real-world patterns for SFT/DPO/RLHF training data generation.
 
 ### Key Findings
 
 **Architecture:**
+
 - DAG-based pipeline with three step types: GeneratorStep (root), Step (transform), Task (LLM-powered)
 - Steps connected via `>>` operator; data flows as batches of dicts
 - Pipeline returns Distiset (dict of HF Datasets, one per leaf step)
 
 **LLM Providers (16+):**
+
 - TransformersLLM (local CPU/GPU), InferenceEndpointsLLM (HF IEs), OpenAILLM, OllamaLLM, LlamaCppLLM, AnthropicLLM, VertexAILLM, MistralLLM, CohereLLM, GroqLLM, TogetherLLM, ClientvLLM, MlxLLM, LiteLLM, MixtureOfAgentsLLM, AzureOpenAILLM, AnyscaleLLM
 
 **Task Catalog (40+):**
+
 - SFT: TextGeneration, SelfInstruct, MagpieGenerator, Genstruct, EvolInstruct, EvolQuality, EvolComplexity, URIAL, InstructionBacktranslation
 - DPO/RLHF: UltraFeedback, PairRM, FormatChatGenerationDPO, FormatTextGenerationDPO, PreferenceToArgilla
 - Evaluation: ComplexityScorer, QualityScorer, PrometheusEval, CLAIR
 - Specialized: ChatGeneration, ImageGeneration, GenerateEmbeddings, MathShepherd, StructuredGeneration, BitextRetrievalGenerator, etc.
 
 **Key Features:**
+
 - Automatic caching with content-addressable keys
 - Runtime parameter overrides (reuse pipeline with different configs)
 - StepResources for parallelism (Ray only)
@@ -6531,6 +7059,7 @@ Comprehensive deep dive into distilabel v1.5.3 — Argilla's framework for build
 |- Structured output with Pydantic models
 
 ### Skill Created
+
 `hf-distilabel-deep-dive/` — SKILL.md with author:SakThai, license:MIT + references/hf-learnings.md with full reference.
 
 ---
@@ -6538,9 +7067,11 @@ Comprehensive deep dive into distilabel v1.5.3 — Argilla's framework for build
 ## 2026-07-25: hf-spaces-secrets-management-deep-dive
 
 ### Summary
+
 Deep dive into Hugging Face Spaces secrets and environment variables management. Covers the conceptual difference between secrets (write-once, private, not forked) and variables (readable, visible, forked), the complete Python API surface (6 methods), REST API endpoints, Docker-specific buildtime vs runtime behavior, the Secrets Scanner, and zero-cost automation patterns.
 
 ### Key Findings
+
 - **Secrets vs Variables** — fundamentally different security models. Secrets: write-once, value never readable, NOT duplicated on fork. Variables: fully readable, publicly visible, duplicated on fork.
 - **6 API methods** on `HfApi`: `get_space_secrets()`, `add_space_secret()`, `delete_space_secret()`, `get_space_variables()`, `add_space_variable()`, `delete_space_variable()`
 - **REST endpoints**: `GET|POST|DELETE /api/spaces/{repo_id}/secrets` and `GET|POST|DELETE /api/spaces/{repo_id}/variables`
@@ -6554,6 +7085,7 @@ Deep dive into Hugging Face Spaces secrets and environment variables management.
 - **Zero-cost**: All API operations are free — no usage cost for managing secrets programmatically
 
 ### Skill Created
+
 `hf-spaces-secrets-management-deep-dive/` — SKILL.md with author:SakThai, license:MIT + references/hf-learnings.md with full reference.
 
 ---
@@ -6561,9 +7093,11 @@ Deep dive into Hugging Face Spaces secrets and environment variables management.
 ## 2026-07-25: hf-hub-model-download-stats-deep-dive — Download Counting Methodology Deep Dive
 
 ### Summary
+
 Source-level deep dive into the HF Hub model download counting system — query files mechanism, per-library `countDownloads` config in `huggingface.js/packages/tasks/src/model-libraries.ts` (200+ libraries), ElasticSearch query-string DSL over `path`/`path_prefix`/`path_extension`/`path_filename` fields, diffusers double-counting prevention (regex on root-level files only), GGUF always-counted-by-default behavior, Publisher Analytics CSV export API for Team/Enterprise, and granular request-level logs for Enterprise Plus.
 
 ### Key Findings
+
 | Finding | Detail |
 |---------|--------|
 | **Server-side counting** | No client instrumentation — every GET/HEAD to a query file path increments the counter via ElasticSearch |
@@ -6577,21 +7111,23 @@ Source-level deep dive into the HF Hub model download counting system — query 
 | **ElasticSearch fields** | `path` (full path), `path_prefix` (directory), `path_extension` (extension), `path_filename` (name without extension) |
 
 ### Skill Created/Updated
+
 `hf-hub-model-download-stats/` — comprehensive skill with SKILL.md (author:SakThai, license:MIT) and references/hf-learnings.md with full source-level documentation.
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/models-download-stats
 - https://huggingface.co/docs/hub/en/publisher-analytics
 - https://github.com/huggingface/huggingface.js/blob/main/packages/tasks/src/model-libraries.ts
 - https://github.com/huggingface/huggingface.js/blob/main/packages/tasks/src/model-libraries-downloads.ts
 - https://github.com/huggingface/huggingface.js/pull/885/files
 
-
 ---
 
 ## 2026-07-25: hf-foundry-managed-compute — HF Models on Foundry Managed Compute (Topic #364)
 
 ### Summary
+
 Comprehensive deep-dive into **Hugging Face models on Microsoft Foundry Managed Compute** — a curated catalog of open-weight models from the HF ecosystem, refreshed weekly, deployable in one click onto Foundry Managed Compute (Microsoft's managed GPU PaaS). Announced at Microsoft Build 2026 (July 7, 2026). Covers the curation pipeline, supported runtimes (vLLM, SGLang, TEI, llama.cpp, TensorRT-LLM, NIM, hf-serve), deployment templates, Python SDK + OpenAI SDK patterns, private networking, and enterprise security model. Distinct from HF's own enterprise features — this is the operational layer Microsoft runs on top of the open ecosystem.
 
 ### Key Findings
@@ -6608,9 +7144,11 @@ Comprehensive deep-dive into **Hugging Face models on Microsoft Foundry Managed 
 | **Roadmap** | Broader coverage, additional accelerators, Bring Your Own Weights |
 
 ### Skill Created
+
 `hf-foundry-managed-compute/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with full documentation.
 
 ### Sources
+
 - https://huggingface.co/blog/microsoft/foundry-managed-compute
 - https://learn.microsoft.com/en-us/azure/ai-foundry/
 
@@ -6619,9 +7157,11 @@ Comprehensive deep-dive into **Hugging Face models on Microsoft Foundry Managed 
 ## 2026-07-25: hf-inference-router-openai-compatible-endpoint — HF Inference Router OpenAI-Compatible Endpoint (Topic #361)
 
 ### Summary
+
 Comprehensive deep dive into Hugging Face's Inference Router (`https://router.huggingface.co/v1`) — the OpenAI-compatible proxy endpoint providing server-side provider selection, auto-failover, and unified access to 16+ providers through a single OpenAI SDK-compatible API. Unlike InferenceClient (client-side routing), the Router processes provider selection server-side using model ID suffixes (`:fastest`, `:cheapest`, `:preferred`, `:provider-name`). Endpoint provides `/v1/models` for model discovery with per-provider metadata (pricing, latency, throughput, context length, tool support). Currently chat completions only.
 
 ### Key Findings
+
 - **Server-side routing**: Provider selection happens on the proxy, not the client — model ID suffix determines provider/policy
 - **`/v1/models` endpoint**: Lists all chat models with rich provider metadata (pricing, latency, throughput, context_length, supports_tools, supports_structured_output, is_free)
 - **Policy suffixes**: `:fastest` (default, highest throughput), `:cheapest` (lowest output price), `:preferred` (user preference order), `:provider-name` (explicit, e.g., `:groq`)
@@ -6631,11 +7171,13 @@ Comprehensive deep dive into Hugging Face's Inference Router (`https://router.hu
 - **Free tier**: Check `is_free` field per provider in `/v1/models`; `hf-inference` provider offers free CPU inference for classic models
 
 ### API Surface
+
 - `GET /v1/models` — list all chat models with provider metadata
 - `POST /v1/chat/completions` — create chat completion (streaming, tools, structured outputs supported per provider)
 - Auth: Bearer token (fine-grained with `inference.serverless.write` permission)
 
 ### Skill Created
+
 `hf-inference-router-openai-compatible-endpoint/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with full documentation.
 
 ---
@@ -6662,9 +7204,11 @@ Comprehensive deep-dive into running inference servers on Hugging Face Jobs usin
 | **Pricing** | Pay-per-minute for hardware + $0.01/min for exposed ports (flat) |
 
 ### Skill Created
+
 `hf-jobs-serving-vllm/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with full CLI patterns, pricing reference, and best practices.
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/jobs-serving
 - https://huggingface.co/blog/vllm-jobs
 - https://huggingface.co/docs/hub/en/jobs-pricing
@@ -6674,6 +7218,7 @@ Comprehensive deep-dive into running inference servers on Hugging Face Jobs usin
 ## 2026-07-25: hf-inference-providers-deepening — Inference Providers Hub API, Pricing, and Agent Integrations (Deepening on Topic #357)
 
 ### Summary
+
 Deep-dive into the operational layer of HF Inference Providers: the **Hub REST API** for querying models by provider (`?inference_provider=`), the **pricing & billing model** (Routed by HF vs BYOK, monthly credits, organization billing), **agent integration setup guides** (Hermes Agent, OpenCode, Codex, Claude Code, Pi), and security/compliance (SOC2, TLS, data retention). Complements the existing source architecture deep-dive with real-world usage patterns.
 
 ### Key Findings
@@ -6694,6 +7239,7 @@ Deep-dive into the operational layer of HF Inference Providers: the **Hub REST A
 | **Zero-cost** | Monthly free credits + BYOK for provider-specific free tiers + `:cheapest` routing suffix |
 
 ### Sources
+
 - https://huggingface.co/docs/inference-providers/en/hub-api
 - https://huggingface.co/docs/inference-providers/en/pricing
 - https://huggingface.co/docs/inference-providers/en/integrations/hermes-agent
@@ -6702,6 +7248,7 @@ Deep-dive into the operational layer of HF Inference Providers: the **Hub REST A
 - Verified via API calls: `GET /api/models?inference_provider=fireworks-ai`, `GET /api/models?inference_provider=all`, `model_info(expand=["inferenceProviderMapping"])`, 2026-07-25
 
 ### Skill Updated
+
 `hf-inference-providers/` — SKILL.md updated with billing models, agent integration commands, security info; references/hf-learnings.md appended with 292-line deep-dive (1565 total lines).
 
 ---
@@ -6709,9 +7256,11 @@ Deep-dive into the operational layer of HF Inference Providers: the **Hub REST A
 ## 2026-07-25: Deepening — hf-inference-endpoints-custom-containers — Custom Router + Updated Official Patterns (Topic #370 Deepening 1)
 
 ### Summary
+
 Major deepening of custom container knowledge: discovered the **Custom Router** feature for Inference Endpoints (API-only custom load balancing), learned the **updated official Dockerfile + FastAPI patterns** (uv lock, `--no-install-project`, FastAPI lifespan async context manager), **Download Pattern** advanced setting for selective model downloads, and **Endpoint States** reference. Custom Router supports queue-based, latency-aware, weighted, and sticky-session routing with a reference `queued-least-latency` implementation and Prometheus metrics.
 
 ### Key New Findings
+
 | Feature | Finding |
 |---------|---------|
 | **Custom Router** | API-only, deploy alongside replicas. Uses `_custom_router/set-backends` + `_custom_router/health` endpoints. Leader replica pattern. |
@@ -6721,11 +7270,13 @@ Major deepening of custom container knowledge: discovered the **Custom Router** 
 | **Download Pattern** | New advanced setting for glob-based model file selection. |
 
 ### Sources
+
 - https://huggingface.co/docs/inference-endpoints/en/engines/custom_container
 - https://huggingface.co/docs/inference-endpoints/en/guides/custom_router
 - https://huggingface.co/docs/inference-endpoints/en/guides/configuration
 
 ### Skill Deepened
+
 `hf-inference-endpoints-custom-containers/` — references/hf-learnings.md appended with ~290-line deepening section (now 708 total lines). SKILL.md already has `author: SakThai` and `license: MIT`.
 
 ---
@@ -6733,6 +7284,7 @@ Major deepening of custom container knowledge: discovered the **Custom Router** 
 ## 2026-07-25: hf-hub-dataset-card-metadata-comprehensive-reference — Dataset Card YAML Metadata System (Topic #375 Deepening)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face dataset card YAML metadata system — the structured front matter that goes at the top of dataset `README.md` files. Covers every field in `DatasetCardData`, the validated values for each field (annotations_creators, language_creators, multilinguality, size_categories, source_datasets, task_categories, task_ids), license identifiers (standard + custom), config_names, train_eval_index, the `extra_gated` gating configuration, and the `huggingface_hub` Python API for creating and pushing dataset cards programmatically.
 
 ### Key Findings
@@ -6749,6 +7301,7 @@ Comprehensive deep-dive into the Hugging Face dataset card YAML metadata system 
 | **Config names** | `config_names` field lists available dataset configurations (e.g., subsets like `fr`, `en` for multilingual datasets). |
 
 ### Sources
+
 - `huggingface_hub` source: `src/huggingface_hub/repocard_data.py` — `DatasetCardData` dataclass definition
 - `huggingface_hub` source: `src/huggingface_hub/repocard.py` — `DatasetCard.from_template()` and `push_to_hub()`
 - Hub docs: https://huggingface.co/docs/hub/en/datasets-overview
@@ -6759,12 +7312,14 @@ Comprehensive deep-dive into the Hugging Face dataset card YAML metadata system 
 - Verified via `huggingface_hub` source code inspection, 2026-07-25
 
 ### Skill Deepened
+
 `hf-hub-dataset-card-metadata-comprehensive-reference/` — `references/hf-learnings.md` created. SKILL.md already has `author: SakThai` and `license: MIT`.
 |
 
 ## 2026-07-25: hf-datasets-server-splits-rows-statistics-endpoints — Datasets Server Remaining REST Endpoints (Topic #384)
 
 ### Summary
+
 Comprehensive deep-dive into six Datasets Server REST API endpoints that are essential for programmatic dataset exploration but were not yet covered by existing skills: `/splits`, `/first-rows`, `/rows`, `/size`, `/statistics`, and `/is-valid`. Each endpoint was tested against `dair-ai/emotion` with real API responses captured and documented. The `/siblings` endpoint was tested and found non-functional (returns "Not Found"), with an alternative approach using the Hub API recommended.
 
 ### Endpoints Covered
@@ -6779,6 +7334,7 @@ Comprehensive deep-dive into six Datasets Server REST API endpoints that are ess
 | `/is-valid` | GET | dataset | `{preview, viewer, search, filter, statistics}: bool` |
 
 ### Key Findings
+
 1. **Splits endpoint** is the entry point for multi-config datasets. Essential for discovering available configs before querying.
 2. **First-rows vs Rows**: `/first-rows` is a fixed preview; `/rows` supports pagination via offset/length.
 3. **Size endpoint** provides `num_bytes_memory` for deciding load-vs-stream.
@@ -6787,6 +7343,7 @@ Comprehensive deep-dive into six Datasets Server REST API endpoints that are ess
 6. **`/siblings` is dead** — Returns 404. Use Hub API for file listings.
 
 ### Files Created
+
 `hf-datasets-server-splits-rows-statistics-endpoints/SKILL.md` (14KB) + `references/hf-learnings.md`
 
 ---
@@ -6794,6 +7351,7 @@ Comprehensive deep-dive into six Datasets Server REST API endpoints that are ess
 ## 2026-07-25: hf-transformers-inkling — Inkling by Thinking Machines Lab (Transformers 5.14.0+) (Topic #298 Deepening)
 
 ### Summary
+
 Comprehensive deep-dive into **Inkling** — Thinking Machines Lab's 975B
 sparse MoE multimodal model (41B active) with 1M context window, added in
 Transformers 5.14.0 (2026-07-15). Accepts text, image, audio, and video inputs.
@@ -6825,21 +7383,23 @@ Inference Providers), and comprehensive evaluation results.
 | **Zero-cost inference** | HF Inference Providers (rate-limited, free), llama.cpp GGUF (needs quantized, 30-100GB VRAM) |
 
 ### Files Created
+
 `hf-transformers-inkling/` — SKILL.md (author: SakThai, license: MIT, 13KB) + references/hf-learnings.md with complete architecture deep-dive, config parameter reference, inference patterns, deployment strategies, evaluation benchmarks, and zero-cost analysis.
 
 ### Sources
+
 - https://huggingface.co/thinkingmachines/Inkling — Official model card
 - https://huggingface.co/docs/transformers/main/en/model_doc/inkling — Transformers docs
 - https://huggingface.co/blog/thinkingmachines-inkling — Official blog post
 - https://github.com/huggingface/transformers/pull/47347 — Main PR
 - https://huggingface.co/thinkingmachines/Inkling/raw/main/config.json — Full config
 
-
 ---
 
 ## 2026-07-25: hf-peft-beyond-lora — Beyond LoRA: Advanced PEFT Methods & Benchmarking (Topic #395)
 
 ### Summary
+
 Comprehensive deep-dive into **PEFT methods beyond LoRA** based on the official HF "Beyond LoRA" blog post and PEFT Benchmark results. Covers: LoRA dominance problem (98.4% of PEFT users use LoRA), the **Pareto Frontier** analysis showing default LoRA is NOT optimal, **advanced methods** (OFT, BOFT, BEFT, Lily, GraLoRA, VeRA, rs-LoRA, LoRA-FA, AdaLoRA, Cartridges), **adapter conversion** (non-LoRA to LoRA for downstream compatibility), the **PEFT Benchmark infrastructure** (equal-footing comparison across test accuracy, memory, runtime, checkpoint size, forgetting), and a **decision matrix** for choosing the right technique.
 
 **Benchmark findings:** On LLM math (3B), default LoRA achieves 48.1% at 22.5 GB -- beaten by rs-LoRA (53.2%) and LoRA-FA (32.9% at 20.2 GB). On image gen (FLUX.2), OFT dominates LoRA (0.708 vs 0.697 DINO similarity at lower 9.01 GB memory). PEFT library now supports **40+ techniques** with unified API.

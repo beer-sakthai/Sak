@@ -22,6 +22,7 @@ Quarantine (if critical) or Warning (if moderate)
 ```
 
 **Key principles:**
+
 - Scanning is **automatic** — no opt-out for public repos
 - Results are **publicly visible** as badges on repo pages
 - Critical findings (confirmed malware) trigger **automatic quarantine** (repo hidden from searches, downloads blocked until resolved)
@@ -48,6 +49,7 @@ Quarantine (if critical) or Warning (if moderate)
 **Output:** Severity rating (CRITICAL, HIGH, MEDIUM, LOW) + list of detected dangerous opcodes with line references.
 
 **Handling:**
+
 | Severity | Action |
 |----------|--------|
 | CRITICAL | Repo quarantined — hidden from search, downloads blocked. Owner notified via email + Hub notification |
@@ -64,6 +66,7 @@ Quarantine (if critical) or Warning (if moderate)
 **Output:** Clean / Infected (with virus name if detected)
 
 **False positives:** ClamAV can flag model weight files that statistically resemble known malware signatures (especially compressed formats). Common false positives:
+
 - `.safetensors` files with specific weight distributions
 - Archives (`.zip`, `.tar.gz`) containing model files
 - Pickle files with legitimate but complex opcode sequences
@@ -98,12 +101,14 @@ Quarantine (if critical) or Warning (if moderate)
 **What it scans:** Repository metadata (README, model card, dataset card), uploaded images, and file names
 
 **Detection method:**
+
 - **Text:** Automated content moderation for hate speech, harassment, violent content, sexual content, and spam
 - **Images:** CSAM detection (hash-based matching against known databases), NSFW content flagging
 - **CSAM hash matching:** Images are hashed and checked against the **National Center for Missing & Exploited Children (NCMEC)** hash database
 - **Gated content:** Models/datasets containing sensitive content are flagged for **gating** — the author is prompted to add access restrictions
 
 **Output:** Flagged / Clean. Flagged content may result in:
+
 - Repo set to private
 - Content removed (for CSAM — mandatory reporting to NCMEC)
 - Author account restricted (repeated violations)
@@ -252,17 +257,20 @@ Returns the security scan information nested in the response.
 HF Hub's security scanning is part of a broader supply chain security strategy:
 
 **For model consumers:**
+
 - Scan badges provide immediate trust indicators
 - Pickle scan prevents loading of trojaned models
 - No additional tooling needed — Hub scanning is built-in
 
 **For ecosystem security:**
+
 - Hugging Face participates in the **OpenSSF** (Open Source Security Foundation)
 - Model signing via cryptographic signatures is available for verified publishers
 - Security advisories (similar to GitHub's) are displayed for affected repositories
 - The Hub publishes transparency reports on security actions taken
 
 **Relationship to other security measures:**
+
 | Measure | Scope | Automated |
 |---------|-------|:---------:|
 | Security scanning | All uploads | ✅ |

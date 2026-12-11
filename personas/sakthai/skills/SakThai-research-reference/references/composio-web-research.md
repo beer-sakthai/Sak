@@ -1,6 +1,7 @@
 # Web Research via Composio + Exa
 
 ## Purpose
+
 A reusable pattern for conducting web research using Composio's Exa tools via `COMPOSIO_MULTI_EXECUTE_TOOL`. Works for any topic where you need citation-backed narrative answers and full-text extraction from authoritative sources.
 
 ## Tool Discovery Pattern
@@ -34,6 +35,7 @@ COMPOSIO_MULTI_EXECUTE_TOOL(
 ```
 
 **Response structure:** `data.results[i].response.data` contains:
+
 - `answer` (str) — narrative summary
 - `citations` (list) — `[{id, url, title, text}]` — seed sources with URLs
 

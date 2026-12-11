@@ -241,6 +241,7 @@ fi
 | HF Ecosystem Audit | Hours | 1 HF models call (0.3s) | Saves 8-12 calls |
 
 The pattern works best when:
+
 - The cron runs more than once per day
 - The metrics change slowly (hours to days)
 - At least one API call returns a single aggregate metric (total downloads, total stars)

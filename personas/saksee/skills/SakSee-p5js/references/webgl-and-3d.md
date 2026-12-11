@@ -343,6 +343,7 @@ myShader.setUniform('uColor', [1.0, 0.0, 0.5, 1.0]); // vec4
 ### Shader Recipes
 
 **Chromatic Aberration:**
+
 ```glsl
 vec4 r = texture2D(tex0, vTexCoord + vec2(0.005, 0.0));
 vec4 g = texture2D(tex0, vTexCoord);
@@ -351,6 +352,7 @@ gl_FragColor = vec4(r.r, g.g, b.b, 1.0);
 ```
 
 **Vignette:**
+
 ```glsl
 float d = distance(vTexCoord, vec2(0.5));
 float v = smoothstep(0.7, 0.4, d);
@@ -358,6 +360,7 @@ gl_FragColor = texture2D(tex0, vTexCoord) * v;
 ```
 
 **Scanlines:**
+
 ```glsl
 float scanline = sin(vTexCoord.y * uResolution.y * 3.14159) * 0.04;
 vec4 col = texture2D(tex0, vTexCoord);

@@ -12,6 +12,7 @@ Every origin story post follows this formula:
 | **Strong word** | One punchy word that carries weight | Die, survive, broke, alone, nothing, trust, hope |
 
 **Proven hooks from this session:**
+
 - "I hit rock bottom. I built my way back." ✅
 - "I sent a word I never thought these lips would speak." ✅ (Shakespeare-style)
 - "I tried to die. I found a reason to live." ⚠️ (strong but careful — see below)
@@ -114,6 +115,7 @@ Each angle serves a different reader. The Day hooks empathy. The Family builds c
 ## When to Use This Reference
 
 Trigger when Beer says:
+
 - "write stories about this"
 - "post my story"
 - "why we do it / house of sak"

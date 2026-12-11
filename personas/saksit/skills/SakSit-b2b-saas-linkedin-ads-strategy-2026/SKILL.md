@@ -34,6 +34,7 @@ Organise campaigns into four tiers. Never run a single campaign that mixes
 awareness and conversion audiences.
 
 ### Tier 1 — Awareness (Top of Funnel)
+
 - **Objective:** Engagement or Brand Awareness
 - **Audience:** Broad but ICP-filtered (job function + seniority + company size)
 - **Formats:** Thought Leader Ads, short native video (30–60 sec), Single Image
@@ -41,6 +42,7 @@ awareness and conversion audiences.
 - **Goal:** Feed retargeting pools, build top-of-mind
 
 ### Tier 2 — Consideration (Middle of Funnel)
+
 - **Objective:** site Conversions or Lead Generation
 - **Audience:** site visitors, video viewers (25%+), engaged users
 - **Formats:** Document Ads (PDF carousels), Case Study Single Images, Video
@@ -48,6 +50,7 @@ awareness and conversion audiences.
 - **Goal:** Nurture with proof points and frameworks
 
 ### Tier 3 — Conversion (Bottom of Funnel)
+
 - **Objective:** site Conversions or Lead Generation
 - **Audience:** Page-depth visitors (pricing, features, demo), Lead Gen openers,
   high-intent retargeting pools
@@ -56,6 +59,7 @@ awareness and conversion audiences.
 - **Goal:** Generate pipeline and demo requests
 
 ### Tier 4 — ABM (Account-Based)
+
 - **Objective:** site Conversions
 - **Audience:** Uploaded company CSV with persona-layer filters
 - **Formats:** Personalised Single Images, Thought Leader Ads, Message Ads
@@ -72,6 +76,7 @@ allow the algorithm to exit the learning phase (30–50 conversions per month).
 Precision targeting separates profitable campaigns from budget drains.
 
 ### Layer your filters (three-tier)
+
 | Layer | Parameters | Example |
 |-------|-----------|---------|
 | Firmographic | Company size, industry, geography | 51–500 employees, Technology, US |
@@ -79,17 +84,20 @@ Precision targeting separates profitable campaigns from budget drains.
 | Title | Specific titles + function equivalents | "Head of Demand Gen" OR "Marketing Director" |
 
 ### Audience size sweet spots
+
 - **Cold/awareness:** 50,000–300,000 — broad enough for algorithm to learn,
   narrow enough for relevance
 - **Retargeting:** 5,000–30,000 — high intent, scale by adding engagement tiers
 - **ABM:** 50–5,000 — hyper-targeted companies
 
 ### Matched Audiences (must-use)
+
 - **Company lists:** Upload target-account CSV → layer persona filters
 - **Contact lists:** Upload email lists for direct targeting or exclusion
 - **Account-based targeting:** Core for Tier-4 ABM campaigns
 
 ### Predictive Audiences
+
 Use LinkedIn's AI-powered audience to find lookalike segments from your
 best-converting audiences. Most effective when seeded with >1,000 conversions
 or >5,000 site visitors.
@@ -122,6 +130,7 @@ you've validated your base audience. Test it only after 30+ days of stable data.
   1:1 outreach to ABM accounts. |
 
 ### Video creative rules (2026)
+
 - **Length:** 30–60 seconds max — attention drops sharply after 15s
 - **Format:** Vertical or square (1:1 or 4:5)
 - **Captions:** Burned-in — 85%+ of users watch without sound
@@ -130,6 +139,7 @@ you've validated your base audience. Test it only after 30+ days of stable data.
 - **CTA:** One clear next step at the end ("DM me for the full framework")
 
 ### Document Ad best practices
+
 - **Content:** Frameworks > eBooks > whitepapers (in order of conversion)
 - **Length:** 8–12 slides ideal
 - **Setup:** Pair with video warm-up campaign first — cold Document Ads underperform
@@ -140,11 +150,13 @@ you've validated your base audience. Test it only after 30+ days of stable data.
 ## 4. Bidding & Budget Strategy
 
 ### Budget minimum
+
 - **Campaign group:** $5,000–$15,000/month (minimum)
 - **Per ad set:** $200–$500/day to reach learning phase
 - **Total monthly:** $15,000–$40,000 for meaningful pipeline contribution
 
 ### Bidding maturity model
+
 | Phase | Bid Strategy | When |
 |-------|-------------|------|
 | 1 — Learning | Maximum Delivery | First 2–3 weeks. Gather conversion data.
@@ -157,6 +169,7 @@ you've validated your base audience. Test it only after 30+ days of stable data.
   creatives where cost control is required. |
 
 ### Budget allocation by funnel stage
+
 - Awareness (TOF): 30%
 - Consideration (MOF): 35%
 - Conversion (BOF): 25%
@@ -180,6 +193,7 @@ you've validated your base audience. Test it only after 30+ days of stable data.
 > CPCs up 8% from 2025 ($6.02 → $6.50 industry avg).
 
 ### When LinkedIn makes sense
+
 | Criteria | Threshold |
 |----------|-----------|
 | Minimum ACV | $5,000+ (preferred $15,000+) |
@@ -195,6 +209,7 @@ Retargeting delivers 2–3× higher ROI than cold campaigns. Allocate 25–35%
 of total budget to retargeting.
 
 ### Segmentation by engagement depth
+
 | Engagement Level | Segment | Offer |
 |-----------------|---------|-------|
 | Surface | Page viewers (any page) | Awareness content, webinar |
@@ -203,6 +218,7 @@ of total budget to retargeting.
 | High Intent | Lead Gen Form openers, demo page | Sales outreach, ABM |
 
 ### Retargeting time windows
+
 | Segment | Window | Bid multiplier |
 |---------|--------|---------------|
 | All site visitors | 30 days | 1.0× |
@@ -210,6 +226,7 @@ of total budget to retargeting.
 | Lead form openers (not submitted) | 7 days | 2.0× |
 
 ### Tools
+
 - **LinkedIn Insight Tag:** Install globally for retargeting + conversion tracking
 - **LinkedIn Conversions API:** Bypasses ad blockers and privacy restrictions.
   Required in 2026 for accurate retargeting.
@@ -223,6 +240,7 @@ of total budget to retargeting.
 Move beyond CPL to pipeline-influence measurement.
 
 ### Attribution setup checklist
+
 1. Install LinkedIn Insight Tag site-wide (every page)
 2. Set up LinkedIn Conversions API (replaces browser-only tracking gaps)
 3. Define conversion stages: Page Visit → Content Download → Demo Request →
@@ -231,6 +249,7 @@ Move beyond CPL to pipeline-influence measurement.
 5. Map LinkedIn campaigns to CRM pipeline stages
 
 ### What to track
+
 | Metric | Why It Matters |
 |--------|---------------|
 | CPL by funnel stage | Compare TOF vs MOF vs BOF efficiency |
@@ -240,6 +259,7 @@ Move beyond CPL to pipeline-influence measurement.
 | ROI by format | Allocate more budget to highest-ROI format |
 
 ### Attribution anti-patterns
+
 - ❌ Last-click attribution for 90+ day sales cycles
 - ❌ 30-day attribution windows for enterprise deals
 - ❌ Ignoring LinkedIn as an assist channel

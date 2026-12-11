@@ -11,6 +11,7 @@
 `maxgfr/github-multi-deployments` is a TypeScript-based GitHub Action built as a performant, resilient evolution of `bobheadxi/deployments`. It manages the entire lifecycle of GitHub Deployments and deployment statuses for both single and multiple environments within a single workflow step.
 
 In the House of Sak automation ecosystem, this action provides:
+
 1. **Multi-target deployment updates** — Updating staging, production, or multi-cloud endpoints in a single atomic workflow step.
 2. **Ephemeral PR preview environment tracking** — Creating transient environments per pull request (`pr-<number>`) and automatically deactivating them upon PR merge or close.
 3. **Robust rate-limit resilience** — Automatic pagination for repositories with high deployment volumes and exponential backoff retry on 429/5xx errors without duplicate deployment creation.
@@ -34,6 +35,7 @@ In the House of Sak automation ecosystem, this action provides:
 ## 3. Workflow Steps & Parameters
 
 ### Step Types (`step:`)
+
 - **`start`**: Registers a new deployment in GitHub with status `in_progress` (or `pending`).
 - **`finish`**: Updates an existing deployment with conclusion status (`success`, `failure`, `inactive`, etc.) and attaches public `env_url`.
 - **`deactivate-env`**: Marks previous deployments for the specified environment as inactive.
@@ -60,6 +62,7 @@ In the House of Sak automation ecosystem, this action provides:
 ## 4. House of Sak Integration Architecture
 
 ### A. Reusable Deployment Workflow (`.github/workflows/reusable-deployment.yml`)
+
 The centralized reusable deployment workflow supports multi-target recording with automatic engine fallback:
 
 ```yaml
@@ -75,6 +78,7 @@ The centralized reusable deployment workflow supports multi-target recording wit
 ```
 
 ### B. Ephemeral PR Preview Deployment (`.github/workflows/reusable-pr-deploy.yml`)
+
 Tracks container preview environments throughout the pull request lifecycle:
 
 1. **On PR Open/Synchronize:**

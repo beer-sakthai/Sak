@@ -90,6 +90,7 @@ Trigger 5: Post-support resolution (24 hours after ticket closed)
 5. **Auto-tag:** Every transcript gets tagged by topic, sentiment, product area, and persona
 
 ### Quality benchmarks:
+
 - 15-25% response rate for AI conversations vs. 3-8% for email NPS surveys
 - Same-day synthesis (within 24 hours of trigger event)
 - >90% auto-tag accuracy after 2 weeks of training
@@ -130,18 +131,21 @@ Every roadmap item must be traceable back to documented customer evidence (quote
 ## Step 5: Define Executive Reporting Cadence
 
 ### Weekly (internal team):
+
 - Theme heatmap: top 5 positive and top 5 negative themes this week
 - Sentiment trend: rolling 4-week average
 - Response rate: AI conversation completion rate
 - Closed-loop completion: % of feedback items with assigned owner within 48h
 
 ### Monthly (department heads):
+
 - Top 10 customer quotes (verbatim, attributed if allowed)
 - Theme frequency chart (stacked by product area)
 - Closed-loop SLA compliance (% within target)
 - NPS/CSAT trend (secondary — not primary metric)
 
 ### Quarterly (executive):
+
 - Strategic themes: top 3-5 patterns that changed this quarter
 - Feedback-to-roadmap traceability: "X% of roadmap items originated from VoC"
 - Business impact: correlation between VoC-driven changes and NRR/churn

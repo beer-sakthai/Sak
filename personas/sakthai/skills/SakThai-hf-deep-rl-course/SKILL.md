@@ -47,6 +47,7 @@ pip install optuna    # hyperparameter tuning
 ## Environment Setup
 
 ### Gymnasium Environments
+
 ```python
 import gymnasium as gym
 env = gym.make("CartPole-v1")             # Discrete, simple
@@ -56,6 +57,7 @@ env = gym.make("ALE/Breakout-v5", render_mode="rgb_array")  # Atari
 ```
 
 ### Custom Environment (SB3-compatible)
+
 ```python
 import gymnasium as gym
 from gymnasium import spaces
@@ -80,6 +82,7 @@ class CustomEnv(gym.Env):
 ```
 
 ### Vectorized Environments
+
 ```python
 from stable_baselines3.common.env_util import make_vec_env
 vec_env = make_vec_env("CartPole-v1", n_envs=4)
@@ -88,6 +91,7 @@ vec_env = make_vec_env("CartPole-v1", n_envs=4)
 ## Training Loop Examples
 
 ### PPO (Minimal)
+
 ```python
 from stable_baselines3 import PPO
 env = make("CartPole-v1")
@@ -96,6 +100,7 @@ model.save("ppo_cartpole")
 ```
 
 ### PPO (Production-style with callbacks)
+
 ```python
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
@@ -112,6 +117,7 @@ model.save("ppo_lunar_final")
 ```
 
 ### DQN on Atari
+
 ```python
 from stable_baselines3 import DQN
 from stable_baselines3.common.env_util import make_atari_env
@@ -123,6 +129,7 @@ model.save("dqn_breakout")
 ```
 
 ### SAC for Continuous Control
+
 ```python
 from stable_baselines3 import SAC
 env = make_vec_env("BipedalWalker-v3", n_envs=4)

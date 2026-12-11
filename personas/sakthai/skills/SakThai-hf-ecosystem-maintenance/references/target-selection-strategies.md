@@ -11,12 +11,14 @@ Best for new ecosystems where the priority is validating that every asset has
 a minimum viable card. Ensures no asset stays at 0 downloads forever.
 
 **Selection query:**
+
 ```python
 models = sorted(api.list_models(author="Nanthasit"), key=lambda m: m.downloads or 0)
 targets = [m for m in models if "Nanthasit" not in m.id.split("/")[1] and m.downloads == 0]
 ```
 
 **When to use:**
+
 - First few cycles of a new ecosystem (assets < 10 dl)
 - After a batch of new models/datasets was created
 - When the directive specifically says "promote low-download models"
@@ -51,6 +53,7 @@ curl -s "https://huggingface.co/api/datasets?author=author" | python3 -c \
 ```
 
 **Fix scope:** A single zero-download card fix should update:
+
 1. Ecosystem count line (e.g., "5 datasets" → "6 datasets")
 2. YAML `datasets:` frontmatter (add new siblings)
 3. Datasets table in the body
@@ -108,6 +111,7 @@ for m in models:
 | `combined-v7` in YAML datasets | YAML frontmatter is current | Medium |
 
 **When to use:**
+
 - After Strategy 1 rounds (all 0-dl assets have cards)
 - When the directive says "improve cards with <50 downloads" but all low-dl
   assets already have enrichment — look for higher-dl cards still missing it
@@ -127,12 +131,14 @@ Ensures that text-generation, feature-extraction, vision, TTS, and code models
 all get attention rather than one category getting all the improvements.
 
 **Categories:**
+
 1. Text Generation / GGUF merged (1.5B, 0.5B, 7B, 7B-128K)
 2. Tool-calling LoRA adapters (7B, 1.5B, 0.5B, v2 variants)
 3. Specialized models (Vision, Coder, TTS)
 4. Embedding models (multilingual, English)
 
 **When to use:**
+
 - After all cards in one category are done, rotate to the next
 - When the ecosystem has diverse model types and you want to avoid neglecting
   a whole category
@@ -150,6 +156,7 @@ a new repo, this strategy ensures it gets a card and collection entry within
 **Detection:** Use `new-asset-discovery.md` to find repos not in the baseline.
 
 **When to use:**
+
 - As the first check in every cron run (check for new repos before deciding
   what to improve)
 - Immediately after Beer confirms a new model push

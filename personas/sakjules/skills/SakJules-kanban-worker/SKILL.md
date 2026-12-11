@@ -35,6 +35,7 @@ If `$HERMES_TENANT` is set, the task belongs to a tenant namespace. When reading
 The `kanban_complete(summary=..., metadata=...)` handoff is how downstream workers read what you did. Patterns that work:
 
 **Coding task:**
+
 ```python
 kanban_complete(
     summary="shipped rate limiter — token bucket, keys on user_id with IP fallback, 14 tests pass",
@@ -71,6 +72,7 @@ kanban_block(
 Use `kanban_complete` only when the task is genuinely terminal — e.g. a one-line typo fix, a docs change with no functional consequences, or a research task where the artifact IS the writeup itself.
 
 **Research task:**
+
 ```python
 kanban_complete(
     summary="3 competing libraries reviewed; vLLM wins on throughput, SGLang on latency, Tensorrt-LLM on memory efficiency",
@@ -83,6 +85,7 @@ kanban_complete(
 ```
 
 **Review task:**
+
 ```python
 kanban_complete(
     summary="reviewed PR #123; 2 blocking issues found (SQL injection in /search, missing CSRF on /settings)",
@@ -160,6 +163,7 @@ If you open the task and `kanban_show` returns `runs: [...]` with one or more cl
 ## Notification routing
 
 You can configure the gateway to receive cross-profile Kanban task notifications by adding `notification_sources` to `~/.hermes/config.yaml`.
+
 - `notification_sources: ['*']` accepts subscriptions from all profiles.
 - `notification_sources: ['default', 'zilor-ppt']` or `"default,zilor-ppt"` restricts subscriptions to specified profiles.
 - Omitting the key keeps the default behavior (profile isolation).
@@ -183,6 +187,7 @@ You can configure the gateway to receive cross-profile Kanban task notifications
 ## CLI fallback (for scripting)
 
 Every tool has a CLI equivalent for human operators and scripts:
+
 - `kanban_show` ↔ `hermes kanban show <id> --json`
 - `kanban_complete` ↔ `hermes kanban complete <id> --summary "..." --metadata '{...}'`
 - `kanban_block` ↔ `hermes kanban block <id> "reason"`

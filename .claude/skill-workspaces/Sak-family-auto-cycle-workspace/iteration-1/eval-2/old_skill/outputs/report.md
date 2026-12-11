@@ -84,6 +84,7 @@ would all still pass against a drifted persona copy. The parity test is the
 precisely why its 5-of-7 coverage matters.
 
 **5. Proposed remediation (SakJules) — proposal only, no files changed.**
+
 - Widen `PERSONAS` to all six and add `personas/shared/sakthai` as an
   explicit seventh assertion, so coverage stops depending on symlink layout.
 - Resolve each path and assert on the *resolved* file, so a symlink→real

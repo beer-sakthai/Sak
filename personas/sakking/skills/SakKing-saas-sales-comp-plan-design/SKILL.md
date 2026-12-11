@@ -27,6 +27,7 @@ tags:
 ## Step 1 — Lock the Role, OTE, and Pay Mix
 
 ### Role Definitions
+
 | Role | Primary Metric | Typical ACV Band | Typical Ramp to Full Quota |
 |------|---------------|------------------|----------------------------|
 | **SDR** | Pipeline/SQLs created | Any | 90–150 days |
@@ -36,6 +37,7 @@ tags:
 | **CSM** | Renewal/NRR | Any | 60–90 days |
 
 ### OTE Benchmarks (US, 2025–2026)
+
 | Role | Median OTE Range |
 |------|------------------|
 | SDR (B2B SaaS) | $50K–$80K |
@@ -45,6 +47,7 @@ tags:
 | CSM | $60K–$90K |
 
 ### Pay Mix (Base : Variable)
+
 - **SDR**: 70/30 to 80/20 (higher base because activity-based; variable often tied to meetings/SQLs)
 - **AE**: 50/50 to 60/40 (higher variable because quota-carrying)
 - **AM**: 60/40 to 70/30 (retention-focused, lower variable)
@@ -59,6 +62,7 @@ tags:
 Never set quota top-down without verifying the activity funnel supports it.
 
 ### The Backward Chain
+
 ```
 Annual Revenue Target
     ÷ ACV (Average Contract Value)
@@ -72,6 +76,7 @@ Annual Revenue Target
 ```
 
 ### Worked Example: SDR Quota Design
+
 - **Revenue target**: $1.2M new ARR (SDR team of 4)
 - **ACV**: $15K
 - **Close rate**: 10% (industry typical for SDR-sourced pipeline)
@@ -87,6 +92,7 @@ $300,000 quota / $15,000 ACV = 20 deals
 **Validation check**: If 16 activities/day is unrealistic for your ICP and channel, the quota is too high.
 
 ### SDR Quota Formats
+
 1. **Revenue quota**: $300K pipeline generated
 2. **Opportunity quota**: 200 qualified opportunities/year
 3. **Meeting quota**: 160 qualified meetings/year (if SDR owns scheduling)
@@ -98,6 +104,7 @@ $300,000 quota / $15,000 ACV = 20 deals
 ## Step 3 — Design Accelerators and Caps
 
 ### Standard Accelerator Structure
+
 | Performance Tier | Commission Rate | Rationale |
 |------------------|-----------------|-----------|
 | 0%–99% of quota | 1x rate | Standard earnings at target |
@@ -105,10 +112,12 @@ $300,000 quota / $15,000 ACV = 20 deals
 | >125% of quota | 2x rate or uncapped | Rewards top performers; prevents sandbagging |
 
 ### Cap Policy
+
 - **Cap AEs at 150% commission** unless they are strategic key accounts (unlimited on named logos).
 - **Never cap SDRs**—they are bounded by their activity funnel anyway, and caps discourage high performers from closing extra deals.
 
 ### Bonus Types by Role
+
 | Role | Typical Bonus Metric | Frequency |
 |------|---------------------|-----------|
 | SDR | Meetings booked, SQLs delivered, pipeline generated | Monthly or Quarterly |
@@ -121,6 +130,7 @@ $300,000 quota / $15,000 ACV = 20 deals
 ## Step 4 — Build the Ramp Plan
 
 ### Ramp Structure (Standard 30/60/90/120-Day Model)
+
 | Period | Quota Setting | Acceleration / Protection |
 |--------|---------------|---------------------------|
 | Days 1–30 | 0% quota (training only) | Base salary only |
@@ -130,11 +140,13 @@ $300,000 quota / $15,000 ACV = 20 deals
 | Day 121+ | 100% of full quota | Full commission + accelerators |
 
 **Key ramp benchmarks**:
+
 - Time to first deal: ≤60 days
 - Time to full quota: ≤120–150 days (SDR), ≤180–210 days (AE)
 - SDRs need ~7,000 activities before the first deal (training + ramp combined)
 
 ### Ramp Design Rules
+
 1. **Extend ramp for enterprise AEs** (>$50K ACV): 180–270 days is normal.
 2. **Include a draw** for AEs in ramp: guarantee base + partial commission if they're hitting activity targets but close rates are low.
 3. **Track ramp attainment monthly**: If a rep hits <50% of their ramp quota at day 90, evaluate performance plan.
@@ -144,16 +156,20 @@ $300,000 quota / $15,000 ACV = 20 deals
 ## Step 5 — Validate Plan Feasibility
 
 ### The "Kill Test" for Overly Aggressive Quotas
+
 For any new quota:
+
 1. Compute required activities per day.
 2. Benchmark against industry averages (SDR: 50–100 touches/day in high-velocity motions; AEs: 8–15 meaningful conversations/week in enterprise).
 3. If the activity number exceeds realistic capacity by >20%, lower ACV, improve conversion, or add headcount before hiring.
 
 ### Pipeline Coverage Reality Check
+
 - **Target**: 3x–5x pipeline in the rep's territory/segment at the start of each quarter.
 - If pipeline coverage <3x, the quota is unattainable regardless of rep performance.
 
 ### Comp Plan Cost as % of Revenue
+
 | Role | Typical Comp as % of New ARR |
 |------|------------------------------|
 | SDR | 8%–12% |
@@ -201,6 +217,7 @@ Draw Amount = (Base + Expected Variable) × Draw % (for ramp support)
 ```
 
 ### Commission Rate Benchmarks
+
 | Role | Typical Variable Rate |
 |------|----------------------|
 | SDR | 5%–8% of pipeline generated |
@@ -229,6 +246,7 @@ Minimum KPI for HR review: <80% of ramp quota at Day 90
 ## Verification Step
 
 Before launching a new comp plan, run these checks:
+
 - [ ] **Funnel math passes**: Required activities/day is within realistic range for the role and channel.
 - [ ] **Coverage check**: Team pipeline >3x quarterly quota.
 - [ ] **Margin check**: Total comp cost + S&M overhead < 50% of new ARR.

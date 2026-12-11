@@ -1,23 +1,26 @@
 # House of Sak Service Delivery Plan Template
 
 ## Project Overview
+
 - **Service Type**: [QA Automation / AI Dataset Publishing / API Prototyping]
-- **Project Name**: 
+- **Project Name**:
 - **Project Manager**: Beer (House of Sak)
-- **Start Date**: 
-- **End Date**: 
-- **Client**: 
-- **Objective**: 
+- **Start Date**:
+- **End Date**:
+- **Client**:
+- **Objective**:
 
 ## Scope Definition
+
 - **Service Package**: [QA Shield / Agent Builder / Fast Prototype]
-- **Deliverables**: 
-- **Quality Standards**: 
-- **Acceptance Criteria**: 
+- **Deliverables**:
+- **Quality Standards**:
+- **Acceptance Criteria**:
 
 ## Resource Requirements
 
 ### Technical Resources
+
 | Resource | Quantity | Unit Cost | Total Cost | Notes |
 |----------|----------|-----------|------------|-------|
 | Playwright License | 1 | $0 | $0 | Open source |
@@ -27,6 +30,7 @@
 | Domain Registration | If needed | $10-15 | $10-15 | One-time cost |
 
 ### Labor (Sak Agents)
+
 | Agent | Hours Required | Hourly Rate | Total Cost | Role |
 |-------|----------------|-------------|------------|------|
 | SakSee (QA) | 0 | $0 | $0 | QA Automation |
@@ -37,6 +41,7 @@
 | SakJules (Audit) | 0 | $0 | $0 | Quality Assurance |
 
 ## Timeline
+
 | Phase | Task | Start Date | End Date | Duration | Dependencies | Responsible |
 |-------|------|------------|----------|----------|--------------|-------------|
 | 1 | Project Scoping | | | 1 day | Client briefing | Beer |
@@ -48,6 +53,7 @@
 | 7 | Final Delivery | | | 1 day | Feedback addressed | Beer |
 
 ## Cost Analysis
+
 - **Base Service Cost**: [See SERVICES.md pricing]
 - **Material Costs**: $0 (Open source tools)
 - **Labor Costs**: $0 (AI agents)
@@ -57,6 +63,7 @@
 - **Client Price**: [€200-€800 depending on service]
 
 ## Risk Assessment
+
 | Risk | Probability | Impact | Mitigation Strategy |
 |------|-------------|--------|-------------------|
 | Free tier limits exceeded | Medium | Medium | Budget for paid tiers, price includes buffer |
@@ -66,15 +73,17 @@
 | Service delivery delays | Medium | Medium | 2x time estimates, progress updates |
 
 ## Performance Metrics
-- **Service Delivery Time**: 
-- **Client Satisfaction**: 
-- **Quality Score**: 
-- **On-time Delivery**: 
-- **Resource Utilization**: 
-- **Cost Variance**: 
+
+- **Service Delivery Time**:
+- **Client Satisfaction**:
+- **Quality Score**:
+- **On-time Delivery**:
+- **Resource Utilization**:
+- **Cost Variance**:
 
 ## Approval
-- **Prepared by**: 
-- **Reviewed by**: 
-- **Approved by**: 
+
+- **Prepared by**:
+- **Reviewed by**:
+- **Approved by**:
 - **Date**:

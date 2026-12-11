@@ -39,6 +39,7 @@ done
 ```
 
 **Selection criteria (priority order):**
+
 1. 0 downloads (urgent visibility gap)
 2. Under 50 downloads with card <5KB (thin card + low traction)
 3. Newly added model with no card yet
@@ -53,6 +54,7 @@ Best candidates (as of 2026-07-29):
 | `sakthai-context-1.5b-tools` | ~7KB+ | Similar quality to v1 |
 
 **What makes a good template sibling:**
+
 - Same model type (LoRA → LoRA, GGUF → GGUF)
 - Same base model family (Qwen → Qwen)
 - Similar complexity level (0.5B → 0.5B, not 0.5B → 7B)

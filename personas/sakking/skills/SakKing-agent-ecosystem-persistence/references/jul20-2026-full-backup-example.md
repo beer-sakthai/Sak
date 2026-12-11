@@ -29,6 +29,7 @@ His entire backlog + go-forward persistence directive.
 ## Skills Upload Path
 
 Skills inventory was too large for `GOOGLEDRIVE_CREATE_FILE_FROM_TEXT` inline (6,131 chars). Workaround:
+
 1. Generate content in COMPOSIO_REMOTE_WORKBENCH
 2. Write to `/mnt/files/<filename>` in sandbox
 3. Call `upload_local_file(path)` → get s3key

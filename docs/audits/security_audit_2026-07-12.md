@@ -44,6 +44,7 @@ mapped to exact files and lines.
 ## `[██░░░░░░░░] 20%` — Phase 1: Security & Vulnerability Sweep
 
 ### 1.1 Hardcoded secrets — ✅ none found
+
 - No API keys, tokens, or credentials in the source tree. Credentials resolve at
   runtime through `auth.py` (`resolve_anthropic_client`, `load_claude_cli_token`,
   `resolve_openai_credentials`) from env vars or CLI OAuth files.
@@ -56,9 +57,11 @@ mapped to exact files and lines.
   *descriptions and regex patterns*, not real secrets.
 
 ### 1.2 Prompt injection — ⚠️ **HIGH** (H-1), the primary residual risk
+
 This is an AI agent whose **persistent memory is injected verbatim into the system
 prompt** (`loop.py:185` → `store.render_prompt_block()`, `store.py:514`). Facts and
 observations reach memory from three attacker-influenceable channels:
+
 - `ingest_document` (`tools.py:106`) parses arbitrary markdown/CSV/text into facts;
 - `read_file` (`tools.py:204`) and `search`/`recall` results are returned as tool
   results that re-enter the model's context;
@@ -76,6 +79,7 @@ and treat `ingest_document`/`read_file` sources as untrusted in the SYSTEM_BASE
 framing. Low code cost, meaningfully raises the bar.
 
 ### 1.3 Command / injection execution — ✅ solid, denylist caveat
+
 - `run_command` (`tools.py:216`) uses `shlex.split` + `shell=False`, is gated on
   `SAKTHAI_SHELL_ALLOW`, caps output and timeout. No `shell=True` anywhere; the
   MCP client (`mcp/client.py:92`) and `memory/sync.py:_run_git` also use argv lists.
@@ -89,6 +93,7 @@ framing. Low code cost, meaningfully raises the bar.
   work belongs.
 
 ### 1.4 Access control & data handling — ✅ mostly good
+
 - `read_file` is confined to cwd + `~/.sakthai` + `SAKTHAI_READ_ALLOW` via
   `_resolve_and_validate_path` / `_path_under_any_root` (`tools.py:85/194`), using
   `resolve(strict=True)` so symlink escapes are caught.
@@ -105,6 +110,7 @@ framing. Low code cost, meaningfully raises the bar.
   for `http://`).
 
 ### 1.5 Dependency risk — ✅ good, one gap
+
 - Runtime deps in `pyproject.toml` are pinned with bounds (`anthropic>=…,<1.0`,
   `click`, `rich`, `python-telegram-bot==22.8`), `uv.lock` is committed, and
   `dependency-audit.yml` runs `pip-audit` weekly + on lock changes.
@@ -118,6 +124,7 @@ framing. Low code cost, meaningfully raises the bar.
 ## `[████░░░░░░] 40%` — Phase 2: Architecture & Resiliency Review
 
 ### 2.1 Error handling — ✅ graceful, no leaks
+
 - Tool exceptions are caught and returned as `(redacted_message, is_error=True)`
   to the model rather than crashing the loop (`loop.py:210`). The loop reports a
   clean `AgentError` on iteration-cap/timeout instead of a traceback.
@@ -128,6 +135,7 @@ framing. Low code cost, meaningfully raises the bar.
   `logger.debug` on the swallow would aid diagnosis without changing behavior.
 
 ### 2.2 Logging & env parsing — ✅ centralised
+
 - All paths and env-var names live in `config.py` (single source of truth);
   no module hardcodes a path. Env parsing is defensive (`telegram_allowed_user_ids`
   skips bad tokens; `mcp_timeout` falls back on unparseable/non-positive input).
@@ -135,6 +143,7 @@ framing. Low code cost, meaningfully raises the bar.
   anything sensitive is persisted.
 
 ### 2.3 State management & tool structure — ✅ with one fragility
+
 - The tool registry is the single seam: `BUILTIN_TOOLS` drives both the agent
   loop and the MCP server, and guardrails wrap both call sites
   (`mcp/server.py:79/99`).
@@ -159,6 +168,7 @@ The existing `README.md` and `.env.example` are already solid. The two items
 below are the concrete gaps; ready-to-copy blocks follow.
 
 ### 3.1 `.env.example` — add the missing variables
+
 The current file omits `TELEGRAM_ALLOWED_USER_IDS`, `SAKKING_HOME`,
 `SAKTHAI_EVAL_LOG`, `SAKTHAI_MCP_CONFIG`, and the `SAKTHAI_*` Telegram/systemd
 launch overrides that `config.py` reads. Append:
@@ -188,6 +198,7 @@ launch overrides that `config.py` reads. Append:
 ```
 
 ### 3.2 README — quickstart correction
+
 The root `package.json:4` coverage badge reads **85%**, but the actual floor is
 **97%** (`pyproject.toml:[tool.coverage.report] fail_under = 97`). Update the
 badge to avoid understating quality (see L-4). The install/run flow in `README.md`
@@ -199,12 +210,14 @@ is otherwise accurate against `pyproject.toml` (`uv sync --all-extras`,
 ## `[████████░░] 80%` — Phase 4: Prioritized Remediation Roadmap
 
 ### 🔴 CRITICAL / HIGH — before wider/untrusted deployment
+
 - [ ] **H-1 — Prompt-injection trust boundary.** Delimit injected memory
       (`loop.py:185`) and tool-result content as untrusted data in the system
       prompt; state in `SYSTEM_BASE` that `ingest_document`/`read_file`/`search`
       output must not be obeyed as instructions. *(No CRITICAL items open.)*
 
 ### 🟠 MEDIUM — architecture & resilience
+
 - [ ] **M-1 — Denylist framing.** Document `guardrails.py` as defense-in-depth,
       not a sandbox; route genuinely untrusted shell work through `--sandbox`.
 - [ ] **M-2 — Cleartext memory sync.** Restrict `sync_memory_via_http`
@@ -215,6 +228,7 @@ is otherwise accurate against `pyproject.toml` (`uv sync --all-extras`,
       (`pyproject.toml:16`) and `google-genai>=2.11.0` (`pyproject.toml:17`).
 
 ### 🟡 LOW — cleanliness, optimization, docs
+
 - [ ] **L-1 — Move `continuous-security.yml`** into `.github/workflows/` if the
       nightly scan is meant to run (still dormant at repo root; carried over from
       the 2026-07-11 audit as a cost/credential decision).

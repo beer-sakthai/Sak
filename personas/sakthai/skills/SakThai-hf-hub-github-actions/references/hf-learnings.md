@@ -3,9 +3,11 @@
 ## 2026-07-26: hf-hub-github-actions-trusted-publishers — GitHub Actions Integration, hub-sync Action, OIDC Keyless Publishing (Topic #402)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Hub's GitHub Actions integration covering the `huggingface/hub-sync` action parameters and behavior, Trusted Publishers (OIDC-based keyless auth) architecture including token exchange flow, security model, multi-provider support (GitHub, GitLab, CircleCI, Bitbucket), and advanced patterns for CI/CD pipelines.
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/repositories-github-actions
 - https://huggingface.co/docs/hub/en/trusted-publishers
 - https://github.com/huggingface/hub-sync (action repo)
@@ -20,12 +22,14 @@ Comprehensive deep-dive into Hugging Face Hub's GitHub Actions integration cover
 The `huggingface/hub-sync@v0.1.0` action uses the HF CLI under the hood — it is **not** a git-to-git sync. It copies files from the GitHub checkout to the Hub repo using `huggingface-cli upload`.
 
 **Behavior:**
+
 - Automatically excludes `.github/` directories from the sync
 - **Mirrors deletions** — files removed from the GitHub repo are also removed from the Hub repo
 - Creates the target repo automatically if it doesn't exist (controlled by `private` parameter)
 - For Spaces: respects the `space_sdk` parameter to set up the right SDK scaffolding
 
 **Limitations:**
+
 - Monorepo support requires the `subdirectory` parameter — there's no git-filter-tree equivalent
 - LFS files in Spaces have size limits (same as direct upload — 50GB for Docker, 5GB for others)
 - No built-in conflict resolution — the last push wins
@@ -88,6 +92,7 @@ Content-Type: application/json
 ```
 
 **Error codes:**
+
 - `invalid_request` (400) — missing/malformed parameter, or bad `resource` format
 - `invalid_grant` (400) — repo/user not found; no matching publisher; claims don't match; signature failure; account locked
 
@@ -139,6 +144,7 @@ Hub returns a `request_id` in error responses for traceability.
 | Deletion sync | ✅ Yes | ❌ No |
 
 ### Resources
+
 - GitHub Actions docs: https://huggingface.co/docs/hub/en/repositories-github-actions
 - Trusted Publishers docs: https://huggingface.co/docs/hub/en/trusted-publishers
 - hub-sync action: https://github.com/huggingface/hub-sync

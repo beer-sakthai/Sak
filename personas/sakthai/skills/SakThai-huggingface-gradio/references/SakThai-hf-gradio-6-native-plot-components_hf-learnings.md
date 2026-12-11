@@ -27,6 +27,7 @@ gr.Plot (fallback)
 ```
 
 **Key Design Decision:** Native plot components render **entirely on the client** using Vega-Altair declarative grammar. The server only sends the DataFrame (as JSON) + parameter config. This means:
+
 - Zero server CPU for rendering
 - Faster interactivity (pan, zoom, tooltips)
 - Smaller payload than serialized matplotlib figures

@@ -18,6 +18,7 @@ tags:
 This skill provides complete instructions, REST request endpoints, and JSON payload structures to programmatically manage **custom Agent resources** on the Gemini Enterprise Agent Platform (Agent Platform).
 
 The **Managed Agents API** forms the **Control Plane** of the platform. It allows developers to provision, retrieve, update, and delete tailored, stateful agent containers equipped with system instructions, sandboxed files, custom skill registries, and local/remote tools.
+
 ---
 
 ## 1. Authentication & Setup
@@ -38,7 +39,6 @@ export ACCESS_TOKEN=$(gcloud auth print-access-token)
 > **API Location Support**:
 > The `LOCATION` environment variable must be set to a regional location where the Gemini Enterprise Agent Platform's **Managed Agents API** is actively supported (e.g., `global`, or other available regional endpoints).
 
-
 ### 2. Endpoint URL
 
 The production Agents Control Plane endpoint is:
@@ -55,8 +55,8 @@ https://aiplatform.googleapis.com/v1beta1/projects/{PROJECT_ID}/locations/{LOCAT
 
 To create a new agent resource, issue a `POST` request with the custom configuration. You can mount remote files, folders, or skills directly from **Google Cloud Storage** buckets into the agent container's workspace. Creating an agent is a Long-Running Operation (LRO) that spawns an asynchronous job.
 
-*   **Method**: `POST`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents`
+* **Method**: `POST`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents`
 
 #### Request Payload
 
@@ -144,9 +144,9 @@ To configure Third-Party MCP servers for an agent, add the server metadata direc
 ]
 ```
 
-*   **name**: A descriptive name for the MCP server.
-*   **url**: The endpoint URL of the external MCP server.
-*   **headers**: (Optional) Custom key-value pairs containing authentication tokens (e.g. API keys, bearer tokens) required to call the server. The platform guarantees that these headers are only sent to the specified MCP server URL.
+* **name**: A descriptive name for the MCP server.
+* **url**: The endpoint URL of the external MCP server.
+* **headers**: (Optional) Custom key-value pairs containing authentication tokens (e.g. API keys, bearer tokens) required to call the server. The platform guarantees that these headers are only sent to the specified MCP server URL.
 
 > [!TIP]
 > **Overriding MCP at Interaction Time (Data Plane)**:
@@ -158,8 +158,8 @@ To configure Third-Party MCP servers for an agent, add the server metadata direc
 
 To track the status of agent creation and obtain the final ready resource, poll the operation URL returned in the `name` field of the creation response.
 
-*   **Method**: `GET`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/{OPERATION_NAME}`
+* **Method**: `GET`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/{OPERATION_NAME}`
 
 ```bash
 curl -X GET "https://aiplatform.googleapis.com/v1beta1/projects/1234567890/locations/global/operations/operation-987654321-abcde" \
@@ -200,8 +200,8 @@ Once the container is ready, `"done": true` is set, and the completed `Agent` re
 
 Retrieve the configuration metadata, tools, and environment setup of an existing custom agent.
 
-*   **Method**: `GET`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}`
+* **Method**: `GET`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}`
 
 ```bash
 curl -X GET "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/global/agents/my-custom-agent" \
@@ -210,6 +210,7 @@ curl -X GET "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/lo
 ```
 
 #### Response Example
+
 Returns the complete configured state of the custom Agent resource:
 
 ```json
@@ -248,8 +249,8 @@ Returns the complete configured state of the custom Agent resource:
 
 Retrieve a list of all configured custom agents located under the target Google Cloud project.
 
-*   **Method**: `GET`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents`
+* **Method**: `GET`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents`
 
 ```bash
 curl -X GET "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/global/agents" \
@@ -258,6 +259,7 @@ curl -X GET "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/lo
 ```
 
 #### Response Example
+
 Returns a JSON list of all configured custom Agents under the target project:
 
 ```json
@@ -288,8 +290,8 @@ Modify configuration fields (such as instructions, descriptions, tools, or mount
 > [!IMPORTANT]
 > **Update Mask Requirement**: When demonstrating updates, you must always explicitly explain that the `update_mask` parameter is required when updating agent configurations to specify exactly which fields are being modified and avoid overwriting other configuration settings.
 
-*   **Method**: `PATCH`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}?update_mask=system_instruction`
+* **Method**: `PATCH`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}?update_mask=system_instruction`
 
 ```bash
 curl -X PATCH "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/global/agents/my-custom-agent?update_mask=system_instruction" \
@@ -307,8 +309,8 @@ curl -X PATCH "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/
 
 Delete custom Agent resources when they are no longer needed to free up backend workspace containers.
 
-*   **Method**: `DELETE`
-*   **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}`
+* **Method**: `DELETE`
+* **Endpoint**: `https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/${LOCATION}/agents/{AGENT_ID}`
 
 ```bash
 curl -X DELETE "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}/locations/global/agents/my-custom-agent" \
@@ -316,6 +318,7 @@ curl -X DELETE "https://aiplatform.googleapis.com/v1beta1/projects/${PROJECT_ID}
 ```
 
 #### Response Example
+
 A successful deletion request returns an empty JSON response body with HTTP Status `200 OK`:
 
 ```json
@@ -333,8 +336,8 @@ Once you have programmatically created and provisioned your custom stateful agen
 
 To interact with your custom agent:
 
-1.  Obtain your agent's resource path name (e.g., `projects/{PROJECT_ID}/locations/global/agents/{AGENT_ID}`).
-2.  Pass this resource path directly inside your data plane conversation requests under the **`agent`** parameter.
+1. Obtain your agent's resource path name (e.g., `projects/{PROJECT_ID}/locations/global/agents/{AGENT_ID}`).
+2. Pass this resource path directly inside your data plane conversation requests under the **`agent`** parameter.
 
 #### Python Example
 

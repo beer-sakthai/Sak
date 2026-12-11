@@ -25,6 +25,7 @@ Deep dive into AQLM (Additive Quantization of Language Models) — an extreme co
 `hf-aqlm-quantization/` — SKILL.md (author: SakThai, license: MIT) + this references/hf-learnings.md with full architecture reference, kernel comparison, configuration API, model zoo, quantization/pv-tuning guide, and practical patterns.
 
 ## Sources
+
 - https://huggingface.co/docs/transformers/en/quantization/aqlm
 - https://github.com/Vahe1994/AQLM
 - https://arxiv.org/abs/2401.06118

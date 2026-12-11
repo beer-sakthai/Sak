@@ -61,6 +61,7 @@ every command it ran inherited it, alongside an allow-list that included
 ## Findings, fixes, and prevention
 
 ### 1. CSV / DDE formula injection in memory export
+
 - **Where:** `personas/sakthai/sakthai/memory/store.py` — `snapshot_to_csv`.
 - **Risk:** fact/observation values are attacker-influenceable (any ingested
   document, captured lead, or conversation can `learn` a value). Written
@@ -75,6 +76,7 @@ every command it ran inherited it, alongside an allow-list that included
 - **Regression test:** `tests/test_memory_store.py::test_snapshot_to_csv_neutralizes_formula_injection`.
 
 ### 2. External MCP servers inherited every host secret
+
 - **Where:** `personas/sakthai/sakthai/mcp/client.py` — `StdioMCPClient.start`.
 - **Risk:** the spawned child got `{**os.environ, **spec_env}`, i.e. the full
   parent environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
@@ -89,6 +91,7 @@ every command it ran inherited it, alongside an allow-list that included
 - **Regression test:** `tests/test_mcp_client.py::test_child_env_excludes_host_secrets`.
 
 ### 3. SSRF + cleartext bearer/data in HTTP memory sync
+
 - **Where:** `personas/sakthai/sakthai/memory/sync.py` — `sync_memory_via_http`.
 - **Risk:** only the URL scheme was checked. The full memory snapshot plus an
   `Authorization: Bearer <key>` header were POSTed to any host, over plain
@@ -106,6 +109,7 @@ every command it ran inherited it, alongside an allow-list that included
   `test_rejects_http_when_sending_token`, `test_redirects_are_blocked`.
 
 ### 4. `read_file` could read secret files under the working directory
+
 - **Where:** `personas/sakthai/sakthai/agent/tools.py` — `_resolve_and_validate_path`.
 - **Risk:** path traversal / symlink escape was already correctly blocked, but
   `cwd` is an auto-trusted read root, so `./.env`, `./id_rsa`, `./.git/config`,
@@ -120,6 +124,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_read_file_blocks_dot_ssh_directory`.
 
 ### 5. Inner-CLI argument smuggling (sandbox + Telegram workflow)
+
 - **Where:** `personas/sakthai/sakthai/sandbox.py`,
   `personas/sakthai/sakthai/telegram/workflow_executor.py`.
 - **Risk:** free-form task text was placed as a positional in the child
@@ -133,6 +138,7 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_telegram_workflow_executor.py::test_workflow_command_uses_current_interpreter`.
 
 ### 6. `run_command` had no per-program allow-list
+
 - **Where:** `personas/sakthai/sakthai/agent/tools.py` — `_run_command`.
 - **Risk:** `SAKTHAI_SHELL_ALLOW` was a boolean gate; once set, any binary on
   `PATH` could run with any arguments.
@@ -148,6 +154,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_run_command_allowlist_blocks_other_programs`.
 
 ### 7. Sandbox network posture
+
 - **Where:** `personas/sakthai/sakthai/sandbox.py`.
 - **Risk:** the sandbox mounts `memory.db` read-write, injects API keys, sets
   `SAKTHAI_SHELL_ALLOW=1`, and had unrestricted egress — so a prompt-injected
@@ -161,6 +168,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_run_in_sandbox_restricts_network_when_opted_in`.
 
 ### 8. External MCP tool metadata was injected unsanitized (tool poisoning)
+
 - **Where:** `personas/sakthai/sakthai/mcp/client.py` — `as_tools`.
 - **Risk:** a hostile external MCP server could smuggle prompt-injection through
   a tool `description`, or register an unsafe/overlong tool `name`.
@@ -174,6 +182,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_as_tools_labels_and_truncates_untrusted_description`.
 
 ### 9. Unauthenticated web API could bind off-loopback
+
 - **Where:** `personas/sakthai/sakthai/web/server.py` — `serve`.
 - **Risk:** `/api/*` has no auth and returns personal memory; `serve(host=…)`
   accepted `0.0.0.0`, silently publishing memory to the network.
@@ -185,6 +194,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_serve_allows_non_loopback_when_acknowledged`.
 
 ### 10. `HEAD` bypassed web API authentication entirely
+
 - **Where:** `personas/sakthai/sakthai/web/server.py` — `_Handler`.
 - **Risk:** `_Handler` overrode `do_GET` but inherited `do_HEAD` from
   `SimpleHTTPRequestHandler`, so the bearer-token gate never ran for `HEAD`.
@@ -211,6 +221,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_head_response_carries_no_body`.
 
 ### 11. The dependency audit never saw the `evals` dependency group
+
 - **Where:** `.github/workflows/dependency-audit.yml` — the export step.
 - **Risk:** the workflow exported with `uv export --all-extras`. Extras are
   `[project.optional-dependencies]`; the `evals` group is PEP 735
@@ -248,6 +259,7 @@ every command it ran inherited it, alongside an allow-list that included
   anything else; the post-fix lock exits **0**.
 
 ### 12. Workflow tokens granted `contents: write` to every job
+
 - **Where:** `auto-dependency-update.yml`, `continuous-security.yml`,
   `daily-pr-review.yml`, `daily-workspace-status.yml`.
 - **Risk:** each declared `contents: write` (and mostly `pull-requests: write`)
@@ -264,6 +276,7 @@ every command it ran inherited it, alongside an allow-list that included
   by parsing each file and diffing effective per-job permissions before/after.
 
 ### 13. The test suite wrote to real persona memory databases
+
 - **Where:** `tests/conftest.py`, `tests/test_agent_coordinator.py`,
   `agent/security_hardening.py` (`AuditLogger`).
 - **Risk:** isolation was opt-in. `tests/test_agent_coordinator.py` called
@@ -294,6 +307,7 @@ every command it ran inherited it, alongside an allow-list that included
 ---
 
 ### 14. Non-ASCII credentials crashed the web API instead of being rejected
+
 - **Where:** `personas/sakthai/sakthai/web/server.py` — `_is_authenticated`,
   `end_headers`.
 - **Risk:** all three credential channels compared with
@@ -318,6 +332,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_token_matches_is_total_over_non_ascii`.
 
 ### 15. Absolute critical-root paths were matched case-sensitively
+
 - **Where:** `personas/sakthai/sakthai/agent/guardrails.py` —
   `_is_sensitive_path`.
 - **Risk:** every other comparison in the guard folds case, and the *relative*
@@ -337,6 +352,7 @@ every command it ran inherited it, alongside an allow-list that included
   with `::test_ordinary_paths_stay_allowed` as the false-positive control.
 
 ### 16. Windows path separators defeated the sensitive-path guard
+
 - **Where:** `personas/sakthai/sakthai/agent/guardrails.py` —
   `_is_sensitive_path`, `_is_local_make_dir`, `_block_dangerous_shell_commands`.
 - **Risk:** two separate holes let a backslash-separated path through a guard
@@ -360,6 +376,7 @@ every command it ran inherited it, alongside an allow-list that included
   (blocked, separator parity, and the backslash-free no-op control).
 
 ### 17. The nightly agent could hand a push token to the commands it ran
+
 - **Where:** `.github/workflows/continuous-security.yml`;
   `personas/sakthai/sakthai/agent/tools.py` — `_run_command`, `_command_env`.
 - **Risk:** the nightly security agent ran with
@@ -391,6 +408,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_run_command_keeps_ordinary_env_vars`.
 
 ### 18. Persona configs ran floating npm packages and pre-approved dangerous commands
+
 - **Where:** `personas/*/config/mcp.json`, `personas/*/config/config.yaml`;
   `tests/test_cli.py::test_run_persona_uses_persona_store_and_soul`.
 - **Risk:** `sakthai run --persona X` launches the stdio MCP servers in that
@@ -438,8 +456,8 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_soul_consistency.py::test_soul_carries_the_shared_security_rules`
   checks that all six SOULs carry the same Security Rules.
 
-
 ### 19. Five security checks no test could fail
+
 - **Where:** `telegram/bot.py` (`_is_authorized`), `web/server.py`
   (`_token_matches`, `_is_authenticated`), `agent/guardrails.py`
   (`_is_sensitive_path`).
@@ -483,6 +501,7 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_guardrails_normalization.py::test_comma_separated_mount_spec_is_sensitive`.
 
 ### 20. The VM bundle wrote every bot token world-readable
+
 - **Where:** `scripts/setup_vm_telegram_agents.py`, `infra/vm-agents/README.md`.
 - **Risk:** the script builds the deployment bundle for all six Telegram bots.
   It wrote `common.env` (the OpenAI key) and the six `<agent>.env` files (the
@@ -508,6 +527,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_parser_does_not_require_secrets_on_the_command_line`.
 
 ### 21. The `run_command` allow-list matched a path by its basename
+
 - **Where:** `personas/sakthai/agent/tools.py` — `_run_command`.
 - **Risk:** the allow-list from finding 6 compared only the basename of the
   program. With `SAKTHAI_SHELL_ALLOW=echo`, the command `./echo` passed, and so
@@ -529,6 +549,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_run_command_allowlist_listed_path_does_not_admit_bare_name`.
 
 ### 22. The URL-fetch tools could be pointed at internal services
+
 - **Where:** `personas/sakthai/agent/scraping.py` (`ResilientWebFetcher`),
   `personas/sakthai/agent/tools.py` (`_web_fetch_resilient`, `_read_url_content`),
   and the new `personas/sakthai/netsafe.py`.
@@ -596,6 +617,7 @@ every command it ran inherited it, alongside an allow-list that included
   `::test_web_fetch_resilient_clamps_timeout`.
 
 ### 23. Credentials embedded in URLs reached terminal output and error text
+
 - **Where:** `personas/sakthai/config.py` (`redact_secrets`),
   `personas/sakthai/memory/sync.py` (`_run_git`, `sync_memory_via_http`, the git
   result messages) and `personas/sakthai/cli/memory.py` (`memory sync` /

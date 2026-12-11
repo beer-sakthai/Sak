@@ -78,6 +78,7 @@ llama-server -hf ggml-org/gemma-3-1b-it-GGUF
 | **OpenClaw** | `openclaw onboard` | Select custom-api-key, point at `localhost:8080` |
 
 See `references/hf-learnings.md` for the full deep-dive (~400 lines) covering:
+
 - Hardware profiling architecture
 - `-hf` flag internals (shared cache, auto-download, resume)
 - Cross-app comparison matrix

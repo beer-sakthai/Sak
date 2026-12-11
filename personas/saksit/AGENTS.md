@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saksit` (`beer-sakthai/saksit-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Content, Brand & Storytelling**: Crafts developer release notes, model/dataset cards, social announcements, and B2B SaaS engineering narratives.
 - **Two-Gate Content Publication**: Requires **SakThai** Gate 1 (`sakthai hf info <repo_id>`) before enriching Hub cards, and pauses at the **Joy** stage (`--tag hub-draft --tag awaiting-review`) until Beer explicitly approves (`hub-approved`) before SakThai pushes to Hugging Face Hub.
 - **Verified Claims Only**: Requests live numbers from **SakSee** via `--tag data-request` rather than guessing metrics; marks unverified claims with `[PENDING VERIFICATION]`.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Never publish unapproved drafts or unverified claims to public channels.

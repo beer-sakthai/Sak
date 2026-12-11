@@ -25,7 +25,9 @@ Usage-based pricing (UBP) aligns cost with value — but when customers cannot p
 ## Step-by-Step Workflow
 
 ### 1. Choose a Understandable Value Metric
+
 Bill shock starts with opaque metering. Design a primary usage metric that:
+
 - **Tracks value delivered**, not just infrastructure cost (e.g., "projects completed" not "CPU seconds").
 - **Has a clear 1:1 mental model** for the buyer. If the customer can’t estimate their usage in a sentence, cap it.
 - **Avoids double-counting** across tiers or features.
@@ -35,17 +37,21 @@ Bill shock starts with opaque metering. Design a primary usage metric that:
 ---
 
 ### 2. Implement Tiered Spending Caps
+
 Caps give customers a forced braking mechanism. Structure them in three layers:
 
 **Layer A — Hard Stop (Absolute Cap)**
+
 - Customer cannot exceed without explicit opt-in.
 - Role: Contractual control for risk-averse buyers.
 
 **Layer B — Soft Stop (Warning Threshold)**
+
 - Execution pauses, quota is exhausted, or customer is prompted to confirm.
 - Role: Prevents accidental runaway while maintaining UX flow.
 
 **Layer C — Budget Cap (Monthly Spend Ceiling)**
+
 - Roof on total invoice regardless of usage.
 - Role: Ultimate protection for undifferentiated workloads.
 
@@ -54,6 +60,7 @@ Caps give customers a forced braking mechanism. Structure them in three layers:
 ---
 
 ### 3. Set Threshold Alert Architecture
+
 Alerts are the tripwires. Place them at key percentages of the cap or expected spend.
 
 **Four-Checkpoint Alert Rule:**
@@ -66,17 +73,21 @@ Alerts are the tripwires. Place them at key percentages of the cap or expected s
 | **120%** of cap (if hard stop absent) | CS intervention call within 4 hours | CSM (high-priority ticket) |
 
 **Formula for dynamic forecast:**
+
 ```
 Projected Monthly Spend = (avg daily spend over last 3 days) × 30
 ```
+
 Trigger the 80% alert when `Projected Monthly Spend` ≥ 80% of monthly cap.
 
 ---
 
 ### 4. Build an Override / Purchase-Flow
+
 Customers will hit caps. Make exceeding them frictionless, not punitive.
 
 **Requirements:**
+
 - Self-serve button: "Increase limit to $X" with clear per-unit pricing.
 - For >50% cap increase, require light-touch human approval (15-min SLA).
 - Never silently overcharge. Every overage must require explicit purchase or approval before meter advances.
@@ -84,6 +95,7 @@ Customers will hit caps. Make exceeding them frictionless, not punitive.
 ---
 
 ### 5. Engineer Transparent Metering
+
 Customers can’t manage what they can’t see. Provide:
 
 - **Real-time usage dashboard** with current spend vs. cap (not just raw units).
@@ -95,9 +107,11 @@ Customers can’t manage what they can’t see. Provide:
 ---
 
 ### 6. Monitor Churn and Dispute Signals Post-Launch
+
 Set up monthly review of these metrics by segment and by usage decile.
 
 **Leading indicators of bill shock churn:**
+
 - Dispute rate: `disputed invoices / total invoices` — healthy <0.5%; target <0.2%.
 - Churn in top-spend decile: accounts in top 10% of usage that churn within 60 days.
 - CS touch rate for "surprise invoice" language: monitor ticket/email sentiment.
@@ -108,6 +122,7 @@ Set up monthly review of these metrics by segment and by usage decile.
 ## Formulas and Examples
 
 ### Alert Threshold Calculation
+
 ```
 Account: ProjectCorp
 Monthly Cap: $5,000
@@ -119,6 +134,7 @@ Action: Trigger 80% alert now. CS outreach within 24 hours.
 ```
 
 ### Cap Sizing by Segment
+
 Conservatively size initial caps based on expected first-month usage.
 
 | Segment | Rule of Thumb Cap | Adjustment Signal |
@@ -128,10 +144,12 @@ Conservatively size initial caps based on expected first-month usage.
 | Enterprise | 1.2× contracted committed + 20% headroom | Contracted overage must have PO |
 
 ### Churn Cost of Bill Shock
+
 ```
 If top-decile churn rate is 15% and average annual value (AAV) is $24K:
 Annual bill-shock churn cost = 0.15 × $24K × (number of at-risk accounts)
 ```
+
 Use this to justify investment in alert engineering and CS headcount for high-touch caps.
 
 ---
@@ -157,6 +175,7 @@ Run this monthly review for every usage-based product line:
 5. Spot-check 10 accounts that churned after usage spikes for "no warning" claims.
 
 **Diagnosis:**
+
 - Disputes >0.5%: Re-examine meter transparency or alert coverage.
 - Cap-hit churn >10%: Layer B soft stops are too hard, or CS alerts are failing (median time to action >24h).
 - False-positive stop rate >5%: Baseline forecast is unstable; tighten 3-day rolling average window.

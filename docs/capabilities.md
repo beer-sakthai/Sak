@@ -174,4 +174,3 @@ The `sakthai.gateway` subsystem provides a unified, multi-threaded HTTP server e
   - `sakthai gateway status [--url <url>]`: Inspect gateway health, uptime, and active personas.
   - `sakthai gateway models [--url <url>] [--token <tok>]`: List served personas and model presets.
   - `sakthai gateway chat <prompt> [--model <model>] [--stream]`: Test chat completions interactively.
-

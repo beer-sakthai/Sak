@@ -38,6 +38,7 @@ PYEOF
 ```
 
 **Selection criteria (priority order):**
+
 1. 0 downloads (urgent visibility gap)
 2. Under 50 downloads, created >7 days ago (stale gap)
 3. Under 50 downloads, sibling card has >1K downloads (high-traffic gap)

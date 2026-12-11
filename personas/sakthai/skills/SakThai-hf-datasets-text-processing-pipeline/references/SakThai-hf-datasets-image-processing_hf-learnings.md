@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-datasets-image-processing-deep-dive (Topic #114)
 
 ### Summary
+
 Deep-dive into the `datasets.Image` feature in Hugging Face `datasets` v5.0.0 — the entire image data pipeline from disk/network to PIL Images. Covers Arrow storage internals, streaming patterns, ImageFolder directory loader, on-the-fly transforms, memory management, and zero-cost best practices. Built entirely from source code analysis of `datasets/features/image.py` and the `folder_based_builder` module.
 
 ### Core Architecture
@@ -20,6 +21,7 @@ decode_example() → PIL.Image.Image
 ```
 
 **Key insight:** At the Arrow level, every image is stored as a `struct` with exactly two nullable fields — `path` (string) and `bytes` (binary). At most one is non-null. This dual representation allows:
+
 - **Zero-copy lazy loading:** If `path` is set and `bytes` is null, the image reads from disk/hub on decode (file is never fully loaded into Arrow memory).
 - **Fully embedded storage:** If `bytes` is set (and path is null or a basename), the image bytes are embedded directly in the Arrow table. This increases memory but allows self-contained sharding.
 
@@ -36,6 +38,7 @@ img = Image(mode='L', decode=True)     # force grayscale on decode
 ```
 
 #### Parameters
+
 | Param | Default | Description |
 |-------|---------|-------------|
 | `mode` | `None` | Image mode to convert to on decode. If `None`, uses native mode. Supports: `'RGB'`, `'L'` (grayscale), `'RGBA'`, `'CMYK'`, etc. |
@@ -56,6 +59,7 @@ The `encode_example()` method accepts:
 | `bytes` / `bytearray` | Raw image bytes | Stored as `{"path": None, "bytes": bytes_val}` |
 
 **Important downcast behavior for numpy arrays:**
+
 ```python
 # Arrays with >8-bit depth are automatically downcast:
 # e.g., uint16 → uint8, float32 → uint8 (with warning)
@@ -111,6 +115,7 @@ for example in ds.take(5):
 ```
 
 **Streaming with deferred decode** — for maximum control:
+
 ```python
 # Load without decoding — images stay as {"path": ..., "bytes": None}
 ds = load_dataset(
@@ -171,6 +176,7 @@ ds_batched = ds.map(batch_transform, batched=True, batch_size=32)
 #### `.with_transform()` for formatting (non-streaming)
 
 For non-streaming datasets, `with_transform` applies a transform on `__getitem__`:
+
 ```python
 ds = load_dataset("username/dataset-name", split="train")
 ds = ds.with_transform(lambda x: {
@@ -212,6 +218,7 @@ ds = load_dataset("imagefolder", data_dir="./data",
 ```
 
 **ImageFolder details (from source):**
+
 - Extensions defined as exhaustive list (80+ formats: .jpg, .png, .webp, .bmp, .gif, .tiff, etc.)
 - Labels inferred from parent directory name
 - Supports `drop_labels=True` to treat flat directories
@@ -243,6 +250,7 @@ ds_gray = ds.cast(new_features)
 ### Memory Management Patterns
 
 #### Pattern 1: Deferred decode + map pipeline
+
 ```python
 ds = load_dataset("large-dataset", split="train", streaming=True)
 # Keep as path until needed
@@ -265,6 +273,7 @@ ds = ds.map(lazy_decode_and_transform)
 ```
 
 #### Pattern 2: embed_storage for filesystem-friendly caching
+
 ```python
 # Embed remote images into the Arrow table (embeds bytes)
 # Useful when you want self-contained dataset shards
@@ -278,6 +287,7 @@ ds_with_embeds = ds.map(
 ```
 
 #### Pattern 3: Batch + cleanup for tight memory
+
 ```python
 def process_batch(batch):
     import gc
@@ -325,6 +335,7 @@ ds = load_dataset("parquet", data_files="images.parquet",
 ```
 
 **How parquet images differ from regular datasets:**
+
 - Images are typically fully embedded (bytes populated) — no lazy path loading
 - Load entire batch with `ds.take(n)` to avoid per-row decode overhead
 - Use `cast_column("image", Image(decode=False))` for selective decode
@@ -343,13 +354,16 @@ ds = load_dataset("parquet", data_files="images.parquet",
 10. **Parquet for self-contained shards** — embedded bytes means no dependency on original file layout
 
 ### Source
+
 Direct from `datasets` v5.0.0 source analysis:
+
 - `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/features/image.py`
 - `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/packaged_modules/imagefolder/imagefolder.py`
 - `/opt/data/.venv-sakthai/lib/python3.14/site-packages/datasets/packaged_modules/folder_based_builder/folder_based_builder.py`
 - Practical verification with available Hub datasets
 
 ### Resources
+
 - [Image feature API ref](https://huggingface.co/docs/datasets/en/package_reference/main_classes#datasets.Image)
 - [Image dataset guide](https://huggingface.co/docs/datasets/en/image_dataset)
 - [Image processing guide](https://huggingface.co/docs/datasets/en/image_process)

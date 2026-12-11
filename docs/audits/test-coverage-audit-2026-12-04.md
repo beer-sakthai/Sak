@@ -180,8 +180,8 @@ was already in the base. It sends a stranger to each of the eight gated
 handlers, with and without an allowlist. The first draft of this audit missed
 that test and added a duplicate, since dropped.
 
-#17 added `test_bot_main_token_validation_and_handler_registration`, which pins
-the number of registered handlers at 11. A new handler changes that count. No
+PR #17 added `test_bot_main_token_validation_and_handler_registration`, which
+pins the number of registered handlers at 11. A new handler changes that count. No
 test checks that a new handler calls `_is_authorized`; the gated list is
 maintained by hand.
 

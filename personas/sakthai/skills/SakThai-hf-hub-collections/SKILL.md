@@ -6,6 +6,7 @@ description: Hugging Face Hub Collections API — create, manage, and curate the
   via the huggingface_hub library
 category: mlops
 tags:
+
 - collections
 - hf
 - hub

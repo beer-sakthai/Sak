@@ -1,18 +1,24 @@
 # Journey Narrative Log Templates & Historical Entries
 
 ### Objective
+
 One-line description of what was created and why.
 
 ### Content
+
 (Full content here — tweet thread, draft text, etc.)
 
 ### Why This Content
+
 Brief rationale for choosing this type over others this run.
 
 ### Next Run Target
+
 Either:
+
 1. [Next thin asset or content type]
 2. [Alternative]
+
 ````
 
 **For tweet threads**, write numbered tweets with clear hooks:
@@ -128,6 +134,7 @@ Dataset cards are structurally different from model cards: they have YAML `datas
 11. **Citation** — bibtex with author, title, year, URL.
 
 **YAML frontmatter tips for dataset cards:**
+
 - `task_ids` can be custom values (e.g., `other-api-calling`, `other-function-calling`). The HF API will emit cosmetic warnings but they work fine — the warning is safe to ignore.
 - Add `house-of-sak` and `sakthai` tags for cross-ecosystem discoverability.
 - `pretty_name` should be descriptive and human-readable (not just a slug).
@@ -162,6 +169,7 @@ api.upload_file(
 ```
 
 **Upload pitfalls:**
+
 - `curl -X PUT` endpoint (`/api/{type}s/{repo}/upload/main/README.md`) returns an HTML error page — do NOT use this. Always use `HfApi.upload_file()` from huggingface_hub.
 - For large files (15K+), use `path_or_fileobj` as a file handle to stream, not a bytes object in memory.
 - Commit messages should follow conventional commit format: `docs: <verb> <asset> with <what changed>`.
@@ -185,6 +193,7 @@ new_string = "|---\n\n|## 2026-07-26 — [Title]\n|..."
 **Safer approach**: Use `write_file` to rewrite the entire file with the new entry appended, only if the file is small enough. For large files (600+ lines), use `patch` with a unique string from the last entry's closing section.
 
 After saving:
+
 - [ ] Read back the last 30 lines to verify clean append
 - [ ] Check no orphaned old content remains
 - [ ] Verify markdown is valid (no broken pipes, unclosed code blocks)

@@ -41,6 +41,7 @@ that runs in an isolated environment with a specified Docker image, hardware
 flavor, and resource configuration.
 
 Use Jobs when you need:
+
 - **Batch processing** — run evaluation, training, or data prep on schedule
 - **Ephemeral compute** — spin up, run, tear down (no persistent server)
 - **CI/CD integration** — trigger jobs from webhooks or API
@@ -50,6 +51,7 @@ Use Jobs when you need:
 ## Quick Start
 
 ### CLI
+
 ```bash
 # Run a simple Python script
 hf jobs run python:3.12 -- "python -c 'print(40+2)'"
@@ -61,6 +63,7 @@ hf jobs run pytorch/pytorch:2.6.0-cuda12.4-cudnn9-devel \
 ```
 
 ### Python
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -172,6 +175,7 @@ flavors are billed per-second. Always check current pricing at
 ## Key Patterns
 
 ### Run with Environment Variables
+
 ```bash
 hf jobs run python:3.12 \
   --env DATASET=bigcode/the-stack \
@@ -180,17 +184,21 @@ hf jobs run python:3.12 \
 ```
 
 ### Trigger on Webhook (CI/CD)
+
 Jobs can be triggered automatically by Hub webhooks when a repo changes:
+
 - Model/dataset/Space update → run evaluation job
 - New PR comment → run test suite
 - Scheduled cron → periodic training/data refresh
 
 ### Integration with Spaces
+
 Jobs and Spaces share the same infrastructure. A Space is effectively a
 long-running Job with an HTTP server. Jobs can mount Space persistent storage
 for checkpoint sharing.
 
 ### Integration with Sandboxes
+
 Sandboxes ARE Jobs underneath — a Sandbox is a Job running the `sbx-server`
 binary. The Jobs API is the lower-level primitive that Sandboxes build on.
 

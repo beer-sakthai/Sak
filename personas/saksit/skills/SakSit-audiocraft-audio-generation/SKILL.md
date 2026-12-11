@@ -55,6 +55,7 @@ Text Prompt / Melody Stem ──► Load AudioCraft Model (Small / Medium / Melo
 ## 3. Reference Documents
 
 For Python installation recipes, parameter tuning guides, and advanced usage:
+
 - [AudioCraft Quickstart & Models Reference](./references/quickstart-and-models.md)
 - [Advanced Usage & Multi-Stem Generation](./references/advanced-usage.md)
 - [Troubleshooting & CUDA Memory Allocation](./references/troubleshooting.md)

@@ -52,6 +52,7 @@ require('@dotenvx/dotenvx').config()
 
 console.log(`Hello ${process.env.HELLO}`)
 ```
+
 ```sh
 $ node index.js
 ◇ injected env (2) from .env
@@ -101,11 +102,13 @@ require('@dotenvx/dotenvx').config()
 ## Agent Usage
 
 Typical requests:
+
 - "set up dotenvx for production"
 - "encrypt my .env.production and wire CI"
 - "load .env.local and .env safely"
 
 Response style for agents:
+
 - Explain selected environment and why.
 - List files and key names involved, not secret values.
 - State safety checks performed (key presence, format, redaction).

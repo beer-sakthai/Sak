@@ -5,6 +5,7 @@
 ## How Mintlify Docs Work
 
 Mintlify (mintlify.com) is a documentation platform used by many open-source AI projects. It serves both:
+
 - **Dynamic HTML** (JS-rendered, requires browser)
 - **Raw markdown** (served at `*.md` URLs)
 
@@ -38,16 +39,19 @@ curl -sL "https://docs.example.com/docs/advanced_features/model_loading.md" > /t
 
 - The `.md` path returns markdown with Mintlify-specific JSX tags (`<Note>`, `<Card>`, `<Tab>`, `{props.foo}`) — not clean GitHub-flavored markdown. Extract info from the plain-text parts.
 - The first 3 lines are always a documentation index banner — skip them:
+
   ```
   > ## Documentation Index
   > Fetch the complete documentation index at: https://docs.sglang.io/llms.txt
   > Use this file to discover all available pages before exploring further.
   ```
+
 - Use `tail -n +4` to strip the banner, or ignore it visually.
 
 ## Full Research Workflow
 
 ### Phase 1: Discover scope
+
 ```bash
 # 1. Get the full doc index
 curl -sL "https://docs.project.com/llms.txt" > /tmp/llms.txt
@@ -60,6 +64,7 @@ grep "model_loading\|server_arguments\|quickstart\|quantization" /tmp/llms.txt
 ```
 
 ### Phase 2: Fetch key pages in parallel
+
 ```bash
 # Fetch multiple pages simultaneously
 curl -sL "https://docs.project.com/docs/get-started/quickstart.md" > /tmp/quickstart.md &
@@ -72,6 +77,7 @@ wc -c /tmp/quickstart.md /tmp/model_loading.md /tmp/server_args.md
 ```
 
 ### Phase 3: Extract actionable knowledge
+
 ```bash
 # Get installation commands
 grep -A 5 "pip install\|uv pip\|docker run" /tmp/quickstart.md | head -30
@@ -84,7 +90,9 @@ grep -A 2 "^| \`" /tmp/model_loading.md | head -40
 ```
 
 ### Phase 4: Create skill
+
 Pipe research findings into a structured SKILL.md with:
+
 - Overview + HF integration points
 - Installation section
 - Key API/syntax tables

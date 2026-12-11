@@ -57,6 +57,7 @@ Issue Trigger ──► Match Turn-0 Pre-Flight Rules ──► Decline / Direct
 ## 3. Reference Documents
 
 For detailed root-cause diagnoses, configuration manifests, and gcloud CLI commands:
+
 - [Field Manual & Playbooks](./references/field-manual.md)
 - [Known Issues & Fix Catalog (BKI 1-30)](./references/known-issues.md)
 - [Agent Registry Architecture](./references/agent-registry.md)

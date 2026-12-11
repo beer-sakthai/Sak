@@ -90,6 +90,7 @@ batch = {k: v.to(device) for k, v in batch.items()}
 ```
 
 `Accelerator` automatically respects:
+
 - CUDA (`cuda:0`, `cuda:1`, …)
 - MPS (`mps:0`) on Apple Silicon
 - TPU (`xla:0`, …)
@@ -139,6 +140,7 @@ model, optimizer, train_dl = accelerator.prepare(model, optimizer, train_dl)
 ```
 
 **ZeRO stages:**
+
 - **0**: disabled (standard DDP)
 - **1**: optimizer state partitioning
 - **2**: optimizer + gradient partitioning
@@ -189,6 +191,7 @@ Returns peak VRAM, activation VRAM, and parameter count. Useful before launching
 - `transformers.Trainer` uses Accelerate internally since v4.26.
 - Custom training loops: use the `accelerator.prepare()` pattern.
 - For loading/saving checkpoints in a distributed run:
+
   ```python
   # Save
   accelerator.wait_for_everyone()

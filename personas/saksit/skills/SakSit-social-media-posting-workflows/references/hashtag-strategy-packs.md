@@ -6,6 +6,7 @@
 ---
 
 ## 🏠 House of Sak — Brand Core
+
 Use on EVERY post (1-2 branded only)
 
 ```
@@ -18,6 +19,7 @@ Use on EVERY post (1-2 branded only)
 ## 📦 Content-Type Packs
 
 ### 1. Origin Story / Mental Health
+
 *Best for: April 15 story, recovery, resilience posts*
 
 | Platform | Tags |
@@ -29,6 +31,7 @@ Use on EVERY post (1-2 branded only)
 ⚠️ Always include: `Pieta 1800 247 247 · Samaritans 116 123`
 
 ### 2. AI / Technology
+
 *Best for: model releases, tech milestones, agent features*
 
 | Platform | Tags |
@@ -37,6 +40,7 @@ Use on EVERY post (1-2 branded only)
 | **Instagram** (10-15) | `#AI #ArtificialIntelligence #MachineLearning #AIAgents #OpenSource #LLM #DeepLearning #Tech #Innovation #FutureOfAI #Coding #Programmer #TechCommunity #Developers #AIForGood` |
 
 ### 3. Hugging Face / Downloads Milestone
+
 *Best for: download count posts, model achievements*
 
 | Platform | Tags |
@@ -45,6 +49,7 @@ Use on EVERY post (1-2 branded only)
 | **Instagram** (10-15) | `#HuggingFace #OpenSource #AIModels #AI #MachineLearning #Developers #Coding #DataScience #ModelDeployment #TechMilestone #10000Downloads #CommunityPowered` |
 
 ### 4. Cork / Local Ireland
+
 *Best for: local connection, shelter story, Irish tech*
 
 | Platform | Tags |
@@ -53,6 +58,7 @@ Use on EVERY post (1-2 branded only)
 | **Instagram** (10-15) | `#Cork #CorkCity #CorkIreland #Ireland #Irish #IrishTech #LoveCork #DiscoverIreland #CorkLife #IrishBusiness #StartupIreland #MadeInCork #RebelCounty` |
 
 ### 5. Personal Brand / Founder Journey
+
 *Best for: Beer's personal posts, LinkedIn thought leadership*
 
 | Platform | Tags |
@@ -61,6 +67,7 @@ Use on EVERY post (1-2 branded only)
 | **Instagram** (10-12) | `#Founder #Entrepreneur #TechFounder #BuildingInPublic #StartupJourney #NeverGiveUp #FromNothingToSomething #SoloDeveloper #AIStartup` |
 
 ### 6. Developer / Open Source
+
 *Best for: GitHub repos, code, technical content*
 
 | Platform | Tags |
@@ -69,6 +76,7 @@ Use on EVERY post (1-2 branded only)
 | **Instagram** (10-15) | `#OpenSource #GitHub #Developer #Coding #Python #Programming #SoftwareEngineer #CodeNewbie #WebDev #AI #TechStack #DevLife #100DaysOfCode #BuildInPublic` |
 
 ### 7. Agent Spotlight (SakThai/SakKing/SakSee etc.)
+
 *Best for: individual agent introductions, features*
 
 | Platform | Tags |
@@ -91,6 +99,7 @@ Use on EVERY post (1-2 branded only)
 ## Hashtag Research Heuristic
 
 When building new sets:
+
 1. **Broad** (≥1M posts): 3-5 tags — `#AI`, `#MentalHealth`, `#OpenSource`
 2. **Mid** (100K–1M): 5-10 tags — `#AIAgents`, `#IrishTech`, `#HuggingFace`
 3. **Niche** (<100K): 5-10 tags — `#HouseOfSak`, `#CorkAI`, `#SakThai`

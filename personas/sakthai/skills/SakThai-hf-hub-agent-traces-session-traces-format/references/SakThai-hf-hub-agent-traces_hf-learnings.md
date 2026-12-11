@@ -23,6 +23,7 @@ def detect_agent() -> Optional[str]:
 ```
 
 The function:
+
 1. Loads the registry (from cache or Hub API)
 2. Iterates through each harness, checking custom `envVars` first
 3. Falls back to matching `standardEnvVars` (`AI_AGENT` and `AGENT`) against harness IDs
@@ -33,6 +34,7 @@ The function:
 
 **Step 1 — Custom env vars per harness:**
 For each harness, if it defines `envVars`, those are checked first. The `_env_vars_match()` function supports two patterns:
+
 - `"*"` — the variable is set to any non-empty value
 - `"<exact_value>"` — the variable must equal this exact string
 
@@ -64,6 +66,7 @@ def _load_registry() -> Registry:
 4. **Empty fallback** — if nothing is available, returns `{"standardEnvVars": [], "harnesses": {}}` (no detection)
 
 Critical design properties:
+
 - **Best-effort only:** Timeout is 3 seconds. Any exception is swallowed. Detection must never make a process fail.
 - **No hardcoded list:** The client ships with zero built-in harnesses. Everything comes from the API.
 - **Graceful degradation:** Offline or unreachable Hub → empty registry → `detect_agent()` returns `None`
@@ -81,9 +84,11 @@ Simple boolean wrapper used by other parts of `huggingface_hub` to adjust behavi
 ### 1.5 Cache File Location
 
 Defined in `huggingface_hub/constants.py`:
+
 ```python
 AGENT_HARNESSES_PATH = os.path.join(HF_HOME, ".agent_harnesses.json")
 ```
+
 Typically resolves to `~/.cache/huggingface/.agent_harnesses.json`.
 
 **TTL:** 24 hours (`_REGISTRY_TTL_SECONDS = 24 * 3600`)
@@ -133,6 +138,7 @@ Any agent can set `AI_AGENT=my-harness-id` or `AGENT=my-harness-id` and be recog
 | `devin` | Devin | (none — standard vars only) | Autonomous AI software engineer from Cognition |
 
 **Key pattern observations:**
+
 - 22 of 25 harnesses use custom env var detection (with `"*"` wildcard pattern)
 - 2 harnesses (`vtcode`, `warp`) use exact value matching
 - 2 harnesses (`hi`, `devin`) have no custom env vars — they rely on `AI_AGENT`/`AGENT` standard vars
@@ -152,6 +158,7 @@ interface HarnessInfo {
 ```
 
 The `envVars` patterns:
+
 - `"*"` — Match if env var is set to any non-empty value (most common)
 - `"exact_string"` — Match if env var equals this exactly (e.g., `"WarpTerminal"`, `"1"`)
 
@@ -174,6 +181,7 @@ The client-side detection code was added to `huggingface_hub` in 2026 (copyright
 ## 4. The `hf skills add` Connection
 
 When the `hf` CLI runs inside a detected agent, `detect_agent()` identifies which harness is active. The CLI uses this to:
+
 - Attribute Hub API traffic to the correct harness via the user-agent header
 - Customize certain CLI behaviours (e.g., `hf skills add` installs the right skill set for the active agent)
 - Enable agent-specific onboarding flows

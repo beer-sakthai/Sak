@@ -38,6 +38,7 @@ For each function call, return a json object with function name and arguments wi
 ### Tool call response format
 
 When the model calls a tool, it outputs:
+
 ```json
 <tool_call>
 {"name": "get_weather", "arguments": {"location": "Paris"}}
@@ -47,6 +48,7 @@ When the model calls a tool, it outputs:
 ### Direct answer (no tool)
 
 When the model answers directly (irrelevance test), it outputs plain text with no `<tool_call>` tags:
+
 ```
 The play Romeo and Juliet was written by William Shakespeare.
 ```

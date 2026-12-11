@@ -5,6 +5,7 @@ When Beer says "plan train model," present using the full 6-stage Growth Cycle.
 ## Required upfront elements
 
 Every plan MUST include:
+
 - **Cost**: explicitly state $0 or actual cost
 - **Success probability**: e.g. "~90% for 1.5B on Kaggle"
 - **GPU source**: Kaggle, Colab, or HF Jobs (only free tiers)
@@ -40,6 +41,7 @@ Compare benchmarks, capture what worked
 ```
 
 ## Beer's rules
+
 - Zero-cost only — never propose paid GPU
 - Kaggle over Colab (more reliable)
 - Success % + cost upfront before committing

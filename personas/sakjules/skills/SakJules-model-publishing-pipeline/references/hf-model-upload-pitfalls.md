@@ -5,6 +5,7 @@ Captures issues that occur when uploading models (sentence-transformers, GGUF, s
 ## 1. Sentence-Transformers Upload — Missing Tokenizer Files
 
 **Symptom:** Upload succeeds but `model.encode()` fails with:
+
 ```
 WordPiece error: Missing [UNK] token from the vocabulary
 ```
@@ -22,6 +23,7 @@ for fname in os.listdir(orig):
 ```
 
 Files to ensure are present in the repo:
+
 - `tokenizer.json` — BPE/WordPiece tokenizer
 - `tokenizer_config.json` — tokenizer configuration
 - `vocab.txt` — vocabulary (for WordPiece models)
@@ -112,6 +114,7 @@ pipeline_tag: sentence-similarity  # or text-generation, text-to-speech, etc.
 ```
 
 Common values:
+
 - Text models: `text-generation`, `text-classification`, `fill-mask`
 - Embedding: `sentence-similarity`, `feature-extraction`
 - Multimodal: `image-text-to-text`, `text-to-image`

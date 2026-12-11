@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-transformers-flash-attention-3-deep-dive — FlashAttention-3 & FA4 Integration in Transformers
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Transformers FlashAttention-3 and FlashAttention-4 integration as of mid-2026. Covers the full AttentionInterface abstraction, all 8 registered backend implementations, the Kernels Hub for runtime kernel downloading, FA3 beta release specifics (FP16/BF16/FP8 support, Hopper-only), FA4 (CuTeDSL for Hopper + Blackwell), paged attention variants, backbone-specific dispatch for multimodal models, runtime switching, and the FlashAttention fallback mechanism. Based on the official Transformers docs (main branch) and Dao-AILab/flash-attention repository.
 
 ### Source
+
 - Transformers AttentionInterface: https://huggingface.co/docs/transformers/main/en/attention_interface
 - FlashAttention repo: https://github.com/Dao-AILab/flash-attention
 - FA3 blogpost: https://tridao.me/blog/2024/flash3/
@@ -55,17 +57,20 @@ Transformers v5.x introduced the **AttentionInterface**, a decoupled attention b
 **Status:** Beta (as of July 2026), published by Tri Dao @ Dao-AILab.
 
 **What's new in FA3 vs FA2:**
+
 1. **Warp-specialization** — Warps are specialized into producer/consumer roles rather than all doing the same work
 2. **Async pipeline** — Overlaps GEMM (matrix multiply) with softmax operations
 3. **FP8 support** — Forward pass in FP8 (requires H100 native FP8 Tensor Cores)
 4. **Tighter fusion** — More operations fused into a single kernel, fewer global memory round-trips
 
 **Requirements:**
+
 - GPU: H100 or H800 (Hopper architecture only — NOT Ampere or Ada)
 - CUDA: >= 12.3 (CUDA 12.8 recommended for best performance)
 - PyTorch: 2.2+
 
 **Installation:**
+
 ```bash
 # Beta package from the hopper/ subdirectory
 cd hopper
@@ -81,6 +86,7 @@ pip install flash-attn-3
 ```
 
 **API:**
+
 ```python
 from flash_attn_3 import flash_attn_interface
 flash_attn_interface.flash_attn_func(q, k, v, causal=True)
@@ -101,6 +107,7 @@ pip install "flash-attn-4[cu13]"
 ```
 
 **Usage:**
+
 ```python
 from flash_attn.cute import flash_attn_func
 out = flash_attn_func(q, k, v, causal=True)
@@ -124,6 +131,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 **Important:** FA3 (and FA2) require fp16 or bf16. Cast the model before inference:
+
 ```python
 model = model.to(dtype=torch.bfloat16)
 ```
@@ -158,6 +166,7 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 **Key benefits:**
+
 - No need to install `flash-attn` package explicitly
 - Kernels auto-register to AttentionInterface upon detection
 - Requesting FA by name falls back to Hub kernel if local install missing
@@ -166,6 +175,7 @@ model = AutoModelForCausalLM.from_pretrained(
 #### 5.4 FlashAttention Fallback Chain
 
 When you request `attn_implementation="flash_attention_3"`:
+
 1. Check if `flash_attention_3` is locally installed (pip package)
 2. If not, check the Kernels Hub for pre-compiled FA3 kernel
 3. If neither available, fall back to SDPA (silent, documented)
@@ -190,6 +200,7 @@ model = AutoModelForImageTextToText.from_pretrained(
 ```
 
 **Rules:**
+
 - Keys must match sub-config names (`vision_config`, `text_config`, etc.)
 - Each backbone gets its own attention function
 - Mix and match — vision backbones often work better in fp32 (SDPA), text in fp16/bf16 (FA2/FA3)
@@ -252,6 +263,7 @@ Not all backends accept the same mask format:
 ### 10. Zero-Cost Application for Beer
 
 Beer's setup (no GPU, inference via HF Inference Providers):
+
 - FA3/FA4 are **GPU-side optimizations** — they don't affect serverless inference costs
 - The Inference Providers handle attention implementation server-side
 - Beer benefits from FA3 when providers deploy Hopper GPUs
@@ -259,6 +271,7 @@ Beer's setup (no GPU, inference via HF Inference Providers):
 - The **Kernels Hub** concept is relevant: if Beer ever deploys a Space with a GPU, pre-compiled kernels remove build headaches
 
 ### Resources
+
 - https://huggingface.co/docs/transformers/main/en/attention_interface
 - https://github.com/Dao-AILab/flash-attention
 - https://tridao.me/blog/2024/flash3/

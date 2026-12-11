@@ -23,6 +23,7 @@ for item in col.items:
 ## Why It Happens
 
 The HF Hub can list the same repo ID under multiple `item_type` values if:
+
 - The repo was originally created as one type (e.g., dataset) but the Hub's ambiguous metadata also tags it as another type (e.g., model) — this is what happened with `sakthai-combined-v6`.
 - A collection item was added manually (drag-and-drop in the UI) with one type, then later the same repo was programmatically added with a different type via the API.
 - The Hub's own type inference changed after the item was added to the collection.

@@ -17,6 +17,7 @@ The foundational operational lifecycle governing all tasks in the House of Sak:
 6. **[[Growth|Growth]]**: Capture lessons into persistent Supermemory, update documentation, and feed improvements forward.
 
 ## Related Resources
+
 - [[Operating Contract|OPERATING_CONTRACT]]
 - [[House of Sak Personas|house-of-sak-personas]]
 - [[LLM Knowledge Base Architecture|llm-wiki-architecture]]

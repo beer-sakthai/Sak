@@ -202,6 +202,7 @@ terminal(command="opencode run 'Respond with exactly: OPENCODE_SMOKE_OK'")
 ```
 
 Success criteria:
+
 - Output includes `OPENCODE_SMOKE_OK`
 - Command exits without provider/model errors
 - For code tasks: expected files changed and tests pass

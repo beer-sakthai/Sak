@@ -19,6 +19,7 @@ let v = noise(x * 0.005, y * 0.005, frameCount * 0.005);
 ```
 
 The scale factor (0.005 etc.) is critical:
+
 - `0.001` — very smooth, large features
 - `0.005` — smooth, medium features
 - `0.01` — standard generative art scale
@@ -445,6 +446,7 @@ function draw() {
 ```
 
 **Tuning:**
+
 - Downsample ratio (1/4 is standard, 1/8 for softer, 1/2 for tighter)
 - Blur radius (4-8 typical, higher = wider glow)
 - Tint alpha (40-120, controls glow intensity)
@@ -469,6 +471,7 @@ trailBuf.rect(0, 0, width, height);
 ```
 
 **The trap:** You set alpha=5 for long trails, but particle strokes at alpha=30 are invisible because they fade before accumulating enough density. Either:
+
 - **Boost stroke alpha** to 80-150 (not the intuitive 20-40)
 - **Reduce fade alpha** but accept shorter trails
 - **Use additive blending** for the strokes: bright particles accumulate, dim ones stay dark

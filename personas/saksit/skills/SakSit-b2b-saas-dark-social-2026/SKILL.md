@@ -31,6 +31,7 @@ private channels, and capture pipeline from shares you cannot click-track.
 Before you can grow dark social, measure what's already happening.
 
 ### 1A — Check your "direct" traffic anomaly
+
 Filter your analytics for the `Direct / None` channel group. Look for spikes
 in traffic to deep-link pages (frameworks, case studies, pricing) that
 correlate with content releases or advocacy campaigns — this is your existing
@@ -43,6 +44,7 @@ dark social signal.
 | Direct traffic to `/pricing/` from multiple orgs same morning | Competitive intelligence sharing |
 
 ### 1B — Map your shareable assets
+
 List every high-value asset your team published in the last 90 days:
 
 - Frameworks & templates
@@ -52,6 +54,7 @@ List every high-value asset your team published in the last 90 days:
 - Buyer's guides
 
 For each, check:
+
 - Does it have a branded short link with UTM parameters?
 - Can it be consumed without clicking (screenshot-friendly)?
 - Would someone share it privately or only post it publicly?
@@ -64,6 +67,7 @@ You cannot click-track dark social, but you can triangulate it with three
 signals that, together, reveal its influence.
 
 ### 2A — Self-reported attribution (highest priority)
+
 Add a structured, mandatory `How did you hear about us?` field on every
 demo request, trial sign-up, and content gate form. Include these options:
 
@@ -80,6 +84,7 @@ demo request, trial sign-up, and content gate form. Include these options:
 > dark-social-aligned source. Benchmark top-quartile B2B teams at 50%+.
 
 ### 2B — Branded URL shorteners + UTM
+
 For every single asset you publish, create a branded short link (e.g.
 `yourbrand.co/frame24`) with embedded UTM parameters. This survives copy-paste
 and gives you at least some matching data when links get shared via DM.
@@ -89,6 +94,7 @@ Template: https://yourbrand.co/{asset-slug}?utm_source=dark_social&utm_medium=sh
 ```
 
 ### 2C — Account-level signals (not click-level)
+
 Switch your reporting from individual click attribution to account-level
 metrics. Track:
 
@@ -102,6 +108,7 @@ metrics. Track:
 > for self-reported attribution workflows.
 
 ### 2D — Marketing Mix Modeling (MMM)
+
 If budget permits, implement MMM for the 70%+ of the buyer journey that is
 invisible to click tracking. As of 2026, 26% of B2B teams use MMM to
 statistically determine marginal channel return.
@@ -114,6 +121,7 @@ Dark social rewards content that provides value *in the share itself* — not
 content that requires a click to deliver value.
 
 ### 3A — Zero-click content framework
+
 Create assets that deliver complete value natively in the share format:
 
 | Format | Dark Social Channel | Why It Works |
@@ -125,6 +133,7 @@ Create assets that deliver complete value natively in the share format:
 | Data callout cards | Teams groups | Statistically shareable; "look at this number" |
 
 ### 3B — The "inaugural asset" strategy
+
 Create exclusive assets designed specifically for *one* high-value private
 community at a time. Examples:
 
@@ -139,6 +148,7 @@ community at a time. Examples:
 > within 90 days.
 
 ### 3C — Equip your team as dark social sharers
+
 Your internal team (SDRs, AEs, CSMs, executives) has private networks you
 can't buy access to. Give them a monthly "share kit":
 
@@ -158,22 +168,26 @@ least 1 asset per month. Measure via branded link clicks per team member.
 Based on CONTADU's validated dark social distribution framework:
 
 ### Phase 1 — Seeding (Weeks 1-4)
+
 - Identify 10-15 private Slack/WhatsApp/Discord communities where your
   ICP hangs out
 - Participate authentically for 7-14 days before sharing anything
 - Drop your first value-only comment (no link) that establishes credibility
 
 ### Phase 2 — Gated Inaugural (Weeks 2-6)
+
 - Share your first exclusive framework in one community
 - Use a branded URL shortener with UTM
 - Track: shares, DMs asking for more, direct-traffic spike to related pages
 
 ### Phase 3 — Internal Amplification (Weeks 4-8)
+
 - Activate your team's share kit
 - Track branded link clicks per team member per channel
 - Identify your top 3 internal sharers and give them exclusive previews
 
 ### Phase 4 — Measurement & Optimization (Ongoing)
+
 - Monthly dark social pipeline report: self-reported source data + direct
   traffic anomalies + account-level velocity comparison
 - A/B test zero-click vs. link-click assets in the same community

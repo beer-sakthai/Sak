@@ -62,12 +62,14 @@ Generate the first draft using **your own source material** — product docs, pa
 high-performing posts, interview transcripts, customer calls — not generic web data.
 
 **Anti-patterns:**
+
 - ❌ Using generic prompts like "write a blog post about X"
 - ❌ Feeding competitor content and paraphrasing it
 - ❌ Generating without a structured schema or word count target
 - ❌ Relying on a single LLM without cross-checking
 
 **Best practices:**
+
 - ✓ Retrieve relevant internal documents via RAG before drafting
 - ✓ Include specific statistics, quotes, and product details in the prompt
 - ✓ Set a tone guide (e.g., "confident, concise, third-person, avoid hedging")
@@ -131,24 +133,28 @@ Centralize brand rules and maintain an audit trail:
 ## Implementation Roadmap
 
 ### Week 1–2: Foundation
+
 - [ ] Audit current content output volume, quality scores, and cost per asset
 - [ ] Document brand voice guide, banned terms, and preferred terminology
 - [ ] Select AI content ops platform and connect to CMS
 - [ ] Build 5 prompt templates for common content types (blog, guide, case study, listicle, comparison)
 
 ### Week 3–4: Pilot
+
 - [ ] Generate 5 pieces using full 5-stage workflow
 - [ ] Measure: time per piece, quality scores, factual accuracy rate
 - [ ] Calibrate human review time budget (target: 60–90 min)
 - [ ] Set up SEO/GEO optimization checklist
 
 ### Week 5–8: Scale
+
 - [ ] Ramp to 12–18 posts per operator per month
 - [ ] Implement monthly quality audit of 10 random pieces
 - [ ] Create feedback loop: reviewer notes → improved prompt templates
 - [ ] Build GEO optimization into standard content template
 
 ### Week 9–12: Optimize
+
 - [ ] Track content-attributed pipeline from AI-augmented pieces
 - [ ] A/B test AI-generated vs. manual content on conversion metrics
 - [ ] Refine prompt templates based on performance data

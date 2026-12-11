@@ -62,6 +62,7 @@ across the whole platform. Org controls the full user lifecycle.
 governance, and no content outside the org.
 
 **Key traits:**
+
 - Org‑owned accounts; no personal namespace content
 - Full SCIM lifecycle (auto‑provision, update, deactivate)
 - Setup requires coordination with HF team
@@ -98,18 +99,21 @@ Combine SSO with **Resource Groups** for repo‑level access control:
 ## IdP Quick‑Start
 
 ### Okta
+
 1. Create SAML 2.0 or OIDC app integration
 2. Set ACS URL / Redirect URI from HF org settings
 3. Copy IdP metadata → paste into HF org settings
 4. Assign users/groups; configure attribute mappings
 
 ### Microsoft Entra ID (Azure AD)
+
 1. Create Enterprise Application (gallery or custom SAML/OIDC)
 2. Configure SSO URL + identifier from HF org settings
 3. Upload signing certificate to HF
 4. Assign users/groups; set up SCIM provisioning endpoint
 
 ### Google Workspace
+
 1. Set up SAML app for Hugging Face in Admin Console
 2. Use ACS URL + Entity ID from HF org settings
 3. Map email / name attributes; assign users/OU groups

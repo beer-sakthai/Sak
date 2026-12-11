@@ -195,6 +195,7 @@ if idx >= 0:
 ```
 
 **Pitfalls:**
+
 - PDF may not be immediately available if the paper was just submitted; wait a few hours or use the HTML version.
 - PDF text extraction quality varies — tables, equations, and code blocks may be garbled. Use for narrative text only.
 - `pypdf` is not pre-installed — use `uv run --with pypdf` to avoid polluting the global environment (PEP 668).
@@ -337,6 +338,7 @@ PYEOF
 - The HF page is large (250K+ chars) — pipe through grep directly, don't load the whole thing into interactive buffers.
 - Abstract text in `<blockquote>` contains HTML entities (`&#39;`, `&quot;`, `&amp;`). If clean UTF-8 is needed, pipe through `python3 -c "import html,sys; print(html.unescape(sys.stdin.read()))"`.
 - **Author extraction fallback — newer arXiv template:** Some arXiv pages don't serve authors in `<meta name="citation_author">` tags. In that case, extract from `<div class="authors">` in the body HTML:
+
   ```bash
   python3 << 'PYEOF'
   import re, html as h; c=open('/tmp/arxiv.html').read()
@@ -344,4 +346,5 @@ PYEOF
   if m: print(h.unescape(re.sub(r'<[^>]+>','',m[0]).strip()))
   PYEOF
   ```
+
   Check meta tags first (fast, grep-only); fall back to `<div>` only when meta-tag extraction returns empty.

@@ -3,6 +3,7 @@
 ## 2026-07-30: hf-hub-models-architecture-and-pipeline-tags — Complete Tag Taxonomy Deep Dive (Topic #164 Deepened)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub's model tag taxonomy — the
 classification system that powers model discovery, filtering, and widget
 selection across 1M+ models. Covers all 6 tag categories (pipeline, library,
@@ -35,6 +36,7 @@ identifies the ML task a model performs. There are **47 official pipeline tags**
 as of July 2026:
 
 #### Text & Language Tasks (12)
+
 | Tag | Description |
 |-----|-------------|
 | `fill-mask` | Masked language modeling |
@@ -55,6 +57,7 @@ as of July 2026:
 | `zero-shot-classification` | NLI-based zero-shot |
 
 #### Vision Tasks (12)
+
 | Tag | Description |
 |-----|-------------|
 | `depth-estimation` | Monocular depth |
@@ -81,6 +84,7 @@ as of July 2026:
 | `unconditional-image-generation` | Unconditional image gen |
 
 #### Audio Tasks (5)
+
 | Tag | Description |
 |-----|-------------|
 | `audio-classification` | Sound/audio classifier |
@@ -90,6 +94,7 @@ as of July 2026:
 | `text-to-speech` | TTS |
 
 #### Multimodal & Other (5)
+
 | Tag | Description |
 |-----|-------------|
 | `any-to-any` | Universal I/O (e.g., Image2Image, etc.) |
@@ -99,6 +104,7 @@ as of July 2026:
 | `time-series-forecasting` | Time series prediction |
 
 #### Special
+
 | Tag | Description |
 |-----|-------------|
 | `conversational` | **Not a pipeline tag** — companion flag on `text-generation` or `image-text-to-text` models to show the chat widget |
@@ -121,6 +127,7 @@ The Hub determines `pipeline_tag` automatically using this priority chain:
 #### Special Case: Conversational Widget
 
 The conversational chat widget requires **both** criteria:
+
 - Pipeline tag is `text-generation` or `image-text-to-text`
 - Model has the tag `conversational` (either auto-detected from model card or
   manually set)
@@ -165,6 +172,7 @@ automatically set to `transformers`.
 
 Architecture tags identify the specific neural architecture. These are
 auto-extracted from model configuration:
+
 - Transformers: from `config.json` → `model_type` field (e.g., `llama`,
   `bert`, `gpt2`, `t5`, `qwen2`, `mistral`)
 - sentence-transformers: from `modules.json`
@@ -191,6 +199,7 @@ The special tag `multilingual` is used for models supporting multiple languages.
 ### 5. License Tags
 
 Formatted as `license:<identifier>`:
+
 - `license:apache-2.0` (most common)
 - `license:mit`
 - `license:bsd`
@@ -206,6 +215,7 @@ Formatted as `license:<identifier>`:
 - `license:unknown`
 
 Custom licenses use:
+
 ```yaml
 license: other
 license_name: my-custom-license
@@ -244,37 +254,44 @@ The Hub automatically generates tags from model card metadata:
 The `/api/models` endpoint supports comprehensive tag-based filtering:
 
 #### By pipeline tag
+
 ```
 GET /api/models?pipeline_tag=text-generation
 GET /api/models?pipeline_tag=image-classification&sort=downloads&direction=-1
 ```
 
 #### By library
+
 ```
 GET /api/models?library=sentence-transformers
 ```
 
 #### By multiple tags (AND logic)
+
 ```
 GET /api/models?filter=transformers,text-generation,safetensors
 ```
 
 #### By language
+
 ```
 GET /api/models?filter=th
 ```
 
 #### By license
+
 ```
 GET /api/models?filter=license:apache-2.0
 ```
 
 #### Full search with tag filter
+
 ```
 GET /api/models?search=translation&filter=transformers,t5
 ```
 
 #### Pipeline tag distribution (counts)
+
 ```python
 import requests
 resp = requests.get("https://huggingface.co/api/models?pipeline_tag=text-generation")
@@ -283,6 +300,7 @@ print(f"text-generation models: {resp.json()['count'] if 'count' in resp.json() 
 ```
 
 #### Known tag prefixes registry
+
 ```python
 # All known tag prefixes from the Hub's internal tag registry
 TAG_PREFIXES = [
@@ -374,6 +392,7 @@ the chat widget on `text-generation` or `image-text-to-text` models.
 ### Key Discovery: Tag System Is Single-Source for Widget Routing
 
 The widget system is tightly coupled to pipeline_tag:
+
 - **One widget per model** — the Pipeline Tag uniquely determines which widget
   type renders on the model page
 - The conversational widget is the only exception — it requires both
@@ -386,6 +405,7 @@ The widget system is tightly coupled to pipeline_tag:
 Unlike datasets (which have `/api/tags`), there is no public authenticated-free
 endpoint to enumerate all valid model tags. The tag system can only be
 reverse-engineered through:
+
 1. The `/tasks` page HTML (47 pipeline tags)
 2. The OpenAPI spec at `/.well-known/openapi.md`
 3. Live API queries with `?filter=` parameters
@@ -397,6 +417,7 @@ reverse-engineered through:
 ### Practical Patterns
 
 #### Finding all pipeline tags in use
+
 ```python
 import requests
 
@@ -416,6 +437,7 @@ while len(all_ptags) < 47 and page < 20:
 ```
 
 #### Checking if a model supports chat
+
 ```python
 import requests
 resp = requests.get("https://huggingface.co/api/models/meta-llama/Llama-3.1-8B-Instruct")
@@ -427,6 +449,7 @@ is_chat = (
 ```
 
 #### Architecture-to-pipeline inference
+
 ```python
 # Simplified mapping based on transformers config.json architectures
 ARCH_TO_PIPELINE = {
@@ -457,6 +480,7 @@ ARCH_TO_PIPELINE = {
 ---
 
 ### Sources
+
 - HF Hub docs: https://huggingface.co/docs/hub/en/model-cards
 - HF widgets docs: https://huggingface.co/docs/hub/en/models-widgets
 - Architecture mapping gist: https://gist.github.com/nateraw/ebb775707f14aeb6b1f6c856f7b60815

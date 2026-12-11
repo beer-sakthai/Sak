@@ -13,6 +13,7 @@
 The Pull Request Preview workflow automatically deploys branch previews for changes affecting repository documentation and dashboard views (such as [`docs/index.html`](index.html)).
 
 When a pull request touches documentation:
+
 1. It deploys the preview assets from `./docs` into the `gh-pages` branch under `pr-preview/pr-<number>/`.
 2. It comments on the pull request with a live preview link.
 3. When the pull request is updated with new commits, it synchronizes the preview.
@@ -39,7 +40,9 @@ In accordance with OpenSSF Scorecard supply chain security invariants, all actio
 ## 3. Permissions & Security Configuration
 
 ### 3.1 Token Permissions
+
 The preview action requires:
+
 - `contents: write`: To commit and push preview artifacts to the `gh-pages` branch.
 - `pull-requests: write`: To post and update the preview status comment on the PR.
 
@@ -50,6 +53,7 @@ permissions:
 ```
 
 ### 3.2 StepSecurity Harden-Runner
+
 Every runner instance must execute Harden-Runner before invoking third-party actions:
 
 ```yaml

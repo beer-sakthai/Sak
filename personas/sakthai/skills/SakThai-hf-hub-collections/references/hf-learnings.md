@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-hub-collections-api-deep-dive — Full API Reference & Patterns (Topic #107)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Hub Collections API — covering all 7 collection methods from source (`huggingface_hub` v1.x), the `list_collections` pagination engine with 3 sort modes and 2 filter axes, the `Collection` and `CollectionItem` data classes, 6 item types (model, dataset, space, paper, collection, bucket), and practical patterns for programmatic curation, batch population, and integration with other Hub features.
 
 ### Source Analysis
+
 All methods live in `huggingface_hub.hf_api.HfApi` (~800 lines from `list_collections` through `delete_collection_item`). Also available as module-level functions (`get_collection`, `create_collection`, etc.) exported from `huggingface_hub/__init__.py` as wrappers around a default `HfApi()` instance.
 
 ### Core Data Types
@@ -19,6 +21,7 @@ All 6 types are valid. Case-sensitive lowercase only.
 Three sort modes for `list_collections`.
 
 **`CollectionItem`** (dataclass):
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `item_object_id` | `str` | DB-level unique ID within the collection |
@@ -30,6 +33,7 @@ Three sort modes for `list_collections`.
 **Note about constructor**: The API returns `_id` (internal DB id) and `id` (Hub ID). The Python class maps `_id → item_object_id` and `id → item_id`. If a collection item is itself a collection (type="collection"), the `slug` kwarg overrides `item_id`.
 
 **`Collection`** (dataclass):
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `slug` | `str` | Unique slug: `"user/title-hash"` |
@@ -58,6 +62,7 @@ collections = api.list_collections(
 ```
 
 **Key behaviors:**
+
 - Returns `Iterable[Collection]` — uses `paginate()` internally for cursor-based pagination
 - **Item list is TRUNCATED to 4 items per collection** when listing. Use `get_collection()` for full item list.
 - The `limit` parameter truncates early — stops fetching pages once limit is reached (uses `islice`)
@@ -65,6 +70,7 @@ collections = api.list_collections(
 - `item` format: `"models/teknium/OpenHermes-2.5-Mistral-7B"`, `"datasets/squad"`, `"papers/2311.12983"`
 
 **Combined filter example:**
+
 ```python
 # Trending collections about a specific model, owned by a user
 trending = api.list_collections(
@@ -98,6 +104,7 @@ collection = api.create_collection(
 ```
 
 **Important details:**
+
 - `namespace` defaults to `self.whoami(token)["name"]` — the authenticated user
 - The slug is auto-generated from title + hash: `"namespace/title-24charhex"`
 - `exists_ok=True` catches HTTP 409 and returns existing collection via `get_collection()`
@@ -149,11 +156,13 @@ collection = api.add_collection_item(
 **Returns the full updated Collection** (after the item is appended at last position).
 
 **Error handling:**
+
 - HTTP 403: Read-only access to the repo (wrong token, insufficient org role)
 - HTTP 404: Item doesn't exist on the Hub
 - HTTP 409: Item already exists in collection (unless `exists_ok=True`)
 
 **Item type → ID format:**
+
 | Type | ID format | Example |
 |------|-----------|---------|
 | `"model"` | `user/repo-name` | `"openai-community/gpt2"` |
@@ -334,6 +343,7 @@ for model in models:
 ### Hub Web UI Features (not available via API)
 
 The API does **NOT** support:
+
 - **Item images** — adding images to collection items is UI-only (drag-and-drop)
 - **History tracking** — who edited what, available in web UI
 - **Drag-and-drop reordering** — use `update_collection_item(position=)` via API instead
@@ -383,6 +393,7 @@ Collections are **completely free** — no storage costs, no GPU compute, no usa
 | Profile visibility | ✅ Top of profile | ❌ No | ✅ In README | ❌ No |
 
 ### Resources
+
 - Source: `huggingface_hub/hf_api.py` lines 9908–10400 (collections methods)
 - Source: `huggingface_hub/hf_api.py` lines 1427–1526 (CollectionItem + Collection dataclasses)
 - Hub docs: https://huggingface.co/docs/hub/en/collections

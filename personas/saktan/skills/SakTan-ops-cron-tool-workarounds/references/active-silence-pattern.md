@@ -27,6 +27,7 @@ hit X blocked pattern that the skill doesn't document."
 ### Step 2: Check for un-captured technique
 
 Did the session use a non-obvious tool pattern? Common examples:
+
 - `tempfile.NamedTemporaryFile` for one-shot verification scripts
 - `python3 -c "open(path,'a').write(content)"` for inline append
 - `browser_console(expression=...)` for last-resort JSON extraction

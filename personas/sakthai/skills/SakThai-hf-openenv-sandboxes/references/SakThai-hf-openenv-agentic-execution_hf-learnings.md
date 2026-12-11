@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-openenv-agentic-execution — Hugging Face OpenEnv v0.4.1: Unified Framework for Agentic RL Environments (Topic #385)
 
 ### Summary
+
 Comprehensive deep-dive into **OpenEnv** (`pip install openenv`, v0.4.1, experimental) — Hugging Face's unified framework for building, deploying, and interacting with isolated execution environments for agentic reinforcement learning. OpenEnv provides a Gymnasium-style API (`step()`, `reset()`, `state()`) over HTTP/WebSocket with container isolation, MCP tool integration, a composable Rubric reward system, and seamless RL training integration (TRL/Unsloth/Inspect AI). Governed by a technical committee including Meta-PyTorch, Nvidia, Hugging Face, and others.
 
 ### Key Findings
@@ -80,12 +81,14 @@ my_env/
 ### MCP Tools — Two Action Types
 
 **ListToolsAction** (discovery):
+
 ```python
 obs = env.step(ListToolsAction())
 # obs.tools: [Tool(name, description, input_schema), ...]
 ```
 
 **CallToolAction** (invocation):
+
 ```python
 obs = env.step(CallToolAction(tool_name="echo", arguments={"msg": "Hi"}))
 # obs.result — CallToolResult (may have .data, .structured_content, .content)
@@ -111,6 +114,7 @@ obs = env.step(CallToolAction(tool_name="echo", arguments={"msg": "Hi"}))
 ### RL Training Integration
 
 **Custom rollout loop** (framework-agnostic):
+
 ```python
 obs = env.reset()
 for turn in range(max_turns):
@@ -121,6 +125,7 @@ for turn in range(max_turns):
 ```
 
 **TRL GRPOTrainer environment_factory**:
+
 ```python
 class MyEnvFactory:
     def __init__(self, env):
@@ -136,6 +141,7 @@ class MyEnvFactory:
 ### OpenEnv Ecosystem (as of v0.4.1)
 
 **Pre-built environments** available or in development:
+
 - `echo_env` — Minimal echo (has MCPEnvironment base)
 - `finqa_env` — Financial QA (has MCPEnvironment base)
 - `calendar_env` — Calendar with local MCP wrapper
@@ -150,6 +156,7 @@ class MyEnvFactory:
 ### Frontend/Web UI
 
 OpenEnv includes a built-in web interface for live environment monitoring. The web UI is served alongside the FastAPI server and shows:
+
 - Current environment state
 - Step history
 - Reward progression
@@ -164,9 +171,11 @@ OpenEnv includes a built-in web interface for live environment monitoring. The w
 5. **No HF Hub integration yet** — No built-in `push_to_hub` for environments (unlike models/datasets); manual Docker registry upload required
 
 ### Skill Created
+
 `hf-openenv-agentic-execution/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with full architecture, API reference, MCP integration details, Rubric system, deployment patterns, zero-cost analysis.
 
 ### Sources
+
 - https://huggingface.co/docs/openenv/en/index — Official docs (v0.4.1)
 - https://huggingface.co/docs/openenv/en/getting-started — Getting Started guide
 - https://huggingface.co/docs/openenv/en/guides/concepts — Core concepts
@@ -177,4 +186,5 @@ OpenEnv includes a built-in web interface for live environment monitoring. The w
 - https://github.com/huggingface/OpenEnv — GitHub repository (RFCs, issues, releases)
 
 ### Tags
+
 `openenv` `agentic` `rl` `environments` `mcp` `training` `gymnasium` `containers` `fastapi` `trl` `unsloth` `sandbox`

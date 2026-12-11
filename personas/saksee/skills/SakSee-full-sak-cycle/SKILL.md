@@ -24,12 +24,14 @@ Run the full cycle when the user asks for **the hardest challenge**, or when a
 project needs end-to-end treatment: vision → plan → audit → ship → verify → learn.
 
 Good triggers:
+
 - Starting a new business, product, or major project
 - "Run the full Sak cycle" or "Do your hardest challenge"
 - Building something that will be shared with clients, investors, or the public
 - A project where missing a step would be costly
 
 Do NOT run the full cycle for:
+
 - Simple Q&A or one-off tasks
 - Tasks where only 1–2 stages are needed (use the individual `sakthai-cycle-*` skills)
 
@@ -63,6 +65,7 @@ When completing strategic planning cycles, create comprehensive documentation th
 3. **Final Status Report** - A complete overview of current status, completed work, and future direction
 
 Key files to focus on:
+
 - Client outreach candidates
 - Service offerings requiring finalization
 - Crisis protocol needing trusted contacts
@@ -70,6 +73,7 @@ Key files to focus on:
 - Immediate action plans
 
 When creating planning documents, ensure they include:
+
 - Clear status summaries
 - Actionable next steps with checkboxes
 - Timeline and success metrics
@@ -108,6 +112,7 @@ project-name/
 ## Verification checklist (Stage 5)
 
 Before closing the cycle:
+
 - [ ] All 6 stages completed in order?
 - [ ] Cross-references consistent? (same pricing, same names, same dates)
 - [ ] Audit issues from Stage 3 resolved or tracked?

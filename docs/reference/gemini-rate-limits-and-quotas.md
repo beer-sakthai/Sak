@@ -48,17 +48,21 @@ An active Cloud Billing account linked to the Google Cloud / AI Studio project i
 ## 4. Key Quota & Token Mechanics
 
 ### 4.1 Unified vs. Split Token Windows
+
 * **Gemini 3 Models**: Separate budget of 1,048,576 input tokens and 65,536 output tokens.
 * **Gemini 4 Models (`gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`)**: Single unified pool of 1,048,576 tokens shared across input, thinking, and output tokens. Synchronous foreground calls are capped at 65,536 output tokens; background execution (`background=True`) allows long decode up to the full unified window.
 
 ### 4.2 Thinking Tokens Impact on TPM & Output
+
 Internal reasoning tokens count toward both your output token cap and the input/throughput TPM rate limit. For high-frequency loops or constrained free-tier projects, configuring `thinking_level="low"` or `"medium"` significantly reduces token consumption and avoids TPM throttling.
 
 ### 4.3 Feature Availability on Free Tier
+
 * **Disabled on Free Tier**: Batch Prediction API, Flex Inference, Computer Use, and Grounding with Google Search.
 * **Permitted**: Google Maps grounding is permitted up to 500 RPD on eligible models.
 
 ### 4.4 Quota Reset & Consumption Dynamics
+
 * **Failed Requests Consume Quota**: HTTP 400 (Bad Request), 500 (Internal Error), and rapid 429 retry loops still burn against your project's RPM and RPD allocations.
 * **Daily Reset Time**: RPD quotas reset daily at **midnight Pacific Time (08:00 UTC)**.
 
@@ -87,4 +91,3 @@ When operating with a standard Google AI Studio `GEMINI_API_KEY` without an atta
 1. **Free-Only Constraint**: All paid-only models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-4-argon`, `gemini-3.1-pro-preview`, image/video/audio generation) have **0 quota** and will fail immediately with HTTP 429 (`RESOURCE_EXHAUSTED`).
 2. **Automated Free-Only Guard (`GEMINI_FREE_ONLY=true`)**: Setting `export GEMINI_FREE_ONLY=true` in the environment activates automatic fallback in `call_gemini()` and `call_gemini_interaction()`, safely redirecting any paid-only model calls to `gemini-4-hydrogen` (Frontier Reasoning on Free Tier) with a logged warning.
 3. **High-Throughput Strategy**: For high-frequency agent tool loops or large dataset workflows, configure the model to `gemini-3.5-flash-lite` or use `gemini-decision-1` for evaluations to avoid hitting the ~20 RPD cap on `gemini-4-hydrogen`.
-

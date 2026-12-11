@@ -157,6 +157,7 @@ See `references/analysis-framework.md` for detailed format.
 ### Step 2: Generate Structured Content → `structured-content.md`
 
 Transform content into infographic structure:
+
 1. Title and learning objectives
 2. Sections with: key concept, content (verbatim), visual element, text labels
 3. Data points (all statistics/quotes copied exactly)
@@ -171,6 +172,7 @@ See `references/structured-content-template.md` for detailed format.
 **3.1 Check Keyword Shortcuts first**: If user input matches a keyword from the **Keyword Shortcuts** table, auto-select the associated layout and prioritize associated styles as top recommendations. Skip content-based layout inference.
 
 **3.2 Otherwise**, recommend 3-5 layout×style combinations based on:
+
 - Data structure → matching layout
 - Content tone → matching style
 - Audience expectations
@@ -193,6 +195,7 @@ Use the `clarify` tool to confirm options with the user. Since `clarify` handles
 **Load references**: Read the selected layout from `references/layouts/<layout>.md` and style from `references/styles/<style>.md`.
 
 Combine:
+
 1. Layout definition from `references/layouts/<layout>.md`
 2. Style definition from `references/styles/<style>.md`
 3. Base template from `references/base-prompt.md`
@@ -200,6 +203,7 @@ Combine:
 5. All text in confirmed language
 
 **Aspect ratio resolution** for `{{ASPECT_RATIO}}`:
+
 - Named presets → ratio string: landscape→`16:9`, portrait→`9:16`, square→`1:1`
 - Custom W:H ratios → use as-is (e.g., `3:4`, `4:3`, `2.35:1`)
 

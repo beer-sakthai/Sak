@@ -24,6 +24,7 @@ Manage the `house-of-sak` repository at `/opt/data/house-of-sak/`.
 - **Branch:** `main`
 
 ## Site Sections
+
 | # | Section | ID | Description |
 |---|---------|-----|-------------|
 | 1 | Story | `#story` | Origin — shelter in Cork |
@@ -35,6 +36,7 @@ Manage the `house-of-sak` repository at `/opt/data/house-of-sak/`.
 | 7 | CTA | `#contact` | Call to action + crisis footer |
 
 ## Services
+
 | Package | Price |
 |---------|-------|
 | QA Shield | €200–€500 |
@@ -45,11 +47,13 @@ Manage the `house-of-sak` repository at `/opt/data/house-of-sak/`.
 | Full House | €600–€1,600 |
 
 ## Key Files
+
 - `index.html` — landing page (1,476 lines)
 - `SERVICES.md` — packages
 - `CRISIS.md` — crisis protocol
 
 ## Pitfalls
+
 - Don't push internal reports to GitHub
 - index.html is the only production file
 - Vercel auto-deploys from main

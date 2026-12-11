@@ -185,6 +185,7 @@ a valid token" in exactly one place.
 - **Local embedding cache** — its own SQLite file
   (`~/.cowork-memory-mcp/embeddings.db`), separate from sakthai's
   `memory.db`, so nothing here touches sakthai's schema:
+
   ```sql
   CREATE TABLE embeddings (
     id INTEGER PRIMARY KEY,
@@ -196,6 +197,7 @@ a valid token" in exactly one place.
     UNIQUE(source_table, source_id)
   );
   ```
+
 - Embedding calls: HF Inference Providers, model `google/embeddinggemma-300m`
   (confirmed live via `inferenceProviderMapping`, #1 on the ArguAna
   retrieval leaderboard at nDCG@10=71.5, Gemma license). Reuses the
@@ -231,6 +233,7 @@ OAuthPluginVault` referencing the auth config Beer creates via `atk`
 ## Data flow
 
 **First-time OAuth consent:**
+
 ```
 Cowork → cowork-oauth GET /authorize (rendered login form)
 Beer enters password → cowork-oauth verifies → issues auth code
@@ -241,6 +244,7 @@ Teams exchanges code → POST /token → cowork-oauth issues
 ```
 
 **A memory search call, later:**
+
 ```
 Cowork → POST https://<tunnel-C>/mcp
   {"method":"tools/call","params":{"name":"search","arguments":{"query":"..."}}}

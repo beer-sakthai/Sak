@@ -3,6 +3,7 @@
 ## 2026-07-26: hf-datasets-v5-sql-duckdb-integration — Deep Dive v2: Source Architecture, Advanced SQL Patterns, Native DuckDB Integration (Topic #401)
 
 ### Summary
+
 Extended deep-dive into the **datasets v5 SQL module** combined with **DuckDB v1.5.5** integration, going beyond the initial SKILL.md by adding:
 
 - **Source code architecture analysis** of the 120-line `Sql` builder and 122-line `SqlDatasetWriter`
@@ -39,18 +40,21 @@ Extended deep-dive into the **datasets v5 SQL module** combined with **DuckDB v1
 ### Source Code Deep-Dive
 
 #### SqlConfig (lines 24-90 of packaged_modules/sql/sql.py)
+
 - Extends `BuilderConfig` with params: `sql`, `con`, `index_col`, `coerce_float`, `params`, `parse_dates`, `columns`, `chunksize`, `features`
 - `create_config_id()` handles stringification of Selectable objects for cache key
 - `pd_read_sql_kwargs` property exposes pandas kwargs for `pd.read_sql()`
 - **Critical**: Engine objects can't be hashed — uses `id(con)` which is non-deterministic across processes; always pass URI string for proper caching
 
 #### Sql builder (lines 92-120)
+
 - Extends `ArrowBasedBuilder` — inherits Arrow table generation infrastructure
 - `_generate_tables()` yields `(Key, pa.Table)` tuples from chunked `pd.read_sql()`
 - `_cast_table()` handles feature casting (cheap path for same-schema, expensive path for str↔int/Audio)
 - Only produces one split: `Split.TRAIN`
 
 #### SqlDatasetWriter (lines 54-122 of io/sql.py)
+
 - `num_proc=None` → serial write; `num_proc>1` → multiprocessing with `Pool.imap`
 - Each batch: `query_table()` → `to_pandas()` → `df.to_sql()`
 - First batch uses `if_exists` from kwargs; subsequent batches use `if_exists="append"`
@@ -59,6 +63,7 @@ Extended deep-dive into the **datasets v5 SQL module** combined with **DuckDB v1
 ### Advanced SQL Patterns (Verified Working)
 
 #### PIVOT (month × product matrix)
+
 ```python
 result = Dataset.from_sql("""
     PIVOT sales ON product USING SUM(revenue)
@@ -66,6 +71,7 @@ result = Dataset.from_sql("""
 ```
 
 #### Window Functions + CTE
+
 ```python
 result = Dataset.from_sql("""
     WITH ranked AS (
@@ -80,6 +86,7 @@ result = Dataset.from_sql("""
 ```
 
 #### QUALIFY (filter after window)
+
 ```python
 # DuckDB supports QUALIFY: filter window results
 result = Dataset.from_sql("""
@@ -92,6 +99,7 @@ result = Dataset.from_sql("""
 ```
 
 #### LAG/LEAD for time series
+
 ```python
 result = Dataset.from_sql("""
     WITH monthly AS (
@@ -162,6 +170,7 @@ result = con.sql("""
 6. **One split only** — SQL tables don't have native splits; create separate tables for train/test
 
 ### Sources
+
 - datasets source code: `packaged_modules/sql/sql.py` (120 lines)
 - datasets source code: `io/sql.py` (122 lines)
 - Live tests with DuckDB v1.5.5 and datasets v5

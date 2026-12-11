@@ -19,10 +19,12 @@ Use Unsloth if instructed to do so, or one of the following use cases applies:
 ## Supported Models
 
 Unsloth supports many popular models including:
+
 - **Text LLMs**: Llama 3/3.1/3.2/3.3, Qwen 2.5/3, Mistral, Phi-4, Gemma 2/3, LFM2/2.5
 - **Vision LLMs**: Qwen3-VL, Gemma 3, Llama 3.2 Vision, Pixtral
 
 Use Unsloth's pre-optimized model variants when available:
+
 ```python
 # Unsloth-optimized models load faster and use less memory
 model_id = "unsloth/LFM2.5-1.2B-Instruct"      # 4-bit quantized
@@ -94,6 +96,7 @@ trainer.train()
 For LFM2.5 inference, use these recommended generation parameters:
 
 **Instruct models:**
+
 ```python
 temperature = 0.1
 top_k = 50
@@ -102,6 +105,7 @@ repetition_penalty = 1.05
 ```
 
 **Thinking models:**
+
 ```python
 temperature = 0.05
 top_k = 50
@@ -183,6 +187,7 @@ trainer.train()
 ## VLM Dataset Format
 
 VLM datasets should have:
+
 - `images`: List of PIL images or image paths
 - `messages`: Conversation format with image references
 
@@ -255,6 +260,7 @@ model.save_pretrained_gguf("./gguf", tokenizer, quantization_method="q4_k_m")
 For Qwen3-VL models, use these recommended settings:
 
 **Instruct models:**
+
 ```python
 temperature = 0.7
 top_p = 0.8
@@ -262,6 +268,7 @@ presence_penalty = 1.5
 ```
 
 **Thinking models:**
+
 ```python
 temperature = 1.0
 top_p = 0.95
@@ -280,6 +287,7 @@ presence_penalty = 0.0
 ## Example: Full VLM Training Script
 
 See `scripts/unsloth_sft_example.py` for a complete production-ready example that includes:
+
 - Unsloth VLM setup
 - Streaming dataset support
 - Trackio monitoring
@@ -287,6 +295,7 @@ See `scripts/unsloth_sft_example.py` for a complete production-ready example tha
 - CLI arguments
 
 Run locally:
+
 ```bash
 uv run scripts/unsloth_sft_example.py \
     --dataset trl-lib/Capybara \
@@ -295,6 +304,7 @@ uv run scripts/unsloth_sft_example.py \
 ```
 
 Run on HF Jobs:
+
 ```python
 hf_jobs("uv", {
     "script": "<script content>",

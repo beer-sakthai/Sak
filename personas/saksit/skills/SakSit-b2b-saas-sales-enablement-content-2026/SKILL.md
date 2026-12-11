@@ -48,6 +48,7 @@ Use this when building or overhauling a sales enablement content program for a B
 Limit your library to exactly these 5 asset types. Every other asset type must justify its existence against these:
 
 ### 2a. Battle Cards
+
 - **Format:** 1–2 pages max. One card per competitor.
 - **Content per card:**
   - Competitive positioning statement (1 sentence)
@@ -58,17 +59,20 @@ Limit your library to exactly these 5 asset types. Every other asset type must j
 - **Update cadence:** Every 90 days. Add a stale-date to the file title.
 
 ### 2b. Stage-Specific Case Studies
+
 - **Format:** 1-page PDF (awareness) → 2-page with metrics (consideration) → full deck (decision).
 - **Key rule:** Every case study must name a specific, quantified outcome (e.g., "reduced onboarding time by 40%" not "improved efficiency").
 - **Tag each by:** persona (CFO, CTO, VP Eng), industry, deal stage.
 
 ### 2c. ROI Calculator
+
 - **Format:** Interactive Google Sheet or web form.
 - **Usage:** Rep inputs prospect data (team size, current tool spend, time wasted) → calculator outputs dollar savings.
 - **Best for:** Late-stage deals where procurement demands a business case.
 - **Track:** How many calculators are generated per rep per quarter.
 
 ### 2d. Demo Script by Persona
+
 - **Format:** 1-page script with branching paths (CTO path focuses on security, CFO path on cost, VP Eng on DX).
 - **Rules:**
   - Never exceed 10 minutes for the core demo track
@@ -76,6 +80,7 @@ Limit your library to exactly these 5 asset types. Every other asset type must j
   - 5 "optional deep-dive" topics for persona-specific tangents
 
 ### 2e. Objection Response Deck
+
 - **Format:** Slide deck (max 10 slides), one objection per slide.
 - **Each slide:** The exact objection → data refuting it → 1-sentence counter → a case study reference.
 - **Use case:** Prepped before competitive deals or renewals at risk.

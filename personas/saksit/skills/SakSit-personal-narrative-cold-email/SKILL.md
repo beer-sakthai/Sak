@@ -68,24 +68,28 @@ Each email in the sequence has a distinct psychological job:
 | 4 | Day 10 | Close — graceful exit, door stays open | 40-60 words |
 
 ### Email 1 — The Introduction
+
 - Subject: Short, intriguing, story-revealing (e.g. "From a shelter in Cork → building AI agents")
 - Opening: Your hook in one sentence
 - Body: Who you are + what you're building + why it matters
 - CTA: Low-pressure connection ask
 
 ### Email 2 — The Story
+
 - Opens referencing the previous email
 - Deepens the narrative (the 6 cycles, the healing journey)
 - Ties it to the recipient's world (their work, their values)
 - CTA: Continue the conversation
 
 ### Email 3 — Value Offer
+
 - The "no strings" gift: free audit, advice, resource
 - Proves you give before you take
 - Sets a specific timeframe ("I'll send what I find in 48 hours")
 - CTA: Implicit — they reply to accept
 
 ### Email 4 — The Close
+
 - Respectful exit
 - No urgency, no "last chance"
 - Leaves contact info + invitation for later

@@ -32,6 +32,7 @@ The draft comes from a sibling agent (SakSee) and may have formatting artifacts 
 ### Step 2: Adapt per Platform — 3-Platform Pipeline
 
 #### LinkedIn Version (long-form)
+
 - **Format:** Long-form text post (up to 3,000 chars)
 - **Image:** Optional — text-only works well for heavy story content
 - **Structure:** Keep original section headers as plain text → `## Section` → "Section"
@@ -44,6 +45,7 @@ The draft comes from a sibling agent (SakSee) and may have formatting artifacts 
 **Confirmation:** Returns `urn:li:share:<id>`
 
 #### Instagram Version (short + visual)
+
 - **Format:** Photo post (image + caption)
 - **Caption length:** Truncate to ~1,000–1,500 chars (keep the emotional arc, cut detail)
 - **Structure:**
@@ -61,6 +63,7 @@ The draft comes from a sibling agent (SakSee) and may have formatting artifacts 
 **Confirmation:** Returns published media ID; verify via `INSTAGRAM_GET_IG_USER_MEDIA`
 
 #### Facebook Version (medium + link)
+
 - **Format:** Text/link post — shorter than LI, slightly longer than IG. Include the YouTube video link as the anchor.
 - **Structure:**
   - Hook (same opening as IG/LI — the ICU story)

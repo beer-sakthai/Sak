@@ -13,6 +13,7 @@ GITHUB_TOKEN=$(printf "protocol=https\nhost=github.com\n" | git credential fill 
 ```
 
 Then use:
+
 ```bash
 curl -s -H "Authorization: token $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" \
@@ -21,11 +22,13 @@ curl -s -H "Authorization: token $GITHUB_TOKEN" \
 ```
 
 ### When to use
+
 - Always prefer this method. It's the canonical Git credential API.
 - Works with any credential backend (store, cache, osxkeychain, manager-core).
 - The password field reliably contains the token (no parsing ambiguity).
 
 ### Verifying the token works
+
 ```bash
 curl -s -H "Authorization: token $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" \
@@ -42,6 +45,7 @@ GITHUB_TOKEN=$(sed -n 's|.*beer-sakthai:\(.*\)@github.com|\1|p' /opt/data/.git-c
 ```
 
 ### When to use
+
 - Only when `git credential-store get` returns nothing (unusual credential setup).
 - Requires the `.git-credentials` file to exist and be readable.
 - **Pitfall:** `read_file` on `/opt/data/.git-credentials` shows redacted tokens (e.g. `«redacted:github_pat_…»`). The actual file bytes are intact — use terminal `grep` to read them, not `read_file`.
@@ -57,6 +61,7 @@ Checked first — zero effort but usually unset in cron environments.
 ## When No Token Is Available
 
 If extraction fails (no `.git-credentials`, no env var, no credential store entry), fall back to:
+
 1. **Unauthenticated API** — 60 req/hr rate limit, will exhaust quickly
 2. **Composio GitHub MCP** — uses OAuth, bypasses rate limits
 3. **Browser-based CI reading** — `browser_navigate` to Actions tab (see main skill §CI Fallback)
@@ -66,6 +71,7 @@ If extraction fails (no `.git-credentials`, no env var, no credential store entr
 A Python script named `gh` lives at `/opt/data/.local/bin/gh` but is **not the real GitHub CLI**. It's a browser-opener script (function: opens the current repo's GitHub page in a browser window). It accepts flags like `-p` (pulls) and `-s` (settings), **not** `run list` or `auth status`.
 
 **Symptoms of trying to use it as a real CLI:**
+
 ```
 # Attempting gh auth status:
 gh: error: unrecognized arguments: auth status
@@ -75,6 +81,7 @@ gh: error: unrecognized arguments: run list --repo beer-sakthai/Sak --limit 5
 ```
 
 **Detection — check what `gh` resolves to:**
+
 ```bash
 which gh       # → /opt/data/.local/bin/gh
 head -5 $(which gh)  # → #!/opt/data/.local/share/uv/tools/gh/bin/python
