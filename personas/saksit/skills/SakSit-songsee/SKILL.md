@@ -15,6 +15,7 @@ Generate spectrograms and multi-panel audio feature visualizations from audio fi
 ## Prerequisites
 
 Requires [Go](https://go.dev/doc/install):
+
 ```bash
 go install github.com/steipete/songsee/cmd/songsee@latest
 ```

@@ -5,6 +5,7 @@
 ## Why Profile Cards Matter
 
 Unlike regular model cards, the profile card:
+
 - Has **0 downloads by design** — it's a profile, not a downloadable model. This means it won't appear in "low downloads" promotion targets or sorted-by-downloads lists.
 - Is the **first page visitors see** when clicking the author name on any model/dataset/space page.
 - Contains an **ecosystem summary** (model count, dataset count, download badges, family table) that drives discovery of **all** sibling assets.
@@ -75,6 +76,7 @@ Then continue with the standard staleness scan:
 Apply changes in order of impact:
 
 #### a) Badges (highest visibility)
+
 Update the `img.shields.io/badge/` URLs in the badge row. Profile cards typically have 4 badges: models, datasets, spaces, downloads.
 
 ```markdown
@@ -88,6 +90,7 @@ Update the `img.shields.io/badge/` URLs in the badge row. Profile cards typicall
 ```
 
 #### b) Stats table
+
 Update the Metrics table rows:
 
 ```markdown
@@ -101,6 +104,7 @@ Update the Metrics table rows:
 ```
 
 #### c) Section header
+
 Update the claim in the Model Family section header:
 
 ```markdown
@@ -192,6 +196,7 @@ if all_ok:
 ### 6. Record
 
 Record the change in LEARNING_JOURNAL.md with:
+
 - The target profile card and its download count (always 0)
 - Before/after counts (models, datasets, badges)
 - Whether grouped rows were expanded
@@ -201,13 +206,17 @@ Record the change in LEARNING_JOURNAL.md with:
 ## Pitfalls
 
 ### Profile card has 0 downloads — don't treat it as a "low-download problem"
+
 The profile card's 0 downloads is by design (it's a profile page, not a downloadable model). Do NOT flag it as a promotion target or a "needs attention" model in ecosystem reports. Its value is as a gateway, not as a downloadable asset.
 
 ### Badge updates are easy to miss in the middle of content edits
+
 Profile cards have badges embedded in the badge row alongside GitHub links, collection links, and other badges. When editing, scan the ENTIRE badge row — it's easy to update the stats table and header but miss the badges, leaving the page self-contradictory (body says 14 models, badge says 12).
 
 ### Grouped rows compound staleness
+
 A single grouped row like `context-{7b,1.5b,0.5b}-tools` hides not just the individual download counts but also whether each sibling even exists anymore. When you expand grouped rows, you might discover:
+
 - A version that should be deprecated but isn't marked
 - A version that was renamed and the old name is orphaned
 - A model that accumulated downloads (give it a 🏆 if it outpaced larger siblings)
@@ -215,13 +224,17 @@ A single grouped row like `context-{7b,1.5b,0.5b}-tools` hides not just the indi
 Check model existence and downloads for EACH sibling before writing the expanded rows.
 
 ### Profile cards often list "models" that aren't downloadable
+
 The profile repo itself (`Nanthasit/Nanthasit`) appears in the API as a model with 0 downloads. When computing the "models count" for the profile card, decide whether to include or exclude the profile repo itself. Standard practice: include it in the total count (the badge says `14 models` including the profile page) but don't list it in the family table (it would be circular — linking to itself). Document this decision in the LEARNING_JOURNAL entry so future cron runs don't count it differently.
 
 ### If the profile card has a "Story" section, be careful not to disrupt it
+
 Profile cards often have narrative content (origin story, agent descriptions, personal context) that should not be touched during a stats update. When patching, target only the badges, header, stats table, models table, and datasets table. Leave the story, agent descriptions, GitHub links, and footer untouched.
 
 ### Sort order matters for the models table
+
 When expanding grouped rows into individual entries, the sort order should be:
+
 1. By parameter size descending: 7B → 1.5B → 0.5B
 2. Within same size: merged models before LoRA adapters
 3. Within same size and type: newer version before older (v2 before v1)
@@ -230,7 +243,9 @@ When expanding grouped rows into individual entries, the sort order should be:
 This gives visitors a clear hierarchy from "most capable" to "most portable" and helps them choose.
 
 ### Verification must catch ALL stale references
+
 A profile card with 3 stale numbers (badge, body header, stats table) is only 3 `content.replace()` calls to fix, but there are usually 4-5+ locations. Always run a comprehensive check after upload:
+
 1. API value → badge match (e.g., is `models-14` present?)
 2. Badge → stats table match (body table says same number as badge)
 3. Header → table match (header line says same as table)

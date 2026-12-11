@@ -15,6 +15,7 @@ tags:
 # HF Inference Client — Embeddings Patterns (Serverless)
 
 ## Overview
+
 Generate text embeddings via the Hugging Face Inference API at zero cost using `InferenceClient.feature_extraction()` and `InferenceClient.sentence_similarity()`. Covers the serverless (hf-inference) provider, OpenAI-compatible endpoints, and practical patterns for semantic search, clustering, and RAG on a budget.
 
 **Key capabilities:**
@@ -27,6 +28,7 @@ Generate text embeddings via the Hugging Face Inference API at zero cost using `
 **Zero-cost:** Serverless inference via `hf-inference` provider is free with a HF token. No GPU needed. See `references/hf-learnings.md` for full API reference, provider routing details, and advanced patterns.
 
 ## Quick Start
+
 ```python
 from huggingface_hub import InferenceClient
 
@@ -49,6 +51,7 @@ scores = client.sentence_similarity(
 ```
 
 ## Best Practices
+
 1. **Specify model explicitly** — don't rely on default (currently `facebook/bart-base`); use `BAAI/bge-small-en-v1.5` or `sentence-transformers/all-MiniLM-L6-v2` for quality
 2. **Pool embeddings** — most sentence-transformers output per-token vectors; use `mean` or `cls` pooling for sentence-level embeddings
 3. **Normalize** — set `normalize=True` for cosine similarity

@@ -145,6 +145,7 @@ Open your gallery URL (`baseURL`) in a browser and call `await window.mount({ st
 
 - **Monorepos / non-`src` layouts**: change the glob and the id derivation in your gallery (`references/gallery-spec.md`) to match.
 - **Global providers** (theme, i18n, store, router): create a shared `decorator` helper next to the gallery and wrap components in stories; see `references/react.md` / `references/vue.md`.
+
 ## References
 
 - `references/gallery-spec.md` — the gallery endpoint contract to implement (**start here**).

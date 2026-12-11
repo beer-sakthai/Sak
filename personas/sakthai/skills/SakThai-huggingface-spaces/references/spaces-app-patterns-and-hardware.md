@@ -71,7 +71,6 @@ Short version:
 - **Static**: https://huggingface.co/docs/hub/spaces-sdks-static. For built SPAs, set `app_build_command: npm run build` and `app_file: dist/index.html` in frontmatter.
 - **ZeroGPU specifics** (decorator semantics, sizing, AoTI, generators, concurrency, pickle / `gr.State` across the worker boundary): [`references/zerogpu.md`](references/zerogpu.md) — read this whenever the Space targets ZeroGPU.
 
-
 ## 6. Iterate on the Space, not locally
 
 Try to build a release candidate from the user quest locally and push it — then use the live URL as your test loop. The Space environment is the only one that matters; do not try to test locally. `python3 -m py_compile app.py` is the maximum local check worth doing before pushing.
@@ -85,17 +84,21 @@ Once pushed, pick the cheapest update mechanism for each change — hot-reload f
 Don't trust `RUNNING` alone — the app can be running but broken. Four steps, in order:
 
 **A. Alive?** Stage + hardware:
+
 ```bash
 hf spaces info <ns>/<name> --expand runtime
 ```
 
 **B. Logs clean post-boot?** Read the run log to confirm startup finished without warnings or silent fallbacks:
+
 ```bash
 hf spaces logs <ns>/<name> --tail 200
 ```
+
 Look for model-load completion, no import warnings, no "falling back to CPU" / dtype downgrade messages, no `RUNNING` masking a half-broken app.
 
 **C. API actually responds.** With logs still tailing in another terminal (`hf spaces logs <ns>/<name> --follow`), call the endpoint:
+
 ```python
 from gradio_client import Client, handle_file
 import os
@@ -105,10 +108,12 @@ result = c.predict(..., api_name="/generate")
 ```
 
 **D. Sniff output AND logs.** HTTP 200 ≠ correct output. Check both:
+
 ```python
 head = open(result, "rb").read(16)
 # glTF / \x89PNG / RIFF…WEBP / RIFF…WAVE / [4:8]==b"ftyp" → png/jpg/webp/wav/mp4
 ```
+
 And look at the run log emitted during the call — silent fallbacks (model snapping to a different size, missing optional dep, dtype downgrade) only show up there.
 
 Full smoke-test patterns (streaming endpoints, OAuth-gated Spaces, `gr.Server` custom routes): [`references/debugging.md`](references/debugging.md).

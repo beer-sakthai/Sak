@@ -63,6 +63,7 @@ The 10-5-1 cadence: 10 substantive comments, 5 personalized connection requests,
 ## Step-by-Step Implementation
 
 ### Phase 1: Foundation (Week 1)
+
 1. Rewrite headline per formula
 2. Rewrite About section (220 words)
 3. Create custom banner
@@ -72,6 +73,7 @@ The 10-5-1 cadence: 10 substantive comments, 5 personalized connection requests,
 7. Create saved list of 50 ICP accounts
 
 ### Phase 2: Cadence Building (Week 2-3)
+
 1. Start 10-5-1 daily cadence
 2. Post 3-4x/week on personal profile
 3. Optimize connection note if acceptance < 25%
@@ -79,12 +81,14 @@ The 10-5-1 cadence: 10 substantive comments, 5 personalized connection requests,
 5. Log all in CRM
 
 ### Phase 3: Pipeline Generation (Week 4-6)
+
 1. Target 150+ new ICP connections
 2. Move to Touch 2 and 3
 3. Book 3-5 discovery calls/week
 4. Target SSI 70+
 
 ### Phase 4: Optimization (Week 7-8)
+
 1. Analyze signal types that produced most pipeline
 2. Create content pillars around top topics
 3. Target SSI 75+
@@ -119,6 +123,7 @@ The 10-5-1 cadence: 10 substantive comments, 5 personalized connection requests,
 ---
 
 ## Research Sources
+
 - FUBYTE (2026), "B2B LinkedIn Social Selling System 2026"
 - Valley (2026), "LinkedIn Outreach Playbook 2026 (12M Leads)"
 - Gangly (2026), "Social Selling Index: SSI Score Guide"

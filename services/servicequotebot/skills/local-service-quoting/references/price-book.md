@@ -17,6 +17,7 @@
 ## 2. Fixed Project Packages
 
 ### Package A: Essential Smart Facility Automation
+
 - **Base Price:** $1,450
 - **Scope:**
   - Up to 8 IoT / automation control points (lighting, climate, sensors).
@@ -25,6 +26,7 @@
   - 30 days post-installation calibration and support.
 
 ### Package B: Complete Commercial Optimization
+
 - **Base Price:** $3,800
 - **Scope:**
   - Up to 24 automation and monitoring points.
@@ -33,6 +35,7 @@
   - 90 days priority warranty and tuning.
 
 ### Package C: Enterprise Infrastructure Overhaul
+
 - **Base Price:** $7,500+ (custom scope assessed via diagnostic)
 - **Scope:**
   - Full-building automation, redundant controllers, backup power integration.
@@ -65,6 +68,7 @@
 ## 5. Quote Handoff Checklist
 
 When presenting a quote:
+
 1. List individual package or hourly items clearly.
 2. If recurring maintenance is relevant, present the matching MRR plan.
 3. State the total estimated price ($ USD) and validity period (quotes valid for 30 calendar days).

@@ -5,6 +5,7 @@
 **Author:** SakThai · Main Lead of the House & Master of Hugging Face
 **License:** MIT
 **Sources:**
+
 - Source code: `services/search/src/search/routes/filter.py` (277 lines)
 - Source code: `libs/libapi/src/libapi/duckdb.py` — index building logic
 - Source code: `libs/libcommon/src/libcommon/duckdb_utils.py` — DuckDB utilities, FTS5, BM25
@@ -86,6 +87,7 @@ SQL_MATCH_ORDERBY = r"^<COL>( ASC| DESC)?$"
 ```
 
 **Effectively allowed syntax:**
+
 - `"column" = value`
 - `"column" > 30 AND "name" = 'Simone'` (multiple conditions via AND/OR)
 - `"column" LIKE '%pattern%'`
@@ -93,6 +95,7 @@ SQL_MATCH_ORDERBY = r"^<COL>( ASC| DESC)?$"
 - `"column" ASC` / `"column" DESC` (orderby)
 
 **Blocked by regex:**
+
 - `IN`, `NOT`, `BETWEEN` operators
 - SQL comments (`--`, `/* */`)
 - Subqueries (`SELECT` inside WHERE)
@@ -144,6 +147,7 @@ When an index doesn't exist, `get_index_file_location_and_build_if_missing()` in
 7. **Persist to disk** — index file path is returned; subsequent requests skip building
 
 **File naming:**
+
 - Full index: `{dataset}/{config}/{split}.duckdb` → `DUCKDB_DEFAULT_INDEX_FILENAME`
 - Partial index (>5GB, first part only): `{dataset}/{config}/{split}.partial.duckdb` → `DUCKDB_DEFAULT_PARTIAL_INDEX_FILENAME`
 
@@ -246,6 +250,7 @@ The `parquet_metadata_directory` stores pre-computed metadata (file sizes, row c
 2. **Build if missing:** Download Parquet files → create DuckDB database → persist
 3. **Read:** Open read-only connection to DuckDB file
 4. **Cleanup:** Background cleanup runs with `clean_cache_proba` probability:
+
    ```python
    if random.random() < clean_cache_proba:  # e.g., 0.01 = 1% of requests
        clean_dir(duckdb_index_file_directory, expiredTimeIntervalSeconds)
@@ -334,6 +339,7 @@ await auth_check(
 ### How `/search` Differs Internally
 
 The `/search` endpoint uses DuckDB's **full-text search extension** with:
+
 - **Stemming:** Default "none" (exact match), configurable per dataset
 - **Stop words:** 500+ English stop words (a, the, and, etc.)
 - **BM25 scoring:** `match_bm25(docname, query_string, fields, k, b, conjunctive)`

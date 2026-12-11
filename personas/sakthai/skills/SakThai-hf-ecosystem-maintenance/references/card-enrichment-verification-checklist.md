@@ -64,6 +64,7 @@ python3 scripts/verify-card-structure.py <repo_id> --type model --counts "13 6 3
 ```
 
 The script checks for:
+
 - Ecosystem count (models/datasets/Spaces) in card body
 - Collection link present
 - "Growing the ecosystem" section with low-download gems CTAs
@@ -77,6 +78,7 @@ The script checks for:
 Exit code 0 = all checks pass. Output includes PASS/FAIL per check for easy debugging.
 
 Example:
+
 ```bash
 # After enriching a model card:
 python3 scripts/verify-card-structure.py Nanthasit/sakthai-context-7b-merged

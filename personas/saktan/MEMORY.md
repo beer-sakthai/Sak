@@ -1,4 +1,5 @@
 # MEMORY.md — SakTan 📗
+>
 > *Daily Briefings, Close-the-Day, Weekly Reviews, Alert Filtering, Ban Tally, Stalled Joy Check & Cron Proposals — Memory Store & Execution Registry*
 
 ---
@@ -79,6 +80,7 @@ sakthai memory --persona saktan deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🏠 Zero-Cost Execution & Streamable HTTP MCP (`config/mcp.json`)**:
   - Runs on local Ollama (`sakthai` model) with zero API spend for local reasoning
   - Remote streamable-http MCP servers (`microsoft365`, `microsoft-learn`, `gemini-api-docs`) alongside built-in memory, calendar, and mail tools (`list_calendar_events`, `create_calendar_event`, `read_outlook_mail`, `send_telegram_message`)

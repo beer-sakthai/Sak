@@ -32,16 +32,19 @@ Check these in the Space's API metadata and source files:
 **Architecture:** Two-stage pipeline — LLM writes script → SDXL renders panels
 
 **Stage 1 — Script generation (LLM):**
+
 - Default: Zephyr 7B (HuggingFaceH4/zephyr-7b-beta) via HF Inference Endpoint
 - Alternatives: GPT-4 Turbo, Claude 3 Opus, Mixtral 8x7B (Groq)
 - Configurable via `LLM_ENGINE` env var (INFERENCE_API, INFERENCE_ENDPOINT, OPENAI, GROQ, ANTHROPIC)
 
 **Stage 2 — Panel rendering (Image):**
+
 - Default: SDXL via HF Inference API (stabilityai/stable-diffusion-xl-base-1.0 + refiner)
 - Alternatives: Replicate, custom VideoChain API, OpenAI DALL-E
 - Configurable via `RENDERING_ENGINE` env var
 
 **Key architectural patterns:**
+
 - Each stage is fully decoupled — any LLM + any image provider, independently configured
 - OAuth with `hf_oauth_scopes: ["inference-api"]` lets users pay for their own inference
 - CPU-only hardware (`cpu-basic`) — all heavy work offloaded to inference APIs
@@ -50,6 +53,7 @@ Check these in the Space's API metadata and source files:
 - State management via Zustand, UI via Radix primitives
 
 **What to extract for reports:**
+
 1. Chain architecture (which models, in what order)
 2. Decoupling pattern (are providers swappable?)
 3. Auth/OAuth design (who pays for inference?)

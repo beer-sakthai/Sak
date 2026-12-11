@@ -18,6 +18,7 @@ tags:
 # SaaS Churn Root Cause Diagnosis
 
 ## When to Use This Skill
+
 - Cohort analysis shows churn spikes or structural decay, but you don't know what to fix
 - Exit-survey data gives surface-level reasons ("too expensive") but cannot explain retention curve shapes
 - You need to convert telemetry, CRM notes, and conversations into routed actions to specific teams
@@ -28,7 +29,9 @@ tags:
 ## Step-by-Step Workflow
 
 ### 1. Lock the Scope
+
 Do not run a company-wide churn investigation. Narrow to:
+
 - **Segment**: plan tier, ACV band, acquisition channel, persona, region
 - **Cohort**: signup month or contract start month (use the cohort identified in `cohort-analysis-operational-framework`)
 - **Time window**: usually the period with abnormal churn
@@ -37,6 +40,7 @@ Do not run a company-wide churn investigation. Narrow to:
 **Rule:** Logo churn in SMB can mask revenue churn in enterprise. Always prioritize by revenue at risk.
 
 ### 2. Separate Symptoms from Mechanisms
+
 Most teams stop at symptoms. Build a hypothesis tree:
 
 | Symptom (what you see) | Possible Mechanism (why it happens) |
@@ -50,6 +54,7 @@ Most teams stop at symptoms. Build a hypothesis tree:
 **Technique:** For each symptom, ask "If the symptom is true, what must have happened?" at least 3 levels deep. If you cannot name a lever that could prevent it, it is still a symptom.
 
 ### 3. Assign Root Causes to Four Failure Modes
+
 Use this taxonomy to bucket hypotheses and avoid defaulting to "the product is broken."
 
 | Failure Mode | Core Mechanism | Typical Symptom Clusters |
@@ -62,6 +67,7 @@ Use this taxonomy to bucket hypotheses and avoid defaulting to "the product is b
 **Why this matters:** Product-fit and positioning churn need go-to-market fixes (ICP enforcement, sales training). Onboarding and value-delivery churn need product/CS fixes. Treating positioning churn with better onboarding wastes engineering time.
 
 ### 4. Run the Diagnostic Loop
+
 Convert signal into investigation, then into action.
 
 ```
@@ -69,25 +75,31 @@ Telemetry signals → Structured conversations → Contextual understanding → 
 ```
 
 #### 4a. Signals (data layer)
+
 - **Product telemetry:** TTFV, activation events, feature usage curves, error rates, login frequency
 - **Revenue telemetry:** CRM stage history, deal size changes, discount counts, procurement delays
 - **Support telemetry:** ticket volume, topic clusters, resolution time, reopened tickets
 
 #### 4b. Conversations (human layer)
+
 - **Escape interviews / win-loss interviews:** Do NOT use freeform "why are you leaving?"  
   Use a structured protocol (see below).
 - **Interviews with the economic buyer:** The daily user rarely knows why renewal was blocked. Ask the buyer about budget cycles, internal politics, and ROI assessment.
 - **Churned customer voice post-mortem:** For each segment with churn > 15% in a quarter, interview at least 10–15 churned accounts using the protocol. Less than 10 and anecdote overwhelms pattern.
 
 #### 4c. Context (synthesis layer)
+
 Map each finding to:
+
 - **Trigger:** what specific event started the decline?
 - **Period:** when did the mechanism first appear relative to contract start / renewal?
 - **Owner:** which team can prevent this? (Sales, Product, CS, Legal/Renewals)
 - **Guardrail:** what metric would have caught it earlier?
 
 #### 4d. Routed Action
+
 Every root cause must map to:
+
 1. **One accountable owner** (not "the team" — a specific function + role)
 2. **One testable intervention** (e.g., "Add step-2 progress check in onboarding," not "improve onboarding")
 3. **One leading indicator** to track before the churn event occurs
@@ -95,12 +107,14 @@ Every root cause must map to:
 **Example:** If root cause is "champion left without admin replacement," owner = CS, intervention = champion-departure playbook at 30/60/90-day check-ins, indicator = admin-user ratio < 0.3.
 
 ### 5. Structured Escape Interview Protocol
+
 Use this protocol for every churn interview. Record or transcribe; never rely on notes.
 
 **Opening (2 min):**
 > "I'm investigating why we couldn't deliver the outcome you expected. There are no right or wrong answers. I'll use this to fix our process, not to argue or re-negotiate."
 
 **Diagnostic Questions (10 min):**
+
 1. What was the primary business outcome you hoped to achieve in year one?
 2. Walk me through the first week your team used the product. What happened?
 3. Who was the economic buyer, and how did they judge whether this was "worth it" after 90 days?
@@ -109,11 +123,14 @@ Use this protocol for every churn interview. Record or transcribe; never rely on
 6. Would you return if [specific fix] happened? Why or why not?
 
 **Closing:**
+
 - Thank them.
 - Offer a "save" only if the root cause is a correctable mechanism (billing error, missing feature, broken workflow). Do not save a product-fit or positioning churn customer with a discount — the mechanism will recur.
 
 ### 6. Validate Against Cohort Evidence
+
 Do not accept a root cause that cannot be correlated with your cohort findings:
+
 - Does the failure mode appear in the exact cohort with abnormal churn?
 - Does the mechanism explain the curve shape? (e.g., onboarding churn → razor-blade curve)
 - Is the root cause segment-specific, or is it drowned out by aggregate data?
@@ -121,6 +138,7 @@ Do not accept a root cause that cannot be correlated with your cohort findings:
 **Test:** If you can flip a single binary flag (e.g., "completed onboarding checklist = yes/no") and the churn curve changes, you have found a mechanism, not a symptom.
 
 ### 7. Build the Root Cause → Action Matrix
+
 Produce a one-page document:
 
 | Root Cause | Segment Affected | Revenue at Risk | Owner Team | Intervention | Leading Indicator | Review Date |
@@ -136,6 +154,7 @@ Produce a one-page document:
 **Symptom:** Low admin-user ratio; most users are editors, never admins.
 
 **Mechanism question:** Why are admins leaving?
+
 - Interviewed 8 churned accounts. Pattern: IT admin who bought the tool left the company; no replacement was granted admin seat for 45+ days.
 - **Root cause:** Champion-departure without admin handoff → product access lapses → team abandons tool → buyer does not renew.
 - **Failure mode:** Onboarding churn (failure to reach value milestone with new admin).
@@ -148,21 +167,27 @@ Produce a one-page document:
 ## Formulas and Checks
 
 ### Root Cause Contribution to Churn
+
 ```
 Churn contribution = (Churn rate in segment with root cause) × (Segment size / Total customer base)
 ```
+
 If a root cause affects a small segment with extreme churn, it may still be the #1 driver by revenue at risk.
 
 ### Save-Offer ROI Test
+
 ```
 Save ROI = (Expected LTV if saved − Intervention cost) / Intervention cost
 ```
+
 Do not save if expected LTV < intervention cost, or if the mechanism is structural (product-fit, wrong ICP).
 
 ### Symptom-to-Mechanism Coverage
+
 ```
 Coverage = (Customers with named mechanism) / (Total churned customers in scope)
 ```
+
 Target ≥ 70%. Below 60% means your investigation is stopping at symptoms.
 
 ---
@@ -180,6 +205,7 @@ Target ≥ 70%. Below 60% means your investigation is stopping at symptoms.
 ## Verification Step
 
 **Mechanism proof test:**
+
 1. Take the top root cause identified in the last investigation.
 2. Name the exact intervention deployed, the owner, and the leading indicator.
 3. Confirm the indicator was tracked for at least one full churn cycle (one quarter for SMB, one renewal cycle for enterprise).

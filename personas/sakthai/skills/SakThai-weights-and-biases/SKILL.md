@@ -14,6 +14,7 @@ tags:
 ## When to Use This Skill
 
 Use Weights & Biases (W&B) when you need to:
+
 - **Track ML experiments** with automatic metric logging
 - **Visualize training** in real-time dashboards
 - **Compare runs** across hyperparameters and configurations
@@ -468,6 +469,7 @@ wandb.log({"conf_mat": wandb.plot.confusion_matrix(
 ### Reports
 
 Create shareable reports in W&B UI:
+
 - Combine runs, charts, and text
 - Markdown support
 - Embeddable visualizations

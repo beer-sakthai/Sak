@@ -5,12 +5,14 @@ This document serves as the foundational context and instructional guide for ope
 ---
 
 ## 1. Project Overview
+
 **House of Sak** is a local-first, provider-agnostic AI agent workspace built with Python (core agent/loop/memory), Next.js (dashboard), and Model Context Protocol (MCP). It revolves around six distinct personas sharing a common core architecture.
 
 ### Key Architecture & Technologies
+
 - **Core Package**: Python 3.11+, using `uv` for environment & package management.
 - **Agent Architecture**: Tool-using agent loop (`agent/loop.py`), retries, dry-run preflight, and Model Context Protocol (MCP) support.
-- **Personas (6)**: 
+- **Personas (6)**:
   - `SakThai` (lead / HF Master)
   - `SakSee` (web / browser specialist)
   - `SakJules` (GitHub / CI/CD master)
@@ -26,6 +28,7 @@ This document serves as the foundational context and instructional guide for ope
 ## 2. Building, Running, and Testing
 
 ### Setup & Requirements
+
 - **Python**: 3.11+ (managed via `uv`)
 - **Node.js**: 22+ (for Next.js dashboard)
 - Ensure `.env` is configured (copy from `.env.example`).
@@ -33,9 +36,10 @@ This document serves as the foundational context and instructional guide for ope
 ### Essential CLI Commands
 
 #### Python Core & CLI (`sakthai`)
+
 - **Install Dependencies**: `uv sync --all-extras`
 - **Run Tests**: `uv run pytest` or `make test`
-- **Check Environment / Status**: 
+- **Check Environment / Status**:
   - `uv run sakthai status`
   - `uv run sakthai doctor --json`
 - **Uniform Output Contract (`sak.cli/v1`)**:
@@ -51,6 +55,7 @@ This document serves as the foundational context and instructional guide for ope
   - `uv run sakthai mcp tools [--persona <name>]`
 
 #### Dashboard (`apps/sak_agent_dashboard`)
+
 - **Install**: `cd apps/sak_agent_dashboard && npm install`
 - **Development**: `npm run dev`
 - **Build**: `npm run build`

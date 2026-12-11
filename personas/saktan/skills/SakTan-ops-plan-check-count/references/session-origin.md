@@ -7,6 +7,7 @@ Created July 23, 2026 after Beer explicitly required three disciplines:
 Beer said: *"to plan before action, checks before report, counting before said it"*
 
 This came after a session where I:
+
 - Made assumptions without verifying (said he started a company — wrong)
 - Misspelled agent names (Sakuiles instead of SakJules)
 - Reported numbers without re-checking (188 skills counted once and cached)

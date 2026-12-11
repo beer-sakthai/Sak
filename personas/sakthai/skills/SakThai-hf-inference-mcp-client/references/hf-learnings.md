@@ -30,6 +30,7 @@ huggingface_hub/inference/_mcp/
 ### Public API
 
 `MCPClient` is exported at the top level of `huggingface_hub`:
+
 ```python
 from huggingface_hub import MCPClient
 ```
@@ -60,6 +61,7 @@ Creates an `AsyncInferenceClient` internally. At least one of `model` or `base_u
 ### 3.2 Context Manager
 
 `MCPClient` is an async context manager:
+
 ```python
 async with MCPClient(model="Qwen/Qwen2.5-72B-Instruct") as client:
     ...
@@ -81,6 +83,7 @@ async def add_mcp_server(
 This is the core method that connects to an MCP server and discovers its tools.
 
 **Stdio servers** (local process):
+
 ```python
 await client.add_mcp_server(
     type="stdio",
@@ -93,6 +96,7 @@ await client.add_mcp_server(
 ```
 
 **SSE servers** (remote streaming):
+
 ```python
 await client.add_mcp_server(
     type="sse",
@@ -105,6 +109,7 @@ await client.add_mcp_server(
 ```
 
 **HTTP servers** (StreamableHTTP):
+
 ```python
 await client.add_mcp_server(
     type="http",
@@ -118,6 +123,7 @@ await client.add_mcp_server(
 ```
 
 #### Internal flow:
+
 1. Creates appropriate MCP transport (`stdio_client`, `sse_client`, or `streamablehttp_client`)
 2. Creates a `ClientSession` with the transport streams, identifying as `"huggingface_hub.MCPClient"` with the library version
 3. Calls `session.initialize()` to establish the MCP connection
@@ -159,6 +165,7 @@ User messages → model streaming → tool call detected → call MCP tool → y
 #### Tool call handling
 
 The method handles:
+
 - **Multiple parallel tool calls** — the model can request several tool calls in one turn
 - **Streaming arguments** — tool call arguments are accumulated across chunks, with `final_tool_calls[idx].function.arguments += ...`
 - **JSON parse errors** — if the model generates invalid JSON for tool arguments, it yields an error message as a tool result
@@ -200,6 +207,7 @@ class Agent(MCPClient):
   > "You are an agent - please keep going until the user's query is completely resolved... You MUST plan extensively before each function call..."
 
 - **Default agent config** (when no agent_path is given):
+
   ```json
   {
     "model": "Qwen/Qwen2.5-72B-Instruct",
@@ -246,6 +254,7 @@ The agent loop:
 #### Exit Tools
 
 Two built-in tools signal the agent to stop:
+
 - **`task_complete`**: Called when the task is fully resolved
 - **`ask_question`**: Called when the agent needs more info from the user
 
@@ -313,6 +322,7 @@ The agent config is a JSON file (`agent.json`) following the `AgentConfig` type:
 #### Input Variables
 
 Configs support `${input:VAR_NAME}` syntax for injecting values at startup:
+
 - At launch, prompts user for each input variable
 - Values are substituted into `env` (stdio), `headers` (SSE/HTTP), and `apiKey` fields
 - If left empty, reads from the corresponding environment variable

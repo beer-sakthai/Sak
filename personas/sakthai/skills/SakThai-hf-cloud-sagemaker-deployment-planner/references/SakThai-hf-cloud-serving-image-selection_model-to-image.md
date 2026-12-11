@@ -45,6 +45,7 @@ Deploy generative rerankers exactly like a vLLM LLM deployment (`SM_VLLM_*` env 
 This is the default for **every** vLLM deployment, not a suggestion. The AWS vLLM repo further down is strictly a compatibility escape hatch.
 
 URI pattern (from AWS catalog → "HuggingFace vLLM Inference"):
+
 ```
 763104351884.dkr.ecr.<region>.amazonaws.com/huggingface-vllm:<version>-transformers<tv>-gpu-py<py>-cu<cuda>-ubuntu22.04
 ```
@@ -58,6 +59,7 @@ For multimodal models (vision-language, audio, any-to-any) use the sibling `hugg
 ## AWS vLLM DLC (fallback only)
 
 Use **only** when no `huggingface-vllm` tag is compatible with the model (a verified architecture/feature gap, not an assumed one) or the target region has no `huggingface-vllm` tag at all. This repo usually lists a **newer vLLM version** than `huggingface-vllm` — that alone is never a reason to pick it. If you are reading this section because the version number here is higher, go back to `huggingface-vllm`. URI pattern (from AWS catalog):
+
 ```
 763104351884.dkr.ecr.<region>.amazonaws.com/vllm:<version>-gpu-py<py>-cu<cuda>-ubuntu22.04-sagemaker
 ```
@@ -78,6 +80,7 @@ Two variants:
 - Repo `tei-cpu` — CPU build
 
 Pick by instance type:
+
 - `ml.g*`, `ml.p*`, `ml.inf*` → `tei` (GPU)
 - `ml.c*`, `ml.m*`, `ml.t*` → `tei-cpu` (CPU)
 

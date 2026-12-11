@@ -51,6 +51,7 @@ Audit your product surface area for page patterns with high repeatability:
 | Feature pages | "[Feature] in [Product]" | 200–1,000/mo |
 
 **Validation criteria for a pattern:**
+
 - At least 100 keyword variants with >50 monthly searches each
 - 3+ distinct data fields available per variant (not just a name swap)
 - Genuine user intent behind each variant (transactional or commercial investigation)
@@ -60,12 +61,14 @@ Audit your product surface area for page patterns with high repeatability:
 A defensible programmatic template has three layers:
 
 ### Layer 1: Fixed Skeleton (same on every page)
+
 - Layout, navigation, footer
 - Global structured data (Organization, site)
 - Primary CTA placement, trust signals
 - Responsive design, Core Web Vitals optimised
 
 ### Layer 2: Variable Blocks (template-driven, populated from DB)
+
 - Page title and H1 (programmatically generated from data fields)
 - Meta description and Open Graph tags
 - Breadcrumb schema
@@ -74,6 +77,7 @@ A defensible programmatic template has three layers:
 - Pricing mention or starting price
 
 ### Layer 3: Always-Unique Blocks (the reason Google indexes)
+
 - **Worked example** — A real screenshot or configuration note (sourced from support tickets, onboarding, or solutions engineers)
 - **User quote or testimonial** — 1–2 sentence first-person perspective from a verified user
 - **Dynamic FAQ** — 3–5 questions with answers sourced from your help docs or support data (unique per page)

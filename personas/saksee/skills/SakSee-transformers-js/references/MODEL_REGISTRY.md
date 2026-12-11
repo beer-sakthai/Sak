@@ -3,6 +3,7 @@
 In Transformers.js v4, `ModelRegistry` provides a preflight API for model assets. You can inspect required files, estimate total download size, check cache state, and clear cached artifacts before calling `pipeline()`.
 
 This is useful for production UX where you want to:
+
 - show accurate download estimates before loading,
 - support offline-first flows,
 - avoid surprise bandwidth usage,

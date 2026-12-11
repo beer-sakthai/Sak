@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-inference-client-openai-compatibility-and-structured-outputs — Inference Client OpenAI API Compatibility & Structured Outputs Deep Dive (Topic #262)
 
 ### Summary
+
 Comprehensive deep-dive on Hugging Face `InferenceClient`'s OpenAI API compatibility layer and structured output capabilities. Covers the OpenAI-compatible `client.chat.completions.create()` syntax (drop-in replacement for `openai.OpenAI`), JSON Schema and regex grammar for structured outputs via `response_format`, JSON mode vs structured outputs distinction, function/tool calling with OpenAI-compatible schemas, streaming support, full parameter reference, provider compatibility matrix, and practical patterns for each feature.
 
 ### Source
+
 - HF InferenceClient docs (guides/inference): https://huggingface.co/docs/huggingface_hub/main/en/guides/inference
 - HF InferenceClient API reference: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/inference_client
 - InferenceClient.chat_completion: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/inference_client#huggingface_hub.InferenceClient.chat_completion
@@ -13,6 +15,7 @@ Comprehensive deep-dive on Hugging Face `InferenceClient`'s OpenAI API compatibi
 - OpenAI Python client: https://github.com/openai/openai-python
 
 ### Skill
+
 hf-inference-client-openai — Hugging Face InferenceClient OpenAI compatibility deep reference: chat.completions.create API, structured outputs (JSON Schema/regex), JSON mode, function calling, streaming, full parameter surface, 17+ provider support, and drop-in OpenAI migration patterns
 
 ---
@@ -49,6 +52,7 @@ for chunk in output:
 ```
 
 Key points:
+
 - `client.chat.completions.create()` maps to `InferenceClient.chat_completion()` internally
 - The same `model` parameter accepts HF Hub model IDs or Inference Endpoint URLs
 - `base_url` is set at initialization time (not per-call) for custom endpoints
@@ -340,24 +344,29 @@ As of 2026-07-25, these providers support `chat_completion()`:
 Two authentication paths:
 
 **1. Routed through Hugging Face (proxy mode):**
+
 ```python
 client = InferenceClient(
     provider="together",
     api_key="hf_****"  # Your HF User Access Token
 )
 ```
+
 Usage billed to HF account. HF acts as proxy with provider keys.
 
 **2. Direct provider access:**
+
 ```python
 client = InferenceClient(
     provider="together",
     api_key="tgp_****"  # Direct Together AI API key
 )
 ```
+
 Usage billed to your provider account directly.
 
 **3. Local token (auto-detected):**
+
 ```python
 # Uses token from `huggingface-cli login`
 client = InferenceClient(provider="together")
@@ -368,6 +377,7 @@ client = InferenceClient(provider="together")
 ### 9. Response Types
 
 #### Non-streaming (`ChatCompletionOutput`)
+
 ```python
 output = client.chat.completions.create(...)
 # output.choices[0].message.content       → str
@@ -379,6 +389,7 @@ output = client.chat.completions.create(...)
 ```
 
 #### Streaming (`ChatCompletionStreamOutput`)
+
 ```python
 for chunk in stream:
     # chunk.choices[0].delta.content       → str | None

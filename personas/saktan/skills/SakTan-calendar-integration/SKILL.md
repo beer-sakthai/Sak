@@ -30,6 +30,7 @@ list events for the requested range. Default range is **today** unless Beer
 asks for the week or a specific date.
 
 For each event, surface:
+
 - Time and title (skip attendee lists and descriptions unless asked).
 - Whether it's back-to-back with the previous/next event (no buffer).
 

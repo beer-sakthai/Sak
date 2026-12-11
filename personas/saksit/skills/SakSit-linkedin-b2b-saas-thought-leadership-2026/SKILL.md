@@ -16,6 +16,7 @@ tags:
 # LinkedIn B2B SaaS Thought Leadership Strategy 2026
 
 ## Overview
+
 LinkedIn's 2026 algorithm rewards **dwell time (Depth Score)** over reaction counts. Native document carousels and video retain attention; external links are penalized. Thought leadership is built person-to-person: founder profiles now generate 3-5x more engagement than company pages.
 
 This skill gives you a proven, research-backed playbook for LinkedIn organic growth tailored to B2B SaaS.
@@ -117,6 +118,7 @@ Posting alone is not enough. The algorithm weights **comment velocity** and **re
 ## Step 7: Do's and Don'ts
 
 ### DO
+
 - Post from your **personal profile** (founder/exec). Company page engagement is 3-10x lower.
 - Use **native carousels** (PDF upload) for high-depth content.
 - Write **specific, falsifiable claims**: "We increased trial-to-paid by 27% in 90 days" not "Our product improves conversion."
@@ -125,6 +127,7 @@ Posting alone is not enough. The algorithm weights **comment velocity** and **re
 - **Optimize your profile** as a landing page (headline, about, featured, CTA).
 
 ### DON'T
+
 - Post external links directly in the post body (algorithm penalty).
 - Use engagement-bait: "Like if you agree, comment for part 2" — it's detected and suppressed.
 - Publish more than 5 posts/day (reach cap kicks in).

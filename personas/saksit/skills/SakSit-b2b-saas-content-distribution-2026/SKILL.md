@@ -18,6 +18,7 @@ A practical guide to getting your content seen by the right audience — using p
 ## When to Use This Skill
 
 Use this skill when you need to:
+
 - Plan distribution BEFORE content production
 - Build a multi-channel amplification system for pillar content
 - Optimize content for AI search engines (ChatGPT, Perplexity, Gemini, Google AI Overviews)
@@ -42,6 +43,7 @@ Successful B2B SaaS distribution in 2026 follows a **70-20-10 investment model**
 ### Step 1: Distribution Audit
 
 Before creating new content, audit your current state:
+
 - List every channel you currently distribute content on
 - Measure current reach (impressions, shares, CTR) per channel
 - Identify channels with highest pipeline influence vs. highest vanity metrics
@@ -70,6 +72,7 @@ Design one pillar asset to produce 10+ distribution formats:
 Use separate models for different goals:
 
 **Tier 1 — Lead Generation Syndication (Paid)**
+
 - Use networks: TechTarget, NetLine, Madison Logic, or Demandbase
 - Format: gated assets (whitepapers, research reports)
 - Cost: $30–$150 per validated lead
@@ -77,6 +80,7 @@ Use separate models for different goals:
 - Budget: allocate 15–25% of total distribution budget
 
 **Tier 2 — Editorial Syndication (Earned/Paid)**
+
 - Channels: native advertorials in industry newsletters, niche publications
 - Format: bylined articles, co-branded research, expert quotes
 - Cost: $500–$5,000 per placement (varies by publication)
@@ -84,6 +88,7 @@ Use separate models for different goals:
 - Always include cross-domain canonical tag on syndicated pages
 
 **Tier 3 — Owned-Account Distribution (Organic)**
+
 - Leverage employee social accounts (executives, subject-matter experts)
 - Use employee advocacy tools: EveryoneSocial, GaggleAMP, DSMN8, Ambassify
 - Benchmark: employees reach 3–8x more organically than company pages
@@ -93,6 +98,7 @@ Use separate models for different goals:
 ### Step 4: AI Search Optimization
 
 Content that ranks in AI search summaries gets 340% more visibility:
+
 - Structure content to answer definitive questions directly
 - Use original research data — AI models prioritize unique, citeable claims
 - Earn citations via "citation stacking": get mentioned on Reddit, Wikipedia, trusted industry publications

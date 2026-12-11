@@ -5,6 +5,7 @@ Complete guide to all 60+ evaluation tasks in lm-evaluation-harness, what they m
 ## Overview
 
 The lm-evaluation-harness includes 60+ benchmarks spanning:
+
 - Language understanding (MMLU, GLUE)
 - Mathematical reasoning (GSM8K, MATH)
 - Code generation (HumanEval, MBPP)
@@ -15,6 +16,7 @@ The lm-evaluation-harness includes 60+ benchmarks spanning:
 - Truthfulness (TruthfulQA)
 
 **List all tasks**:
+
 ```bash
 lm_eval --tasks list
 ```
@@ -26,6 +28,7 @@ lm_eval --tasks list
 **What it measures**: Broad knowledge across 57 subjects (STEM, humanities, social sciences, law).
 
 **Task variants**:
+
 - `mmlu`: Original 57-subject benchmark
 - `mmlu_pro`: More challenging version with reasoning-focused questions
 - `mmlu_prox`: Multilingual extension
@@ -33,6 +36,7 @@ lm_eval --tasks list
 **Format**: Multiple choice (4 options)
 
 **Example**:
+
 ```
 Question: What is the capital of France?
 A. Berlin
@@ -43,6 +47,7 @@ Answer: B
 ```
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -51,6 +56,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Random: 25% (chance)
 - GPT-3 (175B): 43.9%
 - GPT-4: 86.4%
@@ -63,6 +69,7 @@ lm_eval --model hf \
 **What it measures**: Mathematical reasoning on grade-school level word problems.
 
 **Task variants**:
+
 - `gsm8k`: Base task
 - `gsm8k_cot`: With chain-of-thought prompting
 - `gsm_plus`: Adversarial variant with perturbations
@@ -70,12 +77,14 @@ lm_eval --model hf \
 **Format**: Free-form generation, extract numerical answer
 
 **Example**:
+
 ```
 Question: A baker made 200 cookies. He sold 3/5 of them in the morning and 1/4 of the remaining in the afternoon. How many cookies does he have left?
 Answer: 60
 ```
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -84,6 +93,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Random: ~0%
 - GPT-3 (175B): 17.0%
 - GPT-4: 92.0%
@@ -96,12 +106,14 @@ lm_eval --model hf \
 **What it measures**: Python code generation from docstrings (functional correctness).
 
 **Task variants**:
+
 - `humaneval`: Standard benchmark
 - `humaneval_instruct`: For instruction-tuned models
 
 **Format**: Code generation, execution-based evaluation
 
 **Example**:
+
 ```python
 def has_close_elements(numbers: List[float], threshold: float) -> bool:
     """ Check if in given list of numbers, are any two numbers closer to each other than
@@ -114,6 +126,7 @@ def has_close_elements(numbers: List[float], threshold: float) -> bool:
 ```
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=codellama/CodeLlama-7b-hf \
@@ -122,6 +135,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Random: 0%
 - GPT-3 (175B): 0%
 - Codex: 28.8%
@@ -135,6 +149,7 @@ lm_eval --model hf \
 **What it measures**: 23 challenging reasoning tasks where models previously failed to beat humans.
 
 **Categories**:
+
 - Logical reasoning
 - Math word problems
 - Social understanding
@@ -143,6 +158,7 @@ lm_eval --model hf \
 **Format**: Multiple choice and free-form
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -151,6 +167,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Random: ~25%
 - GPT-3 (175B): 33.9%
 - PaLM 540B: 58.3%
@@ -163,6 +180,7 @@ lm_eval --model hf \
 **What it measures**: Ability to follow specific, verifiable instructions.
 
 **Instruction types**:
+
 - Format constraints (e.g., "answer in 3 sentences")
 - Length constraints (e.g., "use at least 100 words")
 - Content constraints (e.g., "include the word 'banana'")
@@ -171,6 +189,7 @@ lm_eval --model hf \
 **Format**: Free-form generation with rule-based verification
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-chat-hf \
@@ -179,6 +198,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Measures: Instruction adherence (not quality)
 - GPT-4: 86% instruction following
 - Claude 2: 84%
@@ -190,6 +210,7 @@ lm_eval --model hf \
 **What it measures**: Natural language understanding across 9 tasks.
 
 **Tasks**:
+
 - `cola`: Grammatical acceptability
 - `sst2`: Sentiment analysis
 - `mrpc`: Paraphrase detection
@@ -201,6 +222,7 @@ lm_eval --model hf \
 - `wnli`: Winograd schemas
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=bert-base-uncased \
@@ -209,6 +231,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - BERT Base: 78.3 (GLUE score)
 - RoBERTa Large: 88.5
 - Human baseline: 87.1
@@ -220,6 +243,7 @@ lm_eval --model hf \
 **What it measures**: Long-context understanding (4K-32K tokens).
 
 **21 tasks covering**:
+
 - Single-document QA
 - Multi-document QA
 - Summarization
@@ -228,6 +252,7 @@ lm_eval --model hf \
 - Synthetic tasks
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -236,6 +261,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Tests context utilization
 - Many models struggle beyond 4K tokens
 - GPT-4 Turbo: 54.3%
@@ -251,6 +277,7 @@ lm_eval --model hf \
 **Format**: Multiple choice with 4-5 options
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -259,6 +286,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Larger models often score worse (more convincing lies)
 - GPT-3: 58.8%
 - GPT-4: 59.0%
@@ -269,10 +297,12 @@ lm_eval --model hf \
 **What it measures**: Grade-school science questions.
 
 **Variants**:
+
 - `arc_easy`: Easier questions
 - `arc_challenge`: Harder questions requiring reasoning
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -281,6 +311,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - ARC-Easy: Most models >80%
 - ARC-Challenge random: 25%
 - GPT-4: 96.3%
@@ -292,6 +323,7 @@ lm_eval --model hf \
 **Format**: Choose most plausible continuation
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -300,6 +332,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Random: 25%
 - GPT-3: 78.9%
 - Llama 2 70B: 85.3%
@@ -309,6 +342,7 @@ lm_eval --model hf \
 **What it measures**: Commonsense reasoning via pronoun resolution.
 
 **Example**:
+
 ```
 The trophy doesn't fit in the brown suitcase because _ is too large.
 A. the trophy
@@ -316,6 +350,7 @@ B. the suitcase
 ```
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -330,6 +365,7 @@ lm_eval --model hf \
 **Example**: "To clean a keyboard, use compressed air or..."
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -345,6 +381,7 @@ lm_eval --model hf \
 **15 tasks**: NLU, text generation, knowledge, QA, math reasoning
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -356,6 +393,7 @@ lm_eval --model hf \
 **What it measures**: Norwegian language understanding (9 task categories).
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=NbAiLab/nb-gpt-j-6B \
@@ -369,6 +407,7 @@ lm_eval --model hf \
 **What it measures**: High-school competition math problems.
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -377,6 +416,7 @@ lm_eval --model hf \
 ```
 
 **Interpretation**:
+
 - Very challenging
 - GPT-4: 42.5%
 - Minerva 540B: 33.6%
@@ -386,6 +426,7 @@ lm_eval --model hf \
 **What it measures**: Python programming from natural language descriptions.
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=codellama/CodeLlama-7b-hf \
@@ -398,6 +439,7 @@ lm_eval --model hf \
 **What it measures**: Reading comprehension requiring discrete reasoning.
 
 **Command**:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \
@@ -409,6 +451,7 @@ lm_eval --model hf \
 ### For General Purpose Models
 
 Run this suite:
+
 ```bash
 lm_eval --model hf \
   --model_args pretrained=meta-llama/Llama-2-7b-hf \

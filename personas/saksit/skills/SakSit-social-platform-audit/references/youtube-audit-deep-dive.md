@@ -82,12 +82,14 @@ Common questions and pain points in comments = content ideas for your own channe
 ## YouTube-Specific Findings (2026-07-06)
 
 **Channel @nanthasitburankum:**
+
 - Created 2026-05-03
 - 0 subscribers, 0 videos, 0 views
 - Empty description, default avatar
 - No branding settings
 
 **AI Agent content landscape:**
+
 - Highly competitive (Zinho ~289K, Futurepedia ~750K, Liam Ottley ~508K)
 - All focus on "no-code" tutorials and sponsored tool reviews
 - NOBODY shows the real Hermes/Composio tool stack

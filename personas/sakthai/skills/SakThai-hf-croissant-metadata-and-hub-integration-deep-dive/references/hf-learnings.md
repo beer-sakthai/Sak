@@ -95,6 +95,7 @@ Describes the dataset's files using two types:
 ```
 
 Key properties of `FileSet`:
+
 | Property | Description |
 |----------|-------------|
 | `@id` | Unique identifier |
@@ -231,6 +232,7 @@ GET https://huggingface.co/api/datasets/{namespace}/{repo}/croissant
 **Returns:** JSON-LD Croissant metadata (Content-Type: `application/ld+json`)
 
 **Examples:**
+
 - `GET /api/datasets/anisoleai/fineweb-tokenized/croissant` — Large dataset with Parquet shards
 - `GET /api/datasets/huggingface/documentation-images/croissant` — Image dataset
 
@@ -241,10 +243,12 @@ The endpoint returns a **404** for datasets that don't have Croissant-compatible
 #### 4.2 Auto-Generation for Parquet Datasets
 
 HF Hub **automatically generates** Croissant metadata for datasets that:
+
 1. Have at least one Parquet-based config
 2. Are uploaded via the HF Datasets library or Parquet conversion pipeline
 
 The auto-generation creates:
+
 - A `repo` FileObject pointing to the git repository
 - A `FileSet` per dataset config with Parquet file glob patterns (e.g., `default/*/*.parquet`)
 - A `Split` RecordSet defining available splits (train/test/validation)
@@ -262,6 +266,7 @@ https://huggingface.co/datasets?tag=mlcroissant&sort=trending
 ```
 
 Example from the API response:
+
 ```json
 {
   "id": "anisoleai/fineweb-tokenized",
@@ -395,6 +400,7 @@ Croissant enables framework-agnostic dataset loading:
 | **Ragged** | CroissantBuilder supports array_record format | ✅ Stable |
 
 The key workflow:
+
 ```
 HF Dataset (Parquet) → HF Auto-Croissant → mlcroissant → TFDS/PyTorch/JAX
 ```

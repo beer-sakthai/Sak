@@ -47,12 +47,14 @@ Dolci-Think, OpenThoughts2-1M, Magpie, and ~80 more. Top sources by share:
 ## Usage recipes
 
 **Load (streaming recommended):**
+
 ```python
 from datasets import load_dataset
 ds = load_dataset("Qyrou/reasoning-corpus-4K-5M-v1", split="train", streaming=True)
 ```
 
 **Filter before tokenizing** (keep cheap ops early):
+
 ```python
 ds = ds.filter(lambda r: bool(r["user"].strip()) and bool(r["assistant"].strip())
                and 128 <= r["tok_len"] <= 4096)

@@ -56,6 +56,7 @@ all(checks.values())  # should be True
 ## Key Techniques
 
 ### Region-scoped assertions
+
 After a large README is modified, scope your verification to the changed region rather than the whole file:
 
 ```python
@@ -70,6 +71,7 @@ if 'Rising Stars' in content:
 This prevents false passes when a stale count still exists in an unchanged section (e.g., historical narrative).
 
 ### Checking both public and private models
+
 `api.list_models(author='user')` returns **only public repos** by default. To check if a private/deprecated model still exists and its status:
 
 ```python
@@ -84,6 +86,7 @@ for repo_id in ['user/possibly-private-model']:
 This is essential before removing cross-links — confirm the target still exists before deleting its references.
 
 ### Deleting temp scripts (security guard trap)
+
 When cleaning up multiple temp files (3+ in a short window), the Hermes security guard blocks mass `rm`. Delete one at a time with separate calls, or leave them — they're harmless in the workspace directory.
 
 ```bash
@@ -96,12 +99,14 @@ rm file3.py     # BLOCKED — mass deletion detected
 ## When to Use This Pattern
 
 Prefer the batch-patch-atomic-commit pattern when:
+
 - Fixing 3+ stale download counts in a single README
 - Renaming sections and updating narrative simultaneously
 - Adding deprecation notices + fixing counts + removing dead links in one pass
 - Running as a cron job where each API call has overhead
 
 Prefer sequential single-commit updates when:
+
 - The change is risky and you want granular rollback
 - Each change depends on the previous one's result
 - You're making changes across multiple repos and need to verify each before moving to the next

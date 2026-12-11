@@ -19,6 +19,7 @@ This doc covers the full picture: how buckets work, how to attach them to Spaces
 ## 1. Spaces Disk: The Baseline
 
 Every Space gets:
+
 - **CPU Basic (free):** 16GB RAM, 2 CPU cores, 50GB ephemeral disk
 - **All tiers:** ephemeral disk — content is **LOST** on Space restart or stop
 - **No separate "persistent storage addon" anymore** — buckets are the answer
@@ -55,6 +56,7 @@ api.create_bucket(
 ```
 
 CLI equivalent:
+
 ```bash
 hf buckets create beer-sakthai/my-training-data --public
 ```
@@ -73,6 +75,7 @@ echo '{"text":"hello"}' | hf buckets upload - hf://buckets/beer-sakthai/my-bucke
 ```
 
 Python:
+
 ```python
 api.upload_to_bucket(
     "beer-sakthai/my-bucket",
@@ -185,6 +188,7 @@ with open(f"{DATA_DIR}/counter.txt") as f:
 ### Viewing Attached Volumes
 
 From the Space page → Actions dropdown → "Attached Volumes". Shows:
+
 - Source bucket name
 - Mount path inside container
 - Access mode (read-only / read-write)
@@ -206,6 +210,7 @@ api.add_space_volume(
 ```
 
 This means:
+
 - No need to `snapshot_download()` — model files appear as local files
 - Private repos require appropriate token; masked in UI for non-collaborators
 - Works with any model, dataset, or Space on the Hub
@@ -258,6 +263,7 @@ s3.list_objects_v2(Bucket="beer-sakthai/my-bucket")
 ```
 
 Data libraries that work:
+
 - **pandas:** `pd.read_parquet("hf://buckets/owner/name/data.parquet")`
 - **Dask, Spark:** mount bucket as filesystem
 - **fsspec:** unified filesystem interface
@@ -267,6 +273,7 @@ Data libraries that work:
 ## 7. Best Practices
 
 ### Bucket Organization
+
 ```
 beer-sakthai/
 ├── my-bucket/
@@ -277,6 +284,7 @@ beer-sakthai/
 ```
 
 ### Space Volume Layout
+
 ```
 / (container root)
 ├── app/                   # Space app code (from Git)
@@ -285,6 +293,7 @@ beer-sakthai/
 ```
 
 ### Performance Tips
+
 - Use `hf buckets sync` (not upload/download) for repeated transfers — it's incremental
 - Server-side copy for moving data between buckets: instant, no bandwidth cost
 - Multiple buckets can be attached to a single Space at different mount points
@@ -295,6 +304,7 @@ beer-sakthai/
 ## 8. Migration from Old Persistent Storage
 
 If you had Spaces using the old (deprecated) persistent storage:
+
 1. Create a Storage Bucket
 2. Use `hf buckets sync` to upload existing data
 3. Attach bucket to Space as volume

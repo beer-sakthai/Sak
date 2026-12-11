@@ -13,6 +13,7 @@ registry did not reflect the new skills. The correct sequence was:
 ## Evidence-first rule
 
 Before any command is run to install or fix dependency state, confirm:
+
 - authoritative docs URL and exact command
 - installed version from which the script is being run
 - shebang/proxy/symlink state if packages or binaries are involved
@@ -41,6 +42,7 @@ exist. Searching revealed the actual skills at
 ## Two-copy divergence (runtime vs repo)
 
 Hermes skills exist in two copies that can independently diverge:
+
 - **Runtime copy** at `~/.hermes/skills/<category>/<name>/` — loaded
   every session, affects agent behavior.
 - **Repo copy** under version control (e.g. Sak repo)
@@ -231,12 +233,14 @@ layer redacted the variable references for security. The file was
 already correct and needed no changes.
 
 **Tools that lied:** Display-layer redaction affected ALL of these:
+
 - `read_file` (showed `***`)
 - `terminal(grep -rn 'Bearer' ...)` (showed `***`)
 - `terminal(sed -n 'LINEp' file)` (showed `***`)
 - Terminal output piped to the conversation (display layer redacted)
 
 **Tools that told the truth:**
+
 - `od -A x -t x1z` (hex dump — `$GITHUB_TOKEN` = `24 47 49 54 48 55 42 5f 54 4f 4b 45 4e`)
 - `od -c` (character dump — shows `$ G I T H U B _ T O K E N`)
 - Python `open(path, 'rb')` via `execute_code` (raw bytes)

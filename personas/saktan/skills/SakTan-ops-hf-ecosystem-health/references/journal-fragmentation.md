@@ -23,6 +23,7 @@ The `hf-ecosystem-health-check` skill originally referenced `LEARNING_JOURNAL.md
 ## Future Consolidation
 
 To merge the three copies into one:
+
 1. Read all three journals
 2. Deduplicate overlapping entries (same date/cycle/improvement)
 3. Preserve unique entries from deprecated copies

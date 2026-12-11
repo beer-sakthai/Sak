@@ -19,7 +19,7 @@ Simultaneously, the card had no narrative about *why* this data matters, and no 
 
 #### 1. Four Badges (Badge Bar)
 
-| Badge | Type | `href` | `img src` | 
+| Badge | Type | `href` | `img src` |
 |-------|------|--------|-----------|
 | **Downloads** | Dynamic JSON | `https://huggingface.co/datasets/Nanthasit/sakthai-combined-v6` | `https://img.shields.io/badge/dynamic/json?url=https://huggingface.co/api/datasets/Nanthasit/sakthai-combined-v6&label=Downloads&query=$.downloads&color=blue` |
 | **Dataset size** (2,116 examples) | Static | Same dataset URL | `https://img.shields.io/badge/dataset-2,116_examples-8A2BE2` |
@@ -27,6 +27,7 @@ Simultaneously, the card had no narrative about *why* this data matters, and no 
 | **Author** (Beer 🇹🇭) | Static | Profile URL | `https://img.shields.io/badge/Author-Beer_🇹🇭-orange` |
 
 **Implementation notes:**
+
 - Badges wrapped in a `<p align="center">` container for centering
 - Each badge is an `<a href>` linking to the relevant HF page
 - The Downloads badge uses `img.shields.io/badge/dynamic/json` with a `$.downloads` JSONPath query — it auto-updates
@@ -61,6 +62,7 @@ No promotion. Just open tools, clear documentation, and a lot of determination.
 ```
 
 **Narrative hooks used:**
+
 - Existence → Purpose transition: "heart of the family, not just a pile of JSON"
 - Constraint framing: "shelter in Thailand with $0 budget" (emotional anchor)
 - Philosophy distillation: "small, specialized, interconnected" (recurring brand theme)
@@ -76,6 +78,7 @@ A two-table section at the bottom of the card:
 **Related Datasets** table (3 rows): Dataset link, Downloads, Description
 
 **Each row includes:**
+
 - Link to the asset's HF page (not just the name)
 - Current download count (verified at time of writing — don't carry forward stale counts)
 - Pipeline tag or description
@@ -84,6 +87,7 @@ A two-table section at the bottom of the card:
 ### YAML Frontmatter Updates
 
 Added to the existing frontmatter (keeping existing `tags` intact):
+
 ```yaml
 license: other
 language:

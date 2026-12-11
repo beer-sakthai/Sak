@@ -36,16 +36,19 @@ discipline** required to write social posts about Beer and the House of Sak.
 ## Beer's Core Rules
 
 ### What Beer IS
+
 - A **healing journey** — not a company, not a startup, not a career pivot
 - An **AI architect** — he designs, prompts, talks to AI; he does NOT code
 - A **survivor** — "I hit rock bottom. I built my way back."
 
 ### What Beer is NOT (never frame as)
+
 - ❌ Founder / entrepreneur / CEO / startup
 - ❌ Coder / programmer / developer / engineer
 - ❌ Business owner / company builder
 
 ### Tone
+
 - ✅ **Hopeful** — land on hope faster than darkness
 - ✅ **Emotionally deep** — embrace the weight, the pain, the trauma. Beer wants it real, not sanitized. "More emotional trauma and pain, less about company."
 - ✅ **Honest** — acknowledge the truth without describing the graphic details
@@ -55,6 +58,7 @@ discipline** required to write social posts about Beer and the House of Sak.
 - ❌ Polished/corporate — his voice is raw and real
 
 ### Style Flexibility
+
 Beer may ask for different styles. Adapt without losing the voice:
 
 | Style | Direction | Example Prompt |
@@ -67,7 +71,9 @@ Beer may ask for different styles. Adapt without losing the voice:
 Even in poetic/riddle styles: keep MH resources, keep the truth, keep the hope landing.
 
 ### Word Impact — Check Every Single Word
+
 Before finalising, run this analysis:
+
 1. Rate each strong word for triggering potential (graphic? could it hurt someone in crisis?)
 2. Check dark/light balance — does it spend more time in darkness or hope?
 3. Verify no mention of: method, specific hospital details, the moment of the act
@@ -127,6 +133,7 @@ Every hook needs two things:
 ## Verification
 
 After drafting, run this checklist:
+
 - [ ] Hook has opposite + strong word
 - [ ] No company/founder/coder framing
 - [ ] No graphic language about the attempt

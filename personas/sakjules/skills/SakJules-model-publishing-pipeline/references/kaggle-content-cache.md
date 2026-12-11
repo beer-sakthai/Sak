@@ -19,6 +19,7 @@ Compare the error traceback in the kernel output with your local notebook conten
 ## Fixes
 
 ### Fix A: New slug (recommended)
+
 Create a completely NEW kernel with a different slug. Fresh kernels always get the latest content. The old slug is poisoned.
 
 ```bash
@@ -31,6 +32,7 @@ Create a completely NEW kernel with a different slug. Fresh kernels always get t
 ```
 
 ### Fix B: Pull → replace → push
+
 ```bash
 kaggle kernels pull username/old-slug -p /tmp/kernel -m
 # Replace CELL CONTENT ONLY in /tmp/kernel/notebook.ipynb
@@ -39,6 +41,7 @@ kaggle kernels push
 ```
 
 ### Fix C: Manual URL import (bypasses caching entirely)
+
 Import the notebook by URL on kaggle.com — creates a fresh kernel from the URL content. Cache doesn't apply because it's a new kernel.
 
 ## Prevention

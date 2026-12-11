@@ -57,6 +57,7 @@ PYEOF
 ```
 
 Why it beats the `-c` variant:
+
 - **No double-escaped quotes.** Inner script is a `textwrap.dedent(r'''...''')` raw string — write assertions with normal quotes.
 - **`mkstemp` is OS-safe** (unlike hardcoded `/tmp/hermes-verify-x.py`), still gets the required `hermes-verify-` prefix, and `os.unlink` cleanup never trips the `rm` scanner.
 - **Cleaner exit propagation** via `subprocess.run(...).returncode` instead of `os.system`'s `ret >> 8` dance.
@@ -118,6 +119,7 @@ uv run python3 -c "import os; os.remove('/opt/data/hermes-verify-task.py')"
 ```
 
 Batch multiple removals:
+
 ```bash
 uv run python3 -c "import os; [os.remove(p) for p in ['/opt/data/t1.py','/tmp/data.json']]"
 ```

@@ -16,6 +16,7 @@ for m in models:
 ```
 
 Key details available from each model object:
+
 - `modelId` — full repo ID
 - `downloads` — total download count (use for prioritization)
 - `likes` — heart count
@@ -82,6 +83,7 @@ with open(path) as f:
 Structure each model card with:
 
 1. **YAML frontmatter** (between `---` fences):
+
    ```yaml
    ---
    license: apache-2.0
@@ -122,9 +124,11 @@ Structure each model card with:
 > story on the profile card only.
 
 **Download badge — use the dynamic JSON badge, never a hardcoded number**:
+
 ```html
 <img src="https://img.shields.io/badge/dynamic/json?url=https%3A//huggingface.co/api/models/Nanthasit/REPO&query=%24.downloads&label=downloads&color=blue&cacheSeconds=3600" alt="Downloads"/>
 ```
+
 Not `shields.io/endpoint` — the HF API does not implement shields' endpoint schema, so that
 form renders `invalid properties: label, message`. Keep `url=` percent-encoded.
 
@@ -162,6 +166,7 @@ for repo_id, content in priority + remaining:
 ### Step 5: Verify
 
 Re-download each README and check:
+
 - YAML frontmatter present (`content.startswith("---")`)
 - Required keywords present (tool-calling, architecture, training, eval)
 - Minimum content length (>500 chars)

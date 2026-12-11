@@ -30,6 +30,7 @@ FoundersPedia, InfluenceFlow — see LEARNING_JOURNAL.md 2026-07-31 03:59 entry)
 ## The Three Acts
 
 ### Act One — The Before State (the specific problem)
+
 Lead with a problem the ideal customer recognizes in **themselves** — visceral
 and personal, NOT a broad market gap.
 
@@ -38,15 +39,18 @@ and personal, NOT a broad market gap.
   convinced I wasn't good enough — and I knew thousands of others felt the same."
 
 Rules:
+
 - Use numbers, timeframes, tangible impacts (specific details improve recall
   65-70% vs generic statements).
 - The audience should nod and think "that's exactly what happens to me."
 
 ### Act Two — The Turning Point (the insight, NOT the launch)
+
 The moment your perspective shifted — the insight that **preceded** the build.
 This is what proves strategic thinking and separates you from everyone else.
 
 Three types (pick whichever is true, commit fully):
+
 1. **Data Moment** — "I ran N interviews and X% said the same thing in different words."
 2. **Personal Cost Moment** — "I almost walked away; the problem was eating my mental health."
 3. **Observation Moment** — "Watching someone duct-tape a solution showed me what they really needed."
@@ -58,6 +62,7 @@ from the Cork shelter — that AI could be built to **heal** (companions, not
 gimmicks) when human connection wasn't available.
 
 ### Act Three — The New Reality (proof + invitation)
+
 Prove the solution at the **customer level**, then invite.
 
 - Right: "Teams using it recovered 8-10 hours a week. One person told me they
@@ -106,6 +111,7 @@ healing mission).
   destroys it.
 
 Three-question authenticity test:
+
 1. Does this reflect real values?
 2. Do actions match these words?
 3. Would I tell this even if no one was watching?

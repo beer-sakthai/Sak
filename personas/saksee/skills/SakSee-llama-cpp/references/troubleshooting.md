@@ -7,6 +7,7 @@
 **Error**: `make: *** No targets specified and no makefile found`
 
 **Fix**:
+
 ```bash
 # Ensure you're in llama.cpp directory
 cd llama.cpp
@@ -16,6 +17,7 @@ make
 **Error**: `fatal error: cuda_runtime.h: No such file or directory`
 
 **Fix**:
+
 ```bash
 # Install CUDA toolkit
 # Ubuntu
@@ -32,6 +34,7 @@ make GGML_CUDA=1
 **Error**: `ERROR: Failed building wheel for llama-cpp-python`
 
 **Fix**:
+
 ```bash
 # Install build dependencies
 pip install cmake scikit-build-core
@@ -46,6 +49,7 @@ CMAKE_ARGS="-DGGML_METAL=on" pip install llama-cpp-python --force-reinstall --no
 **Error**: `ImportError: libcudart.so.XX: cannot open shared object file`
 
 **Fix**:
+
 ```bash
 # Add CUDA libraries to path
 export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH
@@ -62,6 +66,7 @@ CUDACXX=/usr/local/cuda/bin/nvcc CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-c
 **Error**: `KeyError: 'model.embed_tokens.weight'`
 
 **Fix**:
+
 ```bash
 # Check model architecture
 python -c "from transformers import AutoConfig; print(AutoConfig.from_pretrained('./model').architectures)"
@@ -78,6 +83,7 @@ python convert_hf_to_gguf.py ./model --outfile model.gguf
 **Error**: `RuntimeError: Vocabulary size mismatch`
 
 **Fix**:
+
 ```python
 # Ensure tokenizer matches model
 from transformers import AutoTokenizer, AutoModelForCausalLM
@@ -98,6 +104,7 @@ model.save_pretrained("./model-fixed")
 **Error**: `torch.cuda.OutOfMemoryError` during conversion
 
 **Fix**:
+
 ```bash
 # Use CPU for conversion
 CUDA_VISIBLE_DEVICES="" python convert_hf_to_gguf.py ./model --outfile model.gguf
@@ -113,6 +120,7 @@ python convert_hf_to_gguf.py ./model --outfile model.gguf --outtype f16
 **Problem**: Quantized file is larger than expected
 
 **Check**:
+
 ```bash
 # Verify quantization type
 ./llama-cli -m model.gguf --verbose
@@ -129,6 +137,7 @@ python convert_hf_to_gguf.py ./model --outfile model.gguf --outtype f16
 **Error**: `Segmentation fault` during quantization
 
 **Fix**:
+
 ```bash
 # Increase stack size
 ulimit -s unlimited
@@ -144,6 +153,7 @@ ulimit -s unlimited
 **Solutions**:
 
 1. **Use importance matrix**:
+
 ```bash
 # Generate imatrix with good calibration data
 ./llama-imatrix -m model-f16.gguf \
@@ -157,12 +167,14 @@ ulimit -s unlimited
 ```
 
 2. **Try higher precision**:
+
 ```bash
 # Use Q5_K_M or Q6_K instead of Q4
 ./llama-quantize model-f16.gguf model-q5_k_m.gguf Q5_K_M
 ```
 
 3. **Check original model**:
+
 ```bash
 # Test FP16 version first
 ./llama-cli -m model-f16.gguf -p "Hello, how are you?" -n 50
@@ -177,11 +189,13 @@ ulimit -s unlimited
 **Solutions**:
 
 1. **Enable GPU offload**:
+
 ```bash
 ./llama-cli -m model.gguf -ngl 35 -p "Hello"
 ```
 
 2. **Optimize batch size**:
+
 ```python
 llm = Llama(
     model_path="model.gguf",
@@ -191,12 +205,14 @@ llm = Llama(
 ```
 
 3. **Use appropriate threads**:
+
 ```bash
 # Match physical cores, not logical
 ./llama-cli -m model.gguf -t 8 -p "Hello"
 ```
 
 4. **Enable Flash Attention** (if supported):
+
 ```bash
 ./llama-cli -m model.gguf -ngl 35 --flash-attn -p "Hello"
 ```
@@ -208,17 +224,20 @@ llm = Llama(
 **Solutions**:
 
 1. **Reduce GPU layers**:
+
 ```python
 # Start low and increase
 llm = Llama(model_path="model.gguf", n_gpu_layers=10)
 ```
 
 2. **Use smaller quantization**:
+
 ```bash
 ./llama-quantize model-f16.gguf model-q3_k_m.gguf Q3_K_M
 ```
 
 3. **Reduce context length**:
+
 ```python
 llm = Llama(
     model_path="model.gguf",
@@ -228,6 +247,7 @@ llm = Llama(
 ```
 
 4. **Quantize KV cache**:
+
 ```python
 llm = Llama(
     model_path="model.gguf",
@@ -242,6 +262,7 @@ llm = Llama(
 **Problem**: Model outputs random characters or nonsense
 
 **Diagnose**:
+
 ```python
 # Check model loading
 llm = Llama(model_path="model.gguf", verbose=True)
@@ -254,12 +275,14 @@ print(output)
 **Solutions**:
 
 1. **Check model integrity**:
+
 ```bash
 # Verify GGUF file
 ./llama-cli -m model.gguf --verbose 2>&1 | head -50
 ```
 
 2. **Use correct chat format**:
+
 ```python
 llm = Llama(
     model_path="model.gguf",
@@ -268,6 +291,7 @@ llm = Llama(
 ```
 
 3. **Check temperature**:
+
 ```python
 # Use lower temperature for deterministic output
 output = llm("Hello", max_tokens=50, temperature=0.1)
@@ -278,6 +302,7 @@ output = llm("Hello", max_tokens=50, temperature=0.1)
 **Error**: `RuntimeError: unknown token` or encoding errors
 
 **Fix**:
+
 ```python
 # Ensure UTF-8 encoding
 prompt = "Hello, world!".encode('utf-8').decode('utf-8')
@@ -291,6 +316,7 @@ output = llm(prompt, max_tokens=50)
 **Error**: `Connection refused` when accessing server
 
 **Fix**:
+
 ```bash
 # Bind to all interfaces
 ./llama-server -m model.gguf --host 0.0.0.0 --port 8080
@@ -306,6 +332,7 @@ lsof -i :8080
 **Solutions**:
 
 1. **Limit parallelism**:
+
 ```bash
 ./llama-server -m model.gguf \
     --parallel 2 \
@@ -314,11 +341,13 @@ lsof -i :8080
 ```
 
 2. **Add request timeout**:
+
 ```bash
 ./llama-server -m model.gguf --timeout 300
 ```
 
 3. **Monitor memory**:
+
 ```bash
 watch -n 1 nvidia-smi  # For GPU
 watch -n 1 free -h     # For RAM
@@ -329,6 +358,7 @@ watch -n 1 free -h     # For RAM
 **Problem**: OpenAI client not working with server
 
 **Fix**:
+
 ```python
 from openai import OpenAI
 
@@ -352,12 +382,14 @@ response = client.chat.completions.create(
 **Problem**: Metal acceleration not enabled
 
 **Check**:
+
 ```bash
 # Verify Metal support
 ./llama-cli -m model.gguf --verbose 2>&1 | grep -i metal
 ```
 
 **Fix**:
+
 ```bash
 # Rebuild with Metal
 make clean
@@ -372,6 +404,7 @@ CMAKE_ARGS="-DGGML_METAL=on" pip install llama-cpp-python --force-reinstall
 **Problem**: Model uses too much unified memory
 
 **Fix**:
+
 ```python
 # Offload all layers for Metal
 llm = Llama(
@@ -433,6 +466,7 @@ validate_gguf("model.gguf")
 ### Reporting Issues
 
 Include:
+
 - llama.cpp version/commit hash
 - Build command used
 - Model name and quantization

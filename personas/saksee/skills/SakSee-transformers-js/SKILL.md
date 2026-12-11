@@ -18,6 +18,7 @@ Transformers.js enables running state-of-the-art machine learning models directl
 ## When to Use This Skill
 
 Use this skill when you need to:
+
 - Run ML models for text analysis, generation, or translation in JavaScript
 - Perform image classification, object detection, or segmentation
 - Implement speech recognition or audio processing
@@ -27,11 +28,13 @@ Use this skill when you need to:
 ## Installation
 
 ### NPM Installation
+
 ```bash
 npm install @huggingface/transformers
 ```
 
 ### Browser Usage (CDN)
+
 ```javascript
 <script type="module">
   import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers';
@@ -41,6 +44,7 @@ npm install @huggingface/transformers
 ## Core Concepts
 
 ### 1. Pipeline API
+
 The pipeline API is the easiest way to use models. It groups together preprocessing, model inference, and postprocessing:
 
 ```javascript
@@ -60,6 +64,7 @@ await pipe.dispose();
 **⚠️ Memory Management:** All pipelines must be disposed with `pipe.dispose()` when finished to prevent memory leaks. See examples in [Code Examples](./references/EXAMPLES.md) for cleanup patterns across different environments.
 
 ### 2. Model Selection
+
 You can specify a custom model as the second argument:
 
 ```javascript
@@ -72,6 +77,7 @@ const pipe = await pipeline(
 **Finding Models:**
 
 Browse available Transformers.js models on Hugging Face Hub:
+
 - **All models**: https://huggingface.co/models?library=transformers.js&sort=trending
 - **By task**: Add `pipeline_tag` parameter
   - Text generation: https://huggingface.co/models?pipeline_tag=text-generation&library=transformers.js&sort=trending
@@ -81,6 +87,7 @@ Browse available Transformers.js models on Hugging Face Hub:
 **Tip:** Filter by task type, sort by trending/downloads, and check model cards for performance metrics and usage examples.
 
 ### 3. Device Selection
+
 Choose where to run the model:
 
 ```javascript
@@ -94,6 +101,7 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ```
 
 ### 4. Quantization Options
+
 Control model precision vs. performance:
 
 ```javascript
@@ -106,6 +114,7 @@ const pipe = await pipeline('sentiment-analysis', 'model-id', {
 ## Supported Tasks & Reference Documentation
 
 Transformers.js supports NLP, Computer Vision, Audio Processing, Multimodal, and Feature Extraction. For complete task walkthroughs, code samples, pipeline options, and model registry tables, refer to:
+
 - [`references/EXAMPLES.md`](./references/EXAMPLES.md)
 - [`references/PIPELINE_OPTIONS.md`](./references/PIPELINE_OPTIONS.md)
 - [`references/TEXT_GENERATION.md`](./references/TEXT_GENERATION.md)

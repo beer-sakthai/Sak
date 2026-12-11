@@ -115,6 +115,7 @@ api.upload_file(
 ```
 
 > **⚠️ Emoji/Unicode fragility:** When constructing `old_string` for `replace()`, avoid hardcoding Unicode characters (emoji arrows ⬇️, warning signs ⚠️, en-dashes —). These may differ between raw file content and your terminal representation. Instead:
+>
 > - Use ASCII-only substrings that uniquely match the target (e.g., match on `sakthai-embedding) |` rather than the full emoji-rich line)
 > - Or inspect the raw file's hex bytes around the target area before building the replacement
 > - Or use `content.find()` to locate the exact position first, then slice
@@ -183,19 +184,23 @@ If the fix only addressed one card, log remaining cards with stale links in LEAR
 - **Table row patch precision**: When using `patch` to fix markdown table rows that start with `|`, ensure your `old_string` and `new_string` both start with exactly the same number of `|` characters as the original. The pipe `|` is the markdown table column separator, not a structural character to add. Read the exact line from the raw file before constructing the patch string.
 - **Some cards may intentionally reference the old model** for backward compatibility (e.g., code snippets that use the old model ID). In those cases, add a `(deprecated)` or `(moved)` note rather than rewriting the example.
 - **Deleting a table row entirely**: To remove a deprecated model row from a markdown table, replace the entire row (including the trailing newline) with an empty string:
+
   ```python
   old_row = "| [sakthai-embedding](https://huggingface.co/Nanthasit/sakthai-embedding) | MiniLM-L6-H384 | **34** ⚠️ deprecated → use multilingual |\n"
   content = content.replace(old_row, "")
   ```
+
   Verify the exact row text first by printing the raw lines around the target area. The trailing `\n` is critical — without it, the empty line remains as a gap in the table. If a table row is the last in its section (followed by a blank line), the blank line serves as the table terminator and the old_row must match the content exactly.
 
 ## When to Use This Pattern
 
 Use when:
+
 - You've just made a model private or plan to deprecate it
 - A replacement model has more downloads and better capabilities
 - A high-traffic card still links to a model that redirects or errors
 
 Don't use when:
+
 - The deprecated model is still public and working (add a quiet deprecation notice instead)
 - You only created a new model and haven't deprecated the old one yet (no urgency)

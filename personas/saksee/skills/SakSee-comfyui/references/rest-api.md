@@ -64,6 +64,7 @@ curl -X POST "https://cloud.comfy.org/api/prompt" \
 ```
 
 **Response:**
+
 ```json
 {"prompt_id": "abc-123-def", "number": 1, "node_errors": {}}
 ```
@@ -105,6 +106,7 @@ curl -s "http://127.0.0.1:8188/history/{id}"     # one prompt_id
 ```
 
 Local entry shape:
+
 ```json
 {
   "<prompt_id>": {

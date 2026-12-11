@@ -3,6 +3,7 @@
 ## Problem
 
 In headless environments, the Antigravity CLI (`agy`) often fails to authenticate with the error:
+
 ```
 Error: authentication failed or timed out
 ```
@@ -12,6 +13,7 @@ Error: authentication failed or timed out
 For headless environments, use the Python SDK instead of the CLI binary:
 
 1. Install the Python SDK:
+
    ```bash
    uv pip install google-antigravity
    ```
@@ -19,6 +21,7 @@ For headless environments, use the Python SDK instead of the CLI binary:
 2. Obtain a GEMINI_API_KEY from Google Cloud Platform
 
 3. Use the SDK with the API key:
+
    ```bash
    export GEMINI_API_KEY='your-api-key-here'
    python3 your_script.py

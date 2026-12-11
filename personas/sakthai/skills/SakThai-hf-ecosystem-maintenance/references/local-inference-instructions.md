@@ -63,6 +63,7 @@ ollama run <model-name> "What's in this photo?" --image path/to/photo.jpg
 ```
 
 > **Tip:** The `mmproj-model-f16.gguf` file is auto-detected when placed alongside the model GGUF.
+
 ```
 
 **Text/coder model template:**
@@ -80,6 +81,7 @@ ollama create <model-name> -f Modelfile   # FROM ./<model-dir>/<model-file>.gguf
 # Run
 ollama run <model-name> "Your prompt here"
 ```
+
 ```
 
 ### Step 3 — Verify structural integrity
@@ -125,6 +127,7 @@ api.upload_file(
 ## Real Example: vision-7b (2026-07-29)
 
 The `Nanthasit/sakthai-vision-7b` card (11,469 → 12,204 chars) gained an ollama section between the existing llama.cpp CLI and Python sections. The section shows:
+
 - `huggingface-cli download` to get the GGUF + mmproj
 - `ollama create` with Modelfile example
 - `ollama run` with `--image` flag

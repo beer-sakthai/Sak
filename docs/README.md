@@ -83,6 +83,7 @@ flowchart TD
 ## 📐 Formal Specifications & Plans
 
 Formal architecture designs and implementation plans authored via Superpowers:
+
 - [2026-11-27 Monorepo-Wide README Modernization Plan](./superpowers/plans/2026-11-27-update-every-readme.md)
 - [2026-11-27 GitHub Workflows & Analytics Hardening Plan](./superpowers/plans/2026-11-27-github-workflows-and-analytics-hardening.md)
 - [2026-11-26 SakSee Specialist Enhancement Plan](./superpowers/plans/2026-11-26-saksee-specialist-enhancement.md)

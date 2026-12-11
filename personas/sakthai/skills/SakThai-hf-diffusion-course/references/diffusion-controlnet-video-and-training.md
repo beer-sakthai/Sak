@@ -54,6 +54,7 @@ video = pipe(prompt="a cat dancing").frames[0]
 This is the most common and memory-efficient way to fine-tune diffusion models.
 
 #### Using the training script (recommended for production)
+
 ```bash
 # Install dependencies
 pip install diffusers[training] accelerate peft
@@ -78,6 +79,7 @@ accelerate launch examples/text_to_image/train_text_to_image_lora.py \
 ```
 
 #### Manual LoRA Training (Python API)
+
 ```python
 import torch
 from diffusers import DiffusionPipeline, UNet2DConditionModel, DDPMScheduler
@@ -168,6 +170,7 @@ image = pipe("a blue pokemon with red eyes").images[0]
 ```
 
 #### Dataset Preparation for LoRA
+
 ```
 my-dataset/
 ├── images/
@@ -178,6 +181,7 @@ my-dataset/
 ```
 
 ### DreamBooth (Subject Personalization)
+
 ```bash
 accelerate launch examples/dreambooth/train_dreambooth.py \
   --pretrained_model_name_or_path="stable-diffusion-v1-5/stable-diffusion-v1-5" \
@@ -191,6 +195,7 @@ accelerate launch examples/dreambooth/train_dreambooth.py \
 ```
 
 ### Textual Inversion (Learn New Tokens)
+
 ```bash
 accelerate launch examples/textual_inversion/textual_inversion.py \
   --pretrained_model_name_or_path="stable-diffusion-v1-5/stable-diffusion-v1-5" \
@@ -200,6 +205,7 @@ accelerate launch examples/textual_inversion/textual_inversion.py \
 ```
 
 ### Full Training (DDPM from scratch)
+
 ```bash
 pip install diffusers[training]
 accelerate launch examples/unconditional_image_generation/train_unconditional.py \
@@ -212,6 +218,7 @@ accelerate launch examples/unconditional_image_generation/train_unconditional.py
 ## Optimization & Memory Saving
 
 Memory-constrained (no GPU or <8GB VRAM):
+
 ```python
 # CPU offloading
 pipe.enable_model_cpu_offload()
@@ -227,6 +234,7 @@ pipe.enable_vae_tiling()
 ```
 
 Performance (GPU):
+
 ```python
 # torch.compile (30-50% speedup)
 pipe.unet = torch.compile(pipe.unet, mode="reduce-overhead", fullgraph=True)
@@ -253,18 +261,21 @@ pipe.to(torch.float16)
 Free course at https://huggingface.co/learn/diffusion-course by Jonathan Whitaker and Lewis Tunstall.
 
 ### Unit 1: Introduction to Diffusion Models
+
 - Theory: forward/reverse diffusion process, Markov chains
 - Implementing DDPM from scratch
 - Training a simple diffusion model on MNIST
 - Hands-on with diffusers: `DDPMPipeline`, `UNet2DModel`
 
 ### Unit 2: Fine-tuning & Guidance
+
 - Loading pretrained models
 - Classifier-free guidance (CFG scale)
 - Fine-tuning on custom datasets
 - Sampling speed vs quality tradeoffs
 
 ### Unit 3: Stable Diffusion
+
 - Latent diffusion architecture (VAE + UNet + text encoder)
 - Text conditioning (CLIP text encoder)
 - CFG with textual prompts
@@ -272,6 +283,7 @@ Free course at https://huggingface.co/learn/diffusion-course by Jonathan Whitake
 - Advanced: cross-attention control, prompt weighting
 
 ### Unit 4: Advanced Techniques
+
 - DDIM inversion for real image editing
 - Custom pipeline creation
 - Diffusion for audio generation

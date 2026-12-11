@@ -18,6 +18,7 @@ Use this skill when auditing, creating, or modifying GitHub Actions workflows in
 ## Goal
 
 Ensure all GitHub Actions workflows satisfy top-tier DevSecOps benchmarks:
+
 1. **Strict SHA-Pinning**: Every third-party action must pin an immutable 40-character commit SHA (e.g., `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683`), never mutable tags (`@v4`, `@main`).
 2. **Minimal Permissions**: Workflows must declare explicit top-level `permissions:` (preferably `contents: read`) or explicit per-job permissions.
 3. **AST Static Analysis via Zizmor**: Identify expression injections (`${{ github.event... }}` in `run:`), dangerous trigger combinations, and insecure runner defaults.
@@ -33,11 +34,13 @@ Ensure all GitHub Actions workflows satisfy top-tier DevSecOps benchmarks:
 ### 1. Run Zizmor Workflow Audit
 
 Scan the repository workflows for known anti-patterns:
+
 ```bash
 uvx zizmor .github/workflows/
 ```
 
 Key vulnerability classes to inspect:
+
 - **Artipacked / Template Injection**: Untrusted inputs directly interpolated into shell scripts (`run: echo "${{ github.event.issue.title }}"`). Always pass untrusted context via environment variables.
 - **Dangerous Triggers**: `pull_request_target` with explicit checkouts of untrusted code.
 - **Unpinned Actions**: Third-party actions referencing floating tags instead of full git SHAs.
@@ -57,6 +60,7 @@ Every `uses:` line referencing external repositories must specify a 40-character
 ```
 
 Verify pinning across the repo:
+
 ```bash
 python3 scripts/audit_repo_security.py
 ```
@@ -64,15 +68,18 @@ python3 scripts/audit_repo_security.py
 ### 3. Audit Permissions Blocks
 
 Ensure workflows declare top-level restrictive permissions:
+
 ```yaml
 permissions:
   contents: read
 ```
+
 If a specific job requires write access (e.g., releasing or publishing artifacts), grant it strictly within that specific job block, not globally.
 
 ### 4. StepSecurity Harden-Runner Validation
 
 Verify network calls within CI runners:
+
 ```yaml
 - name: Harden Runner
   uses: step-security/harden-runner@4d991eb9b005fe389e0001aa02112d38702427e6 # v2.11.0

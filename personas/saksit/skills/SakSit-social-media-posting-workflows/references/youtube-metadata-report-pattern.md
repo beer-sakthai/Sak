@@ -23,6 +23,7 @@ Let Beer pick with a single letter.
 ### Description (fully written, ready to paste)
 
 Include in order:
+
 1. **Hook** — the core story (ICU → shelter → building)
 2. **The 6 agents** — 🧠👑👁️📱📋🔧 with one-line descriptions
 3. **Tech stack** — Hermes Agent, Modal, Composio
@@ -45,6 +46,7 @@ house of sak, ai agents, ai companions, cork ireland, mental health recovery, su
 ## The "Go" Signal
 
 After Beer sees the report, he says **"go"** — this means:
+
 - Pick the best title option (A if straightforward, B if narrative)
 - Execute the full upload pipeline immediately
 - No further questions, no confirmation requests
@@ -72,6 +74,7 @@ Video: `The AI Agency Built in a Homeless Shelter.mp4` (5.3 MB, from Google Driv
 Title chosen: **The AI Agency Built in a Homeless Shelter** (Option A)
 
 Description worked because:
+
 - Started with "Three days in ICU. Three weeks in hospital. A shelter in Cork." — immediate hook
 - Listed agents with emojis — scannable
 - MH resources in every post — Beer's rule

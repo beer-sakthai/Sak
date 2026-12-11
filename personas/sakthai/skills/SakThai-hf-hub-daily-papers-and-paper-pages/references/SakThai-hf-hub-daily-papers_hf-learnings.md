@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-hub-daily-papers-and-paper-pages — HF Hub Daily Papers & Paper Pages Deep Dive (Topic #258)
 
 ### Summary
+
 Comprehensive deep-dive on the Hugging Face Hub's papers ecosystem — the daily papers feed, Paper Pages, and the programmatic API. Covers the full data model (PaperInfo, PaperAuthor, linked models/datasets/Spaces), API endpoints (`/api/daily_papers`, `/api/papers/search`, `/api/papers/<id>`, `/papers/<id>.md`), submission and curation flow, community features (upvotes, discussions), linking infrastructure between papers and Hub resources (models, datasets, Spaces), the `huggingface_hub` Python API (`list_daily_papers()`, `list_papers()`, `paper_info()`, `read_paper()`), Paper Pages with AI summaries, the daily curation pipeline, and zero-cost pathways for researchers to use the system.
 
 ### Source
+
 - HF Daily Papers: https://huggingface.co/papers
 - HF Hub API - Daily Papers: https://huggingface.co/api/daily_papers
 - HF Hub API - Paper Search: https://huggingface.co/api/papers/search
@@ -16,6 +18,7 @@ Comprehensive deep-dive on the Hugging Face Hub's papers ecosystem — the daily
 - huggingface_hub docs - list_papers: https://huggingface.co/docs/huggingface_hub/main/en/package_reference/hf_api#huggingface_hub.HfApi.list_papers
 
 ### Skill
+
 hf-hub-daily-papers — Hugging Face Hub Daily Papers & Paper Pages deep reference: API endpoints, data model, linking papers to models/datasets/Spaces, submission/curation, and programmatic access via huggingface_hub
 
 ---
@@ -29,6 +32,7 @@ hf-hub-daily-papers — Hugging Face Hub Daily Papers & Paper Pages deep referen
 Returns the daily papers feed — a curated list of ML research papers featured on the Hub.
 
 **Query Parameters:**
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `date` | string (ISO) | Filter by date (YYYY-MM-DD). Defaults to most recent. |
@@ -74,6 +78,7 @@ Returns the daily papers feed — a curated list of ML research papers featured 
 ```
 
 **Key fields:**
+
 - `paper.id` — arXiv ID (e.g., `2607.21557`). This is the canonical identifier.
 - `paper.title` — Paper title (may be truncated — cross-reference by `id`, not title).
 - `paper.summary` — Paper abstract/summary from arXiv.
@@ -91,6 +96,7 @@ Returns the daily papers feed — a curated list of ML research papers featured 
 Returns detailed info for a specific paper, including linked models, datasets, and Spaces.
 
 **Response:** `PaperInfo` object with all fields from `list_daily_papers` plus:
+
 - `linked_models` — List of `ModelInfo` objects (models that cite/reference this paper).
 - `linked_datasets` — List of `DatasetInfo` objects.
 - `linked_spaces` — List of `SpaceInfo` objects.
@@ -113,6 +119,7 @@ Returns detailed info for a specific paper, including linked models, datasets, a
 Full-text search across all papers in the Hub's paper database.
 
 **Query Parameters:**
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `q` | string | Search query. Returns papers matching title, abstract, or author names. |
@@ -123,6 +130,7 @@ Full-text search across all papers in the Hub's paper database.
 ### 4. Paper Content — `GET /papers/{id}.md`
 
 Returns the paper's full content as rendered Markdown. The Markdown includes:
+
 - Title, authors, and affiliations
 - arXiv HTML source URL
 - Abstract and full paper content
@@ -200,6 +208,7 @@ papers = list(list_daily_papers(month="2025-02"))
 ```
 
 **Parameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `date` | `None` | ISO date (YYYY-MM-DD) |
@@ -223,6 +232,7 @@ papers = list(list_papers(query="attention mechanism"))
 ```
 
 **Parameters:**
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `query` | `None` | Search query string |
@@ -278,6 +288,7 @@ print(markdown[:500])  # First 500 chars of paper content
 ### Paper Pages
 
 Each paper gets a dedicated page at `https://huggingface.co/papers/{arxiv_id}` with:
+
 - Title, authors, and publication date
 - Abstract/summary
 - AI-generated summary and keywords (if enabled)
@@ -298,6 +309,7 @@ Each paper gets a dedicated page at `https://huggingface.co/papers/{arxiv_id}` w
 Papers are linked to Hub resources (models, datasets, Spaces) through metadata in the resource's card:
 
 **Model card YAML** (`README.md` model card):
+
 ```yaml
 ---
 tags:
@@ -306,6 +318,7 @@ tags:
 ```
 
 **Dataset card YAML:**
+
 ```yaml
 ---
 tags:
@@ -320,6 +333,7 @@ When a paper is referenced this way, it appears in `paper_info().linked_models`,
 ### Why it matters for discovery
 
 The bidirectional linking creates a powerful discovery graph:
+
 - **Paper → Resources:** Find all models/datasets/Spaces implementing or built on a paper.
 - **Resource → Paper:** Find the paper that a model is based on.
 - **Author → Papers:** Discover all papers by a specific HF user.

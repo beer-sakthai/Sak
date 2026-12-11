@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-transformers-vlm-processors — Video Processing Pipeline (Topic #152, Deep Dive v2)
 
 ### Summary
+
 Deep-dive into how VLM processors handle **video inputs** — a critical dimension absent from the initial learnings document. Covers video frame extraction, temporal encoding, frame sampling strategies, multimodal chat templates for video, and model-specific processor patterns for Qwen2-VL, Idefics3, Phi-4-multimodal, and LLaVA-Video. All research verified against Transformers v5.14.0 source code and the latest HF docs.
 
 ---
@@ -62,6 +63,7 @@ def _prepare_video(self, video, do_resize, do_rescale, do_normalize, ...):
 ```
 
 **Critical implementation detail:** Qwen2-VL's `ImageProcessor.__call__` accepts both `images` and `videos` keyword arguments. When `videos` is passed:
+
 - Each video is assumed to already be a sequence of frames (list of PIL/Numpy)
 - No built-in frame decimation — the user must pre-select frames
 - The processor validates that each "video" is a list of frame arrays
@@ -169,6 +171,7 @@ Phi-4-multimodal (`Phi4MultimodalProcessor` in `transformers.models.phi4_multimo
 | Audio | `audio` in `__call__` | `<|audio_1|>` through `<|audio_N|>` |
 
 **Phi-4-multimodal does NOT have a dedicated video processor.** Like Idefics3, it treats video frames as individual images. The processor accepts:
+
 - `images` — can be a single PIL Image, list of PIL Images, or numpy arrays
 - `audio` — waveform + sampling rate
 
@@ -244,6 +247,7 @@ Total video tokens = 8 frames × 576 = 4,608 tokens per video
 ```
 
 This can cause **context length explosions** — a key consideration:
+
 - LLaVA-Video-7B: 32K context → max ~5 videos at 8 frames each
 - With frame reduction (4 frames): ~2,304 tokens per video
 

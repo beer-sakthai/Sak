@@ -3,6 +3,7 @@
 ## 2026-07-24: hf-hub-pull-requests-and-discussions-api — Complete Deep Dive (Topic #123)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Hub's Pull Requests and Discussions API. Covers the full lifecycle — creating, reading, commenting, editing, merging, and closing discussions/PRs using the `huggingface_hub` Python SDK (v1.24.0) and the underlying git ref architecture. This topic was previously tracked but had no learning content written; this fills the gap with authoritative source-verified documentation.
 
 ### Architecture — How Hub PRs Actually Work
@@ -182,6 +183,7 @@ Renames a discussion/PR title. Requires authorship or write access.
 ### Data Classes
 
 #### Discussion (summary-level, from get_repo_discussions)
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `title` | `str` | Discussion/PR title (3-200 chars) |
@@ -195,6 +197,7 @@ Renames a discussion/PR title. Requires authorship or write access.
 | `endpoint` | `str` | Hub endpoint URL |
 
 #### DiscussionWithDetails (full, from get_discussion_details)
+
 Extends `Discussion` with:
 
 | Field | Type | Description |
@@ -206,6 +209,7 @@ Extends `Discussion` with:
 | `diff` | `str | None` | Full diff for PR |
 
 #### DiscussionComment
+
 | Field | Type |
 |-------|------|
 | `id` | `str` |
@@ -217,16 +221,19 @@ Extends `Discussion` with:
 | `hidden` | `bool` |
 
 #### DiscussionEvent (base class for all events)
+
 Comments, status changes, title changes, and PR merges are all subtypes of events.
 
 ### Filtering & Enum Values
 
 **DiscussionTypeFilter:**
+
 - `"all"` (default) — both discussions and PRs
 - `"pull_request"` — only PRs
 - `"discussion"` — only discussions
 
 **DiscussionStatusFilter:**
+
 - `"open"` — open discussions/PRs (includes draft PRs)
 - `"closed"` — closed or merged
 - `"all"` (default) — both
@@ -247,6 +254,7 @@ create_discussion(pull_request=False)  (or via web UI)
 ```
 
 **Important constraints:**
+
 - Draft → Open is **irreversible** (only via web UI "Publish" button)
 - Closed → Open is reversible via `change_discussion_status("open")`
 - Merged PRs cannot be reopened
@@ -254,12 +262,14 @@ create_discussion(pull_request=False)  (or via web UI)
 ### Git Workflow for PRs
 
 #### Fetch a PR locally:
+
 ```bash
 git fetch origin refs/pr/42:pr/42
 git checkout pr/42
 ```
 
 #### Make changes and push:
+
 ```bash
 # Make changes
 git add .
@@ -268,11 +278,13 @@ git push origin pr/42:refs/pr/42
 ```
 
 #### Fetch ALL PRs (power-user):
+
 ```bash
 git fetch origin refs/pr/*:refs/remotes/origin/pr/*
 ```
 
 #### Delete PR ref after merge/close (frees storage):
+
 After closing or merging a PR, the Hub shows a "Delete ref" button in the UI. This is irreversible but frees storage.
 
 ### Creating a PR with Changes (Single Call)
@@ -311,6 +323,7 @@ This is the preferred method for programmatic PR creation with changes.
 - **No cost for comments/discussions** — all operations are REST API calls
 
 ### Resources
+
 - Hub docs: https://huggingface.co/docs/hub/en/repositories-pull-requests-discussions
 - Python SDK: `huggingface_hub.HfApi` methods (v1.24.0)
   - Source-verified against `/opt/data/.venv-sakthai/lib/python3.14/site-packages/huggingface_hub/hf_api.py`

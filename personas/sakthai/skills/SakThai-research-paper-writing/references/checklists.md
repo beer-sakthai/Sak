@@ -25,130 +25,162 @@ All NeurIPS submissions must include a completed paper checklist. Papers lacking
 ### 16 Required Checklist Items
 
 #### 1. Claims Alignment
+
 Authors must verify that abstract and introduction claims match theoretical and experimental results, with clearly stated contributions, assumptions, and limitations.
 
 **What to check:**
+
 - [ ] Abstract claims match actual results
 - [ ] Introduction doesn't overclaim
 - [ ] Contributions are specific and falsifiable
 
 #### 2. Limitations Discussion
+
 Papers should include a dedicated "Limitations" section addressing strong assumptions, robustness to violations, scope constraints, and performance-influencing factors.
 
 **What to include:**
+
 - [ ] Dedicated Limitations section
 - [ ] Honest assessment of scope
 - [ ] Conditions where method may fail
 
 #### 3. Theory & Proofs
+
 Theoretical contributions require full assumption statements and complete proofs (main paper or appendix with proof sketches for intuition).
 
 **What to check:**
+
 - [ ] All assumptions stated formally
 - [ ] Complete proofs provided (main text or appendix)
 - [ ] Proof sketches for intuition in main text
 
 #### 4. Reproducibility
+
 Authors must describe steps ensuring results verification through code release, detailed instructions, model access, or checkpoints appropriate to their contribution type.
 
 **What to provide:**
+
 - [ ] Clear reproducibility statement
 - [ ] Code availability information
 - [ ] Model checkpoints if applicable
 
 #### 5. Data & Code Access
+
 Instructions for reproducing main experimental results should be provided (supplemental material or URLs), including exact commands and environment specifications.
 
 **What to include:**
+
 - [ ] Exact commands to run experiments
 - [ ] Environment specifications (requirements.txt, conda env)
 - [ ] Data access instructions
 
 #### 6. Experimental Details
+
 Papers must specify training details: data splits, hyperparameters, and selection methods in the main paper or supplementary materials.
 
 **What to document:**
+
 - [ ] Train/val/test split details
 - [ ] All hyperparameters used
 - [ ] Hyperparameter selection method
 
 #### 7. Statistical Significance
+
 Results require error bars, confidence intervals, or statistical tests with clearly stated calculation methods and underlying assumptions.
 
 **What to include:**
+
 - [ ] Error bars or confidence intervals
 - [ ] Number of runs/seeds
 - [ ] Calculation method (std dev vs std error)
 
 #### 8. Compute Resources
+
 Specifications needed: compute worker types (CPU/GPU), memory, storage, execution time per run, and total project compute requirements.
 
 **What to document:**
+
 - [ ] GPU type and count
 - [ ] Training time per run
 - [ ] Total compute used
 
 #### 9. Ethics Code Compliance
+
 Authors confirm adherence to the NeurIPS Code of Ethics, noting any necessary deviations.
 
 **What to verify:**
+
 - [ ] Read NeurIPS Code of Ethics
 - [ ] Confirm compliance
 - [ ] Note any deviations with justification
 
 #### 10. Broader Impacts
+
 Discussion of potential negative societal applications, fairness concerns, privacy risks, and possible mitigation strategies when applicable.
 
 **What to address:**
+
 - [ ] Potential negative applications
 - [ ] Fairness considerations
 - [ ] Privacy implications
 - [ ] Mitigation strategies
 
 #### 11. Safeguards
+
 High-risk models (language models, internet-scraped datasets) require controlled release mechanisms and usage guidelines.
 
 **What to consider:**
+
 - [ ] Release strategy for sensitive models
 - [ ] Usage guidelines if needed
 - [ ] Access controls if appropriate
 
 #### 12. License Respect
+
 All existing assets require creator citations, license names, URLs, version numbers, and terms-of-service acknowledgment.
 
 **What to document:**
+
 - [ ] Dataset licenses cited
 - [ ] Code licenses respected
 - [ ] Version numbers included
 
 #### 13. Asset Documentation
+
 New releases need structured templates documenting training details, limitations, consent procedures, and licensing information.
 
 **For new datasets/models:**
+
 - [ ] Datasheet or model card
 - [ ] Training data documentation
 - [ ] Known limitations
 
 #### 14. Human Subjects
+
 Crowdsourcing studies must include participant instructions, screenshots, compensation details, and comply with minimum wage requirements.
 
 **What to include:**
+
 - [ ] Task instructions
 - [ ] Compensation details
 - [ ] Time estimates
 
 #### 15. IRB Approvals
+
 Human subjects research requires documented institutional review board approval or equivalent, with risk descriptions disclosed (maintaining anonymity at submission).
 
 **What to verify:**
+
 - [ ] IRB approval obtained
 - [ ] Risk assessment completed
 - [ ] Anonymized at submission
 
 #### 16. LLM Declaration
+
 Usage of large language models as core methodology components requires disclosure; writing/editing use doesn't require declaration.
 
 **What to disclose:**
+
 - [ ] LLM used as core methodology component
 - [ ] How LLM was used
 - [ ] (Writing assistance doesn't require disclosure)
@@ -168,6 +200,7 @@ Authors select "yes," "no," or "N/A" per question, with optional 1-2 sentence ju
 ICML requires a Broader Impact Statement at the end of the paper, before references. This does NOT count toward the page limit.
 
 **Required elements:**
+
 - Potential positive impacts
 - Potential negative impacts
 - Mitigation strategies
@@ -210,16 +243,19 @@ ICLR has a specific LLM disclosure requirement:
 > "If LLMs played a significant role in research ideation and/or writing to the extent that they could be regarded as a contributor, authors must describe their precise role in a separate appendix section."
 
 **When disclosure is required:**
+
 - LLM used for significant research ideation
 - LLM used for substantial writing
 - LLM could be considered a contributor
 
 **When disclosure is NOT required:**
+
 - Grammar checking
 - Minor editing assistance
 - Code completion tools
 
 **Consequences of non-disclosure:**
+
 - Desk rejection
 - Potential post-publication issues
 
@@ -228,6 +264,7 @@ ICLR has a specific LLM disclosure requirement:
 #### Reproducibility Statement (Optional but Recommended)
 
 Add a statement referencing:
+
 - Supporting materials
 - Code availability
 - Data availability
@@ -251,6 +288,7 @@ Address potential concerns in ≤1 page. Does not count toward page limit.
 ACL specifically requires a Limitations section:
 
 **What to include:**
+
 - Strong assumptions made
 - Scope limitations
 - When method may fail
@@ -269,6 +307,7 @@ ACL specifically requires a Limitations section:
 #### Multilingual Considerations
 
 If applicable:
+
 - [ ] Language diversity addressed
 - [ ] Non-English languages included
 - [ ] Translation quality verified
@@ -276,6 +315,7 @@ If applicable:
 #### Human Evaluation
 
 If applicable:
+
 - [ ] Annotator details provided
 - [ ] Agreement metrics reported
 - [ ] Compensation documented

@@ -57,6 +57,7 @@ cat ~/profiles/<profile>/cron/hf-download-snapshot.json
 ```
 
 Snapshot format:
+
 ```json
 {
   "Nanthasit/sakthai-context-1.5b-merged": {

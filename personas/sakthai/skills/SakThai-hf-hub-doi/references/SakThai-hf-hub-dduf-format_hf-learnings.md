@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-dduf-format (v2 — source architecture deep-dive)
 
 ### Summary
+
 Source-code deep-dive into DDUF's implementation in `huggingface_hub v1.24.0+` (386 lines in `serialization/_dduf.py`) plus exploration of the JS SDK, Hub organization catalog, Diffusers integration, and remote HTTP Range request patterns. The previous learning covered the public API; this v2 goes into internals, ZIP offset calculation, validation logic, the lazy generator export pattern, and the broader ecosystem.
 
 ### Source Architecture: `_dduf.py`
@@ -30,6 +31,7 @@ Step 4: data_offset = header_offset + 30 + filename_len + extra_field_len
 ```
 
 The 30-byte fixed-size local file header structure:
+
 | Offset | Size | Field |
 |--------|------|-------|
 | 0 | 4 | Local file header signature (0x04034b50) |
@@ -51,6 +53,7 @@ This is why DDUF requires `ZIP_STORED` (no compression) — compressed entries w
 #### Entry Name Validation: `_validate_dduf_entry_name()`
 
 Three sequential checks:
+
 1. **Extension whitelist** — splits on `.`, takes last element, checks against `DDUF_ALLOWED_ENTRIES` (`{".json", ".model", ".safetensors", ".txt"}`)
 2. **No backslashes** — rejects Windows-style separators with `"\\\\" in entry_name`
 3. **Max 1-level nesting** — strips leading/trailing `/`, checks `entry_name.count("/") > 1`
@@ -58,6 +61,7 @@ Three sequential checks:
 #### Structure Validation: `_validate_dduf_structure()`
 
 Called after reading `model_index.json`:
+
 1. Checks `model_index.json` is a `dict`
 2. Extracts folder names: `{entry.split("/")[0] for entry in entry_names if "/" in entry}`
 3. Each folder must be present as a key in `model_index.json`
@@ -68,6 +72,7 @@ This cross-references the file structure against the index — ensuring no orpha
 ### ZIP64 Support
 
 DDUF uses `force_zip64=True` in `ZipFile.open()` for writing (`_dump_content_in_archive`). This enables:
+
 - Single entries > 4GB (essential for large safetensors shards)
 - Total archive > 4GB
 - ZIP64 extra fields in local and central directory headers
@@ -88,6 +93,7 @@ def as_entries(pipe):
 ```
 
 **Internal write path** (`_dump_content_in_archive`):
+
 - `bytes` → `archive_fh.write(content)` — direct write
 - `str`/`Path` → `shutil.copyfileobj(content_fh, archive_fh, 8*1024*1024)` — 8MB chunked copy (avoids loading entire file into RAM)
 
@@ -127,6 +133,7 @@ for await (const entry of checkDDUF(url | blob, { log: console.log })) {
 ```
 
 **Install options:**
+
 - npm/pnpm/yarn: `@huggingface/dduf`
 - Deno via esm.sh: `import { checkDDUF } from "https://esm.sh/@huggingface/dduf"`
 - Deno via npm: `import { checkDDUF } from "npm:@huggingface/dduf"`
@@ -146,6 +153,7 @@ DDUF's ZIP-based structure enables remote parsing without full download:
 5. **Selective entry Range requests** — fetch only the data for entries you need using their `offset` and `length`
 
 This pattern means:
+
 - Listing contents: ~1-2 HTTP requests (small payload)
 - Loading specific weights: 1 HTTP request per safetensors file
 - Total data transfer: exactly the weights you need, nothing more
@@ -164,11 +172,13 @@ pipe = DiffusionPipeline.from_pretrained("./FLUX.1-dev.dduf")
 ```
 
 The detection heuristic:
+
 1. If the repo is under the `DDUF` organization → treat as DDUF
 2. If the local path ends in `.dduf` → treat as DDUF
 3. Otherwise → standard folder-based loading
 
 When loading a DDUF model:
+
 1. Download the single `.dduf` file (or use cached copy)
 2. Call `read_dduf_file()` to parse the manifest
 3. Read `model_index.json` from the entries to determine pipeline class
@@ -208,6 +218,7 @@ This means loading a DDUF model requires **no decompression step** — safetenso
 | Pipeline components | ✅ (all in one file) | ❌ (single model only) | ❌ (single weight file) |
 
 ### References
+
 - Source: `huggingface_hub/serialization/_dduf.py` (386 lines, v1.24.0)
 - HF Hub Docs: https://huggingface.co/docs/hub/en/dduf
 - HF Hub API: `huggingface_hub` v1.24.0+

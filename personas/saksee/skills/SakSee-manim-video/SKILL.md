@@ -132,6 +132,7 @@ Minimum `font_size=18` for readability.
 ### Per-Scene Variation
 
 Never use identical config for all scenes. For each scene:
+
 - **Different dominant color** from the palette
 - **Different layout** — don't always center everything
 - **Different animation entry** — vary between Write, FadeIn, GrowFromCenter, Create
@@ -167,6 +168,7 @@ class Scene1_Introduction(Scene):
 ```
 
 Key patterns:
+
 - **Subtitles** on every animation: `self.add_subcaption("text", duration=N)` or `subcaption="text"` on `self.play()`
 - **Shared color constants** at file top for cross-scene consistency
 - **`self.camera.background_color`** set in every scene
@@ -198,6 +200,7 @@ manim -ql --format=png -s script.py Scene2_CoreConcept  # preview still
 ## Critical Implementation Notes
 
 ### Raw Strings for LaTeX
+
 ```python
 # WRONG: MathTex("\frac{1}{2}")
 # RIGHT:
@@ -205,16 +208,19 @@ MathTex(r"\frac{1}{2}")
 ```
 
 ### buff >= 0.5 for Edge Text
+
 ```python
 label.to_edge(DOWN, buff=0.5)  # never < 0.5
 ```
 
 ### FadeOut Before Replacing Text
+
 ```python
 self.play(ReplacementTransform(note1, note2))  # not Write(note2) on top
 ```
 
 ### Never Animate Non-Added Mobjects
+
 ```python
 self.play(Create(circle))  # must add first
 self.play(circle.animate.set_color(RED))  # then animate
@@ -259,7 +265,9 @@ If the user asks for creative, experimental, or unconventional explanatory appro
 - **Assumption Reversal** — when the user wants to challenge how something is typically taught
 
 ### SCAMPER Transformation
+
 Take a standard mathematical/technical visualization and transform it:
+
 - **Substitute**: replace the standard visual metaphor (number line → winding path, matrix → city grid)
 - **Combine**: merge two explanation approaches (algebraic + geometric simultaneously)
 - **Reverse**: derive backward — start from the result and deconstruct to axioms
@@ -267,6 +275,7 @@ Take a standard mathematical/technical visualization and transform it:
 - **Eliminate**: remove all notation — explain purely through animation and spatial relationships
 
 ### Assumption Reversal
+
 1. List what's "standard" about how this topic is visualized (left-to-right, 2D, discrete steps, formal notation)
 2. Pick the most fundamental assumption
 3. Reverse it (right-to-left derivation, 3D embedding of a 2D concept, continuous morphing instead of steps, zero notation)

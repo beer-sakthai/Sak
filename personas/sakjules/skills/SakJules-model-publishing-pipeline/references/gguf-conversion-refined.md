@@ -44,7 +44,7 @@ uv run python3 /tmp/llama.cpp-master/convert_hf_to_gguf.py \
   /path/to/hf-model-directory
 ```
 
-This converts the Hugging Face safetensors format to an unquantized FP16 GGUF file. 
+This converts the Hugging Face safetensors format to an unquantized FP16 GGUF file.
 Output size is roughly 2× the Q4_K_M size (e.g. 0.5B = 988 MB FP16 → 380 MB Q4_K_M).
 
 ## Step 2: FP16 → Q4_K_M Quantization

@@ -46,6 +46,7 @@ tags:
 ```
 
 ### Invariants:
+
 1. **Name Prefix**: Must match `SakKing-` (or `Sak-` for shared skills).
 2. **Size Constraint**: Total file size must remain $\le 15$ KB.
 3. **No Legacy Metadata**: Do not use `metadata.hermes` or obsolete nesting blocks.

@@ -18,6 +18,7 @@
 ```
 
 **Root cause:**  
+
 - `image_url` must be a public HTTPS URL (starts with `https://`).  
 - `media_type` must be `"REELS"`, `"CAROUSEL"`, or `"STORIES"` — never `"POST"`.
 
@@ -48,6 +49,7 @@
 1. Get `ig_user_id` with `INSTAGRAM_GET_USER_INFO`.
 2. Upload image to external HTTPS host (e.g., Imgur via API, orBeer's own public repo).
 3. Call `INSTAGRAM_POST_IG_USER_MEDIA` with:
+
    ```json
    {
      "caption": "...",
@@ -56,6 +58,7 @@
      "media_type": "REELS"
    }
    ```
+
 4. Call `INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH` with `creation_id` from step 3.
 
 ---

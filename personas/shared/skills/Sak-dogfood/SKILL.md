@@ -30,6 +30,7 @@ This skill guides you through systematic exploratory QA testing of web applicati
 ## Inputs
 
 The user provides:
+
 1. **Target URL** — the entry point for testing
 2. **Scope** — what areas/features to focus on (or "full site" for comprehensive testing)
 3. **Output directory** (optional) — where to save screenshots and the report (default: `./dogfood-output`)
@@ -41,11 +42,13 @@ Follow this 5-phase systematic workflow:
 ### Phase 1: Plan
 
 1. Create the output directory structure:
+
    ```
    {output_dir}/
    ├── screenshots/       # Evidence screenshots
    └── report.md          # Final report (generated in Phase 5)
    ```
+
 2. Identify the testing scope based on user input.
 3. Build a rough sitemap by planning which pages and features to test:
    - Landing/home page
@@ -59,25 +62,31 @@ Follow this 5-phase systematic workflow:
 For each page or feature in your plan:
 
 1. **Navigate** to the page:
+
    ```
    browser_navigate(url="https://example.com/page")
    ```
 
 2. **Take a snapshot** to understand the DOM structure:
+
    ```
    browser_snapshot()
    ```
 
 3. **Check the console** for JavaScript errors:
+
    ```
    browser_console(clear=true)
    ```
+
    Do this after every navigation and after every significant interaction. Silent JS errors are high-value findings.
 
 4. **Take an annotated screenshot** to visually assess the page and identify interactive elements:
+
    ```
    browser_vision(question="Describe the page layout, identify any visual issues, broken elements, or accessibility concerns", annotate=true)
    ```
+
    The `annotate=true` flag overlays numbered `[N]` labels on interactive elements. Each `[N]` maps to ref `@eN` for subsequent browser commands.
 
 5. **Test interactive elements** systematically:
@@ -98,9 +107,11 @@ For each page or feature in your plan:
 For every issue found:
 
 1. **Take a screenshot** showing the issue:
+
    ```
    browser_vision(question="Capture and describe the issue visible on this page", annotate=false)
    ```
+
    Save the `screenshot_path` from the response — you will reference it in the report.
 
 2. **Record the details**:
@@ -128,6 +139,7 @@ For every issue found:
 Generate the final report using the template at `templates/dogfood-report-template.md`.
 
 The report must include:
+
 1. **Executive summary** with total issue count, breakdown by severity, and testing scope
 2. **Per-issue sections** with:
    - Issue number and title

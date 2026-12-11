@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Break complex multi-step engineering and operational requests into clear, testable subtasks and route domain work to specialists early.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona sakking`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](./config/config.yaml))**:
   - `primary`: `huggingface` / `Qwen/Qwen3-Coder-30B-A3B-Instruct`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Execute TDD red-green-refactor cycles (`sakthai-coding-tdd`, `SakKing-systematic-debugging`) inside isolated `uv` runners with `DataLossGuardrail` active.
 - **Synchronized Persona Files**:
   - [`SOUL.md`](./SOUL.md) · [`PLAN.md`](./PLAN.md) · [`CYCLE.md`](./CYCLE.md) · [`MEMORY.md`](./MEMORY.md) · [`HANDOFF.md`](./HANDOFF.md) · [`BACKPACK.md`](./BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Verify all unit tests and CLI outputs pass with zero regressions and deliver concise results to Beer or the requesting sibling.
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Enforce strict lane boundaries — stop immediately and log a `conflict` tag for SakThai if two agents collide on the same target.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/sakking/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Sync reusable learned skills (`sakthai skills sync-sakking`), record `CYCLE EVAL: sakking` (`/100`), and resume any cycle paused for Deputy 1 duty.
 

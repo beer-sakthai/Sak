@@ -7,6 +7,7 @@
 ## Comparisons
 
 ## Queries
+
 ```
 
 **Scaling rule:** When any section exceeds 50 entries, split it into sub-sections
@@ -35,11 +36,12 @@ a `_meta/topic-map.md` that groups pages by theme for faster navigation.
 When the user provides a source (URL, file, paste), integrate it into the wiki:
 
 ① **Capture the raw source:**
-   - URL → use `web_extract` to get markdown, save to `raw/articles/`
-   - PDF → use `web_extract` (handles PDFs), save to `raw/papers/`
-   - Pasted text → save to appropriate `raw/` subdirectory
-   - Name the file descriptively: `raw/articles/karpathy-llm-wiki-2026.md`
-   - **Add raw frontmatter** (`source_url`, `ingested`, `sha256` of the body).
+
+- URL → use `web_extract` to get markdown, save to `raw/articles/`
+- PDF → use `web_extract` (handles PDFs), save to `raw/papers/`
+- Pasted text → save to appropriate `raw/` subdirectory
+- Name the file descriptively: `raw/articles/karpathy-llm-wiki-2026.md`
+- **Add raw frontmatter** (`source_url`, `ingested`, `sha256` of the body).
      On re-ingest of the same URL: recompute the sha256, compare to the stored value —
      skip if identical, flag drift and update if different. This is cheap enough to
      do on every re-ingest and catches silent source changes.
@@ -52,24 +54,26 @@ When the user provides a source (URL, file, paste), integrate it into the wiki:
    a growing wiki and a pile of duplicates.
 
 ④ **Write or update wiki pages:**
-   - **New entities/concepts:** Create pages only if they meet the Page Thresholds
+
+- **New entities/concepts:** Create pages only if they meet the Page Thresholds
      in SCHEMA.md (2+ source mentions, or central to one source)
-   - **Existing pages:** Add new information, update facts, bump `updated` date.
+- **Existing pages:** Add new information, update facts, bump `updated` date.
      When new info contradicts existing content, follow the Update Policy.
-   - **Cross-reference:** Every new or updated page must link to at least 2 other
+- **Cross-reference:** Every new or updated page must link to at least 2 other
      pages via `[[wikilinks]]`. Check that existing pages link back.
-   - **Tags:** Only use tags from the taxonomy in SCHEMA.md
-   - **Provenance:** On pages synthesizing 3+ sources, append `^[raw/articles/source.md]`
+- **Tags:** Only use tags from the taxonomy in SCHEMA.md
+- **Provenance:** On pages synthesizing 3+ sources, append `^[raw/articles/source.md]`
      markers to paragraphs whose claims trace to a specific source.
-   - **Confidence:** For opinion-heavy, fast-moving, or single-source claims, set
+- **Confidence:** For opinion-heavy, fast-moving, or single-source claims, set
      `confidence: medium` or `low` in frontmatter. Don't mark `high` unless the
      claim is well-supported across multiple sources.
 
 ⑤ **Update navigation:**
-   - Add new pages to `index.md` under the correct section, alphabetically
-   - Update the "Total pages" count and "Last updated" date in index header
-   - Append to `log.md`: `## [YYYY-MM-DD] ingest | Source Title`
-   - List every file created or updated in the log entry
+
+- Add new pages to `index.md` under the correct section, alphabetically
+- Update the "Total pages" count and "Last updated" date in index header
+- Append to `log.md`: `## [YYYY-MM-DD] ingest | Source Title`
+- List every file created or updated in the log entry
 
 ⑥ **Report what changed** — list every file created or updated to the user.
 
@@ -96,6 +100,7 @@ When the user asks a question about the wiki's domain:
 When the user asks to lint, health-check, or audit the wiki:
 
 ① **Orphan pages:** Find pages with no inbound `[[wikilinks]]` from other pages.
+
 ```python
 # Use execute_code for this — programmatic scan across all wiki pages
 import os, re
@@ -162,6 +167,7 @@ read_file "$WIKI/log.md" offset=<last 20 lines>
 ### Bulk Ingest
 
 When ingesting multiple sources at once, batch the updates:
+
 1. Read all sources first
 2. Identify all entities and concepts across all sources
 3. Check existing pages for all of them (one search pass, not N)
@@ -172,6 +178,7 @@ When ingesting multiple sources at once, batch the updates:
 ### Archiving
 
 When content is fully superseded or the domain scope changes:
+
 1. Create `_archive/` directory if it doesn't exist
 2. Move the page to `_archive/` with its original path (e.g., `_archive/entities/old-page.md`)
 3. Remove from `index.md`
@@ -181,12 +188,14 @@ When content is fully superseded or the domain scope changes:
 ### Obsidian Integration
 
 The wiki directory works as an Obsidian vault out of the box:
+
 - `[[wikilinks]]` render as clickable links
 - Graph View visualizes the knowledge network
 - YAML frontmatter powers Dataview queries
 - The `raw/assets/` folder holds images referenced via `![[image.png]]`
 
 For best results:
+
 - Set Obsidian's attachment folder to `raw/assets/`
 - Enable "Wikilinks" in Obsidian settings (usually on by default)
 - Install Dataview plugin for queries like `TABLE tags FROM "entities" WHERE contains(tags, "company")`
@@ -201,6 +210,7 @@ It syncs vaults via Obsidian Sync without a GUI — perfect for agents running o
 servers that write to the wiki while Obsidian desktop reads it on another device.
 
 **Setup:**
+
 ```bash
 # Requires Node.js 22+
 npm install -g obsidian-headless
@@ -223,6 +233,7 @@ ob sync --continuous
 ```
 
 **Continuous background sync via systemd:**
+
 ```ini
 # ~/.config/systemd/user/obsidian-wiki-sync.service
 [Unit]

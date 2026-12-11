@@ -11,6 +11,7 @@
 ## 1. Problem Statement & Motivation
 
 The House of Sak monorepo organizes its autonomous agent operations into six specialized personas:
+
 1. **SakThai 🤗** — Main Lead & Hugging Face Master
 2. **SakKing 👑** — General Assistant & Runner (Deputy 1)
 3. **SakSee 👁️** — Web / Browser Specialist (Deputy 3)
@@ -19,6 +20,7 @@ The House of Sak monorepo organizes its autonomous agent operations into six spe
 6. **SakTan 📗** — Daily Ops & Rhythm (Deputy 2)
 
 While the family architecture enforces strict shared SQLite memory synchronization (`sakthai memory family`) and structural parity, operational friction and bottlenecks emerged from hard architectural constraints:
+
 * **Single point of failure on Hub writes**: All Hugging Face pushes depend solely on SakThai; if SakThai hits Critical charge, all model card, dataset, and Space releases freeze.
 * **Generalist routing delays**: SakKing's broad capability invites "generalist trap" execution when specialists should handle tasks early.
 * **Heavy browser resource consumption & selector fragility**: SakSee's reliance on headless Chromium causes unnecessary CPU/RAM spikes and selector failures for static pages.
@@ -61,6 +63,7 @@ While the family architecture enforces strict shared SQLite memory synchronizati
 ## 3. Implementation Phases
 
 ### Phase 1: Governance, Routing & Pipeline Protocols
+
 * **Break-Glass Hub Protocol (SakThai & SakKing)**:
   * When SakThai is at Critical charge or unresponsive, SakKing may execute emergency Hub releases if and only if:
     1. An emergency tag `--tag emergency-hf-delegate` is written or quorum co-signed by SakKing and SakTan.
@@ -73,6 +76,7 @@ While the family architecture enforces strict shared SQLite memory synchronizati
   * Update `personas/saksit/PLAN.md` with template staging rules using `{{VARIABLE}}` placeholders and Telegram 1-tap batch digest contracts.
 
 ### Phase 2: Tooling & Performance Optimization
+
 * **3-Tier Scraping Escalation (SakSee)**:
   * Enhance `personas/saksee/skills/` with a fast-path architecture:
     * Tier 1: `curl` / `httpx` + `BeautifulSoup` for static pages.
@@ -82,6 +86,7 @@ While the family architecture enforces strict shared SQLite memory synchronizati
   * Structure SakThai's skill discovery into domain manifests (`MLOps`, `Training`, `Inference`, `Vision`, `Research`) to reduce root system prompt token overhead.
 
 ### Phase 3: Automation & Operational Diagnostics
+
 * **Automated CI Auto-Heal & Flake Tolerance (SakJules)**:
   * Add `scripts/ci_auto_heal.py` that parses ruff / formatting / transient network errors, automatically applies formatting/lint fixes, and retries once before marking a PR blocked.
 * **Read-Only Diagnostic Hooks (SakTan)**:
@@ -92,6 +97,7 @@ While the family architecture enforces strict shared SQLite memory synchronizati
 ---
 
 ## 4. Testing & Invariant Verification Plan
+
 * **Parity Invariant**: All six personas must maintain identical 51 top-level package items (`tests/test_persona_structure_parity.py`).
 * **Soul Consistency**: All persona reply intros and security guardrails must pass (`tests/test_soul_consistency.py`).
 * **Coverage Floor**: Full pytest suite must pass with $\ge 96.0\%$ branch coverage (`uv run pytest --cov=sakthai --cov-fail-under=96 tests/`).

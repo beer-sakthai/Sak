@@ -16,6 +16,7 @@ Two contrasting approaches for portfolio/homepage design, produced during a live
 | **Best for** | Freelancers, senior designers, content-forward portfolios |
 
 Key design decisions:
+
 - Thin font weight (300) in hero signals confidence — doesn't need bold to be seen
 - Gradient text treatment on emphasis words adds subtle detail without full-color illustrations
 - Filter/tag row on each card gives scannable metadata without a full filter system
@@ -35,6 +36,7 @@ Key design decisions:
 | **Best for** | Studios, agencies, dev-fluent designers |
 
 Key design decisions:
+
 - Gradient + outline text in hero creates visual depth without images
 - Bento grid on the right side of hero gives instant credibility before scroll
 - Marquee at bottom adds motion and social proof simultaneously

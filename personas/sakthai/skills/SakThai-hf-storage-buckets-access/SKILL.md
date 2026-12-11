@@ -42,18 +42,22 @@ create_bucket("my-bucket", private=True)
 | **S3 API** | Existing S3 tooling | Gateway at s3.hf.co |
 
 ### hf-mount
+
 ```bash
 brew install hf-mount
 hf-mount start bucket username/my-bucket /mnt/data
 ```
+
 Once mounted, any tool reads/writes the bucket as a local directory. Buckets are RW, repos are RO.
 
 ### Volume mounts in Jobs
+
 ```bash
 hf jobs run -v hf://buckets/username/my-bucket:/data python:3.12 python script.py
 ```
 
 ### hf:// paths via HfFileSystem
+
 ```python
 from huggingface_hub import hffs
 with hffs.open("buckets/u/my-bucket/data.txt") as f: content = f.read()
@@ -63,12 +67,14 @@ text_files = hffs.glob("buckets/u/my-bucket/*.txt")
 ```
 
 ### CLI sync
+
 ```bash
 hf buckets sync ./data hf://buckets/username/my-bucket/data     # upload
 hf buckets sync hf://buckets/username/my-bucket/data ./data     # download
 hf buckets sync ./data hf://buckets/u/data --delete             # mirror
 hf buckets sync ./data hf://buckets/u/data --dry-run            # preview
 ```
+
 Supports `--include`, `--exclude`, `--plan`/`--apply` workflows.
 
 ## Data Integrations
@@ -78,6 +84,7 @@ All use `hf://buckets/` paths via HfFileSystem (fsspec).
 **pandas:** `pd.read_parquet("hf://buckets/u/my-bucket/data.parquet")`
 
 **DuckDB (Python):**
+
 ```python
 duckdb.register_filesystem(HfFileSystem())
 duckdb.sql("SELECT * FROM 'hf://buckets/u/my-bucket/data.parquet'")
@@ -86,6 +93,7 @@ duckdb.sql("SELECT * FROM 'hf://buckets/u/my-bucket/data.parquet'")
 **Dask:** `dd.read_parquet("hf://buckets/u/my-bucket/data.parquet")`
 
 **Daft (Xet-accelerated):**
+
 ```python
 io_config = IOConfig(hf=HuggingFaceConfig(token=get_token()))
 daft.read_parquet("hf://buckets/u/my-bucket/data.parquet", io_config=io_config)
@@ -94,6 +102,7 @@ daft.read_parquet("hf://buckets/u/my-bucket/data.parquet", io_config=io_config)
 **PyArrow:** `pq.read_table("hf://buckets/u/my-bucket/data.parquet")`
 
 **PySpark** (with `pyspark_huggingface`):
+
 ```python
 spark.read.format("huggingface").option("data_files",'["data.parquet"]').load("buckets/u/my-bucket")
 ```
@@ -101,12 +110,14 @@ spark.read.format("huggingface").option("data_files",'["data.parquet"]').load("b
 **🤗 Datasets:** `load_dataset("buckets/u/my-bucket", data_files=["data.parquet"])`
 
 **Inspect AI:**
+
 ```bash
 export INSPECT_LOG_DIR=hf://buckets/username/my-bucket/eval-logs
 inspect eval popularity.py --model openai/gpt-4
 ```
 
 **SkyPilot** (multi-cloud):
+
 ```yaml
 file_mounts:
   /checkpoints:
@@ -114,6 +125,7 @@ file_mounts:
     store: hf
     mode: MOUNT
 ```
+
 Launch: `sky launch qwen-sft.yaml` (requires `pip install "skypilot[huggingface]"`)
 
 ## S3-Compatible Gateway
@@ -123,6 +135,7 @@ Endpoint: `https://s3.hf.co/<namespace>`
 Generate S3 creds at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) (token dropdown → Generate S3 credentials).
 
 ### AWS CLI
+
 ```ini
 [profile hf]
 region = us-east-1
@@ -133,6 +146,7 @@ response_checksum_validation = when_required
 ```
 
 ### boto3
+
 ```python
 s3 = boto3.client("s3", endpoint_url="https://s3.hf.co/ns",
     config=Config(region_name="us-east-1", s3={"addressing_style": "path"}))
@@ -140,20 +154,24 @@ s3.upload_file("model.safetensors", "my-bucket", "models/model.safetensors")
 ```
 
 ### rclone (migrate S3 to HF)
+
 ```ini
 [hf]
 type = s3; provider = Other; endpoint = https://s3.hf.co/<namespace>
 force_path_style = true; list_version = 2; upload_cutoff = 2G; chunk_size = 2G
 ```
+
 Copy: `rclone copy aws:source-bucket hf:target-bucket --progress`
 
 ### DVC
+
 ```bash
 dvc remote add -d hf-bucket s3://my-bucket/dvc-store
 dvc remote modify hf-bucket endpointurl https://s3.hf.co/ns
 ```
 
 ### DuckDB (S3 API)
+
 ```sql
 CREATE SECRET hf (TYPE s3, KEY_ID 'HFAK...', SECRET '...',
     ENDPOINT 's3.hf.co/ns', URL_STYLE 'path', REGION 'us-east-1');

@@ -1,11 +1,13 @@
 # Complete Package Architecture Upgrade Design Spec
 
 ## Overview
+
 This specification details the extraction and implementation of `agent_workflow/executor.py` and `agent_workflow/cli.py` as first-class, production-grade modules in the `agent_workflow` Python package. It expands action handlers (`echo`, `shell`, `python`, `http_request`, `file_write`, `file_read`), adds CLI `inspect` and `list` subcommands, and integrates complete unit & E2E verification.
 
 ## Module Specifications
 
 ### 1. `agent_workflow/executor.py`
+
 - **Class `WorkflowExecutor`**:
   - `async execute_workflow(workflow: WorkflowDefinition, run_id: Optional[str] = None, status_callback: Optional[Any] = None) -> RunHistory`
   - Action dispatching:
@@ -17,6 +19,7 @@ This specification details the extraction and implementation of `agent_workflow/
     - `file_read`: Read text from file path, return `{"content": ..., "size": ...}`.
 
 ### 2. `agent_workflow/cli.py`
+
 - Entry point `main(args: Optional[List[str]] = None) -> int`.
 - Commands:
   - `validate <file>`: Exit code 0 (valid), 2 (invalid DAG/syntax).
@@ -25,9 +28,11 @@ This specification details the extraction and implementation of `agent_workflow/
   - `list`: Display table of saved runs in `.workflow_runs/`.
 
 ### 3. `agent_workflow/__init__.py`
+
 - Re-export `WorkflowExecutor`, `StateContext`, `RunHistoryStore`, `main`, `cli_main`, `WorkflowDefinition`, `parse_workflow_file`.
 
 ### 4. Verification Suite Updates
+
 - `tests/test_executor.py`: Verify all action handlers, retry logic, and short-circuiting.
 - `tests/test_cli.py`: Verify CLI subcommands and exit codes.
 - `verify.py`: Import directly from `agent_workflow` package.

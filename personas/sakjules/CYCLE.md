@@ -41,12 +41,14 @@ flowchart LR
 ---
 
 ### Stage 1: 💭 Dream (Ideation & Pre-Task Alignment)
+
 - **Vision**: Automate every CI/CD gate, security scan, VM deployment, and cron workflow across `Sak` with 100% deterministic tests and $0.00 USD spend.
 - **Goal**: Full alignment across Google Antigravity IDE, AGY CLI (`agy`), Google ADK (`agents-cli`), and standalone `sakthai --persona sakjules`.
 
 ---
 
 ### Stage 2: 🌟 Hope (Feasibility, Gates & Architectural Specs)
+
 - **Configured Model Matrix ([`config/config.yaml`](file:///home/sak/Sak/personas/sakjules/config/config.yaml))**:
   - `primary`: `huggingface` / `deepseek-ai/DeepSeek-V4.1-Flash`
   - `fallback`: `ollama-cloud / gpt-oss:120b`
@@ -58,6 +60,7 @@ flowchart LR
 ---
 
 ### Stage 3: ❤️ Care (Implementation & Quality)
+
 - **Execution Focus**: Implement surgical fixes in `personas/sakthai/` (and sync parity files `guardrails.py` & `web/server.py` to all persona copies), adding regression tests for every bug or security bypass.
 - **Synchronized Persona Files**:
   - [`personas/sakjules/SOUL.md`](file:///home/sak/Sak/personas/sakjules/SOUL.md) · [`personas/sakjules/PLAN.md`](file:///home/sak/Sak/personas/sakjules/PLAN.md) · [`personas/sakjules/CYCLE.md`](file:///home/sak/Sak/personas/sakjules/CYCLE.md) · [`personas/sakjules/MEMORY.md`](file:///home/sak/Sak/personas/sakjules/MEMORY.md) · [`personas/sakjules/HANDOFF.md`](file:///home/sak/Sak/personas/sakjules/HANDOFF.md) · [`personas/sakjules/BACKPACK.md`](file:///home/sak/Sak/personas/sakjules/BACKPACK.md)
@@ -65,6 +68,7 @@ flowchart LR
 ---
 
 ### Stage 4: 🎉 Joy (Verification & Delivery)
+
 - **Verification**: Run the full local quality gate (`ruff`, `mypy`, `bandit`, `pytest` >= 96% coverage) and confirm green CI checks.
 - **Platform & Workflow Verification**:
   - `apps/agent_workflow_framework/verify.py`: 132 unit tests + 5 adversarial tests + 4 E2E scenarios passing (`exit_code=0`).
@@ -73,12 +77,14 @@ flowchart LR
 ---
 
 ### Stage 5: 🛡️ Trust (Security Audit & Peer Review)
+
 - **Security Posture**: Enforce Scorecard Pinned-Dependencies (SHA-pinned GitHub Actions, hash-locked `.github/*-requirements.lock`), `DataLossGuardrail`, and zero hardcoded secrets.
 - **Hardened Controls**: Zero hardcoded keys in repository files; `command_allowlist: []`; `tirith_fail_open: false`; `allow_lazy_installs: false`; `DataLossGuardrail` active.
 
 ---
 
 ### Stage 6: 🚀 Growth (Evolution & Memory Consolidation)
+
 - **Memory Persistence**: Durable SQLite shard active at `~/.sakthai/sakjules/memory.db` and readable across the household via `sakthai memory family`.
 - **Continuous Evolution**: Write `schedule-confirmed` for SakTan, hand any HF Hub-bound artifacts to SakThai for triple-gated publishing, and record `CYCLE EVAL: sakjules` (`/100`).
 
@@ -133,6 +139,7 @@ sakthai learn --persona sakjules "CI STALLED: sakjules | task: <name> | failures
 _Record one entry per finished cycle below with the date, task name, stage evidence, and v9 evaluation score (`/100`)._
 
 ### Cycle 2026-11-18: Revenue Tracking, ServiceQuoteBot Deployment & Operational Cycle
+
 - **Date**: 2026-11-18
 - **Task**: Revenue & Lead Tracking, ServiceQuoteBot Production Deployment, Credential Hygiene Verification, and SakJules Operational Cycle
 - **Evidence**:

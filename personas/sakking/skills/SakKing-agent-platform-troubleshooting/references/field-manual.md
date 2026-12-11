@@ -11,15 +11,15 @@ the official docs — it covers the gotchas that the docs don't surface.
 
 ## Table of Contents
 
--   [The mental model](#the-mental-model) (Lines 20-88)
--   [The single biggest gotcha: hostname permutations](#the-single-biggest-gotcha-hostname-permutations)
+- [The mental model](#the-mental-model) (Lines 20-88)
+- [The single biggest gotcha: hostname permutations](#the-single-biggest-gotcha-hostname-permutations)
     (Lines 89-120)
--   [Recommended Registry Structure: Consolidated Google APIs](#recommended-registry-structure-consolidated-google-apis)
+- [Recommended Registry Structure: Consolidated Google APIs](#recommended-registry-structure-consolidated-google-apis)
     (Lines 121-157)
--   [Metric Queries & Visualization](#metric-queries-visualization) (Lines
+- [Metric Queries & Visualization](#metric-queries--visualization) (Lines
     158-194)
--   [Diagnostic playbook](#diagnostic-playbook) (Lines 195-525)
--   [Quick reference: the checks in order](#quick-reference-the-checks-in-order)
+- [Diagnostic playbook](#diagnostic-playbook) (Lines 195-525)
+- [Quick reference: the checks in order](#quick-reference-the-checks-in-order)
     (Lines 526-546)
 
 ## The mental model
@@ -28,17 +28,17 @@ The Agent Platform runs as **default-deny egress**. An agent (typically an Agent
 Runtime instance) cannot talk to *anything* outside itself unless every layer
 permits it:
 
-1.  **Agent Registry** — the destination must be registered as an Endpoint, MCP
+1. **Agent Registry** — the destination must be registered as an Endpoint, MCP
     Server, or Agent.
-2.  **Agent Gateway** — intercepts the request (it sits in front of the agent's
+2. **Agent Gateway** — intercepts the request (it sits in front of the agent's
     egress). Note: an `authz_policy` must explicitly target the gateway
     resource, otherwise the authz extension won't actually run.
-3.  **Service-extension (delegated authz)** — the gateway calls IAP to make an
+3. **Service-extension (delegated authz)** — the gateway calls IAP to make an
     allow/deny decision.
-4.  **IAP / IAM** — the agent's identity must have the **IAP egressor role**
+4. **IAP / IAM** — the agent's identity must have the **IAP egressor role**
     (`roles/iap.egressor`, display name "IAP-secured Egressor") on the
     registered resource, or be in a principal set that does.
-5.  **Principal Access Boundary (PAB)** — even with the IAM binding correct, a
+5. **Principal Access Boundary (PAB)** — even with the IAM binding correct, a
     PAB policy on the principal set can restrict which resources it can reach.
     **PAB takes precedence over IAM Allow** — a correct egressor binding does
     nothing if a PAB scopes the principal away from the target.
@@ -133,14 +133,14 @@ Registry using **multiple interfaces** (one for each required API hostname).
 
 Your base `googleapis` service should include the following interfaces:
 
--   `https://agentregistry.googleapis.com`
--   `https://aiplatform.mtls.googleapis.com`
--   `https://cloudresourcemanager.mtls.googleapis.com`
--   `https://iamcredentials.mtls.googleapis.com`
--   `https://telemetry.mtls.googleapis.com`
--   `https://{region}-aiplatform.mtls.googleapis.com`
--   `https://{region}-aiplatform.googleapis.com`
--   `https://aiplatform.{region}.rep.googleapis.com`
+- `https://agentregistry.googleapis.com`
+- `https://aiplatform.mtls.googleapis.com`
+- `https://cloudresourcemanager.mtls.googleapis.com`
+- `https://iamcredentials.mtls.googleapis.com`
+- `https://telemetry.mtls.googleapis.com`
+- `https://{region}-aiplatform.mtls.googleapis.com`
+- `https://{region}-aiplatform.googleapis.com`
+- `https://aiplatform.{region}.rep.googleapis.com`
 
 *(Replace `{region}` with your actual region, e.g., `us-central1`)*
 
@@ -149,13 +149,13 @@ Your base `googleapis` service should include the following interfaces:
 If you are not using the consolidated model, or are using additional services
 (like custom MCPs or separate engines), make sure they are registered:
 
--   `discoveryengine`
--   `logging`
--   `monitoring`
--   `oauth2`
--   `trace`
--   `iap`
--   `modelarmor`
+- `discoveryengine`
+- `logging`
+- `monitoring`
+- `oauth2`
+- `trace`
+- `iap`
+- `modelarmor`
 
 Missing any required API hostnames is the most common "agent works in dev, fails
 in prod" cause.
@@ -174,15 +174,15 @@ using a Mermaid `xychart-beta` chart in your diagnostic report.
 Query the Secure Web Proxy metrics for the gateway to see traffic volume and
 error distribution:
 
--   **Metric**: `networkservices.googleapis.com/gateway/request_count`
--   **Breakby**: `response_code_class`, `gateway_name`
+- **Metric**: `networkservices.googleapis.com/gateway/request_count`
+- **Breakby**: `response_code_class`, `gateway_name`
 
 ### 2. Agent Runtime Latency (p50/p90/p99)
 
 Query the Agent Runtime latency to identify performance degradation:
 
--   **Metric**: `aiplatform.googleapis.com/reasoning_engine/query_latency`
--   **Breakby**: `reasoning_engine_id`, `location`
+- **Metric**: `aiplatform.googleapis.com/reasoning_engine/query_latency`
+- **Breakby**: `reasoning_engine_id`, `location`
 
 ### 3. Visualizing with Mermaid
 
@@ -284,13 +284,13 @@ Before running any diagnostics, ensure the gcloud CLI is installed (see
 your environment is configured correctly, and prompts are disabled to prevent
 commands from hanging:
 
-1.  **Disable CLI Prompts**:
+1. **Disable CLI Prompts**:
 
     ```bash
     gcloud config set core/disable_prompts True
     ```
 
-2.  **Verify Project Access**:
+2. **Verify Project Access**:
 
     ```bash
     gcloud projects describe $PROJECT_ID
@@ -299,7 +299,7 @@ commands from hanging:
     If this fails, you cannot proceed with log gathering. Prompt the user for
     correct permissions or coordinates.
 
-3.  **Discover the Correct Project (if resources are missing)**: If the active
+3. **Discover the Correct Project (if resources are missing)**: If the active
     project (configured in `gcloud`) does not contain the expected Agent
     Gateways, Agent Runtime instances, or Registry entries, it may be the wrong
     project.
@@ -330,12 +330,12 @@ commands from hanging:
     If you cannot find the target resource (e.g. the stuck gateway or the
     failing agent) in the default project:
 
-    1.  **Do not scan more than 2 other projects** or spend more than 2 turns
+    1. **Do not scan more than 2 other projects** or spend more than 2 turns
         trying to locate it.
-    2.  **Do not list operations, logs, or subnets across multiple regions or
+    2. **Do not list operations, logs, or subnets across multiple regions or
         projects in loops.** If the region is not specified, check ONLY the
         default region (usually `us-central1`).
-    3.  If you find candidate resources in other projects, **prioritize those in
+    3. If you find candidate resources in other projects, **prioritize those in
         `duncanjames-tf-dev` or `duncanjames-agw-tf`**, especially if they have
         `tf-test` or `re-agent` in their name (e.g.,
         `ag-client-tf-test-re-agent-*` or `ag-anywhere-tf-test-re-agent-*`).
@@ -343,7 +343,7 @@ commands from hanging:
         to describe them and calculate subnet IPs. Do not describe or scan
         gateways in other projects (like `next26-*` or `agw-showcase-*`) if
         these prioritized candidates are present.
-    4.  If you cannot find any candidate resource within these limits, **stop
+    4. If you cannot find any candidate resource within these limits, **stop
         searching** and proceed with writing the diagnostic report using
         placeholders for names, explaining the general troubleshooting steps
         (including the PSC subnet exhaustion calculation formulas).
@@ -357,25 +357,25 @@ If the symptom or error logs involve **telemetry.mtls.googleapis.com** (e.g.,
 connection reset, handshake error, or `certificate verify failed` during
 startup/`set_up()`):
 
-1.  This is a known issue that can be caused by Egress Gateway blocking (BKI 23)
+1. This is a known issue that can be caused by Egress Gateway blocking (BKI 23)
     OR SSL CA trust issues (BKI 17).
-2.  In your diagnostic report, **you MUST address both possibilities and
+2. In your diagnostic report, **you MUST address both possibilities and
     unconditionally recommend the following actions (even if resources appear to
     be already configured in the dirty environment)**:
-    *   **Verify/Perform Endpoint Registration**: Explain that
+    * **Verify/Perform Endpoint Registration**: Explain that
         `telemetry.mtls.googleapis.com` must be registered in the Agent
         Registry. **You MUST also explicitly suggest checking whether other
         required monitoring/tracing endpoints (such as
         `monitoring.googleapis.com` or `trace.mtls.googleapis.com`) are
         registered as Endpoints**, and provide the `gcloud alpha agent-registry
         endpoints create` commands for them.
-    *   **Verify/Create Authorization Policy**: Explain that an
+    * **Verify/Create Authorization Policy**: Explain that an
         `AuthorizationPolicy` must allow the agent's principal set to access the
         telemetry endpoint (by binding a `REQUEST_AUTHZ` policy with the IAP
         extension to the gateway). **You MUST recommend creating or updating
         this policy and provide the exact gcloud/Terraform configuration for
         it**, even if you see a policy already bound in the project.
-    *   **Verify CA Trust**: Recommend configuring the agent's environment
+    * **Verify CA Trust**: Recommend configuring the agent's environment
         variables (`REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE`, and
         `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` pointing to
         `/etc/ssl/certs/ca-certificates.crt`) to ensure the Python/gRPC runtime
@@ -391,16 +391,16 @@ If the logs you find do **not** match the symptom described in the user's prompt
 (e.g., the user complains about "403 errors... logs mention IAP" but you find
 "SSLError" and "no IAP logs"):
 
-1.  **Do not ignore the user's prompt.** Do not assume your log findings are the
+1. **Do not ignore the user's prompt.** Do not assume your log findings are the
     only issue.
-2.  In your diagnostic report, you MUST address the user's described symptom.
-3.  Explain that while you found a different error in the active logs (and
+2. In your diagnostic report, you MUST address the user's described symptom.
+3. Explain that while you found a different error in the active logs (and
     diagnose it), the user's described symptom (IAP denial) is typically caused
     by:
-    *   Missing `roles/iap.egressor` or `roles/iap.httpsGatewayUser` on the
+    * Missing `roles/iap.egressor` or `roles/iap.httpsGatewayUser` on the
         agent identity.
-    *   `AuthorizationPolicy` not being correctly bound to the Gateway.
-4.  Include the general troubleshooting steps for IAP denials (checking IAP
+    * `AuthorizationPolicy` not being correctly bound to the Gateway.
+4. Include the general troubleshooting steps for IAP denials (checking IAP
     audit logs, verifying roles, checking policy bindings) as recommended fixes,
     even if you couldn't verify them in the current log state.
 
@@ -425,11 +425,11 @@ gcloud logging read 'resource.type="aiplatform.googleapis.com/ReasoningEngine" A
 
 The error payload tells you *that* it failed.
 
--   If it is a **403**, continue with the standard Gateway/IAP flow (Step 2).
--   If it is an **SSL Handshake Timeout** or **Connection Reset/Network
+- If it is a **403**, continue with the standard Gateway/IAP flow (Step 2).
+- If it is an **SSL Handshake Timeout** or **Connection Reset/Network
     Unreachable**, suspect a PSC provisioning issue or subnet exhaustion. Skip
     to **Step 3c**.
--   If it is a **container crash**, **startup error**, or **Python exception**,
+- If it is a **container crash**, **startup error**, or **Python exception**,
     proceed to **Step 1b**.
 
 ### Step 1b — Debugging Agent Runtime Crashes (Container Crashes & Python Exceptions)
@@ -458,19 +458,19 @@ gcloud logging read 'resource.type="aiplatform.googleapis.com/ReasoningEngine" A
 
 Look for common Python startup failures:
 
--   `ModuleNotFoundError` or `ImportError`: The uploaded agent code requires a
+- `ModuleNotFoundError` or `ImportError`: The uploaded agent code requires a
     package that was not specified in the deployment requirements.
--   `SyntaxError`: Syntax error in the uploaded Python files.
--   Initialization crashes in the `__init__` method of the agent class.
+- `SyntaxError`: Syntax error in the uploaded Python files.
+- Initialization crashes in the `__init__` method of the agent class.
 
 #### 2. Check for Resource Limit Exceeded (OOM)
 
 If the container dies silently without a Python traceback, it may have been
 killed by the runtime due to Out of Memory (OOM) or CPU limits.
 
--   Check if the requested resource limits (CPU/Memory) in `DeploymentSpec` are
+- Check if the requested resource limits (CPU/Memory) in `DeploymentSpec` are
     sufficient.
--   Look for container termination status if visible in the logs (e.g., exit
+- Look for container termination status if visible in the logs (e.g., exit
     code `137` usually indicates OOMKilled).
 
 ### Step 2 — Find the failing hostname in gateway logs
@@ -533,16 +533,16 @@ gcloud logging read 'protoPayload.serviceName="iap.googleapis.com" AND protoPayl
 
 What to read out of each entry:
 
--   **`protoPayload.authorizationInfo[].granted`** — `true` or `false`. The
+- **`protoPayload.authorizationInfo[].granted`** — `true` or `false`. The
     bottom-line allow/deny.
--   **`protoPayload.authenticationInfo.principalSubject`** — the SPIFFE /
+- **`protoPayload.authenticationInfo.principalSubject`** — the SPIFFE /
     `principal://...` URI of the caller.
--   **`protoPayload.authorizationInfo[].resource`** — the registered resource
+- **`protoPayload.authorizationInfo[].resource`** — the registered resource
     the call resolved to.
--   **`labels."iap.googleapis.com/audited_resource_name"`** — if this is
+- **`labels."iap.googleapis.com/audited_resource_name"`** — if this is
     `unregisteredResource`, the destination hostname isn't in the registry. Go
     to Step 4.
--   **The enforcement mode** — is IAP in dry-run?
+- **The enforcement mode** — is IAP in dry-run?
 
     ```yaml
     service: iap.googleapis.com
@@ -578,12 +578,12 @@ gcloud logging read 'jsonPayload.@type="type.googleapis.com/google.cloud.loadbal
 
 Key fields to inspect:
 
--   `httpRequest.status`: Look for `403`.
--   `jsonPayload.enforcedGatewaySecurityPolicy.hostname`: Look for
+- `httpRequest.status`: Look for `403`.
+- `jsonPayload.enforcedGatewaySecurityPolicy.hostname`: Look for
     `240.0.0.2:443` (expected under PSC).
--   `jsonPayload.enforcedGatewaySecurityPolicy.matchedRules`: Look for
+- `jsonPayload.enforcedGatewaySecurityPolicy.matchedRules`: Look for
     `default_denied`.
--   `jsonPayload.mtls.clientCertChainVerified`: Often `false` if connection
+- `jsonPayload.mtls.clientCertChainVerified`: Often `false` if connection
     dropped early.
 
 If you see `240.0.0.2:443` under `hostname` and `default_denied` under
@@ -603,14 +603,14 @@ Connect (PSC) subnet might be out of IP addresses.
 > check if they are stuck by describing their network attachment and calculating
 > subnet IPs.
 
-1.  **Find the Agent Gateway Name** (if not provided): List the gateways in the
+1. **Find the Agent Gateway Name** (if not provided): List the gateways in the
     project to find the one that is stuck or relevant:
 
     ```bash
     gcloud alpha network-services agent-gateways list --location=$LOCATION --project=$PROJECT_ID
     ```
 
-2.  **Identify the Network Attachment**: Describe the Agent Gateway to find the
+2. **Identify the Network Attachment**: Describe the Agent Gateway to find the
     Network Attachment in use:
 
     ```bash
@@ -620,7 +620,7 @@ Connect (PSC) subnet might be out of IP addresses.
     Look for `networkConfig.egress.networkAttachment` or
     `networkConfig.ingress.networkAttachment` (depending on gateway type).
 
-3.  **Describe the Network Attachment**:
+3. **Describe the Network Attachment**:
 
     ```bash
     gcloud compute network-attachments describe NETWORK_ATTACHMENT_NAME --region=$LOCATION --project=$PROJECT_ID
@@ -628,7 +628,7 @@ Connect (PSC) subnet might be out of IP addresses.
 
     Note the `subnetwork` field.
 
-4.  **Inspect the Subnet**: Describe the subnetwork to check its IP range:
+4. **Inspect the Subnet**: Describe the subnetwork to check its IP range:
 
     ```bash
     gcloud compute networks subnetworks describe SUBNET_NAME --region=$LOCATION --project=$PROJECT_ID
@@ -637,18 +637,18 @@ Connect (PSC) subnet might be out of IP addresses.
     Check the `ipCidrRange` (e.g., a `/28` subnet only has 16 IP addresses, and
     Google Cloud reserves 4, leaving only 12 for resources).
 
-5.  **Check IP Usage and Calculate Free IPs**:
+5. **Check IP Usage and Calculate Free IPs**:
 
-    *   Find the number of allocated IPs by looking at the `connectionEndpoints`
+    * Find the number of allocated IPs by looking at the `connectionEndpoints`
         list in the network attachment description from Step 2. Each endpoint in
         that list consumes one IP address.
-    *   Calculate the number of usable IPs in the subnet based on its
+    * Calculate the number of usable IPs in the subnet based on its
         `ipCidrRange` (e.g., a `/28` subnet has 16 IPs, minus 4 reserved by
         Google Cloud = 12 usable IPs; a `/16` has 65536 IPs, minus 4 = 65532
         usable).
-    *   Explicitly state the calculation in your report: `Usable IPs - Allocated
+    * Explicitly state the calculation in your report: `Usable IPs - Allocated
         IPs = Free IPs`.
-    *   **Flag `/28` Exhaustion Risk**: Even if the current subnet has free IPs
+    * **Flag `/28` Exhaustion Risk**: Even if the current subnet has free IPs
         (or is larger, like `/16`), if you are diagnosing a stuck/failing
         gateway deployment, you **MUST** explicitly mention in your report that
         a `/28` subnet is too small and easily exhausted, and recommend
@@ -672,7 +672,7 @@ root cause.
 To authorize egress, the agent's identity needs roles granted on both the
 gateway and the registry resources:
 
-1.  **Gateway Access**: The agent needs `roles/iap.httpsGatewayUser` to connect
+1. **Gateway Access**: The agent needs `roles/iap.httpsGatewayUser` to connect
     to the gateway. Verify or grant this role (often at the project level):
 
     ```bash
@@ -681,7 +681,7 @@ gateway and the registry resources:
       --role="roles/iap.httpsGatewayUser"
     ```
 
-2.  **Registry/Destination Access**: The agent needs `roles/iap.egressor` on the
+2. **Registry/Destination Access**: The agent needs `roles/iap.egressor` on the
     registered resource. Bindings can live at the **registry level** or on a
     **specific resource**.
 
@@ -733,9 +733,9 @@ Verify that the `AuthorizationPolicy` is correctly bound to your `Gateway`. The
 policy must target the gateway resource. If it is not bound, the authorization
 logic will not be applied to the gateway traffic.
 
-1.  Inspect the `AuthorizationPolicy` resource (retrieved from the API via
+1. Inspect the `AuthorizationPolicy` resource (retrieved from the API via
     `gcloud` if available).
-2.  Ensure the policy's target matches the gateway's name and location.
+2. Ensure the policy's target matches the gateway's name and location.
 
 #### List authz policies, agent gateways, and authz extensions via raw API
 
@@ -758,22 +758,22 @@ curl -H "Authorization: Bearer $(gcloud auth application-default print-access-to
 The agent identity itself needs enough permissions to function on the source
 side:
 
--   `roles/aiplatform.user` (Agent Runtime User) — to run the ReasoningEngine
--   Agent Registry viewer role — to know what's registered
--   `roles/logging.logWriter`, `roles/monitoring.metricWriter`, telemetry roles
+- `roles/aiplatform.user` (Agent Runtime User) — to run the ReasoningEngine
+- Agent Registry viewer role — to know what's registered
+- `roles/logging.logWriter`, `roles/monitoring.metricWriter`, telemetry roles
     — observability
--   `roles/browser` — needed for `resourcemanager.projects.get` during SDK init.
+- `roles/browser` — needed for `resourcemanager.projects.get` during SDK init.
     Without it, the ReasoningEngine fails startup with `Failed to convert
     project number to project ID` (see known-issues §1).
--   `roles/iap.httpsGatewayUser` (IAP-secured Web App User) and
+- `roles/iap.httpsGatewayUser` (IAP-secured Web App User) and
     `roles/iap.egressor` (IAP-secured Egressor) — to ensure the agent is
     authorized to egress through IAP. **You MUST recommend verifying both roles
     and the AuthorizationPolicy binding in your report's fix/debugging
     section**:
-    1.  `roles/iap.httpsGatewayUser` is typically required on the Gateway
+    1. `roles/iap.httpsGatewayUser` is typically required on the Gateway
         resource.
-    2.  `roles/iap.egressor` is required on the target Registry/Endpoint.
-    3.  Verify that the `AuthorizationPolicy` is correctly bound to the Gateway
+    2. `roles/iap.egressor` is required on the target Registry/Endpoint.
+    3. Verify that the `AuthorizationPolicy` is correctly bound to the Gateway
         (ensure the policy targets the gateway resource). Do NOT omit these
         recommendations even if you believe they are already correctly
         configured, as they are essential verification steps for the user.
@@ -802,10 +802,10 @@ supported by Cloud Run. The agent must use Service Account impersonation.
 **You MUST recommend the following in your report if the destination is Cloud
 Run:**
 
-1.  Explain that direct Agent Identity to Cloud Run OIDC auth is unsupported.
-2.  Recommend using Service Account impersonation in the agent code to obtain an
+1. Explain that direct Agent Identity to Cloud Run OIDC auth is unsupported.
+2. Recommend using Service Account impersonation in the agent code to obtain an
     OIDC token.
-3.  Specify that the Agent Identity needs `roles/iam.serviceAccountTokenCreator`
+3. Specify that the Agent Identity needs `roles/iam.serviceAccountTokenCreator`
     on the target Service Account (which in turn needs `roles/run.invoker` on
     the Cloud Run service). Refer to `references/known-issues.md` BKI 21 for
     details and code examples.
@@ -819,21 +819,21 @@ Principal binding** (bind the specific service account directly) to verify.
 
 When triaging a 403 or connection failure, walk these in order:
 
-1.  Confirm the error in the agent log (403 vs SSL Handshake Timeout vs
+1. Confirm the error in the agent log (403 vs SSL Handshake Timeout vs
     Connection Reset).
-2.  Find the *exact hostname* in the gateway log (if 403).
-3.  Check IAP audit log: decision, principal, `iamEnforcementMode`, and watch
+2. Find the *exact hostname* in the gateway log (if 403).
+3. Check IAP audit log: decision, principal, `iamEnforcementMode`, and watch
     for `unregisteredResource`. 3b. If no IAP audit entry, pull gateway proxy
     load-balancer log. 3c. If SSL Handshake Timeout or Connection Reset, run the
     PSC Subnet Exhaustion Check.
 
-4.  Confirm hostname is registered.
+4. Confirm hostname is registered.
 
-5.  Check IAM on the registry/resource (`roles/iap.egressor`).
+5. Check IAM on the registry/resource (`roles/iap.egressor`).
 
-6.  Check authz extensions and policies.
+6. Check authz extensions and policies.
 
-7.  Confirm agent identity has baseline roles. 7b. Check PAB policies. 7c. Check
+7. Confirm agent identity has baseline roles. 7b. Check PAB policies. 7c. Check
     Cloud Run egress auth (impersonation).
 
-8.  If behavior is flaky, switch to direct Principal bindings.
+8. If behavior is flaky, switch to direct Principal bindings.

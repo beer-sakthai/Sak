@@ -97,6 +97,7 @@ curl -s 'https://huggingface.co/api/collections/Nanthasit/sakthai-model-family-6
 ```
 
 **⚠️ Format may have changed (observed 2026-07-30):** `.type` and `.id` returned null for all 22 items. If this happens, probe the current shape first:
+
 ```bash
 # Discover fields on first item
 curl -s 'https://huggingface.co/api/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02' \

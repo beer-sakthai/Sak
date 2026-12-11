@@ -31,6 +31,7 @@ Tool-calling datasets teach models to invoke external tools or APIs deterministi
 ## Canonical Message Formats
 
 ### 1. Assistant Tool Call Message
+
 ```python
 {
     "role": "assistant",
@@ -47,6 +48,7 @@ Tool-calling datasets teach models to invoke external tools or APIs deterministi
 ```
 
 ### 2. Tool Output Execution Response
+
 ```python
 {
     "role": "tool",
@@ -87,5 +89,6 @@ prompt = tokenizer.apply_chat_template(
 ```
 
 ## References & Deep-Dives
+
 - See detailed schema specifications and multi-turn patterns in [`references/hf-learnings.md`](./references/hf-learnings.md).
 - See negative/irrelevance filtering examples in [`references/irrelevance-examples.md`](./references/irrelevance-examples.md).

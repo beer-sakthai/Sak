@@ -40,6 +40,7 @@ uv run --with huggingface_hub python3 /opt/data/my_script.py
 ```
 
 This tells uv to:
+
 1. Use its managed environment (no venv setup needed)
 2. Temporarily inject `huggingface_hub` for this run only
 3. Execute the script file with the package available
@@ -48,14 +49,16 @@ The dependency is **not** permanently installed — it's available only for this
 
 ## Why Not `uv tool run --from`
 
-The existing documented pattern `uv tool run --from huggingface-hub python3 -c "..."` 
+The existing documented pattern `uv tool run --from huggingface-hub python3 -c "..."`
 works for one-liners but becomes unwieldy with multi-line scripts because:
+
 - The entire script must be a `-c` string argument (no line breaks, no imports)
 - Special chars (emoji, Unicode, backticks) in inline heredocs trigger the Tirith
   security scanner in cron mode
 - Error messages show the whole script as one line — hard to debug
 
 The `write_file` + `uv run --with` pattern avoids all three problems:
+
 - The script is a real file with proper line numbers
 - No inline heredoc = no scanner triggers
 - Stack traces show correct line numbers

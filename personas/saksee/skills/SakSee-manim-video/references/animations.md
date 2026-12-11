@@ -164,6 +164,7 @@ label = always_redraw(lambda: Text("here", font_size=20).next_to(dot, UP, buff=0
 ```
 
 Note: `always_redraw` recreates the mobject every frame. For simple property tracking, use `add_updater` instead (cheaper):
+
 ```python
 label.add_updater(lambda m: m.next_to(dot, UP))
 ```

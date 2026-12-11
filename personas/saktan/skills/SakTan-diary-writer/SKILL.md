@@ -91,6 +91,7 @@ Write a markdown diary with this structure:
 
 **Naming convention:** `diaries/<agent-name>/<YYYY-MM-DD>-<short-slug>.md`
 Examples:
+
 - `diaries/saksit/2026-07-06.md`
 - `diaries/sakthai/2026-07-06-building-the-sakthai-engine.md`
 - `diaries/saksee/01-the-day-i-died.md`
@@ -157,5 +158,6 @@ A diary entry synthesizes from:
 ## Verification
 
 After committing, verify the file exists:
+
 - Call `GITHUB_GET_A_TREE(owner="beer-sakthai", repo="house-of-sak", tree_sha="main", recursive=true)`
 - Confirm the new file path appears under `diaries/<agent-name>/`

@@ -21,6 +21,7 @@ This reference provides a complete workflow for managing citations programmatica
 ### The Hallucination Problem
 
 Research has documented significant issues with AI-generated citations:
+
 - **~40% error rate** in AI-generated citations (Enago Academy research)
 - NeurIPS 2025 found **100+ hallucinated citations** slipped through review
 - Common errors include:
@@ -216,6 +217,7 @@ def generate_citation_key(bibtex: str) -> str:
 ### Complete Citation Manager Class
 
 {% raw %}
+
 ```python
 """
 Citation Manager - Verified citation workflow for ML papers.
@@ -378,6 +380,7 @@ if __name__ == "__main__":
     if bibtex:
         print(bibtex)
 ```
+
 {% endraw %}
 
 ### Quick Functions
@@ -513,21 +516,25 @@ brown_2020_language
 ### Common Issues
 
 **Issue: Semantic Scholar returns no results**
+
 - Try more specific keywords
 - Check spelling of author names
 - Use quotation marks for exact phrases
 
 **Issue: DOI doesn't resolve to BibTeX**
+
 - DOI may be registered but not linked to CrossRef
 - Try arXiv ID instead if available
 - Generate BibTeX from metadata manually
 
 **Issue: Rate limiting errors**
+
 - Add delays between requests (1-3 seconds)
 - Use API key if available
 - Cache results to avoid repeat queries
 
 **Issue: Encoding problems in BibTeX**
+
 - Use proper LaTeX escaping: `{\"u}` for ü
 - Ensure file is UTF-8 encoded
 - Use BibLaTeX with Biber for better Unicode
@@ -549,16 +556,19 @@ Before adding a citation:
 ## Additional Resources
 
 **APIs:**
+
 - Semantic Scholar: https://api.semanticscholar.org/api-docs/
 - CrossRef: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
 - arXiv: https://info.arxiv.org/help/api/basics.html
 - OpenAlex: https://docs.openalex.org/
 
 **Python Libraries:**
+
 - `semanticscholar`: https://pypi.org/project/semanticscholar/
 - `arxiv`: https://pypi.org/project/arxiv/
 - `habanero` (CrossRef): https://github.com/sckott/habanero
 
 **Verification Tools:**
+
 - Citely: https://citely.ai/citation-checker
 - ReciteWorks: https://reciteworks.com/

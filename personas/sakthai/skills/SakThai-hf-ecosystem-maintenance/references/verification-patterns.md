@@ -91,6 +91,7 @@ done
 2. **Find the mode** (most common UUID) — that's the correct collection
 3. **Flag outliers** — any card with a different UUID is likely broken
 4. **Verify each UUID** by hitting the HF API:
+
    ```bash
    curl -s "https://huggingface.co/api/collections/Nanthasit/sakthai-model-family-$UUID" \
      | python3 -c "import json,sys; d=json.load(sys.stdin); print('VALID' if 'title' in d else 'BROKEN: '+d.get('error','?'))"
@@ -168,6 +169,7 @@ rm -rf /tmp/verify-<repo>
 ### Real Example: Cron #033 Failure
 
 **What happened:**
+
 1. Intended to push enriched card (143 lines, `pipeline_tag: text-generation`, family tables)
 2. `cp /path/to/new_readme.md README.md` silently copied old content instead of new
 3. `git push` reported success with plausible diff stats

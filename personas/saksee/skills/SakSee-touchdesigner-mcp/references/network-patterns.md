@@ -114,6 +114,7 @@ Audio In -> Spectrum -> Audio Band EQ (3 bands: bass, mid, treble)
 Complete working recipe. Plays an MP3, runs FFT, feeds spectrum as a texture into a GLSL shader where inner fractal reacts to bass, outer to treble.
 
 **Network:**
+
 ```
 AudioFileIn CHOP → AudioSpectrum CHOP (FFT=512, outlength=256)
     → Math CHOP (gain=10) → CHOP To TOP (256x2 spectrum texture, dataformat=r)
@@ -206,6 +207,7 @@ result = 'output ok'
 ```
 
 **GLSL shader pattern (audio-reactive fractal):**
+
 ```glsl
 out vec4 fragColor;
 
@@ -250,6 +252,7 @@ void main() {
 ```
 
 **Key insights from testing:**
+
 - `spectrum_tex` (CHOP To TOP) produces a 256x2 texture — x position = frequency, y=0.25 for first channel
 - Sampling at `vec2(0.05, 0.0)` gets bass, `vec2(0.65, 0.0)` gets treble
 - Sampling based on pixel distance (`d * 0.5`) makes inner fractal react to bass, outer to treble
@@ -301,6 +304,7 @@ op('/project1/color_correct').outputConnectors[0].connect(op('/project1/out'))
 ```
 
 **Variations:**
+
 - Change Transform: `rz` (rotation), `sx/sy` (zoom), `tx/ty` (drift)
 - Change Composite operand: Screen (glow), Add (bright), Multiply (dark)
 - Add HSV Adjust in the feedback loop for color evolution
@@ -487,6 +491,7 @@ rec.par.record = False
 ```
 
 **Pitfalls:**
+
 - Setting `par.file` + `par.record = True` in the same script may race — use `run("...", delayFrames=2)`
 - `TOP.save()` called rapidly always captures the same frame — use MovieFileOut for animation
 - See `pitfalls.md` #25-27 for full details
@@ -553,6 +558,7 @@ ffmpeg -y \
 ```
 
 **Key considerations:**
+
 - Use ProRes for the TD recording step to avoid generation loss during compositing
 - Extract at the target output framerate (not TD's render framerate)
 - For audio-synced content, analyze the audio file separately in Python (scipy FFT) to get per-frame features (rms, spectral bands, beats) and drive compositing parameters
@@ -725,6 +731,7 @@ void main() {
 ```
 
 **How spectrum sampling drives the visual:**
+
 - `texture(sTD2DInputs[1], vec2(x, 0.0)).r` — x position = frequency (0=bass, 1=treble)
 - Inner fractal iterations sample lower x → react to bass
 - Outer iterations sample higher x → react to treble
@@ -849,6 +856,7 @@ MIDI In CHOP (device) -> Select CHOP -> [export channels to visual params]
 ```
 
 Common MIDI mappings:
+
 - CC channels (knobs/faders): continuous 0-127, map to float params
 - Note On/Off: binary triggers, map to Trigger CHOP for envelopes
 - Velocity: intensity/brightness
@@ -888,6 +896,7 @@ Kantan Mapper COMP (external .tox)
 ```
 
 For projection mapping, the key is:
+
 1. Create your visual content as standard TOPs
 2. Use Stoner TOP or a third-party mapping tool to UV-map content to physical surfaces
 3. Output via Window COMP to the projector

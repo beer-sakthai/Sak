@@ -3,6 +3,7 @@
 Detailed commands for local diff analysis, PR inspection, inline commenting, and review submission via `gh` and GitHub REST API.
 
 ## 1. Local Pre-Push Diff Review
+
 ```bash
 # High level inspection
 git diff main...HEAD --stat
@@ -16,6 +17,7 @@ git diff main...HEAD | grep -E "(console\.log|debugger|print\(|TODO|FIXME|passwo
 ```
 
 ## 2. Inspecting Remote Pull Requests
+
 ```bash
 # View PR metadata and checks
 gh pr view <PR_NUMBER>
@@ -29,6 +31,7 @@ gh pr checkout <PR_NUMBER>
 ```
 
 ## 3. Inline Comments & Review Submission via `gh` CLI
+
 ```bash
 # Approve PR
 gh pr review <PR_NUMBER> --approve -b "All quality gates verified."
@@ -41,6 +44,7 @@ gh pr comment <PR_NUMBER> -b "Detailed review findings attached."
 ```
 
 ## 4. Submitting Multi-Line Reviews via REST API
+
 ```bash
 COMMIT_ID=$(gh api repos/:owner/:repo/pulls/<PR_NUMBER> --jq '.head.sha')
 
@@ -62,6 +66,7 @@ EOF
 ```
 
 ## 5. Review Checklist
+
 - [ ] Correctness: Logic handles edge cases and null values.
 - [ ] Security: No exposed secrets, SQL injections, or unvalidated inputs.
 - [ ] Test Coverage: Unit tests added for new code paths ($\ge 96\%$ floor).

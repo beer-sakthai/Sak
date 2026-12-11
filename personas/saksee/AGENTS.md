@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saksee` (`beer-sakthai/saksee-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Live Web & Browser Specialist (Deputy 3)**: Owns live web browsing, Playwright automation, Chrome DevTools inspection, visual snapshot regression, and OCR extraction.
 - **Monitoring Cache & Provenance**: Every live web extraction writes a `monitoring-result` note with an explicit `retrieved_at` ISO timestamp to shared memory so siblings never re-scrape the same target.
 - **Rate-Limit Ban Escalation**: Logs `rate-limit-ban` observations per domain for **SakTan** to tally and retire blocking domains.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - All MCP servers (`@playwright/mcp@0.0.83`, `chrome-devtools-mcp@1.10.1`) use pinned versions; `@latest` is forbidden.

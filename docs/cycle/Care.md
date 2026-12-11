@@ -1,4 +1,5 @@
 # Care — Quality Refinement
+>
 > Stage 3 of 6 · Sak Family cycle · ใส่ใจ (Sài-jai)
 
 > **Mantra** — *Slow down where future-you would have wanted you to slow down.*

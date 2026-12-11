@@ -22,6 +22,7 @@ Hugging Face Jobs provide on-demand compute for AI and data workflows on HF infr
 ## Overview
 
 A Job is defined by:
+
 - A **command** to run (UV script, Python, or arbitrary Docker command)
 - A **hardware flavor** (CPU, GPU, or TPU)
 - Optionally, a **Docker image** from HF Spaces, Docker Hub, or custom
@@ -45,12 +46,14 @@ hf jobs uv run --namespace my-org --token hf_xxx train.py
 ```
 
 **Python:**
+
 ```python
 from huggingface_hub import run_job
 job = run_job(image="python:3.12", command=["python", "script.py"], token="hf_xxx")
 ```
 
 **Token scopes needed:**
+
 - `read` — view jobs
 - `write` — create, manage, cancel jobs
 - For org-run jobs: org-level Write permission
@@ -79,6 +82,7 @@ hf jobs uv run --image ghcr.io/my-org/my-image train.py
 **Default image:** `ghcr.io/astral-sh/uv:python3.12-bookworm`
 
 **Separating args:** Use `--` to separate Jobs/UV options from the command:
+
 ```bash
 hf jobs uv run --with trl-jobs -- trl-jobs sft --model_name Qwen/Qwen3-0.6B
 ```
@@ -131,6 +135,7 @@ hf jobs uv run --secrets HF_TOKEN python -c '...'
 **🔐 Secret handling:** Secrets are encrypted at rest on HF servers. They never appear in logs.
 
 **Python API:**
+
 ```python
 from huggingface_hub import run_job
 job = run_job(
@@ -270,16 +275,19 @@ hf jobs run --expose 8000 --expose 8001 python:3.12 server.py
 ```
 
 Each exposed port is reachable at:
+
 ```
 https://<job_id>--<port>.hf.jobs
 ```
 
 **Auth required:** HF token with `read` access to the job's namespace:
+
 ```bash
 curl -H "Authorization: Bearer hf_xxx" https://<job_id>--8000.hf.jobs/
 ```
 
 **Python:**
+
 ```python
 job = run_job(
     image="python:3.12",
@@ -311,6 +319,7 @@ hf jobs ssh <job_id> -i ~/.ssh/id_ed25519
 ```
 
 **Python:**
+
 ```python
 job = run_job(image="python:3.12", command=["sleep", "infinity"], ssh=True)
 print(job.status.ssh_url)
@@ -330,6 +339,7 @@ ssh -R 8080:localhost:8080 <job_id>@ssh.hf.jobs
 ```
 
 **⚠ Requirements:**
+
 - Only users with Write access to the Job's namespace can SSH
 - SSH keys must be registered at https://huggingface.co/settings/keys
 - Not available for scheduled jobs
@@ -349,6 +359,7 @@ hf jobs uv run --timeout 2h --with torch train.py
 **Supported units:** `s` (seconds), `m` (minutes), `h` (hours), `d` (days).
 
 **Python:**
+
 ```python
 job = run_job(
     image="python:3.12",
@@ -371,6 +382,7 @@ hf jobs uv run --namespace my-org --token hf_xxx python -c "..."
 ```
 
 **Python:**
+
 ```python
 job = run_job(
     image="python:3.12",
@@ -392,6 +404,7 @@ hf jobs run --name daily-report python:3.12 python report.py
 ```
 
 **Update labels on existing Jobs:**
+
 ```bash
 # Replace all labels
 hf jobs labels <job_id> --label env=prod --label team=ml

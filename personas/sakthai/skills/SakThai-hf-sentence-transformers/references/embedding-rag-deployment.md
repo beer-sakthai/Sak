@@ -33,6 +33,7 @@ with open('rag_index.json', 'w') as f:
 ## RAG Server
 
 A lightweight HTTP server that:
+
 - Loads pre-built index from `rag_index.json`
 - Accepts queries via `GET /search?q=...` or `POST /search`
 - Returns cosine-similarity ranked results with source + agent metadata

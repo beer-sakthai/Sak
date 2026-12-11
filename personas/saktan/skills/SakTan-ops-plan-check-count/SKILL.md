@@ -33,6 +33,7 @@ todo list, a sequence of tool calls, or a written outline — but it must
 exist before the first action.
 
 **In practice:**
+
 - Write a brief plan as a todo list before the first tool call.
 - State the number of steps and the expected output of each.
 - If the plan changes mid-execution, update the plan first.
@@ -51,6 +52,7 @@ Do NOT say "done" until you have verified the work actually worked.
 Verification means exercising the output — not just looking at it.
 
 **In practice:**
+
 - After writing a file: read it back or run its syntax check.
 - After posting: confirm the post exists on the platform.
 - After a build: run the binary or smoke test.
@@ -60,11 +62,13 @@ Verification means exercising the output — not just looking at it.
 ### 3. Count Before Saying
 
 Do NOT state a number without having actually counted. This means:
+
 - "188 skills" → you listed them and counted.
 - "5 cron jobs" → you checked the job list.
 - "201 unread emails" → you read the API response.
 
 **In practice:**
+
 - Before reporting a count, call the tool that returns the number.
 - For comparisons: compute the difference, do not estimate it.
 - If you cannot get the exact number, say "approximately" and explain why.

@@ -3,6 +3,7 @@
 Index of architectural specifications and execution plans developed using Supermemory and Superpowers.
 
 ## Implementation Plans
+
 - [[Whole Repo Refactor Plan|2026-11-13-whole-repo-refactor]]
 - [[Agent Personas Resilience|2026-11-16-agent-personas-resilience]]
 - [[Unified Agent System|2026-11-12-unified-agent-integration-system]]
@@ -14,6 +15,7 @@ Index of architectural specifications and execution plans developed using Superm
 - [[Update Every Readme|2026-11-27-update-every-readme]]
 
 ## Specifications & Design Documents
+
 - [[Memory RAG Context Provider Design|2026-11-26-memory-rag-context-provider-design]]
 - [[Unified Agent Integration Spec|2026-11-12-unified-agent-integration-spec]]
 - [[Agent Personas Resilience Design|2026-11-16-agent-personas-resilience-architecture-design]]

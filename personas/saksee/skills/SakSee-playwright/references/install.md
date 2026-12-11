@@ -3,6 +3,7 @@
 Use this when environment-specific failures appear: Ubuntu 26.04, WSL, missing GNOME/desktop libs, system Chrome channel.
 
 ## Verified exact commands on restricted/GUI-less Linux
+
 ```bash
 # Install package Google Chrome + Playwright Chrome channel
 npx playwright install chrome --with-deps
@@ -15,6 +16,7 @@ npx playwright install chrome --with-deps
   - `npx playwright --version`
 
 ## Recommended config snippet for system Chrome
+
 ```ts
 import { defineConfig, devices } from '@playwright/test';
 
@@ -30,4 +32,5 @@ export default defineConfig({
 ```
 
 ## Delivery note
+
 `npx playwright install chrome` can install `google-chrome-stable` even on headless hosts; no GUI session is required.

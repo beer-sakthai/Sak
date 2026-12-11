@@ -1,9 +1,11 @@
 # HF Hub Configuration & Environment Variables — Complete Reference (2026-07-24)
 
 ## Summary
+
 Comprehensive deep-dive into the `huggingface_hub` library's configuration system — every environment variable, cache path, authentication mechanism, boolean toggle, and customization option. Based on the official docs and source code at `constants.py` (v1.24.0).
 
 ## Key Sources
+
 - Official docs: https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables
 - Source: `huggingface_hub/constants.py` (main branch, v1.24.0)
 - Source: `huggingface_hub/utils/_token.py`
@@ -13,57 +15,67 @@ Comprehensive deep-dive into the `huggingface_hub` library's configuration syste
 ## 1. Path & Directory Variables
 
 ### HF_HOME — Base directory for all Hugging Face data
+
 ```python
 # Resolution order:
 # 1. HF_HOME env var
 # 2. $XDG_CACHE_HOME/huggingface  (if XDG_CACHE_HOME is set)
 # 3. ~/.cache/huggingface          (default)
 ```
+
 - **Type**: Directory path
 - **Default**: `~/.cache/huggingface`
 - **Also used by**: `transformers`, `datasets`, `diffusers`, `gradio`
 - **Contains**: hub cache, assets cache, token file, stored tokens, update-check marker
 
 ### HF_HUB_CACHE — Model/dataset download cache
+
 ```python
 # Resolution order:
 # 1. HF_HUB_CACHE env var (NEW, preferred)
 # 2. HUGGINGFACE_HUB_CACHE env var (deprecated)
 # 3. $HF_HOME/hub                  (default)
 ```
+
 - **Type**: Directory path
 - **Default**: `~/.cache/huggingface/hub`
 - **Structure**: `{HF_HUB_CACHE}/models--{org}--{repo}/snapshots/{revision}/`
 - **Legacy**: `HUGGINGFACE_HUB_CACHE` is deprecated but still falls back
 
 ### HF_ASSETS_CACHE — Non-essential cached data
+
 ```python
 # Resolution order:
 # 1. HF_ASSETS_CACHE env var (NEW, preferred)
 # 2. HUGGINGFACE_ASSETS_CACHE env var (deprecated)
 # 3. $HF_HOME/assets               (default)
 ```
+
 - **Type**: Directory path
 - **Default**: `~/.cache/huggingface/assets`
 - **Used by**: downloaded configs, auxiliary files, cached metadata
 
 ### HF_XET_CACHE — Xet storage cache
+
 - **Type**: Directory path
 - **Default**: Inside `HF_HOME` (Xet-managed)
 - **Purpose**: Cache for Xet chunk-based storage system
 - **Xet-specific**: `HF_XET_CHUNK_CACHE_SIZE_BYTES` (default 100 MB), `HF_XET_SHARD_CACHE_SIZE_LIMIT`, `HF_XET_NUM_CONCURRENT_RANGE_GETS`
 
 ### HF_TOKEN_PATH — Auth token file location
+
 ```python
 # Resolution order:
 # 1. HF_TOKEN_PATH env var
 # 2. $HF_HOME/token               (default)
 ```
+
 - **Default**: `~/.cache/huggingface/token`
 - **Format**: Plaintext file containing the HF token string
 - **Stored tokens dir**: `~/.cache/huggingface/stored_tokens/`
 
 ### HF_STORED_TOKENS_PATH — Multiple tokens directory
+
 - **Derived from**: `os.path.join(os.path.dirname(HF_TOKEN_PATH), "stored_tokens")`
 - **Purpose**: Directory containing named token files for fine-grained token management
 
@@ -72,22 +84,26 @@ Comprehensive deep-dive into the `huggingface_hub` library's configuration syste
 ## 2. Authentication & Token Variables
 
 ### HF_TOKEN — Primary auth token
+
 ```python
 # Resolution order:
 # 1. HF_TOKEN env var
 # 2. File at HF_TOKEN_PATH
 # 3. HuggingFace CLI `login()` stored token
 ```
+
 - **Type**: String (the token itself)
 - **Replaces**: deprecated `HUGGING_FACE_HUB_TOKEN`
 - **Scope**: Read/write access to repos based on token permissions
 
 ### HF_HUB_DISABLE_IMPLICIT_TOKEN
+
 - **Type**: Boolean (`1`, `ON`, `YES`, `TRUE`)
 - **Default**: Not set (tokens are sent implicitly)
 - **Effect**: When set, the cached token is NOT automatically sent in HTTP requests to the Hub. Useful for CI environments or when you want to explicitly control auth.
 
 ### Token resolution in code (`utils/_token.py`)
+
 ```python
 def get_token():
     # 1. Check HF_TOKEN env var
@@ -97,6 +113,7 @@ def get_token():
 ```
 
 ### Fine-grained tokens
+
 - Newer system supporting multiple named tokens stored under `stored_tokens/` directory
 - Each token file has a name (e.g., `stored_tokens/read-token`, `stored_tokens/write-token`)
 - The default token is still at `HF_TOKEN_PATH`
@@ -106,31 +123,38 @@ def get_token():
 ## 3. Endpoint & Network Variables
 
 ### HF_ENDPOINT — Custom Hub endpoint
+
 ```python
 ENDPOINT = os.getenv("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
 ```
+
 - **Default**: `https://huggingface.co`
 - **Purpose**: Point to a self-hosted Hub instance or staging server
 - **Override**: `HUGGINGFACE_CO_STAGING` env var forces staging endpoint
 - **Impact**: Changes ALL URL templates (`resolve`, `api`, `blob`, etc.)
 
 ### HUGGINGFACE_CO_STAGING — Staging mode
+
 - **Type**: Boolean
 - **Effect**: Forces `ENDPOINT` to `https://hub-ci.huggingface.co`
 - **Also redirects**: Cache to `~/.cache/huggingface_staging/` to prevent mixing prod/staging data
 
 ### HF_INFERENCE_ENDPOINT — Inference API URL
+
 ```python
 INFERENCE_ENDPOINT = os.environ.get("HF_INFERENCE_ENDPOINT", "https://api-inference.huggingface.co")
 ```
+
 - **Default**: `https://api-inference.huggingface.co`
 - **Purpose**: Custom inference endpoint for `InferenceClient`
 
 ### DATASETS_SERVER_ENDPOINT — Datasets server
+
 - **Hardcoded**: `https://datasets-server.huggingface.co`
 - **Not configurable** via env var (as of v1.24.0)
 
 ### Additional endpoint constants (hardcoded)
+
 | Constant | Value | Purpose |
 |----------|-------|---------|
 | `INFERENCE_ENDPOINTS_ENDPOINT` | `https://api.endpoints.huggingface.cloud/v2` | Inference Endpoints API |
@@ -142,6 +166,7 @@ INFERENCE_ENDPOINT = os.environ.get("HF_INFERENCE_ENDPOINT", "https://api-infere
 ## 4. Boolean Toggle Variables
 
 All boolean env vars use the same truthy set:
+
 ```python
 ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 ```
@@ -194,21 +219,25 @@ ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 ## 5. Verbosity & Timeout Variables
 
 ### HF_HUB_VERBOSITY
+
 - **Type**: Log level string (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`)
 - **Default**: `WARNING` (or `INFO` if not set)
 - **Effect**: Controls `huggingface_hub`'s internal logger level
 
 ### HF_HUB_ETAG_TIMEOUT
+
 - **Type**: Integer (seconds)
 - **Default**: `10`
 - **Purpose**: Timeout for ETag HEAD requests when checking if a cached file is still up-to-date
 
 ### HF_HUB_DOWNLOAD_TIMEOUT
+
 - **Type**: Integer (seconds)
 - **Default**: `10`
 - **Note**: The actual download timeout is 500s — this controls the connection/read timeout for the HEAD request before downloading
 
 ### DEFAULT_REQUEST_TIMEOUT
+
 - **Type**: Integer (seconds)
 - **Default**: `10`
 - **Purpose**: General HTTP request timeout for Hub API calls
@@ -218,6 +247,7 @@ ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 ## 6. File Constants & Naming
 
 ### Weight file patterns
+
 | Constant | Value |
 |----------|-------|
 | `PYTORCH_WEIGHTS_NAME` | `pytorch_model.bin` |
@@ -230,6 +260,7 @@ ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 | `REPOCARD_NAME` | `README.md` |
 
 ### Download constants
+
 | Constant | Value | Purpose |
 |----------|-------|---------|
 | `DOWNLOAD_CHUNK_SIZE` | 10 MB | Chunk size for download streaming |
@@ -240,6 +271,7 @@ ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 | `FILELOCK_LOG_EVERY_SECONDS` | 10s | Log interval for file lock acquisition |
 
 ### Git & revision
+
 | Constant | Value |
 |----------|-------|
 | `DEFAULT_REVISION` | `main` |
@@ -273,13 +305,16 @@ ENV_VARS_TRUE_VALUES = {"1", "ON", "YES", "TRUE"}
 ## 9. Practical Use Cases
 
 ### Offline mode (no network — work from cache)
+
 ```bash
 export HF_HUB_OFFLINE=1
 python my_script.py  # raises OfflineModeIsEnabled if it tries network calls
 ```
+
 Best practice: check `huggingface_hub.is_offline_mode()` before making requests.
 
 ### Custom cache location (limited disk space)
+
 ```bash
 export HF_HOME=/data/huggingface
 # or just the hub cache:
@@ -287,12 +322,14 @@ export HF_HUB_CACHE=/fast-ssd/models-cache
 ```
 
 ### CI/CD — controlled auth
+
 ```bash
 export HF_TOKEN=hf_your_token_here
 export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
 ```
 
 ### Disable all telemetry & progress bars
+
 ```bash
 export HF_HUB_DISABLE_TELEMETRY=1
 export HF_HUB_DISABLE_PROGRESS_BARS=1
@@ -300,23 +337,27 @@ export HF_HUB_DISABLE_UPDATE_CHECK=1
 ```
 
 ### Debug network issues
+
 ```bash
 export HF_DEBUG=1
 # Every Hub HTTP request is printed as a curl command you can copy & paste
 ```
 
 ### Self-hosted Hub
+
 ```bash
 export HF_ENDPOINT=https://my-hub.example.com
 # All API calls now go to your custom endpoint
 ```
 
 ### HDD-friendly Xet
+
 ```bash
 export HF_XET_RECONSTRUCT_WRITE_SEQUENTIALLY=1
 ```
 
 ### Staging environment testing
+
 ```bash
 export HUGGINGFACE_CO_STAGING=1
 # Uses hub-ci.huggingface.co + separate cache dir
@@ -359,12 +400,14 @@ export HUGGINGFACE_CO_STAGING=1
 ## 11. HF URI System (`hf://`)
 
 The library also supports `hf://` URIs for referencing Hub resources:
+
 - `hf://models/org/repo` — model repo
 - `hf://datasets/org/repo` — dataset repo
 - `hf://spaces/org/repo` — Space
 - `hf://buckets/org/repo` — Bucket
 
 URI prefixes map to canonical types:
+
 ```python
 HF_URI_TYPE_PREFIXES = {
     "models": "model",
@@ -382,6 +425,7 @@ The library validates hosts via `HF_URL_HOSTS` (includes public Hub, staging, an
 ## 12. Source Code Internals: `constants.py` Architecture
 
 Key design patterns in the source:
+
 1. **Last-resolve pattern**: Path vars use `os.getenv("VAR", fallback)` with fallback chains — each fallback checks the deprecated variable before the hardcoded default
 2. **`_is_true()` parser**: All boolean vars share the same truthy set `{"1", "ON", "YES", "TRUE"}`; case-insensitive
 3. **Staging isolation**: When `HUGGINGFACE_CO_STAGING` is set, ALL cache/token paths redirect to `~/.cache/huggingface_staging/` — preventing any cross-contamination between prod and staging data
@@ -389,6 +433,7 @@ Key design patterns in the source:
 5. **Progress bar priority**: Env var > programmatic — if `HF_HUB_DISABLE_PROGRESS_BARS` is set in the environment, code cannot override it
 
 ### Key Python API functions for config
+
 ```python
 from huggingface_hub import (
     is_offline_mode,          # returns bool
@@ -456,6 +501,7 @@ All values are computed over **5-minute fixed windows**, which allows for bursti
 | Academia Hub org | 3,000 | 20,000 | 400 |
 
 **Key details:**
+
 - Anonymous and Free user limits are subject to change based on platform health
 - For organizations, rate limits are applied to **each member individually**, not shared
 - The anonymous limit is **per IP address**, not per device
@@ -466,26 +512,34 @@ All values are computed over **5-minute fixed windows**, which allows for bursti
 When rate limited, the Hub returns HTTP 429 with standardized headers following IETF draft-ietf-httpapi-ratelimit-headers (v9):
 
 **`RateLimit` header format:**
+
 ```
 RateLimit: "api";r=0;t=55
 ```
+
 Where:
+
 - `r` = remaining requests in current window
 - `t` = seconds until reset
 
 **`RateLimit-Policy` header format:**
+
 ```
 RateLimit-Policy: "fixed window";"api";q=500;w=300
 ```
+
 Where:
+
 - `q` = total allowed per window
 - `w` = window duration in seconds
 
 **Example header pair (rate limited):**
+
 ```
 RateLimit: "api";r=0;t=55
 RateLimit-Policy: "fixed window";"api";q=500;w=300
 ```
+
 Meaning: 0 remaining out of 500 API calls, reset in 55 seconds (5-minute window).
 
 The Hub also supports the standard `Retry-After` header mechanism as a fallback.
@@ -529,6 +583,7 @@ The `parse_ratelimit_headers()` function iterates headers case-insensitively, ex
 The core retry engine is `_http_backoff_base()` — a generator that wraps httpx requests with retry logic:
 
 **Retry parameters:**
+
 | Parameter | Default | Purpose |
 |-----------|---------|---------|
 | `max_retries` | 5 | Maximum retry attempts |
@@ -538,6 +593,7 @@ The core retry engine is `_http_backoff_base()` — a generator that wraps httpx
 | `retry_on_status_codes` | 408, 429, 500, 502, 503, 504 | Transient server errors & rate limits |
 
 **Retry flow:**
+
 ```
 1. Send request
 2. Check response status code
@@ -590,6 +646,7 @@ def _parse_retry_after(headers: Mapping[str, str]) -> int | None:
 ### 14.5 Checking Rate Limit Status
 
 **Billing Dashboard:** Visit https://huggingface.co/settings/billing to see three real-time gauges (one per request bucket). Each gauge shows:
+
 - Current requests in the last 5 minutes
 - Allowed requests based on plan
 - Red bar when limit exceeded

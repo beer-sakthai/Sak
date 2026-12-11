@@ -43,6 +43,7 @@ Skills are the foundational building block of agent context.
 
 A **skill** is a self-contained package of knowledge that makes an agent good at
 one specific task. Skills are:
+
 - **Portable** across projects and agents
 - **Reusable** once installed
 - **Structured** in a format agents can parse (YAML frontmatter + markdown)
@@ -72,12 +73,14 @@ skills/<category>/<skill-name>/
 ```
 
 The SKILL.md **must** have:
+
 - `name` field (lowercase, hyphens)
 - `description` field (≤ 1024 chars)
 - Non-empty body after closing `---`
 - Starts with `---` at byte 0
 
 **Recommended** (per peer convention, not enforced by validator):
+
 - `author`, `license`, `version`, `metadata.hermes.{tags, related_skills}`
 
 ### How Skills Work Across Agents
@@ -195,6 +198,7 @@ This allows agents to call Gradio app functions directly via MCP.
 ### Configuring Agents as MCP Clients
 
 **Claude Code:**
+
 ```json
 {
   "mcpServers": {
@@ -207,6 +211,7 @@ This allows agents to call Gradio app functions directly via MCP.
 ```
 
 **Hermes:**
+
 ```
 hermes mcp add my-server --command "uv run /path/to/server.py"
 hermes mcp test my-server      # Verify connection
@@ -214,6 +219,7 @@ hermes mcp configure my-server # Toggle tool selection
 ```
 
 **Codex:**
+
 ```json
 {
   "mcp": {
@@ -313,6 +319,7 @@ System Prompt + Task → LLM → Output (Python code) → Execute → Observe �
 ### Extending the Harness
 
 The course covers extending with:
+
 - **File editing tools** (read, write, patch operations)
 - **HF Hub search** (model/dataset search via API)
 - **Additional sandbox controls**

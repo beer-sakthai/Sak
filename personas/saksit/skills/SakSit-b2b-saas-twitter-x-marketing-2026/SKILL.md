@@ -47,6 +47,7 @@ Create posts across three proven content pillars. Aim for **1-3 original
 posts per day** plus **6-20 substantive replies**.
 
 ### Pillar 1 — Build-in-Public
+
 Share shipping logs, revenue numbers, failures, churn events, and
 operational decisions. B2B buyers trust transparency.
 
@@ -54,6 +55,7 @@ operational decisions. B2B buyers trust transparency.
 "We shipped 3 features in 6 days. The workflow that made it possible:"
 
 ### Pillar 2 — Hard-Won Industry Opinions
+
 Contrarian takes, frameworks, and lessons from experience. Avoid generic
 motivational content.
 
@@ -61,12 +63,14 @@ motivational content.
 "Everyone says inbound. Here's why we switched to 80% outbound in Q3."
 
 ### Pillar 3 — Evidence-Based Results
+
 Data, screenshots, charts, and specific metrics. Back claims with numbers.
 
 **Examples:** MRR screenshots with annotations, churn-tracking dashboards,
 A/B test results with sample sizes.
 
 ### Format Rules
+
 | Format | Length | Notes |
 |--------|--------|-------|
 | Single posts | 1-3 tweets | Data screenshots, charts, quick takes |
@@ -122,6 +126,7 @@ X Spaces are the highest-intent engagement format on the platform.
 Treat them as structured, recurring events.
 
 ### Before the Space
+
 - **Schedule 48-72 hours in advance** to trigger RSVP notifications
 - **Use outcome-driven titles:** "How We Cut Churn 40% in 90 Days" not
   "Chat about SaaS metrics"
@@ -129,12 +134,14 @@ Treat them as structured, recurring events.
 - **Prepare 3-5 core talking points** — no script, just bullet anchors
 
 ### During the Space
+
 - Welcome attendees in the first 60 seconds
 - Use a talk-show format: host intro → co-host intro → discussion rounds
 - Monitor listeners; note high-intent participants who ask great questions
 - End with a non-salesy CTA: link to newsletter, resource page, or DM invite
 
 ### After the Space (within 48 hours)
+
 1. **Extract 3-5 short audio/video clips** of peak insights → post as
    standalone tweets
 2. **Write a summary thread** with the top 5-10 takeaways
@@ -160,6 +167,7 @@ Stop tracking follower count. Track pipeline.
 | Quarterly | Pipeline influenced | >5% of total | Multi-touch attribution with X as first or assist touch |
 
 ### Anti-Patterns to Avoid
+
 - ❌ Scheduling posts via third-party tools (reduces organic reach 30-50%)
 - ❌ Posting external links in every tweet (algorithm penalty)
 - ❌ Using hashtags (X 2026 deprioritizes them; use keywords in plain text)

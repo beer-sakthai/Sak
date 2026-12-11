@@ -45,6 +45,7 @@ Based on the [HF ML for Games Course](https://huggingface.co/learn/ml-games-cour
 ## NPC AI Patterns
 
 ### Pattern 1: Simple Q&A NPC (HF Inference API)
+
 ```python
 import requests
 
@@ -71,6 +72,7 @@ Player: {player_input}
 ```
 
 ### Pattern 2: NPC with Actions and Function Calling
+
 ```python
 from openai import OpenAI
 
@@ -135,6 +137,7 @@ class GameNPC:
 ```
 
 ### Pattern 3: Behavior Tree with LLM Decisions
+
 ```
                     ┌─────────────────────┐
                     │   Selector (LLM)     │
@@ -169,6 +172,7 @@ Respond with just the action name."""
 ```
 
 ### Pattern 4: NPC with Memory (Vector Store)
+
 ```python
 from sentence_transformers import SentenceTransformer
 import numpy as np
@@ -201,6 +205,7 @@ class NPCMemory:
 ## Unity Sentis Integration
 
 ### Export Model to ONNX
+
 ```bash
 # Install optimum
 pip install optimum
@@ -210,6 +215,7 @@ optimum-cli export onnx --model microsoft/Phi-3-mini-4k-instruct ./phi3_onnx
 ```
 
 ### Unity C# Script (Sentis)
+
 ```csharp
 using UnityEngine;
 using Unity.Sentis;
@@ -263,6 +269,7 @@ public class SentisNPC : MonoBehaviour
 ```
 
 ### Importing and Using Sentis in Unity
+
 1. Package Manager → Install **Sentis** (Unity Registry)
 2. Export model to ONNX (optimum-cli)
 3. Drag `.onnx` file into Unity Assets
@@ -273,6 +280,7 @@ public class SentisNPC : MonoBehaviour
 ## Cubzh Integration
 
 ### Cubzh Lua NPC Script
+
 ```lua
 -- Cubzh NPC using HF Inference API
 local npc = {
@@ -322,6 +330,7 @@ end)
 ```
 
 ### Cubzh Asset Generation Pipeline
+
 ```lua
 -- Generate a texture using HF in Cubzh
 local function generate_texture(prompt)
@@ -347,6 +356,7 @@ local stone_texture = generate_texture("stone wall, medieval fantasy, 16x16")
 ## AI Asset Generation
 
 ### Textures & Sprites
+
 ```python
 from diffusers import StableDiffusionPipeline
 import torch
@@ -370,6 +380,7 @@ for i, prompt in enumerate(prompts):
 ```
 
 ### Voice Dialogue (TTS)
+
 ```python
 from transformers import pipeline
 

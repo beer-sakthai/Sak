@@ -7,6 +7,7 @@ This reference documents the 29 telltale signs of AI-generated text based on the
 ## 1. Top Telltale Vocabulary Words (The "AI Vocabulary")
 
 Replace or eliminate these dead giveaways:
+
 - `delve` / `delving` $\to$ explore, examine, look into, dig into
 - `testament` ("a testament to...") $\to$ shows, proves, demonstrates
 - `tapestry` ("a rich tapestry of...") $\to$ mix, collection, range

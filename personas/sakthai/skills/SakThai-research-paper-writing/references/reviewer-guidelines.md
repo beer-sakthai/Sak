@@ -24,12 +24,14 @@ All major ML conferences assess papers across four core dimensions:
 ### 1. Quality (Technical Soundness)
 
 **What reviewers ask:**
+
 - Are claims well-supported by theoretical analysis or experimental results?
 - Are the proofs correct? Are the experiments properly controlled?
 - Are baselines appropriate and fairly compared?
 - Is the methodology sound?
 
 **How to ensure high quality:**
+
 - Include complete proofs (main paper or appendix with sketches)
 - Use appropriate baselines (not strawmen)
 - Report variance/error bars with methodology
@@ -38,12 +40,14 @@ All major ML conferences assess papers across four core dimensions:
 ### 2. Clarity (Writing & Organization)
 
 **What reviewers ask:**
+
 - Is the paper clearly written and well organized?
 - Can an expert in the field reproduce the results?
 - Is notation consistent? Are terms defined?
 - Is the paper self-contained?
 
 **How to ensure clarity:**
+
 - Use consistent terminology throughout
 - Define all notation at first use
 - Include reproducibility details (appendix acceptable)
@@ -52,12 +56,14 @@ All major ML conferences assess papers across four core dimensions:
 ### 3. Significance (Impact & Importance)
 
 **What reviewers ask:**
+
 - Are the results impactful for the community?
 - Will others build upon this work?
 - Does it address an important problem?
 - What is the potential for real-world impact?
 
 **How to demonstrate significance:**
+
 - Clearly articulate the problem's importance
 - Connect to broader research themes
 - Discuss potential applications
@@ -66,6 +72,7 @@ All major ML conferences assess papers across four core dimensions:
 ### 4. Originality (Novelty & Contribution)
 
 **What reviewers ask:**
+
 - Does this provide new insights?
 - How does it differ from prior work?
 - Is the contribution non-trivial?
@@ -134,6 +141,7 @@ ICML reviewers provide:
 ### Scoring Guidelines
 
 ICML uses a similar 1-6 scale with calibration:
+
 - Top 25% of accepted papers: Score 5-6
 - Typical accepted paper: Score 4-5
 - Borderline: Score 3-4
@@ -153,6 +161,7 @@ ICML uses a similar 1-6 scale with calibration:
 ### OpenReview Process
 
 ICLR uses OpenReview with:
+
 - Public reviews (after acceptance decisions)
 - Author responses visible to reviewers
 - Discussion between reviewers and ACs
@@ -160,6 +169,7 @@ ICLR uses OpenReview with:
 ### Scoring
 
 ICLR reviews include:
+
 - **Soundness**: 1-4 scale
 - **Presentation**: 1-4 scale
 - **Contribution**: 1-4 scale
@@ -187,6 +197,7 @@ ACL adds NLP-specific evaluation:
 ### Limitations Section
 
 ACL specifically requires a Limitations section. Reviewers check:
+
 - Are limitations honest and comprehensive?
 - Do limitations undermine core claims?
 - Are potential negative impacts addressed?
@@ -194,6 +205,7 @@ ACL specifically requires a Limitations section. Reviewers check:
 ### Ethics Review
 
 ACL has a dedicated ethics review process for:
+
 - Dual-use concerns
 - Data privacy issues
 - Bias and fairness implications
@@ -256,6 +268,7 @@ COLM reviews focus on relevance to language modeling in addition to standard cri
 ### Scoring
 
 COLM uses an ICLR-style scoring system:
+
 - **8-10**: Strong accept (top papers)
 - **6-7**: Weak accept (solid contribution)
 - **5**: Borderline
@@ -278,6 +291,7 @@ Good reviewers follow these principles:
 ### Review Structure Best Practices
 
 **Strong Review Structure:**
+
 ```
 Summary (1 paragraph):
 - What the paper does
@@ -350,6 +364,7 @@ Overall Assessment:
 ### Rebuttal Best Practices
 
 **Do:**
+
 - Thank reviewers for their time
 - Address each concern specifically
 - Provide evidence (new experiments if possible)
@@ -357,6 +372,7 @@ Overall Assessment:
 - Acknowledge valid criticisms
 
 **Don't:**
+
 - Be defensive or dismissive
 - Make promises you can't keep
 - Ignore difficult criticisms
@@ -390,6 +406,7 @@ If accepted, we will:
 ### When to Accept Criticism
 
 Some reviewer feedback should simply be accepted:
+
 - Valid technical errors
 - Missing important related work
 - Unclear explanations
@@ -400,6 +417,7 @@ Acknowledge these gracefully: "The reviewer is correct that... We will revise to
 ### When to Push Back
 
 You can respectfully disagree when:
+
 - Reviewer misunderstood the paper
 - Requested experiments are out of scope
 - Criticism is factually incorrect
@@ -413,21 +431,25 @@ Frame disagreements constructively: "We appreciate this perspective. However, [e
 Before submitting, ask yourself:
 
 **Quality:**
+
 - [ ] Would I trust these results if I saw them?
 - [ ] Are all claims supported by evidence?
 - [ ] Are baselines fair and recent?
 
 **Clarity:**
+
 - [ ] Can someone reproduce this from the paper?
 - [ ] Is the writing clear to non-experts in this subfield?
 - [ ] Are all terms and notation defined?
 
 **Significance:**
+
 - [ ] Why should the community care about this?
 - [ ] What can people do with this work?
 - [ ] Is the problem important?
 
 **Originality:**
+
 - [ ] What specifically is new here?
 - [ ] How does this differ from closest related work?
 - [ ] Is the contribution non-trivial?

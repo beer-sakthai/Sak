@@ -17,6 +17,7 @@ Use as a reference for what a complete audit looks like.
 ## Parallel Identity Pull Results
 
 **Instagram:**
+
 - Username: beerthaish
 - Account type: MEDIA_CREATOR
 - Followers: 906 | Following: 570 | Posts: 26
@@ -24,17 +25,20 @@ Use as a reference for what a complete audit looks like.
 - Daily publish quota: 0 used / 100 total
 
 **LinkedIn:**
+
 - Name: Nanthasit Burankum
 - ID: GR_0y0zfGl
 - Profile picture URL available
 
 **Facebook:**
+
 - Page: House Of Sak (ID: 1249135251607068)
 - Category: Local business
 - Permissions: ADVERTISE, ANALYZE, CREATE_CONTENT, MESSAGING, MODERATE, MANAGE
 - Link: https://www.facebook.com/1249135251607068
 
 **Reddit:**
+
 - Username: Then-Chest-8704
 - Link karma: 1 | Comment karma: 0
 - Account created: 2021-06-01
@@ -44,6 +48,7 @@ Use as a reference for what a complete audit looks like.
 ## Pros/Cons Analysis
 
 ### LinkedIn
+
 ✅ Full person profile, immediate posting ability
 ✅ 3000 char limit, up to 20 images, CTA buttons
 ✅ Visibility control (PUBLIC, CONNECTIONS, CONTAINER)
@@ -53,6 +58,7 @@ Use as a reference for what a complete audit looks like.
 ❌ Targeting requires 300+ min audience
 
 ### Instagram
+
 ✅ 906 real followers — existing audience
 ✅ 0/100 daily quota — full capacity
 ✅ Media Creator account — supports Reels, carousels, images
@@ -61,6 +67,7 @@ Use as a reference for what a complete audit looks like.
 ❌ 25 API posts/day hard limit
 
 ### Facebook
+
 ✅ House Of Sak Page created, full manage permissions
 ✅ Can schedule posts with timestamp
 ✅ Audience targeting available
@@ -69,6 +76,7 @@ Use as a reference for what a complete audit looks like.
 ❌ Organic reach ~2-5% on Pages
 
 ### Reddit
+
 ❌ 1 total karma — can't post in most useful subreddits
 ❌ AutoModerator silently removes self-promotion
 ❌ Reddit users hostile to brand/self-promotion

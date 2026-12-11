@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-distilabel — AI Feedback & Synthetic Data Framework (Topic #205)
 
 ### Summary
+
 Comprehensive deep-dive into **distilabel v1.5.3** — the Argilla/Hugging Face ecosystem framework for synthetic data generation and AI feedback. Distilabel provides a DAG-based pipeline architecture for generating, evaluating, and transforming datasets using LLMs. It supports 15+ LLM providers, 30+ pre-built tasks (text generation, evol-instruct, preference scoring, quality filtering, structured generation), local and distributed execution (Ray), and seamless Hub integration via `Distiset.push_to_hub()`.
 
 ### Source
+
 - GitHub: https://github.com/argilla-io/distilabel
 - Docs: https://distilabel.argilla.io/
 - PyPI: `pip install distilabel` — extras: `[hf-inference-endpoints,openai,anthropic,ray,vllm,ollama,outlines,instructor]`
@@ -54,6 +56,7 @@ with Pipeline(name="my-pipeline") as pipeline:
 **Ray execution:** Call `pipeline.ray()` to get a `RayPipeline` for distributed execution on a Ray cluster. The same DAG definition works transparently.
 
 **Execution flow:**
+
 1. **DAG compilation** — The `BasePipeline.run()` validates the DAG, creates a topological sort, and assigns step wrappers.
 2. **Loading** — Each step's `load()` is called (sequential order for steps sharing a GPU, parallel otherwise).
 3. **Processing** — Steps execute in topological order. `GeneratorStep`s yield data as `_Batch` objects. Standard steps process batches from input queues and send results to output queues.
@@ -61,6 +64,7 @@ with Pipeline(name="my-pipeline") as pipeline:
 5. **Teardown** — Steps are unloaded, loggers stopped, and the `Distiset` is assembled from cached outputs.
 
 **Key parameters of `pipeline.run()`:**
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `parameters` | `Dict[str, Dict]` | Runtime parameters per step (e.g., batch size, temperature) |
@@ -76,18 +80,21 @@ with Pipeline(name="my-pipeline") as pipeline:
 The `_Step` base class (in `steps/base.py`, 830 lines) provides:
 
 **Core properties:**
+
 - `inputs` — Columns expected from upstream (can be required or optional)
 - `outputs` — Columns produced by `process()`
 - `resources` — `StepResources` (replicas, cpus, gpus, memory)
 - `step_name` — Auto-inferred from class name (PascalCase → snake_case)
 
 **Core methods:**
+
 - `load()` — Initialize resources (LLM, model, connections). Called before processing.
 - `unload()` — Release resources. Called after processing.
 - `process(*inputs)` — Main processing logic. Accepts `StepInput` (list of dicts).
 - `process_appender_callback()` — Post-process hook for results.
 
 **Step sub-types:**
+
 | Type | Characteristic |
 |------|---------------|
 | `Step` | Standard step. Processes batches sequentially. One input queue, one output queue. |
@@ -97,6 +104,7 @@ The `_Step` base class (in `steps/base.py`, 830 lines) provides:
 **RoutingBatchFunction** — A special edge type that routes batches to specific downstream replicas based on a function (e.g., hash-based partitioning).
 
 **StepResources** controls parallelism:
+
 ```python
 Step(resources=StepResources(replicas=2, gpus=1))  # 2 replicas, 1 GPU each
 ```
@@ -112,11 +120,13 @@ Step(resources=StepResources(replicas=2, gpus=1))  # 2 replicas, 1 GPU each
 - `group_generations` — Boolean to group N generations as a list in one row vs N rows
 
 **Task workflow:**
+
 ```
 input row → format_input() → ChatType → LLM.generate() → raw text(s) → format_output() → output row
 ```
 
 **Available Tasks (30+):**
+
 | Task | Category | Description |
 |------|----------|-------------|
 | `TextGeneration` | text-gen | Jinja2-templated text generation |
@@ -149,10 +159,12 @@ input row → format_input() → ChatType → LLM.generate() → raw text(s) →
 The `LLM` base class (in `models/llms/base.py`, 560 lines) provides:
 
 **Abstract methods to implement:**
+
 - `model_name` — property returning the model identifier
 - `generate(inputs, num_generations)` — Core generation method
 
 **Built-in features:**
+
 - **Generation kwargs** — `generation_kwargs: Dict` passed to every call
 - **Offline batch generation** — `use_offline_batch_generation` with optional polling (`offline_batch_generation_block_until_done`)
 - **Structured output** — Integration with Outlines and Instructor for JSON schema-constrained generation
@@ -184,6 +196,7 @@ The `LLM` base class (in `models/llms/base.py`, 560 lines) provides:
 The `Distiset` class (in `distiset.py`, 786 lines) extends `dict` — keys are leaf step names, values are `datasets.Dataset` objects.
 
 **Key features:**
+
 - `push_to_hub(repo_id, ...)` — Push all leaf datasets, pipeline config, artifacts, and logs to the Hub
 - `save_to_disk(path)` / `load_from_disk(path)` — Local persistence
 - `train_test_split(..., train_size, test_size)` — Standard dataset splitting
@@ -192,6 +205,7 @@ The `Distiset` class (in `distiset.py`, 786 lines) extends `dict` — keys are l
 - `_log_filename_path` — Path to the pipeline execution log
 
 **Auto-generated metadata when pushing to Hub:**
+
 - Pipeline configuration (steps, LLMs, parameters)
 - Pipeline log file
 - Step artifacts
@@ -203,11 +217,13 @@ The `Distiset` class (in `distiset.py`, 786 lines) extends `dict` — keys are l
 Distilabel supports structured/constrained generation via two backends:
 
 **Outlines (`pip install distilabel[outlines]`):**
+
 - Uses `outlines` library for regex, JSON schema, and grammar-guided generation
 - `StructuredGeneration` task with `structure` parameter
 - Supports `json`, `regex`, `grammar`, `choice` structure types
 
 **Instructor (`pip install distilabel[instructor]`):**
+
 - Uses `instructor` library with Pydantic models
 - `StructuredGeneration` with `mode="instructor"` and a Pydantic response model
 - Automatically retries on validation failure
@@ -224,6 +240,7 @@ Distilabel ships with a CLI accessible via `distilabel` command:
 ### 9. Hub Integration
 
 **Pushing datasets:**
+
 ```python
 distiset.push_to_hub(
     repo_id="username/my-dataset",
@@ -233,6 +250,7 @@ distiset.push_to_hub(
 ```
 
 **Auto-generated dataset card** includes:
+
 - Pipeline structure visualization
 - LLM model names used
 - Generation parameters (temperature, max tokens)
@@ -240,6 +258,7 @@ distiset.push_to_hub(
 - BibTeX citation for distilabel
 
 **Reading in downstream pipelines:**
+
 ```python
 from datasets import load_dataset
 # Each leaf step becomes a dataset split/config
@@ -270,9 +289,11 @@ dataset = load_dataset("username/my-dataset", split="text_generation_0")
 ## 2026-07-24: hf-distilabel — Source Code Architecture Deep-Dive (v2)
 
 ### Summary
+
 Deep-dive into the **distilabel v1.5.3 source code internals** — the execution engine, caching subsystem, DAG compilation, batch management, and serialization framework. This update extends the prior architectural overview with actual code-level analysis of how the pipeline runs, recovers from cache, and manages batch flow between steps.
 
 ### Source Files Analyzed
+
 - `src/distilabel/pipeline/_dag.py` (984 lines) — DAG construction, validation, trophic levels, load stages
 - `src/distilabel/pipeline/base.py` (1931 lines) — BasePipeline: run orchestration, caching, fsspec, validation
 - `src/distilabel/pipeline/local.py` (437 lines) — Local multiprocessing Pipeline with non-daemon Pool
@@ -294,10 +315,12 @@ The caching system is the most sophisticated subsystem in distilabel, enabling f
 #### 11.1 Three-Level Cache Hierarchy
 
 **Level 1 — Pipeline Configuration Cache:**
+
 - Path: `<cache_dir>/<pipeline_name>/<pipeline_signature>/executions/<aggregated_steps_signature>/pipeline.yaml`
 - Contains the full serialized DAG with step configurations
 - `pipeline_signature` is a hash of: step names + connection info + routing batch function type info
 - Example structure:
+
   ```
   ~/.cache/distilabel/pipelines/
     my-pipeline/
@@ -317,11 +340,13 @@ The caching system is the most sophisticated subsystem in distilabel, enabling f
   ```
 
 **Level 2 — Step-Level Cache (SignatureMixin):**
+
 - Each `_Step` generates a unique `signature` hash from its serialized attributes (minus excluded fields like `TYPE_INFO_KEY`, `input_batch_size`, `resources`, `gpu_memory_utilization`)
 - The `aggregated_steps_signature` at the pipeline level is `sha1(concat of all step signatures)` — determines the execution subdirectory
 - If any step's configuration changes, a new aggregated hash is generated, creating a fresh cache path (old data is preserved but orphaned)
 
 **Level 3 — BatchManager Cache:**
+
 - `_BatchManager` is serialized to `batch_manager.json` after each pipeline run
 - Contains the state of `_BatchManagerStep` objects — which batches have been sent, which are pending, and step offsets
 - On resume: `_BatchManager.load()` deserializes and reconstructs the exact state, continuing from where the previous run left off
@@ -348,6 +373,7 @@ def signature(self) -> str:
 ```
 
 Cache directory layout is `<cache_dir>/<pipeline_name>/<pipeline_signature>/executions/<aggregated_steps_signature>/`. This means:
+
 - If the pipeline **structure** changes (new steps, different connections) → new `pipeline_signature` → new parent directory
 - If any step's **configuration** changes (different model, temperature, prompt template) → new `aggregated_steps_signature` → new execution subdirectory
 - Old cache is never deleted automatically — the `distilabel pipeline cache delete` CLI command is provided for manual cleanup
@@ -355,6 +381,7 @@ Cache directory layout is `<cache_dir>/<pipeline_name>/<pipeline_signature>/exec
 #### 11.3 Cache Recovery Flow
 
 In `BasePipeline.run()`:
+
 1. `_refresh_pipeline_from_cache()` — if `pipeline.yaml` exists on disk, the cached DAG replaces the in-memory one. Preserves secrets and excluded attributes via `recursively_handle_secrets_and_excluded_attributes()` because those aren't serialized
 2. `_load_stages_status(use_cache)` — reads `stages.json` to determine which execution stage to resume from
 3. `_load_batch_manager(use_cache)` — deserializes `_BatchManager` from `batch_manager.json`, reconstructing the exact buffer state
@@ -386,11 +413,13 @@ The `SignatureMixin.signature` property flattens the entire `self.dump()` hierar
 #### 12.1 Graph Structure
 
 The `DAG` class wraps a `networkx.DiGraph` with:
+
 - **Nodes**: Step names mapped to `_Step` instances via `STEP_ATTR_NAME` attribute
 - **Edges**: Data flow direction (from upstream to downstream)
 - **Routing batch functions**: Attached to nodes via `ROUTING_BATCH_FUNCTION_ATTR_NAME`
 
 Key graph properties used throughout execution:
+
 | Property | Source | Description |
 |----------|--------|-------------|
 | `root_steps` | `cached_property` | Nodes with `in_degree == 0` (GeneratorSteps) |
@@ -402,6 +431,7 @@ Key graph properties used throughout execution:
 #### 12.2 Validation Pipeline
 
 `DAG.validate()` runs before every execution:
+
 1. **Type check per trophic level**: Level 1 steps must be `GeneratorStep` instances
 2. **Process signature validation**: Each step's `process()` must have `StepInput` typed arguments
 3. **Runtime parameter validation**: All required runtime parameters must be provided
@@ -412,6 +442,7 @@ Key graph properties used throughout execution:
 #### 12.3 Load Stages System
 
 The `get_steps_load_stages()` method computes execution stages:
+
 ```python
 # Algorithm:
 # 1. Create a load group for each GlobalStep (they load in isolation)
@@ -422,6 +453,7 @@ The `get_steps_load_stages()` method computes execution stages:
 ```
 
 Example: `A >> [B, C] >> D` where C is a `GlobalStep`:
+
 - Stage 0: [A] (Generator)
 - Stage 1: [B, C] (B = normal step, C = GlobalStep in its own group)
 - Stage 2: [D] (consumes from both B and C)
@@ -448,6 +480,7 @@ class _BatchManager:
 #### 13.2 `_BatchManagerStep` (Per-Step Buffer)
 
 Each `_BatchManagerStep` maintains:
+
 - `data: Dict[str, List[_Batch]]` — Incoming batch buffers keyed by predecessor step name
 - `built_batches: List[_Batch]` — Batches already built but not yet consumed
 - `seq_no: int` — Auto-incrementing batch sequence number
@@ -485,6 +518,7 @@ Each `_BatchManagerStep` maintains:
 #### 13.4 Convergence Step Handling
 
 When `A >> RoutingBatchFunction >> [B, C] >> D`:
+
 - B and C each receive routed subsets of A's output
 - D (convergence step) must recombine outputs from B and C in the correct order
 - `_get_data_for_convergence_step()` groups incoming batches by the `seq_no` of the batch they were **created from** (tracked via `created_from` dict)
@@ -506,6 +540,7 @@ class _NoDaemonProcess(mp.Process):
 ```
 
 The `Pipeline.run()` method:
+
 1. Calls `BasePipeline.run()` for setup/validation/cache recovery
 2. If cache is valid and complete, returns `Distiset` immediately
 3. Otherwise, creates `multiprocessing.Manager()`, `_NoDaemonPool`, and queues
@@ -528,6 +563,7 @@ The `Pipeline.run()` method:
 #### 14.3 Generator Step Backpressure Protocol
 
 Generator steps use a **pull-based backpressure** mechanism:
+
 1. Main process sends an initial empty `_Batch` (signal) to the generator's `input_queue`
 2. Generator calls `process(offset=...)` which yields `(data, last_batch)` tuples
 3. Each yielded batch is sent to `output_queue`
@@ -554,6 +590,7 @@ def _generator_step_process_loop(self):
 #### 14.4 Output Queue Thread
 
 The main process runs a dedicated thread (`_run_output_queue_loop_in_thread`) that:
+
 1. Receives completed batches from `_StepWrapper` subprocesses via `self._output_queue`
 2. Passes them to `_BatchManager.add_batch()` for distribution to downstream steps
 3. When a step's stage completes, signals the next stage's steps to load
@@ -575,6 +612,7 @@ class _WriteBuffer:
 ```
 
 **Write mechanism:**
+
 1. Batches accumulate in `_buffers[step_name]` (list of dicts)
 2. When buffer reaches `_buffers_dump_batch_size` (hardcoded: 50 rows), triggers `_write()`
 3. `_write()` converts to PyArrow table, writes to `<step_name>/NNNNN.parquet`
@@ -582,6 +620,7 @@ class _WriteBuffer:
 5. `close()` writes remaining buffer contents and rewrites files with unified schema
 
 **Schema evolution handling:**
+
 - If schemas differ but column names match, selects `last_schema.names` for ordering
 - If schemas truly diverge, uses `pa.unify_schemas()` to create a union schema
 - Flattened dicts used as fallback for mixed struct/non-struct data
@@ -624,6 +663,7 @@ step_a >> routing_fn >> [step_b, step_c]
 ```
 
 **Key implementation details:**
+
 - `ROUTING_BATCH_FUNCTION_ATTR_NAME` is stored on the DAG node of the source step
 - `batch_routed_to: List[str]` is set on each `_Batch` output by the routing function
 - `_BatchManager.get_routed_batches()` filters which downstream replicas receive which batches
@@ -635,6 +675,7 @@ step_a >> routing_fn >> [step_b, step_c]
 ### 18. Serialization Framework
 
 The `_Serializable` base class provides:
+
 - `dump()` → dict with `TYPE_INFO_KEY` (module + class name) for polymorphic deserialization
 - `save()` → JSON or YAML serialization
 - `from_dict()` / `from_json()` / `from_yaml()` → polymorphic reconstruction via `load_with_type_info()`

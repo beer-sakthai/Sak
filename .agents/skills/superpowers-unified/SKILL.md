@@ -25,6 +25,7 @@ Before writing code, editing files, or declaring work complete, identify which p
 **Proportionality Rule:** For pure Q&A, read-only audits, or single-line typo/comment fixes with zero behavioral impact, answer directly without triggering full design/worktree ceremony. For all behavioral code changes, enforce the Iron Laws below.
 
 ### The Four Iron Laws
+
 1. **NO IMPLEMENTATION BEFORE DESIGN APPROVAL** on non-trivial features.
 2. **NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST.**
 3. **NO FIXES WITHOUT ROOT-CAUSE INVESTIGATION FIRST.**
@@ -115,20 +116,24 @@ Use **only** when facing 2+ independent failures, investigations, or tasks with 
 **Iron Law:** `NO FIXES WITHOUT ROOT-CAUSE INVESTIGATION FIRST.`
 
 ### Phase 1: Root-Cause Investigation
+
 * Read full error messages, stack traces, and logs completely.
 * Reproduce the failure reliably before touching code.
 * Inspect recent diffs (`git diff`, `git log`), config, and environment state.
 * Trace the bad value backward to its true origin (root cause), not merely where it surfaced.
 
 ### Phase 2: Pattern Analysis
+
 * Compare failing code against a working equivalent in the codebase.
 * List every concrete difference in inputs, state, timing, or dependencies.
 
 ### Phase 3: Hypothesis & Single-Variable Test
+
 * State one falsifiable hypothesis: *"X fails because Y; changing Z will produce W."*
 * Test with the smallest possible change or diagnostic probe. Revert failed probes immediately.
 
 ### Phase 4: Fix & Regression Lock
+
 * Write a failing regression test that reproduces the exact bug (**Section 8**).
 * Implement the minimal root-cause fix and verify the full suite passes.
 * **Two-Strike Escalation Rule:** If two fix attempts fail, **STOP**. Do not guess a third patch. Re-examine your architectural assumptions and report findings to the user.
@@ -165,6 +170,7 @@ Respond to human or automated review feedback with technical rigor, zero defensi
 **Iron Law:** `NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE.`
 
 Before using words like *"fixed"*, *"done"*, *"passing"*, *"ready"*, or *"verified"*:
+
 1. Identify the exact command(s) proving the claim (tests, linter, typechecker, build, reproduction script).
 2. Execute the command **fresh** after your final edit (never rely on earlier runs or memory).
 3. Read the **entire output**, exit code, and pass/fail counts.

@@ -7,6 +7,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Setup & Team Sharing
 
 **Connection methods:**
+
 1. **Project config** (`.mcp.json`) - Available only in that directory
 2. **Global config** (`~/.claude.json`) - Available across all projects
 3. **Checked-in `.mcp.json`** - Available to entire team (recommended!)
@@ -18,6 +19,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Documentation & Knowledge
 
 ### context7
+
 **Best for**: Projects using popular libraries/SDKs where you want Claude to code with up-to-date documentation
 
 | Recommend When | Examples |
@@ -36,6 +38,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Browser & Frontend
 
 ### Playwright MCP
+
 **Best for**: Frontend projects needing browser automation, testing, or screenshots
 
 | Recommend When | Examples |
@@ -49,6 +52,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 **Value**: Claude can interact with your running app, take screenshots, fill forms, and verify UI behavior.
 
 ### Puppeteer MCP
+
 **Best for**: Headless browser automation, web scraping
 
 | Recommend When | Examples |
@@ -62,6 +66,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Databases
 
 ### Supabase MCP
+
 **Best for**: Projects using Supabase for backend/database
 
 | Recommend When | Examples |
@@ -73,6 +78,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 **Value**: Claude can query tables, manage auth, and interact with Supabase storage directly.
 
 ### Convex MCP
+
 **Best for**: Projects using Convex as the backend (reactive database + server functions + auth + storage + scheduling, all on one platform)
 
 | Recommend When | Examples |
@@ -85,6 +91,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 **Value**: Claude can introspect the live deployment (tables, function specs, env vars, logs) and execute queries/mutations against it via tools like `tables`, `function-spec`, `data`, `run-once-query`, `logs`, `env list/set/get`. Run via `npx convex mcp start`.
 
 ### PostgreSQL MCP
+
 **Best for**: Direct PostgreSQL database access
 
 | Recommend When | Examples |
@@ -95,9 +102,11 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | Debugging data issues | Inspect actual data |
 
 ### Neon MCP
+
 **Best for**: Neon serverless Postgres users
 
 ### Turso MCP
+
 **Best for**: Turso/libSQL edge database users
 
 ---
@@ -105,6 +114,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Version Control & DevOps
 
 ### GitHub MCP
+
 **Best for**: GitHub-hosted repositories needing issue/PR integration
 
 | Recommend When | Examples |
@@ -118,9 +128,11 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 **Value**: Claude can create issues, review PRs, check workflow runs, and manage releases.
 
 ### GitLab MCP
+
 **Best for**: GitLab-hosted repositories
 
 ### Linear MCP
+
 **Best for**: Teams using Linear for issue tracking
 
 | Recommend When | Examples |
@@ -134,6 +146,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Cloud Infrastructure
 
 ### AWS MCP
+
 **Best for**: AWS infrastructure management
 
 | Recommend When | Examples |
@@ -144,6 +157,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | S3, DynamoDB usage | Cloud data services |
 
 ### Cloudflare MCP
+
 **Best for**: Cloudflare Workers, Pages, R2, D1
 
 | Recommend When | Examples |
@@ -154,6 +168,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | D1 database | Edge SQL database |
 
 ### Vercel MCP
+
 **Best for**: Vercel deployment and configuration
 
 ---
@@ -161,6 +176,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Monitoring & Observtic
 
 ### Sentry MCP
+
 **Best for**: Error tracking and debugging
 
 | Recommend When | Examples |
@@ -173,6 +189,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 **Value**: Claude can investigate Sentry issues, find root causes, and suggest fixes.
 
 ### Datadog MCP
+
 **Best for**: APM, logs, and metrics
 
 ---
@@ -180,6 +197,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Communication
 
 ### Slack MCP
+
 **Best for**: Slack workspace integration
 
 | Recommend When | Examples |
@@ -189,6 +207,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | Incident response | Post updates |
 
 ### Notion MCP
+
 **Best for**: Notion workspace for documentation
 
 | Recommend When | Examples |
@@ -202,6 +221,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## File & Data
 
 ### Filesystem MCP
+
 **Best for**: Enhanced file operations beyond built-in tools
 
 | Recommend When | Examples |
@@ -211,6 +231,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | Advanced search | Custom patterns |
 
 ### Memory MCP
+
 **Best for**: Persistent memory across sessions
 
 | Recommend When | Examples |
@@ -226,6 +247,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## Containers & DevOps
 
 ### Docker MCP
+
 **Best for**: Container management
 
 | Recommend When | Examples |
@@ -235,6 +257,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 | Container debugging | Inspect logs, exec |
 
 ### Kubernetes MCP
+
 **Best for**: Kubernetes cluster management
 
 | Recommend When | Examples |
@@ -248,6 +271,7 @@ MCP (Model Context Protocol) servers extend Claude's capabilities by connecting 
 ## AI & ML
 
 ### Exa MCP
+
 **Best for**: Web search and research
 
 | Recommend When | Examples |

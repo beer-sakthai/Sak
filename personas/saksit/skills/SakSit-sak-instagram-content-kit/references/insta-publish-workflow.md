@@ -16,6 +16,7 @@ The `image_file` parameter accepts `{name, mimetype, s3key}` where `s3key` is a 
 ### 1. Generate the image in the workbench sandbox
 
 The workbench runs in a Composio sandbox that is **completely isolated** from the local host. It cannot:
+
 - Read local filesystem paths
 - Reach a local HTTP server (`localhost` or `host.docker.internal`)
 - Access files from the Modal sandbox

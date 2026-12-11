@@ -7,6 +7,7 @@ Documented 2026-07-30 — pattern for refreshing stale download counts in HF col
 Collection item notes (the brief descriptions visible in a collection grid) often embed download counts like "1,197 downloads". Unlike shields.io dynamic badges, these notes are **static text** — they never auto-update. Over 2-4 weeks, drift of +10-15% is typical.
 
 In the SakThai ecosystem (14 tracked items), actual drift after ~2 weeks:
+
 - Total noted sum: 3,948 → API reality: 4,460 (+512, +13%)
 - Largest single drift: 104→188 (Embedding-Multilingual, +81%)
 - Most items drifted by 20-80%
@@ -53,6 +54,7 @@ curl -s -X PATCH \
 ```
 
 Key details:
+
 - URL: `PATCH /api/collections/{slug}/items/{item_object_id}` — slug accepts both short and hash-suffixed forms for PATCH (unlike `delete_collection_item` which requires hash suffix)
 - Body: `{"note": "new text"}` — the API internally converts to `{"text": "...", "html": "..."}` format
 - Note length limit: 500 characters (silently truncated beyond that)

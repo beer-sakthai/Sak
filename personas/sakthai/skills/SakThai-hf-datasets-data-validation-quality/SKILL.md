@@ -91,6 +91,7 @@ dataset = dataset.cast(new_features)
 ```
 
 **Compatibility rules:**
+
 - `Value("int32")` ↔ `Value("int64")`: safe, Arrow widens
 - `Value("int32")` → `Value("bool")`: only if column contains only 0/1
 - `Value("string")` ↔ `ClassLabel(...)`: requires `class_encode_column()` or `map()` with explicit conversion

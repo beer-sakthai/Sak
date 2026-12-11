@@ -47,6 +47,7 @@ Row keys: `harness, session_id, prompt, messages, tools, metadata, sent_at, num_
 ### Row → Pi trace mapping (the conversion recipe)
 
 Each merged row becomes one Pi-style trace file:
+
 - `session` — synthetic stable UUID from row UID
 - `model_change` — records the model id (e.g. `claude-fable-5`)
 - `thinking_level_change` — `high` for viewer grouping

@@ -11,19 +11,23 @@ tags:
 # HeartMuLa - Open-Source Music Generation
 
 ## Overview
+
 HeartMuLa is a family of open-source music foundation models (Apache-2.0) that generates music conditioned on lyrics and tags, with multilingual support. Generates full songs from lyrics + tags. Comparable to Suno for open-source. Includes:
+
 - **HeartMuLa** - Music language model (3B/7B) for generation from lyrics + tags
 - **HeartCodec** - 12.5Hz music codec for high-fidelity audio reconstruction
 - **HeartTranscriptor** - Whisper-based lyrics transcription
 - **HeartCLAP** - Audio-text alignment model
 
 ## When to Use
+
 - User wants to generate music/songs from text descriptions
 - User wants an open-source Suno alternative
 - User wants local/offline music generation
 - User asks about HeartMuLa, heartlib, or AI music generation
 
 ## Hardware Requirements
+
 - **Minimum**: 8GB VRAM with `--lazy_load true` (loads/unloads models sequentially)
 - **Recommended**: 16GB+ VRAM for comfortable single-GPU usage
 - **Multi-GPU**: Use `--mula_device cuda:0 --codec_device cuda:1` to split across GPUs
@@ -32,6 +36,7 @@ HeartMuLa is a family of open-source music foundation models (Apache-2.0) that g
 ## Installation Steps
 
 ### 1. Clone Repository
+
 ```bash
 cd ~/  # or desired directory
 git clone https://github.com/HeartMuLa/heartlib.git
@@ -39,6 +44,7 @@ cd heartlib
 ```
 
 ### 2. Create Virtual Environment (Python 3.10 required)
+
 ```bash
 uv venv --python 3.10 .venv
 . .venv/bin/activate
@@ -81,6 +87,7 @@ Add `ignore_mismatched_sizes=True` to ALL `HeartCodec.from_pretrained()` calls (
 **Why**: VQ codebook `initted` buffers have shape `[1]` in checkpoint vs `[]` in model. Same data, just scalar vs 0-d tensor. Safe to ignore.
 
 ### 5. Download Model Checkpoints
+
 ```bash
 cd heartlib  # project root
 hf download --local-dir './ckpt' 'HeartMuLa/HeartMuLaGen'
@@ -102,6 +109,7 @@ HeartMuLa uses CUDA by default (`--mula_device cuda --codec_device cuda`). No ex
 ## Usage
 
 ### Basic Generation
+
 ```bash
 cd heartlib
 . .venv/bin/activate
@@ -117,15 +125,19 @@ python ./examples/run_music_generation.py \
 ### Input Formatting
 
 **Tags** (comma-separated, no spaces):
+
 ```
 piano,happy,wedding,synthesizer,romantic
 ```
+
 or
+
 ```
 rock,energetic,guitar,drums,male-vocal
 ```
 
 **Lyrics** (use bracketed structural tags):
+
 ```
 [Intro]
 
@@ -142,6 +154,7 @@ Bridge lyrics...
 ```
 
 ### Key Parameters
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `--max_audio_length_ms` | 240000 | Max length in ms (240s = 4 min) |
@@ -153,10 +166,12 @@ Bridge lyrics...
 | `--codec_dtype` | float32 | Dtype for HeartCodec (fp32 recommended for quality) |
 
 ### Performance
+
 - RTF (Real-Time Factor) ≈ 1.0 — a 4-minute song takes ~4 minutes to generate
 - Output: MP3, 48kHz stereo, 128kbps
 
 ## Pitfalls
+
 1. **Do NOT use bf16 for HeartCodec** — degrades audio quality. Use fp32 (default).
 2. **Tags may be ignored** — known issue (#90). Lyrics tend to dominate; experiment with tag ordering.
 3. **Triton not available on macOS** — Linux/CUDA only for GPU acceleration.
@@ -164,6 +179,7 @@ Bridge lyrics...
 5. The dependency pin conflicts require the manual upgrades and patches described above.
 
 ## Links
+
 - Repo: https://github.com/HeartMuLa/heartlib
 - Models: https://huggingface.co/HeartMuLa
 - Paper: https://arxiv.org/abs/2601.10547

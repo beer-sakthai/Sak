@@ -95,10 +95,13 @@ For users without a capable GPU or who want zero setup. Hosted on RTX 6000 Pro.
 1. Sign up at https://comfy.org/cloud
 2. Generate an API key at https://platform.comfy.org/login
 3. Set the key:
+
    ```bash
    export COMFY_CLOUD_API_KEY="comfyui-xxxxxxxxxxxx"
    ```
+
 4. Run workflows:
+
    ```bash
    python3 scripts/run_workflow.py \
      --workflow workflows/flux_dev_txt2img.json \
@@ -119,6 +122,7 @@ required for `/api/prompt`, `/api/upload/*`, `/api/view`, etc.
 One-click installer for non-technical users. Currently Beta.
 
 **Docs:** https://docs.comfy.org/installation/desktop
+
 - **Windows (NVIDIA):** https://download.comfy.org/windows/nsis/x64
 - **macOS (Apple Silicon):** https://comfy.org
 
@@ -153,6 +157,7 @@ pip install --user comfy-cli
 ```
 
 Disable analytics non-interactively:
+
 ```bash
 comfy --skip-prompt tracking disable
 ```
@@ -272,6 +277,7 @@ python3 scripts/run_workflow.py \
 ```
 
 Manual upload via REST:
+
 ```bash
 curl -X POST "http://127.0.0.1:8188/upload/image" \
   -F "image=@photo.png" -F "type=input" -F "overwrite=true"

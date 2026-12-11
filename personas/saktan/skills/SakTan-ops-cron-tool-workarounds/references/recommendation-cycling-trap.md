@@ -28,6 +28,7 @@ treated as closed knowledge, not an open ticket.
 
 3. **Prefix convention.** Mark open recommendations `[TODO]` and completed ones
    `[DONE]` in journal entries so future sessions can distinguish at a glance:
+
    ```
    ## 2026-07-30 — Ecosystem Report
    [TODO] Cross-link 0.5b-tools → 1.5b-tools-v2

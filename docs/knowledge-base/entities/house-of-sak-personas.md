@@ -17,6 +17,7 @@ The autonomous collective consists of six specialized agents sharing a common co
 6. **[[🛡️ SakJules|sakjules_soul_template]]**: Master of GitHub, CI/CD, automation, and DevSecOps.
 
 ## Related Resources
+
 - [[Shared Family SOUL|SOUL]]
 - [[Character Guide & Roster|family-agents-character-guide]]
 - [[The 6-Stage Soul Cycle|soul-cycle]]

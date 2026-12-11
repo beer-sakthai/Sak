@@ -1,16 +1,19 @@
 # Weekly HF Ecosystem Report — 2026-07-26 (Second Pass)
 
 ## Context
+
 This was a cron-driven weekly ecosystem health check. The first 2026-07-26 pass (see `2026-07-26-portfolio-audit.md`) found all-green CI. This pass 12 hours later found CI RED with 2 consecutive failures. Demonstrates how fast CI can flip.
 
 ## Asset State
 
 **12 models, 2,862 total downloads, 1 like**
+
 - Top: 1.5b-merged (942), 0.5b-merged (785), 7b-merged (534)
 - Zero-dl: vision-7b, tts-model, embedding-multilingual, combined-v6 (API artifact)
 - 60% of dl from top 2 models; 70% of models under 150 dl
 
 **4 datasets, 245 total downloads**
+
 - combined-v6 (114), kaggle-notebooks (90), SimpleToolCalling-deprecated (41), food-penguin-v1 (0)
 
 **2 Spaces** — static, 0 likes. No Gradio demos exist.
@@ -23,6 +26,7 @@ This was a cron-driven weekly ecosystem health check. The first 2026-07-26 pass 
 The SonarCloud analysis (#1005) on the *same commit* (#1841, SHA 777715fc) passed ✅ — so the code is not broken in a way Sonar catches.
 
 **Job structure** (`test (3.11)` and `test (3.12)`):
+
 1. Set up job ✅
 2. Checkout repository ✅
 3. Set up Python ✅
@@ -34,11 +38,13 @@ The SonarCloud analysis (#1005) on the *same commit* (#1841, SHA 777715fc) passe
 9. Upload coverage to Codecov (skipped due to failure)
 
 **Key insight**: Linters + static analysis pass clean. Only the test suite fails. This means:
+
 - Not a syntax/type error
 - Not a lint rule violation
 - Specific test assertions are breaking (possibly due to a dependency update or test fixture change)
 
 **Detection pattern for CI investigations:**
+
 ```python
 # To find the failing step across all job variants
 for job in data.get('jobs', []):
@@ -50,10 +56,12 @@ for job in data.get('jobs', []):
 ## Cron Infrastructure Discovery
 
 Both cron store locations were empty:
+
 - `~/.hermes/profiles/sakthai/cron/` — does not exist
 - `~/.hermes/cron/sakthai/` — does not exist
 
 This means the 5 self-improvement crons launched on 2026-07-25 are no longer on the filesystem. Possible explanations:
+
 - Hermes manages crons internally (not as on-disk files in this profile's cron dir)
 - Crons were cleared during a profile reset or environment rebuild
 - Cron files live elsewhere (different profile? different mount?)
@@ -92,6 +100,7 @@ rm -f /tmp/hf_*.json /tmp/gh_*.json /tmp/ci_*.json
 The -35 delta is likely API caching/rounding variance, not actual download loss.
 
 ## Key Lessons Captured
+
 1. CI can flip from all-green to red within hours — every run must re-verify
 2. Always check step-level job logs (not just workflow conclusion) to find the actual failure
 3. `conclusion: null` on a CI run means in-progress/pending, not failure

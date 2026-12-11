@@ -6,9 +6,11 @@
 ## 2026-07-25: hf-transformers-deepseek-v4-deep-dive — Architecture Complete Reference (Topic #358)
 
 ### Summary
+
 Deep dive into the **DeepSeek V4** architecture as implemented in Transformers 5.14.1 (`models/deepseek_v4/`). DeepSeek V4 is a Mixture-of-Experts (MoE) decoder-only transformer introducing three novel attention mechanisms (Sliding, Compressed Sparse CSA, Heavily Compressed HCA), a Lightning Indexer for sparse attention routing, Manifold-Constrained Hyper-Connections (mHC), Grouped Output Projection, and Hash-MoE bootstrapping. Models V4-Flash (43L, 64H, 256E) and V4-Pro are defined.
 
 ### Key Findings
+
 - **Three attention types**: Sliding (local window 128), CSA (compress_rate=4 with Lightning Indexer), HCA (compress_rate=128 without indexer). Per-layer schedule: 2× HCA bootstrap + CSA/HCA interleave.
 - **Lightning Indexer**: Scaled-down compressor at index_head_dim=128, scores queries with `Σ_h w_{t,h} · ReLU(q_{t,h} · K^IComp_s)`, keeps top-512 entries. Reduces compressed attention cost from `seq_len/4` to 512.
 - **CSA's two-series overlap**: Ca (previous window) + Cb (current window) = 2m effective width, softmax-gated with position bias. Adjacent windows share state via overlap_kv cache.
@@ -22,9 +24,11 @@ Deep dive into the **DeepSeek V4** architecture as implemented in Transformers 5
 ## 2026-07-25: Deepening — Source Code Analysis of Transformers 5.14.1 `modular_deepseek_v4.py`
 
 ### Summary
+
 Second-pass deepening through direct analysis of the implementation source (1207 lines in `modular_deepseek_v4.py`, 324 lines in `configuration_deepseek_v4.py`). Covers the runtime architecture, cache layer internals, compressor pipeline, HyperConnection mechanics, and key limitations not apparent from the config surface alone.
 
 ### Source File Layout
+
 ```
 modular_deepseek_v4.py (1207 lines)
 ├── apply_rotary_pos_emb()           — Interleaved RoPE on trailing rope slice
@@ -76,6 +80,7 @@ Key insight: **Shared-KV MQA** means `kv_proj` outputs a SINGLE head (head_dim=5
 ### 2. Cache Architecture
 
 #### DeepseekV4HCACache (L134–216) — HCA cache
+
 - Inherits `DynamicSlidingWindowLayer` for the 128-token sliding K=V buffer
 - Adds per-`name` dicts for state keyed by `"compressor"`:
   - `buffer_kv[name]` / `buffer_gate[name]`: Source tokens between windows
@@ -85,6 +90,7 @@ Key insight: **Shared-KV MQA** means `kv_proj` outputs a SINGLE head (head_dim=5
 - `update_compressor_states(name, compressed)`: Appends new entries, bumps count
 
 #### DeepseekV4CSACache (L218–263) — CSA cache
+
 - Extends HCACache with `"indexer"` entries in all state dicts
 - Adds `overlap_kv[name]` / `overlap_gate[name]` for two-series overlap
 - `update_overlap_state(name, chunk_kv, chunk_gate, head_dim)`:
@@ -93,6 +99,7 @@ Key insight: **Shared-KV MQA** means `kv_proj` outputs a SINGLE head (head_dim=5
   - Only Ca is consumed — Cb is already folded into emitted compressed entry
 
 #### Cache State Machine
+
 ```
 prefill (no past_key_values)
   → stateless mode: compress every complete window, discard remainder
@@ -107,6 +114,7 @@ decode (past_key_values present)
 ### 3. Compressor Pipeline
 
 #### HCA Compressor (DeepseekV4HCACompressor, L298–379)
+
 - Compress rate m'=128 (configurable via `compress_rates["heavily_compressed_attention"]`)
 - Each closed window produces one entry via:
   `C^{Comp}_i = Σ_j softmax(Z_j + B)_j ⊙ C_j`  (eqs. 20–23)
@@ -116,6 +124,7 @@ decode (past_key_values present)
 - `block_bias` masks entries not yet visible causally: `entry_index >= (position_id + 1) // compress_rate`
 
 #### CSA Compressor (DeepseekV4CSACompressor, L525–646)
+
 - Compress rate m=4 (configurable, default 4)
 - `kv_proj` outputs 2× features: `[Ca | Cb]` (two independent series in one tensor)
 - Two-series overlap: pooled_entry = softmax-gated(Ca_prev + Cb_curr + position_bias)
@@ -125,11 +134,13 @@ decode (past_key_values present)
 ### 4. Lightning Indexer (DeepseekV4IndexerScorer + DeepseekV4Indexer, L382–523)
 
 **DeepseekV4IndexerScorer** (L382–395):
+
 - Projects hidden states to `index_n_heads` (64) weights
 - Score formula: `Σ_h w_{t,h} · ReLU(q_{t,h} · K^IComp_s) * (index_head_dim)^-0.5`
 - Returns per-position scores over compressed entries
 
 **DeepseekV4Indexer** (L398–523):
+
 - Own compressor at `index_head_dim=128` (separate `kv_proj_index`, `gate_proj_index`, `position_bias_index`)
 - Produces `compressed_kv_index` with same window structure as main compressor
 - Indexer scorer computes scores, keeps top-`index_topk` (512) entries
@@ -141,12 +152,14 @@ decode (past_key_values present)
 The mHC replaces the standard residual connection with a manifold projection:
 
 **Architecture**:
+
 - Input: `hc_mult` parallel residual streams `[B, S, hc_mult, D]`
 - `input_norm`: UnweightedRMSNorm on flattened `[B, S, hc_mult*D]`
 - `fn`: Linear mapping `(hc_mult*D) → (2 + hc_mult) * hc_mult` — produces pre, post, comb logits
 - `base` + `scale`: Learned bias and scale for each output
 
 **Forward (L817–845)**:
+
 1. Normalize and project: `F.linear(norm(hidden_streams.flatten()), fn)` → split into pre, post, comb
 2. `pre = σ(pre_w * pre_scale + pre_b) + eps` — collapse weights for input to sublayer
 3. `post = 2 · σ(post_w * post_scale + post_b)` — block-output placement [0, 2]
@@ -155,6 +168,7 @@ The mHC replaces the standard residual connection with a manifold projection:
 6. Returns `(post, comb, collapsed)`
 
 **Decoder Layer usage (L1001–1025)**:
+
 ```
 hidden_states → attn_hc → post, comb, collapsed
 attn_output = self_attn(layernorm(collapsed))
@@ -189,6 +203,7 @@ Key: `comb` is consumed **transposed** — indexed as `comb.T @ residual` (sum o
 | `rope_parameters` | `dict` | `{main: {default}, compress: {yarn}}` | Per-type rope config |
 
 **Legacy config compatibility** (via `__post_init__`):
+
 - `compress_ratios` (V3-style per-layer ints) → converted to `layer_types`
 - `compress_rate_csa` / `compress_rate_hca` → folded into `compress_rates`
 - `num_hash_layers` → converted to `mlp_layer_types`
@@ -205,7 +220,7 @@ Key: `comb` is consumed **transposed** — indexed as `comb.T @ residual` (sum o
 | **Single KV head** | Shared-KV MQA means KV cache is 1/64 of Q cache — extreme memory saving for attention but limits representational capacity |
 
 ### Architecture Sources
+
 - Transformers 5.14.1 source: `models/deepseek_v4/modular_deepseek_v4.py` (1207 lines)
 - Configuration: `models/deepseek_v4/configuration_deepseek_v4.py` (324 lines)
 - Inherits from: `DeepseekV3RMSNorm`, `MixtralTopKRouter`/`MixtralExperts`, `LlamaMLP`, `LagunaRotaryEmbedding`, `LlamaModel`, `MixtralForCausalLM`
-

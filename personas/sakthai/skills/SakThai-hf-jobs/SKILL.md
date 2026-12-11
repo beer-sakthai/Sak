@@ -31,6 +31,7 @@ Run compute workloads on Hugging Face infrastructure using a familiar **UV- and 
 ## Core Concepts
 
 A job is defined by:
+
 1. **Command to run** — a UV command, Python script, or arbitrary Docker command.
 2. **Hardware flavor** — CPU, GPU, or TPU.
 3. **Docker image** (optional) — from Hugging Face Spaces or Docker Hub.
@@ -40,6 +41,7 @@ Jobs run on Hugging Face-managed infrastructure and are billed per-second for th
 ## Three Ways to Run Jobs
 
 ### 1. HF CLI
+
 ```bash
 # UV-like interface for Python workloads
 hf jobs uv run train.py --gpu
@@ -49,6 +51,7 @@ hf jobs run pytorch/pytorch:latest python train.py --gpu
 ```
 
 The CLI supports common job operations:
+
 ```bash
 hf jobs list                    # List recent jobs
 hf jobs logs <job-id>           # Stream logs
@@ -61,6 +64,7 @@ hf jobs run ... --schedule "*/5 * * * *"  # Scheduled job
 ```
 
 ### 2. Python SDK (`huggingface_hub`)
+
 ```python
 from huggingface_hub import run_job, run_uv_job, wait_for_job
 
@@ -80,25 +84,33 @@ run_uv_job(
 ```
 
 ### 3. HTTP API
+
 The Jobs service exposes an OpenAPI-compatible HTTP endpoint for integrations that cannot use the CLI or Python client.
 
 ## Workload Types
 
 ### UV Workloads (Python)
+
 The simplest path for Python users. `hf jobs uv run` installs dependencies and runs the script in one step:
+
 ```bash
 hf jobs uv run train.py --gpu
 ```
+
 Self-contained UV scripts are also supported:
+
 ```bash
 hf jobs uv run script.py
 ```
 
 ### Docker Workloads
+
 For maximum flexibility, pass a Docker image and command:
+
 ```bash
 hf jobs run <image> <command>
 ```
+
 Useful when you need specific frameworks (e.g., `vllm/vllm-openai`, custom PyTorch builds) or non-Python runtimes.
 
 ## Hardware Options
@@ -110,14 +122,19 @@ Useful when you need specific frameworks (e.g., `vllm/vllm-openai`, custom PyTor
 ## Scheduling & Webhooks
 
 ### Scheduled Jobs
+
 Run jobs on a cron schedule:
+
 ```bash
 hf jobs run <image> <command> --schedule "*/5 * * * *"
 ```
+
 Supported aliases: `@hourly`, `@daily`, `@weekly`, `@monthly`.
 
 ### Webhook-Triggered Jobs
+
 Trigger jobs automatically when a repository is updated. For example:
+
 - Re-evaluate a model whenever a new version is uploaded.
 - Re-run data processing when a dataset changes.
 

@@ -81,6 +81,7 @@ saveGif('output', 5, {
 ```
 
 Limitations:
+
 - GIF is 256 colors max — dithering artifacts on gradients
 - Large canvases produce huge files
 - Use a smaller canvas (640x360) for GIF, higher for PNG/MP4
@@ -189,6 +190,7 @@ ffmpeg -i output.mp4 -vf "select=eq(n\,100)" -vframes 1 check.png
 ```
 
 **Static frames look broken in video.** If an algorithm produces a single static image (like a pre-computed attractor heatmap), it reads as a freeze/glitch in video. Always add animation even to static content:
+
 - Progressive reveal (expand from center, sweep across)
 - Slow parameter drift (rotate color mapping, shift noise offset)
 - Camera-like motion (slow zoom, slight pan)
@@ -210,6 +212,7 @@ fade = fade * fade * (3 - 2 * fade);  // smoothstep
 For videos with multiple scenes, render each as a separate HTML file + MP4 clip, then stitch with ffmpeg. This enables re-rendering individual scenes without touching the rest.
 
 **Directory structure:**
+
 ```
 project/
 ├── capture-scene.js          # Shared: node capture-scene.js <html> <outdir> <frames>
@@ -228,6 +231,7 @@ project/
 ```
 
 **Stitch clips with ffmpeg concat:**
+
 ```bash
 # concat.txt (order determines final sequence)
 file '00-intro.mp4'
@@ -240,6 +244,7 @@ ffmpeg -f concat -safe 0 -i concat.txt -c copy final.mp4
 ```
 
 **Re-render a single scene:**
+
 ```bash
 node capture-scene.js scenes/01-particles.html clips/01-particles 150
 ffmpeg -y -framerate 30 -i clips/01-particles/frame-%04d.png \
@@ -251,6 +256,7 @@ ffmpeg -y -f concat -safe 0 -i clips/concat.txt -c copy final.mp4
 **Re-order without re-rendering:** Just change the order in concat.txt and re-stitch. No frames need re-rendering.
 
 **Each scene HTML must:**
+
 - Call `noLoop()` in setup and set `window._p5Ready = true`
 - Use `frameCount`-based timing (not `millis()`) for deterministic output
 - Handle its own fade-in/fade-out envelope
@@ -355,6 +361,7 @@ function draw() {
 ```
 
 Limitations:
+
 - No `loadPixels()`, `updatePixels()`, `filter()`, `blendMode()`
 - No WebGL
 - No pixel-level effects
@@ -466,6 +473,7 @@ function keyPressed() {
 ### Important: Timing Hook
 
 CCapture.js overrides `Date.now()`, `setTimeout`, `requestAnimationFrame`, and `performance.now()`. This means:
+
 - `millis()` returns simulated time (perfect for recording)
 - `deltaTime` is constant (1000/framerate)
 - Complex sketches that take 500ms per frame still record at smooth 30fps
@@ -512,6 +520,7 @@ function draw() {
 ```
 
 **Critical SVG caveats:**
+
 - **Must call `clear()` in `draw()`** for animated sketches — SVG DOM accumulates child elements, causing memory bloat
 - `blendMode()` is **not implemented** in SVG renderer
 - `filter()`, `loadPixels()`, `updatePixels()` don't work

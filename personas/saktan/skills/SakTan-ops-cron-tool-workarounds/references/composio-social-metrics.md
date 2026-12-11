@@ -36,6 +36,7 @@ Args: {
 ```
 
 **Key pitfalls:**
+
 - `profile_views` may be silently omitted if no data for the period (not an error, just absent)
 - `follower_count` returns 0 as daily value (it's a total-state metric, not a delta)
 - `reach` returns unique views for the period
@@ -90,6 +91,7 @@ See main skill §0 for full hf CLI patterns. The hf CLI is tirith-safe (local bi
 ## Journal Pattern for Social Metrics
 
 When recording to LEARNING_JOURNAL.md, keep it to **3 bullets max**:
+
 1. Platform that's strongest but dormant
 2. Platform(s) with zero traction
 3. Platform that's the real growth vector

@@ -13,12 +13,14 @@ the HF model/dataset/Space repo, not the Hub API.
 ## Steps
 
 1. **Clone the repo**
+
    ```bash
    git clone https://huggingface.co/Nanthasit/<repo-name>
    cd <repo-name>
    ```
 
 2. **Inject token into remote URL** (avoids password prompt on push)
+
    ```bash
    git remote set-url origin "https://user:${HF_TOKEN}@huggingface.co/Nanthasit/<repo-name>"
    ```
@@ -26,6 +28,7 @@ the HF model/dataset/Space repo, not the Hub API.
 3. **Edit README.md**
    The `patch` tool may reject writes under `/tmp` with "protected system/credential file."
    Workaround: use a Python script or sed via `terminal()`.
+
    ```bash
    python3 -c "
    with open('README.md') as f:
@@ -38,6 +41,7 @@ the HF model/dataset/Space repo, not the Hub API.
    ```
 
 4. **Commit and push**
+
    ```bash
    git config user.email "sakthai-agent@beer.local"
    git config user.name "SakThai Cron"
@@ -47,6 +51,7 @@ the HF model/dataset/Space repo, not the Hub API.
    ```
 
 5. **Verify** by fetching the raw README.md back from HF
+
    ```bash
    curl -s "https://huggingface.co/Nanthasit/<repo-name>/raw/main/README.md" | grep "<expected text>"
    ```

@@ -29,6 +29,7 @@ User → new-space page (https://hf.co/new-space)
 ### Supported Agents
 
 The feature works with all major coding agents:
+
 - **Claude Code** (Anthropic)
 - **OpenCode** (open-source terminal agent)
 - **OpenAI Codex** (CLI agent)
@@ -39,6 +40,7 @@ The feature works with all major coding agents:
 ### Space Types Supported
 
 Agents can build any Space SDK:
+
 - **Gradio Spaces** — Python-based interactive ML demos
 - **Static Spaces** — HTML/CSS/JS frontends (free)
 - **Docker Spaces** — Custom environments with Dockerfiles
@@ -61,6 +63,7 @@ The new-space page generates a command tailored to your agent. The command typic
 4. **Push instructions** — Git push to deploy
 
 Example (conceptual):
+
 ```
 # Create Space for model demo
 hf space create my-demo --sdk gradio --template gradio-base
@@ -70,6 +73,7 @@ hf space create my-demo --sdk gradio --template gradio-base
 ## URL Parameters
 
 The new-space page supports:
+
 - `?setup=agent` — Opens the AI agent build flow directly
 - `?sdk=gradio` (or `docker`, `static`) — Preselect SDK
 - Standard repo creation URL params
@@ -77,18 +81,21 @@ The new-space page supports:
 ## Practical Patterns
 
 ### Pattern 1: Demo a Model
+
 1. Find a model on HF Hub (e.g., `Qwen/Qwen3-0.6B`)
 2. Go to new-space page, select "Build with AI Agent"
 3. Paste: "Create a Space that loads Qwen3-0.6B via Inference Providers and lets users chat with adjustable parameters"
 4. Agent builds the Gradio app, pushes to Space, it auto-deploys
 
 ### Pattern 2: Reproduce a Paper
+
 1. Open the paper page on HF Papers
 2. Go to new-space > Build with AI Agent
 3. Paste: "Reproduce the inference pipeline from this paper, include example inputs and visualizations"
 4. Agent builds the complete demo
 
 ### Pattern 3: Deploy Local Project
+
 1. Go to new-space > Build with AI Agent  
 2. Paste: "Take the model inference code from my local folder ./deploy and create a Space with a Gradio interface"
 3. The agent reads your local files and adapts them for Spaces

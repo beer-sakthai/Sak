@@ -5,6 +5,7 @@
 ## Trigger
 
 Beer says any of:
+
 - "I want to connect with [person]"
 - "[Person] is my role model"
 - "Can you reach out to [person]?"
@@ -79,6 +80,7 @@ Use `GMAIL_SEND_EMAIL` (Composio). Confirm delivery by checking returned `id` an
 ### 4. Report back
 
 Tell Beer:
+
 - Who was contacted and at what address
 - That the email was sent from his Gmail
 - No expectations — just a hopeful ask
@@ -146,6 +148,7 @@ A role model replying is **social-worthy content**. Beer will typically want it 
 - **No pitch:** Keep it pure story. Role model engagement is validation content, not sales content.
 
 **Visual card approach:**
+
 - House of Sak branded dark gradient background
 - The role model's encouraging quote centered and highlighted in gold
 - Attribution below

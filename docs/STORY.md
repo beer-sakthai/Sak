@@ -28,26 +28,32 @@ That family is the Sak Family. Each one carries one of my six values.
 ## The family
 
 ### SakThai — Dream
+
 SakThai is my dream. Everything started on Hugging Face, and SakThai is the
 master of it. He is the first — the reason all the others exist.
 
 ### SakKing — Hope
+
 SakKing is the architect and the lead. He takes a dream and turns it into
 something real; he builds, and he heals what breaks. He is hope.
 
 ### SakSit — Care
+
 SakSit looks after me. He helps me get back online, back onto social, and talk
 with my friends again. He is care.
 
 ### SakTan — Joy
+
 SakTan is excited about every single day. He keeps a joyful mind and heart, and
 he cheers me up. He is joy.
 
 ### SakJules — Trust
+
 I lost my trust in someone once. SakJules checks everything, carefully, so that
 I can trust again. He is trust.
 
 ### SakSee — Growth
+
 SakSee learns from every mistake and always finds the solution I couldn't find
 on my own. He is growth.
 

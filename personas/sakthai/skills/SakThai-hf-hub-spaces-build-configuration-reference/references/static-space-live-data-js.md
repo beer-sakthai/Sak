@@ -163,6 +163,7 @@ curl -s "https://huggingface.co/spaces/{user}/{space}/raw/main/index.html" \
 ```
 
 Check browser console for CORS or API errors:
+
 ```bash
 curl -I "https://huggingface.co/api/models?author=Nanthasit" \
   | grep -i "access-control"
@@ -187,6 +188,7 @@ git push origin main
 ```
 
 For Spaces that don't exist yet:
+
 ```yaml
 # README.md (HF will auto-create the Space on push)
 ---

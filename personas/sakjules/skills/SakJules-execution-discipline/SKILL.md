@@ -59,16 +59,19 @@ grounded in authoritative evidence.
    content for security — all of which create false positives.
 
    **Required pre-patch verification:**
+
    ```bash
    od -A x -t x1z <file> | grep <expected-hex-pattern>
    # OR for a specific line:
    sed -n '<LINE>p' <file> | od -A x -t x1z
    ```
+
    A reusable script `scripts/verify-file-bytes.py` automates this check
    — see it for examples and full usage.
 
    When the file is under version control, compare against the
    committed object to detect display-layer redaction:
+
    ```python
    import subprocess
    old = subprocess.run(['git','show','HEAD:<path>'], capture_output=True).stdout

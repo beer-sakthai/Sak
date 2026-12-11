@@ -4,7 +4,7 @@ Session: 2026-07-25 — Lessons learned from debugging CI status.
 
 ## The Mistake
 
-When Beer asked "It's green?" the commit status showed "pending". 
+When Beer asked "It's green?" the commit status showed "pending".
 Assumed it was "just a delay" without reading the actual checks.
 
 ## The Fix — Use check-runs API, not commit status
@@ -18,6 +18,7 @@ curl -sL "https://api.github.com/repos/beer-sakthai/Sak/commits/<SHA>/check-runs
 ```
 
 The check-runs API returns per-check details:
+
 - `status`: `queued`, `in_progress`, `completed`
 - `conclusion`: `success`, `failure`, `null` (while running)
 
@@ -37,6 +38,7 @@ https://x-access-token:github_pat_XXXX@github.com
 ```
 
 Extract with:
+
 ```bash
 GH_TOKEN=$(cat ~/.git-credentials | grep -oP '(?<=x-access-token:)[^@]+(?=@github\.com)')
 ```

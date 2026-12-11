@@ -35,6 +35,7 @@ find /opt/data -maxdepth 5 -name "PLAN.md" -type f 2>/dev/null | sort
 ```
 
 Categorize results:
+
 - **Canonical** — in the primary project repo (e.g., `Sak/`)
 - **Stale duplicates** — in old checkouts, backup copies, stale mirrors (e.g., `repo-push/`, `profiles/*/sak-family-agent/`)
 - **Active non-project** — standalone plans (e.g., `house-of-sak-report/`)
@@ -74,6 +75,7 @@ When a phase's tasks are all checked off:
 - Preserve the original checklist content in a `references/` file under a plan-maintenance skill if the detail is valuable
 
 Pattern:
+
 ```
 ## 🚀 Phases — Topic Name ✅ (Completed YYYY-MM-DD)
 

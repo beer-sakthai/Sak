@@ -36,6 +36,7 @@ Translation: forget assumptions; verify actual GitHub repos and local workspace;
 ### Stale claims
 
 The following repos returned 404 on GitHub and had no local checkout:
+
 - `beer-sakthai/saksee-skills`
 - `beer-sakthai/saksit-skills`
 - `beer-sakthai/sakthai-agent-v2`

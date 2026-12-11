@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-datasets-server-splits-rows-statistics-endpoints — Datasets Server Remaining REST Endpoints (Topic #384)
 
 ### Summary
+
 Comprehensive deep-dive into six Datasets Server REST API endpoints that are essential for programmatic dataset exploration but were not yet covered by existing skills: `/splits`, `/first-rows`, `/rows`, `/size`, `/statistics`, and `/is-valid`. Each endpoint was tested against `dair-ai/emotion` with real API responses captured and documented. The `/siblings` endpoint was tested and found non-functional (returns "Not Found"), with an alternative approach using the Hub API recommended.
 
 ### Endpoints Covered
@@ -31,14 +32,17 @@ Comprehensive deep-dive into six Datasets Server REST API endpoints that are ess
 6. **`/siblings` is dead** — Returns "Not Found" as of 2026-07-25. Use the Hub API at `GET https://huggingface.co/api/datasets/{dataset}` instead, which includes a `siblings` array.
 
 ### Practical Patterns Documented
+
 - Autonomous dataset discovery: check validity → list splits → get size → preview schema → done
 - Class balance check: call statistics endpoint, extract class_label frequencies
 - Paginated row access: offset-based generator yielding rows in pages of 100
 
 ### Sources
+
 - Real API testing against `https://datasets-server.huggingface.co` (2026-07-25)
 - Dataset used for all tests: `dair-ai/emotion` (configs: `split` + `unsplit`)
 - Hugging Face Hub API for `/siblings` alternative
 
 ### Files Created
+
 - `SKILL.md` (14KB) — full endpoint reference with schemas, real examples, and Python patterns

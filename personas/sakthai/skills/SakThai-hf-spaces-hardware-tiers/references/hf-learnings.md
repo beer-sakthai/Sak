@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-spaces-hardware-tiers-deep-dive
 
 ### Summary
+
 Comprehensive deep dive into all Hugging Face Spaces hardware options: CPU tiers, GPU accelerators, ZeroGPU, billing model, programmatic configuration, replicas, streaming telemetry, and best practices. Based on the official HF Spaces doc, pricing page, and GPU upgrades guide.
 
 ### Complete Hardware Tier Reference
@@ -59,6 +60,7 @@ Comprehensive deep dive into all Hugging Face Spaces hardware options: CPU tiers
 ### Programmatic Configuration
 
 **Set hardware** (via huggingface_hub Python library):
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -72,6 +74,7 @@ api.request_space_hardware(
 **Available `flavor` values:** `"cpu-basic"`, `"cpu-upgrade"`, `"t4-small"`, `"t4-medium"`, `"l4x1"`, `"l4x4"`, `"l40sx1"`, `"l40sx4"`, `"l40sx8"`, `"a10g-small"`, `"a10g-large"`, `"a10g-largex2"`, `"a10g-largex4"`, `"a100-large"`, `"a100x4"`, `"a100x8"`.
 
 **Set replicas:**
+
 ```bash
 curl -X POST https://huggingface.co/api/spaces/{namespace}/{repo}/replicas \
   -H "Authorization: Bearer $HF_TOKEN" \
@@ -130,4 +133,5 @@ HF offers free GPU upgrade grants for innovative side projects. Apply from Space
 7. **Sleep time on paid hardware** — set this to auto-pause after inactivity; sleeping is not billed
 
 ### Skill Created
+
 `mlops/hf-spaces-hardware-tiers/` — complete reference with full hardware spec tables, billing model, programmatic configuration API, environment variables, and zero-cost optimization strategies.

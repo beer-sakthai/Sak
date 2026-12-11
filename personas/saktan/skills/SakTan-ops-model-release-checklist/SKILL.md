@@ -30,6 +30,7 @@ author: SakThai
 The **Model Release Checklist** is the official Hugging Face recommended workflow for sharing ML models on the Hub. A well-executed release dramatically increases your model's visibility, usability, and community impact. This skill documents every step — from preparation to post-release — with concrete YAML, Markdown, and API examples.
 
 **Why it matters:**
+
 - Models with proper metadata appear in search filters and gain inference widgets
 - Models with library integration get automatic code snippets and download tracking
 - Models with well-written cards get more stars, downloads, and community contributions
@@ -51,10 +52,12 @@ The **Model Release Checklist** is the official Hugging Face recommended workflo
 #### 1.2 Repository Setup
 
 Choose the right owner:
+
 - **Personal account**: `username/model-name`
 - **Organization**: `org-name/model-name` (better for teams, gets org-level visibility)
 
 Create via:
+
 - [Web UI](https://huggingface.co/new)
 - `huggingface_hub` Python: `create_repo("org/model-name")`
 - `hf` CLI: `hf co create org/model-name`
@@ -82,6 +85,7 @@ base_model: org/base-model              # If fine-tune/quantized/merge of anothe
 ```
 
 **Pipeline tag taxonomy** (common values):
+
 | Tag | Task |
 |-----|------|
 | `text-generation` | LLMs, chatbots |
@@ -152,12 +156,14 @@ tokenizer = AutoTokenizer.from_pretrained("org/model-name")
 ```
 
 Or load as a pipeline:
+
 ```python
 from transformers import pipeline
 pipe = pipeline("text-generation", model="org/model-name")
 ```
 
 ## Training Details
+
 - **Training data:** [dataset](https://huggingface.co/datasets/org/data)
 - **Hardware:** 8x A100 80GB
 - **Optimizer:** AdamW
@@ -193,10 +199,13 @@ pipe = pipeline("text-generation", model="org/model-name")
 ```
 
 ## Model Card Authors
+
 Name, Name
 
 ## Model Card Contact
+
 email@example.com
+
 ```
 
 ### Phase 3: Discoverability Optimization
@@ -217,6 +226,7 @@ To register a custom library: see [Adding Libraries](https://huggingface.co/docs
 #### 3.2 Custom Notebook
 
 Add `notebook.ipynb` at repo root to get:
+
 - Custom Colab/Kaggle content instead of auto-generated
 - One-click launch from model page
 
@@ -225,6 +235,7 @@ See [HF Hub Notebooks Integration](https://huggingface.co/docs/hub/en/notebooks)
 #### 3.3 Collections
 
 Group related models into a [collection](https://huggingface.co/docs/hub/collections):
+
 - Different size variants (0.5B, 1.5B, 7B)
 - Base + fine-tuned versions
 - Original + quantized variants
@@ -266,11 +277,13 @@ Set via repo Settings → Make public.
 #### 4.2 Gated Access
 
 Enable when:
+
 - Model has dual-use concerns
 - You want to collect user information
 - You need to control who can download
 
 **Gating modes:**
+
 | Mode | Behaviour |
 |------|-----------|
 | Automatic | Users share info, get immediate access |
@@ -297,6 +310,7 @@ api.grant_access("org/model-name", "username")
 ```
 
 **Custom gated fields:**
+
 ```yaml
 extra_gated_fields:
   Organization: text
@@ -313,6 +327,7 @@ From repo Settings → Download user access report → JSON with user, status, e
 #### 5.1 Versioning
 
 When releasing a newer version:
+
 1. Add `new_version` metadata to the OLD model's card:
 
 ```yaml

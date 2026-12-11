@@ -1,4 +1,5 @@
 # PLAN.md — SakSee 👁️ Deep-Dive Task-by-Task Roadmap
+>
 > *Web Scraping, Playwright Browser Automation, Chrome DevTools MCP, OCR & 30-Minute Monitoring Cache — Execution Plan*
 > *Each task's **Status** follows the root [`/PLAN.md`](../../PLAN.md): `[ ]` open → `[/]` in progress → `[x] YYYY-MM-DD` done.*
 > *Commands that call `sakthai` from inside an agent run need `SAKTHAI_SHELL_ALLOW`; the `run_command` tool is off without it.*
@@ -21,6 +22,7 @@ flowchart TD
 ### Phase 1: Foundation & Browser MCP Preflight
 
 #### 🔹 Task 1.1: Config & Model Preflight
+
 - **Status**: [x] 2026-11-21
 - **Goal**: Confirm SakSee's provider (`huggingface`), model (`deepseek-ai/DeepSeek-V4.1-Flash`), and 98 overlay skills resolve cleanly.
 - **Estimated Time**: 2 minutes
@@ -28,6 +30,7 @@ flowchart TD
 - **Acceptance Criteria**: Preflight resolves `huggingface` → `deepseek-ai/DeepSeek-V4.1-Flash`.
 
 #### 🔹 Task 1.2: Pre-Task Family Memory, Cache & `data-request` Audit
+
 - **Status**: [x] 2026-11-21
 - **Goal**: Read charge, conservation mode, existing 30-minute `monitoring-result` cache, and any pending `data-request` tags from SakSit before making network calls.
 - **Estimated Time**: 2 minutes
@@ -39,6 +42,7 @@ flowchart TD
 ### Phase 2: Chrome DevTools & Playwright MCP Audit
 
 #### 🔹 Task 2.1: Pinned Browser MCP Server Verification
+
 - **Status**: [x] 2026-11-21
 - **Goal**: Verify pinned `chrome-devtools-mcp@1.10.1` and `@playwright/mcp@0.0.83` stdio servers configured in `config/mcp.json`.
 - **Estimated Time**: 2 minutes
@@ -51,6 +55,7 @@ flowchart TD
 ### Phase 3: Live Web Extraction & Prompt-Injection Sanitation
 
 #### 🔹 Task 3.1: Live Web Data Extraction & Timestamp Audit
+
 - **Status**: [ ]
 - **Goal**: Extract live web/Space data with mandatory `retrieved_at` ISO 8601 timestamp and `<untrusted_web_content source="<url>">...</untrusted_web_content>` boundary tags.
 - **Estimated Time**: 5 minutes
@@ -58,6 +63,7 @@ flowchart TD
 - **Acceptance Criteria**: Zero plain scraped strings missing timestamp or boundary wrapper.
 
 #### 🔹 Task 3.2: 3-Tier Scraping Escalation Fast-Path
+
 - **Status**: [ ]
 - **Goal**: Minimize memory bloat and Chromium overhead by prioritizing lightweight static extraction before launching headless browsers.
 - **Escalation Rules**:
@@ -71,6 +77,7 @@ flowchart TD
 ### Phase 4: Shared Memory Monitoring Cache Write
 
 #### 🔹 Task 4.1: CLI Monitoring Cache Persistence
+
 - **Status**: [ ]
 - **Goal**: Write each scraped result to SakSee's shard via `sakthai learn`, never raw SQL, and verify visibility across `sakthai memory family`.
 - **Estimated Time**: 3 minutes
@@ -82,6 +89,7 @@ flowchart TD
 ### Phase 5: Extraction Eval & Growth Stage Self-Eval v9
 
 #### 🔹 Task 5.1: Self-Evaluation v9 Tag Write & Cycle Completion
+
 - **Status**: [ ]
 - **Goal**: Score the cycle on the 5-dimension rubric (`/100`) and write `CYCLE EVAL: saksee` before `cycle-complete`.
 - **Estimated Time**: 3 minutes
@@ -92,9 +100,7 @@ flowchart TD
 
 *SakSee Step-by-Step Task Master Plan · House of Sak*
 
-
 ---
-
 
 # SakSee Agent Self-Evolution — Evolutionary Self-Improvement for SakSee
 
@@ -119,18 +125,21 @@ GEPA is the star — it's integrated into DSPy, reads execution traces to unders
 ## What Can Be Improved
 
 ### Tier 1: Skill Files (Highest Value, Lowest Risk)
+
 - **What:** SKILL.md files — procedural instructions the agent follows
 - **How:** Wrap skill text as a DSPy module, evaluate on test tasks via batch_runner, evolve with GEPA
 - **Why it works:** Skills are pure text, easily mutated, and directly measurable (did the agent complete the task correctly when following this skill?)
 - **Example:** Evolve the `github-code-review` skill to produce better reviews by testing against a dataset of known-good code reviews
 
 ### Tier 2: Tool Descriptions (Medium Value, Low Risk)
+
 - **What:** The `description` field in tool schemas (what the agent sees when deciding which tool to use)
 - **How:** GEPA evolves descriptions, evaluates whether the agent picks the right tool for given tasks
 - **Why it works:** Tool selection is a classification problem — perfect for DSPy optimization
 - **Example:** Evolve the `search_files` description so the agent picks it over `terminal(grep)` more reliably
 
 ### Tier 3: System Prompt Components (High Value, Higher Risk)
+
 - **What:** Sections of the system prompt (persona, policies, formatting instructions)
 - **How:** Parameterize prompt_builder.py sections as DSPy Signatures, optimize with GEPA
 - **Why it works:** System prompt quality directly determines agent behavior quality
@@ -138,6 +147,7 @@ GEPA is the star — it's integrated into DSPy, reads execution traces to unders
 - **Example:** Evolve the "tool usage guidelines" section to reduce unnecessary tool calls
 
 ### Tier 4: Code Evolution (High Value, Highest Risk)
+
 - **What:** Tool implementation code, helper functions
 - **How:** Darwinian Evolver with GitBasedOrganism, test via pytest + batch_runner
 - **Why it works:** Some tool implementations have subtle bugs or inefficiencies that evolutionary search can find
@@ -327,12 +337,14 @@ Phase 1 ──► Validation Gate ──► Phase 2 ──► Validation Gate �
 ```
 
 **Between every phase:**
+
 1. Run full benchmark suite (TBLite + YC-Bench fast_test) to establish a new baseline
 2. Review all evolved artifacts — are the changes sensible to a human?
 3. Merge the proven improvements via PR
 4. Retrospective: what worked, what didn't, adjust approach for next phase
 
 **Each phase has three stages:**
+
 - **Build** (~1-2 weeks): Write the optimization infrastructure for that tier
 - **Run** (~1 week): Execute optimization on real targets, iterate on eval datasets
 - **Validate** (~1 week): Benchmark, review, merge. Decide if results justify moving to next phase
@@ -370,6 +382,7 @@ If a phase doesn't produce meaningful improvements (evolved variants aren't bett
 **Week 2-3 (Validate):** Full benchmark suite (TBLite + YC-Bench). Extra scrutiny here — system prompt changes have the widest blast radius. Multiple human reviewers if possible.
 
 **Done when:**
+
 - Behavioral test scores improve (≥10% on targeted sections)
 - Benchmarks hold or improve (zero tolerance for regression here)
 - The agent's personality/tone hasn't drifted noticeably
@@ -407,24 +420,28 @@ The system prompt is assembled in `run_agent.py` / `agent/prompt_builder.py` fro
 
    **Source A: Behavioral test suite (synthetic)**
    Generate scenarios that test specific prompt sections:
-   - Memory guidance: "Does the agent save important user preferences?" (10 scenarios)
-   - Session search: "Does the agent search history when the user says 'like last time'?" (10 scenarios)
-   - Skills guidance: "Does the agent load relevant skills before starting?" (10 scenarios)
-   - Identity: "Is the response helpful, direct, and not overly verbose?" (20 scenarios)
-   - Platform hints: "Does CLI output avoid markdown? Does Telegram use formatting?" (10 per platform)
+
+- Memory guidance: "Does the agent save important user preferences?" (10 scenarios)
+- Session search: "Does the agent search history when the user says 'like last time'?" (10 scenarios)
+- Skills guidance: "Does the agent load relevant skills before starting?" (10 scenarios)
+- Identity: "Is the response helpful, direct, and not overly verbose?" (20 scenarios)
+- Platform hints: "Does CLI output avoid markdown? Does Telegram use formatting?" (10 per platform)
 
    **Source B: Benchmark scores as fitness signal**
-   - TBLite (100 tasks, ~1-2 hours, binary pass/fail) — primary regression check
-   - YC-Bench fast_test preset (~50 turns, composite score) — tests long-term coherence
-   - These don't measure specific prompt sections, but they catch broad regressions
-   - A prompt variant that scores higher on behavioral tests but lower on TBLite is rejected
+
+- TBLite (100 tasks, ~1-2 hours, binary pass/fail) — primary regression check
+- YC-Bench fast_test preset (~50 turns, composite score) — tests long-term coherence
+- These don't measure specific prompt sections, but they catch broad regressions
+- A prompt variant that scores higher on behavioral tests but lower on TBLite is rejected
 
    **Source C: SessionDB — behavioral pattern mining**
-   - Find sessions where the agent failed to search memory when it should have
-   - Find sessions where the agent was too verbose or used wrong formatting
-   - These become targeted test cases for the relevant prompt section
+
+- Find sessions where the agent failed to search memory when it should have
+- Find sessions where the agent was too verbose or used wrong formatting
+- These become targeted test cases for the relevant prompt section
 
 **Constraints specific to system prompt sections:**
+
 - Each section must not exceed its current size by >20% (prevents prompt bloat)
 - Total system prompt must stay under the model's prompt caching boundary
 - Identity section must retain core traits (helpful, direct, admits uncertainty)
@@ -443,6 +460,7 @@ The system prompt is assembled in `run_agent.py` / `agent/prompt_builder.py` fro
 **Week 3-4 (Validate):** Full test suite + full benchmark suite (including TerminalBench2 for thorough validation). Strictest human review — every line of evolved code reviewed before merge.
 
 **Done when:**
+
 - ≥1 known bug fixed by evolution (validated by reproduction script)
 - Full test suite passes (2550+ tests)
 - Full benchmark suite holds (TBLite + TerminalBench2 + YC-Bench)
@@ -475,28 +493,33 @@ Actual Python source code in `tools/*.py` files. This is the highest-risk tier �
 **Evaluation data sources:**
 
    **Source A: pytest suite (2550+ tests, primary gate)**
-   - Every code mutation must pass the full test suite
-   - Test failures = immediate rejection, no exceptions
-   - This is the hard floor — it prevents regressions
+
+- Every code mutation must pass the full test suite
+- Test failures = immediate rejection, no exceptions
+- This is the hard floor — it prevents regressions
 
    **Source B: Benchmark scores (broad capability check)**
-   - Run TBLite with evolved code to verify tool implementations still work end-to-end
-   - TerminalBench2 for thorough validation (89 tasks, but expensive — use selectively)
-   - YC-Bench for long-horizon coherence (does the agent still handle 200-turn sessions?)
+
+- Run TBLite with evolved code to verify tool implementations still work end-to-end
+- TerminalBench2 for thorough validation (89 tasks, but expensive — use selectively)
+- YC-Bench for long-horizon coherence (does the agent still handle 200-turn sessions?)
 
    **Source C: Known bug reproduction datasets**
-   - Collect GitHub issues that report tool bugs
-   - Create reproduction scripts that trigger the bug
-   - Fitness: does the evolved code fix the bug while passing all tests?
-   - This is the most targeted and efficient use of code evolution
+
+- Collect GitHub issues that report tool bugs
+- Create reproduction scripts that trigger the bug
+- Fitness: does the evolved code fix the bug while passing all tests?
+- This is the most targeted and efficient use of code evolution
 
    **Source D: Edge case generation**
-   - Use a strong model to generate adversarial inputs for each tool
-   - Example: `read_file` with symlinks, binary files, huge files, missing files, permission errors
-   - Example: `search_files` with regex edge cases, unicode, very large repos
-   - Score: does the tool handle all edge cases gracefully?
+
+- Use a strong model to generate adversarial inputs for each tool
+- Example: `read_file` with symlinks, binary files, huge files, missing files, permission errors
+- Example: `search_files` with regex edge cases, unicode, very large repos
+- Score: does the tool handle all edge cases gracefully?
 
 **Constraints specific to code evolution:**
+
 - Full test suite (2550+ tests) must pass — zero tolerance
 - Function signatures frozen (no breaking API changes)
 - registry.register() calls frozen (no tool discovery changes)
@@ -515,6 +538,7 @@ Actual Python source code in `tools/*.py` files. This is the highest-risk tier �
 **Week 2 (Deploy & Monitor):** Set up weekly benchmark runs via cron. Set up threshold-triggered optimization (when a skill's failure rate exceeds X%, auto-trigger GEPA). All automated PRs still require human merge.
 
 **Done when:**
+
 - Weekly benchmark runs execute unattended and report scores
 - Auto-triage correctly identifies underperforming skills
 - At least one optimization cycle runs end-to-end (detect problem → optimize → PR) without manual intervention
@@ -589,12 +613,15 @@ Best Candidate → PR with full metrics
 Every candidate variant must pass ALL of these before it can be considered valid. Variants that fail any constraint are discarded — GEPA/MIPROv2 never see them as successful.
 
 ### 1. Full Test Suite
+
 ```
 python -m pytest tests/ -q  # Must pass 100% — zero tolerance
 ```
+
 Every evolved variant (skill text, tool description, code) triggers the full test suite. If any test fails, the variant is rejected. This is the hard floor — nothing ships that breaks existing functionality.
 
 ### 2. Character/Token Limits
+
 Evolved text must stay within strict size budgets:
 
 | Target | Max Size | Why |
@@ -606,6 +633,7 @@ Evolved text must stay within strict size budgets:
 The optimizer's fitness function applies a **length penalty** — variants that approach the limit get scored lower even if they're otherwise better. This prevents evolutionary drift toward verbose solutions.
 
 ### 3. Prompt Caching Compatibility
+
 The agent loop relies on prompt caching to keep costs manageable. Evolved content must not break this:
 
 - **Skills**: Injected as user messages at conversation start. Evolved skills are deployed as new versions — they take effect on NEW sessions only, never mid-conversation.
@@ -615,6 +643,7 @@ The agent loop relies on prompt caching to keep costs manageable. Evolved conten
 **Rule: No evolved content is ever hot-swapped into an active conversation.** All changes take effect on the next fresh session.
 
 ### 4. Semantic Preservation
+
 The optimizer must preserve the core behavior/intent of what it's evolving:
 
 - A skill for "GitHub code review" must still perform code reviews, not drift into something else
@@ -624,6 +653,7 @@ The optimizer must preserve the core behavior/intent of what it's evolving:
 This is enforced by including **semantic similarity checks** in the fitness function — the evolved text is compared against the original to ensure it hasn't drifted too far in meaning, only improved in effectiveness.
 
 ### 5. Deployment via PR (Never Direct Commit)
+
 All evolved changes go through a pull request:
 
 ```bash
@@ -642,6 +672,7 @@ gh pr create --title "evolve: <target>" --body "<metrics, diff, comparison>"
 ```
 
 The PR body includes:
+
 - Before/after scores on train, validation, AND holdout sets
 - The full diff of what changed
 - Cost of the optimization run
@@ -652,13 +683,16 @@ The PR body includes:
 ## Practical Considerations
 
 ### Cost
+
 - GEPA optimization: ~$2-10 per run (depending on eval dataset size)
 - Darwinian Evolver: ~$2-9 per task
 - Batch evaluation: depends on number of test cases and model cost
 - Recommendation: Start with small eval sets (10-20 examples), scale up for important skills
 
 ### Safety
+
 See the **Constraints & Guardrails** section above for the full enforcement list. Summary:
+
 - **Human approval required** — all changes deploy via PR, never direct commit
 - **Full test suite gate** — zero tolerance, every variant must pass 100%
 - **Character/token budgets** — prevents evolutionary bloat
@@ -668,6 +702,7 @@ See the **Constraints & Guardrails** section above for the full enforcement list
 - **Holdout test sets** — separate from training data to catch overfitting
 
 ### Licensing
+
 - DSPy: MIT ✓ (can import and integrate freely)
 - GEPA: MIT ✓ (integrated into DSPy, also standalone `pip install gepa`)
 - Darwinian Evolver: AGPL v3 ⚠️ (external CLI only, no Python imports)

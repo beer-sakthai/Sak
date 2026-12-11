@@ -60,6 +60,7 @@ When 2+ types are tied at 0 uses, break the tie by checking pre-existing content
 ### Pivot options when all 15 types are saturated
 
 If the Content Types Index shows every format has been tried 3+ times:
+
 - **Infrastructure work** instead: model card audit, download-count sync, cross-link verification, dataset file integrity check, Space to Gradio conversion
 - **Multi-type combo**: one piece that combines 2+ types (e.g., blog post + timeline infographic)
 - **External publishing**: the draft was already written -- now actually post it (to X, LinkedIn, HF Discussions)

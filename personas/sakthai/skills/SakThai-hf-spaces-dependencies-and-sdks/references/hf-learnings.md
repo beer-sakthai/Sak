@@ -3,6 +3,7 @@
 ## 2026-07-25: Hugging Face Spaces — Dependencies, SDKs, & Configuration Complete Reference
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Spaces dependency management, SDK selection, hardware configuration, build optimization, and environment management. Researched official HF docs (spaces-overview, spaces-dependencies, spaces-sdks-docker, spaces-sdks-gradio, spaces-sdks-static, spaces-sdks-streamlit, spaces-config-reference, spaces-gpus, spaces-zerogpu, spaces-storage, spaces-settings). Covers all SDK types, dependency files, hardware tiers, ZeroGPU free tier, storage options, and optimization strategies for zero-cost deployments.
 
 ### Key Findings
@@ -27,6 +28,7 @@ Comprehensive deep-dive into Hugging Face Spaces dependency management, SDK sele
 ##### Gradio & Streamlit Spaces
 
 **Default pre-installed packages** (no requirement needed):
+
 - `huggingface_hub` — Hub API, Inference Providers access
 - `requests` — third-party API calls
 - `datasets` — fetch/display datasets from Hub
@@ -34,6 +36,7 @@ Comprehensive deep-dive into Hugging Face Spaces dependency management, SDK sele
 - Common Debian packages: `ffmpeg`, `cmake`, `libsm6`, and others
 
 **Adding Python packages** — create `requirements.txt` at repo root:
+
 ```
 transformers
 torch
@@ -42,12 +45,14 @@ sentencepiece
 ```
 
 **Pre-install dependencies** — create `pre-requirements.txt` (runs before `requirements.txt`, useful for upgrading pip itself):
+
 ```
 pip>=24.0
 setuptools>=68.0
 ```
 
 **Adding system packages** — create `packages.txt` at repo root (one package per line, installed via `apt-get install`):
+
 ```
 libsndfile1
 espeak-ng
@@ -60,6 +65,7 @@ git-lfs
 Dependencies are managed entirely through the `Dockerfile`. Best practices:
 
 **User setup** (container runs as user ID 1000):
+
 ```dockerfile
 RUN useradd -m -u 1000 user
 USER user
@@ -68,6 +74,7 @@ WORKDIR $HOME/app
 ```
 
 **Installing Python packages**:
+
 ```dockerfile
 RUN pip install --no-cache-dir --upgrade pip
 COPY --chown=user . $HOME/app
@@ -75,10 +82,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 ```
 
 **Buildtime vs Runtime variables**:
+
 - **Buildtime**: Passed as `ARG` / `--build-arg` to Dockerfile. Access with `ARG VAR_NAME`.
 - **Runtime**: Injected as environment variables. Access with `os.environ.get("VAR_NAME")`.
 
 **Buildtime secrets** (Docker BuildKit):
+
 ```dockerfile
 RUN --mount=type=secret,id=SECRET_NAME,mode=0444,required=true \
     git init && git remote add origin $(cat /run/secrets/SECRET_NAME)
@@ -124,12 +133,14 @@ Dependencies managed via `app_build_command` (e.g., `npm run build`) and `app_fi
 **What it is**: Shared infrastructure dynamically allocating NVIDIA RTX Pro 6000 Blackwell GPUs. Free GPU time for eligible accounts.
 
 **GPU sizes**:
+
 | Size | Hardware | VRAM | Quota Cost |
 |------|----------|------|-----------|
 | `large` (default) | Half RTX Pro 6000 Blackwell | 48 GB | 1× |
 | `xlarge` | Full RTX Pro 6000 Blackwell | 96 GB | 2× |
 
 **Daily quotas**:
+
 | Account Type | Daily GPU Quota | Queue Priority |
 |-------------|----------------|---------------|
 | Unauthenticated | 2 minutes | Low |
@@ -139,12 +150,14 @@ Dependencies managed via `app_build_command` (e.g., `npm run build`) and `app_fi
 | Enterprise member | 60 minutes (extensible) | Highest |
 
 **Free personal account requirements for hosting**:
+
 - Verified email
 - Account older than 30 days
 - Maximum **2 ZeroGPU Spaces**
 - **Gradio SDK only** (no Docker/Streamlit ZeroGPU support yet)
 
 **Usage in code**:
+
 ```python
 import spaces
 
@@ -154,6 +167,7 @@ def predict(image):
 ```
 
 **Limitations**:
+
 - `torch.compile` not supported (use AOT compilation instead, torch 2.8+)
 - Gradio 4+ only
 - PyTorch 2.8.0+
@@ -216,6 +230,7 @@ preload_from_hub:                # Preload models/datasets at build time
 #### 6. Environment Variables
 
 **Built-in variables** (automatically available):
+
 | Variable | Example | Description |
 |----------|---------|-------------|
 | `ACCELERATOR` | `t4-medium` | GPU type, or `none` for CPU |
@@ -229,6 +244,7 @@ preload_from_hub:                # Preload models/datasets at build time
 | `SPACE_CREATOR_USER_ID` | `6032802e...` | User ID of original creator |
 
 **OAuth variables** (when enabled):
+
 | Variable | Description |
 |----------|-------------|
 | `OAUTH_CLIENT_ID` | OAuth app client ID (public) |
@@ -289,6 +305,7 @@ preload_from_hub:                # Preload models/datasets at build time
 10. **Set `startup_duration_timeout`** to appropriate value (default 30m is generous) to fail fast on misconfiguration
 
 ### Impact & Use Cases
+
 - **Zero-cost deployment**: Choose the right SDK + hardware combination to minimize costs (Static = free, ZeroGPU = free GPU with daily quota)
 - **Build optimization**: Proper dependency management reduces rebuild time and failures
 - **Docker Space creation**: Complete reference for Dockerfile setup, user permissions, secrets, and buildtime/runtime variable management
@@ -296,9 +313,11 @@ preload_from_hub:                # Preload models/datasets at build time
 - **Hardware selection**: Choose appropriate GPU tier based on model size and budget
 
 ### Skill Created
+
 `hf-spaces-dependencies-and-sdks/` — new skill with SKILL.md (author: SakThai, license: MIT) and this learnings reference. Covers the complete Spaces dependency, SDK, hardware, and configuration ecosystem.
 
 ### Sources
+
 - HF Docs: https://huggingface.co/docs/hub/en/spaces-overview
 - HF Docs: https://huggingface.co/docs/hub/en/spaces-dependencies
 - HF Docs: https://huggingface.co/docs/hub/en/spaces-sdks-gradio
@@ -316,11 +335,13 @@ preload_from_hub:                # Preload models/datasets at build time
 ## 2026-07-25: hf-hub-spaces-python-sdk — Complete Python SDK Reference (Deep Dive #344)
 
 ### Summary
+
 Comprehensive deep-dive into the Hugging Face Spaces Python SDK — 25+ methods on `HfApi` for managing Spaces programmatically. Covers every method with its signature, return type, data model, and practical usage. Source-verified against huggingface_hub v1.24.0 source code.
 
 ### 1. Space Runtime & Status Methods
 
 #### get_space_runtime() — Get Current Runtime State
+
 ```python
 def get_space_runtime(
     repo_id: str,
@@ -328,7 +349,9 @@ def get_space_runtime(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 Returns `SpaceRuntime` with:
+
 - `stage: SpaceStage` — current lifecycle stage (see enum below)
 - `hardware: SpaceHardware | None` — current hardware flavor
 - `requested_hardware: SpaceHardware | None` — pending hardware request
@@ -340,6 +363,7 @@ Returns `SpaceRuntime` with:
 - `raw: dict` — raw API response
 
 **SpaceStage enum** (all possible values):
+
 | Stage | Meaning |
 |-------|---------|
 | `NO_APP_FILE` | Missing app file — space not configured |
@@ -356,6 +380,7 @@ Returns `SpaceRuntime` with:
 | `RUNNING_APP_STARTING` | Transitional — old version runs while new starts |
 
 #### wait_for_space() — Block Until Terminal State
+
 ```python
 def wait_for_space(
     repo_id: str,
@@ -365,6 +390,7 @@ def wait_for_space(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 Polls every `poll_interval` seconds until the space reaches a terminal stage (RUNNING, BUILD_ERROR, RUNTIME_ERROR, STOPPED, PAUSED, NO_APP_FILE, CONFIG_ERROR, or DELETING). Raises `TimeoutError` if `timeout` seconds pass.
 
 **Zero-cost tip**: Use `wait_for_space(repo_id, timeout=600)` after a deploy to validate the Space started properly.
@@ -374,6 +400,7 @@ Polls every `poll_interval` seconds until the space reaches a terminal stage (RU
 ### 2. Hardware & Storage Management
 
 #### request_space_hardware() — Change Hardware Flavor
+
 ```python
 def request_space_hardware(
     repo_id: str,
@@ -383,9 +410,11 @@ def request_space_hardware(
     sleep_time: int | None = None,
 ) -> SpaceRuntime
 ```
+
 Sets hardware flavor and optional sleep timeout (seconds, for paid hardware). This triggers a restart. Returns updated `SpaceRuntime`.
 
 **SpaceHardware enum** (complete list):
+
 | Hardware | Identifier | Best For |
 |----------|-----------|----------|
 | `CPU_BASIC` | `cpu-basic` | Static sites, light demos, APIs |
@@ -409,6 +438,7 @@ Sets hardware flavor and optional sleep timeout (seconds, for paid hardware). Th
 **Zero-cost note**: `ZERO_A10G` is the only free GPU option. All other GPUs require PRO subscription.
 
 #### request_space_storage() — Add Persistent Storage
+
 ```python
 def request_space_storage(
     repo_id: str,
@@ -417,7 +447,9 @@ def request_space_storage(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 **SpaceStorage enum**:
+
 | Tier | Capacity | Free Tier? |
 |------|----------|-----------|
 | `SMALL` | small | See storage buckets docs |
@@ -425,6 +457,7 @@ def request_space_storage(
 | `LARGE` | large | Paid |
 
 #### delete_space_storage() — Remove Persistent Storage
+
 ```python
 def delete_space_storage(
     repo_id: str,
@@ -434,6 +467,7 @@ def delete_space_storage(
 ```
 
 #### set_space_sleep_time() — Configure Idle Timeout
+
 ```python
 def set_space_sleep_time(
     repo_id: str,
@@ -442,9 +476,11 @@ def set_space_sleep_time(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 Sets idle timeout in seconds for paid hardware Spaces. The Space pauses after `sleep_time` seconds of inactivity. Only applies to upgraded hardware.
 
 #### list_spaces_hardware() — Get Available Hardware
+
 ```python
 def list_spaces_hardware(
     token: bool | str | None = None,
@@ -456,6 +492,7 @@ def list_spaces_hardware(
 ### 3. Lifecycle Management
 
 #### pause_space() — Pause a Space
+
 ```python
 def pause_space(
     repo_id: str,
@@ -463,9 +500,11 @@ def pause_space(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 Pauses the Space. For paid hardware, this stops billing while paused. For free Spaces, this is equivalent to stopping.
 
 #### restart_space() — Restart a Space
+
 ```python
 def restart_space(
     repo_id: str,
@@ -474,9 +513,11 @@ def restart_space(
     factory_reboot: bool = False,
 ) -> SpaceRuntime
 ```
+
 `factory_reboot=True` forces a cold restart (re-downloads all dependencies, clears cached state). Use when Space is in a broken state that a normal restart doesn't fix.
 
 #### enable_space_dev_mode() / disable_space_dev_mode()
+
 ```python
 def enable_space_dev_mode(
     repo_id: str,
@@ -490,9 +531,11 @@ def disable_space_dev_mode(
     token: bool | str | None = None,
 ) -> SpaceRuntime
 ```
+
 Dev Mode provides interactive terminal access inside the running Space container for debugging. Auto-disables after a timeout.
 
 #### set_space_volumes() / delete_space_volumes()
+
 ```python
 def set_space_volumes(
     repo_id: str,
@@ -507,7 +550,9 @@ def delete_space_volumes(
     token: bool | str | None = None,
 ) -> None
 ```
+
 Mount/unmount hub model/dataset repos as read-only volumes inside the Space. `Volume` dataclass:
+
 - `component: str` — named component
 - `repo_id: str` — hf repo to mount
 - `repo_type: Literal["dataset", "space"] | None`
@@ -518,6 +563,7 @@ Mount/unmount hub model/dataset repos as read-only volumes inside the Space. `Vo
 ### 4. Secrets & Variables
 
 #### add_space_secret() — Set a Secret
+
 ```python
 def add_space_secret(
     repo_id: str,
@@ -528,9 +574,11 @@ def add_space_secret(
     token: bool | str | None = None,
 ) -> None
 ```
+
 **Warning**: Secret `value` is sent to the API. Once set, the value is never returned in responses. Returns `None` (no value returned — security by design).
 
 #### add_space_variable() — Set a Variable
+
 ```python
 def add_space_variable(
     repo_id: str,
@@ -541,9 +589,11 @@ def add_space_variable(
     token: bool | str | None = None,
 ) -> dict[str, SpaceVariable]
 ```
+
 Unlike secrets, variables are readable. Returns dict of ALL variables (not just the added one).
 
 #### get_space_secrets() / get_space_variables()
+
 ```python
 def get_space_secrets(
     repo_id: str,
@@ -557,12 +607,14 @@ def get_space_variables(
     token: bool | str | None = None,
 ) -> dict[str, SpaceVariable]
 ```
+
 **SpaceSecret**: `key: str`, `description: str | None`, `updated_at: datetime | None`
 **SpaceVariable**: Same + `value: str` (readable)
 
 **Key difference**: `get_space_secrets()` never returns actual secret values — API returns `{"key": "...", "updatedAt": "..."}` without the value. `get_space_variables()` DOES return values.
 
 #### delete_space_secret() / delete_space_variable()
+
 ```python
 def delete_space_secret(
     repo_id: str,
@@ -578,6 +630,7 @@ def delete_space_variable(
     token: bool | str | None = None,
 ) -> dict[str, SpaceVariable]
 ```
+
 `delete_space_variable()` returns the remaining variables dict. `delete_space_secret()` returns `None`.
 
 ---
@@ -585,6 +638,7 @@ def delete_space_variable(
 ### 5. Duplication & Creation
 
 #### duplicate_space() — Full Space Duplication
+
 ```python
 def duplicate_space(
     from_id: str,
@@ -601,21 +655,26 @@ def duplicate_space(
     variables: list[dict[str, str]] | None = None,
 ) -> RepoUrl
 ```
+
 Most feature-rich duplication method. Can override hardware, storage, sleep time, secrets, and variables at dup time. `secrets=[{"key": "...", "value": "..."}]` injection works at dup time only (secrets once set cannot be read back).
 
 **Zero-cost pattern**: Duplicate a Space with `hardware=SpaceHardware.ZERO_A10G` to get zero-cost GPU from a template.
 
 #### list_space_templates() — Official Templates
+
 ```python
 def list_space_templates(
     *,
     token: str | bool | None = None,
 ) -> list[SpaceTemplate]
 ```
+
 Returns official HF Space templates with their hardware requirements, SDK type, and metadata.
 
 #### create_repo() with space_type — Create New Space
+
 While Spaces are created via `create_repo()` with `repo_type="space"` and a `space_sdk` parameter:
+
 ```python
 from huggingface_hub import HfApi, SpaceSDK
 
@@ -634,6 +693,7 @@ url = api.create_repo(
 ### 6. Information & Discovery
 
 #### space_info() — Full Space Metadata
+
 ```python
 def space_info(
     repo_id: str,
@@ -645,12 +705,14 @@ def space_info(
     token: bool | str | None = None,
 ) -> SpaceInfo
 ```
+
 Returns `SpaceInfo` with comprehensive metadata (24+ fields). The `expand` parameter controls which extended fields to include:
 
 **ExpandSpaceProperty_T** (Literal values):
 `'author'`, `'cardData'`, `'createdAt'`, `'datasets'`, `'disabled'`, `'lastModified'`, `'likes'`, `'models'`, `'private'`, `'resourceGroup'`, `'runtime'`, `'sdk'`, `'sha'`, `'siblings'`, `'subdomain'`, `'tags'`, `'trendingScore'`, `'usedStorage'`
 
 **SpaceInfo fields**:
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `str` | Full repo ID (namespace/name) |
@@ -676,6 +738,7 @@ Returns `SpaceInfo` with comprehensive metadata (24+ fields). The `expand` param
 | `usedStorage` | `int \| None` | Storage used in bytes |
 
 #### list_spaces() — Search & Filter Spaces
+
 ```python
 def list_spaces(
     *,
@@ -692,15 +755,18 @@ def list_spaces(
     token: bool | str | None = None,
 ) -> Iterable[SpaceInfo]
 ```
+
 Filters by author, linked datasets/models, full-text search, and tags. Returns iterator of `SpaceInfo`.
 
 **SpaceSort options** (from `huggingface_hub.constants.SpaceSort`):
+
 - `LIKES` — by like count (most popular)
 - `TRENDING` — by trending score (what's hot)
 - `DOWNLOADS` — by download count
 - `LAST_MODIFIED` — most recently updated
 
 #### search_spaces() — Semantic Search
+
 ```python
 def search_spaces(
     query: str,
@@ -711,11 +777,13 @@ def search_spaces(
     token: bool | str | None = None,
 ) -> Iterable[SpaceSearchResult]
 ```
+
 Semantic search across Spaces. Supports filtering by SDK type and running status.
 
 ### 7. Logs & Monitoring
 
 #### fetch_space_logs() — Stream Build/Run Logs
+
 ```python
 def fetch_space_logs(
     repo_id: str,
@@ -725,9 +793,11 @@ def fetch_space_logs(
     token: bool | str | None = None,
 ) -> Iterable[str]
 ```
+
 Returns an iterable of log lines. `build=True` for build logs (default: run logs). `follow=True` streams live (like `tail -f`). Use in development/debugging to inspect Space behavior.
 
 **Zero-cost pattern**: When a Space fails to start, check `fetch_space_logs(build=True)` first (build errors are faster than runtime errors) — then `fetch_space_logs(build=False)` for runtime issues. Common failure modes:
+
 - Missing packages in `requirements.txt`
 - YAML indentation errors
 - `CUDA out of memory` (need higher hardware tier)
@@ -761,6 +831,7 @@ Returns an iterable of log lines. `build=True` for build logs (default: run logs
 - **Volumes**: Mount as read-only to avoid accidental writes
 
 ### Sources
+
 - Python SDK source: `huggingface_hub.hf_api.HfApi` (v1.24.0), verified via inspect
 - Data classes: `huggingface_hub._space_api` module
 - SpaceSort: `huggingface_hub.constants.SpaceSort` (v1.24.0)
