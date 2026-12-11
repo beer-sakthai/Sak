@@ -420,8 +420,6 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-28 **Phase 1: Remediation & Regression Testing** `[SakJules]` — Remediate Bandit security findings uploaded to GitHub Code Scanning (alert #21877 B311 pseudo-random generation in `evaluation_tasks/graders.py`, alert #21878 B110 try-except-pass in `evaluation_tasks/graders.py`, alert #21879 B110 try-except-pass in `scripts/audit_repo_security.py`), harden companion scripts (`consolidate_skills_to_480.py`, `organize_skills.py`), author comprehensive unit tests in `tests/test_code_scanning_alerts.py`, and verify zero Bandit findings across whole repository.
 - [x] 2026-11-28 **Phase 2: Quality Gates & Pull Request Delivery** `[SakJules]` — Run full verification suite (pytest with $\ge 96\%$ coverage, ruff, mypy, bandit, zizmor, repo security audit, workflow concurrency audit), push to branch `alert-fix-21878`, open pull request for Beer's review and manual merge (never auto-merge).
 
-<<<<<<< HEAD
-
 ### 22. Sak-Family MCP Gateway & Microsoft 365 Copilot Integration (2026-11-27)
 
 - [x] 2026-11-27 **Phase 1: Implementation Plan & Subsystem Architecture** `[SakJules]` — Author `docs/superpowers/plans/2026-11-27-sak-mcp-gateway-m365.md` detailing Microsoft 365 declarative agent (manifest v1.17, declarativeAgent v1.0, ai-plugin v2.4 with RemoteMCPServer), Entra ID JWT validation gateway, Work IQ client, Docker Compose + Caddy HTTPS proxy, and strict memory boundary.
