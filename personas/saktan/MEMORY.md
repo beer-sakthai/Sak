@@ -85,7 +85,7 @@ Connected MCP & Platform Tools:
   - Runs on local Ollama (`sakthai` model) with zero API spend for local reasoning
   - Remote streamable-http MCP servers (`microsoft365`, `microsoft-learn`, `gemini-api-docs`) alongside built-in memory, calendar, and mail tools (`list_calendar_events`, `create_calendar_event`, `read_outlook_mail`, `send_telegram_message`)
 - **Unified Agent Platform (`sakthai.agent_platform`)**: `check_data_loss_guardrail`, `wrap_with_isolated_runner`, `render_skills_progressive_summary`, `AntigravityAgentRunner`, `harness_exporter`
-- **Skills Overlay**: 26 skills in [`personas/saktan/skills/`](./skills) + 19 shared skills in [`personas/shared/skills/`](../shared/skills)
+- **Skills Overlay**: 26 skills in [`personas/saktan/skills/`](./skills) + 24 shared skills in [`personas/shared/skills/`](../shared/skills)
 
 ---
 

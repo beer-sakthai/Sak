@@ -51,6 +51,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 
 ### 0d. Agents Unify — Skills, MCP & Instruction Files (2026-12-11)
 - [/] 2026-12-11 **Phase 1.1 skills inventory** — `scripts/skills_inventory.py` inventories SKILL.md files per agent root and reports duplicates and drift; plan: `~/.claude/plans/with-all-that-you-fizzy-salamander-of-8e34a4a9-e33e-42c1-88f5-f914bc4ad656.md`.
+- [/] 2026-12-11 **Phase 1.2a memory skill consolidation** — moved the four `sakthai-memory-*` skills (renamed `Sak-memory-{store,search,recall,consolidate}`) and the misplaced `supply-chain-forecast` (renamed `Sak-supply-chain-forecast`) out of the six `personas/<p>/memory/` package dirs into `personas/shared/skills/`; `memory/DESCRIPTION.md` kept (`test_persona_structure_parity` requires it); guard: `tests/test_memory_skills_consolidated.py`.
 
 ### 1. Security & Repository Settings (Needs Beer / Maintainer Action)
 
@@ -418,8 +419,6 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 
 - [x] 2026-11-28 **Phase 1: Remediation & Regression Testing** `[SakJules]` — Remediate Bandit security findings uploaded to GitHub Code Scanning (alert #21877 B311 pseudo-random generation in `evaluation_tasks/graders.py`, alert #21878 B110 try-except-pass in `evaluation_tasks/graders.py`, alert #21879 B110 try-except-pass in `scripts/audit_repo_security.py`), harden companion scripts (`consolidate_skills_to_480.py`, `organize_skills.py`), author comprehensive unit tests in `tests/test_code_scanning_alerts.py`, and verify zero Bandit findings across whole repository.
 - [x] 2026-11-28 **Phase 2: Quality Gates & Pull Request Delivery** `[SakJules]` — Run full verification suite (pytest with $\ge 96\%$ coverage, ruff, mypy, bandit, zizmor, repo security audit, workflow concurrency audit), push to branch `alert-fix-21878`, open pull request for Beer's review and manual merge (never auto-merge).
-
-<<<<<<< HEAD
 
 ### 22. Sak-Family MCP Gateway & Microsoft 365 Copilot Integration (2026-11-27)
 
