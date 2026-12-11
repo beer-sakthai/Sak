@@ -3,6 +3,7 @@
 Covers .circleci/config.yml, .circleci/rollback.yml, scripts/ci/*.sh and the
 Dockerfile base image the deploy builds.
 """
+"""Guards for the CircleCI deploy, rollback and release-validation setup."""
 
 from __future__ import annotations
 
@@ -48,6 +49,15 @@ def _requires(body: dict) -> dict[str, list[str]]:
 @pytest.fixture(scope="module")
 def ci() -> dict[str, dict]:
     return _jobs(yaml.safe_load(CONFIG.read_text())["workflows"]["ci"])
+
+
+def test_direct_test_run_and_coverage_gate_are_configured() -> None:
+    # Smarter Testing was dropped: main runs tests/ directly. Its discovery also
+    # collected persona copies and services/ trees, which fail in this config.
+    text = CONFIG.read_text()
+    assert "circleci testsuite" not in text
+    assert "uv run --locked pytest tests/" in text
+    assert "--cov-fail-under=98" in text
 
 
 def test_matrix_names_match_gate_names(ci: dict[str, dict]) -> None:
@@ -101,6 +111,13 @@ def test_no_secret_values_committed() -> None:
         assert not re.search(r"CCIVWH_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{20,}", path.read_text()), (
             path
         )
+
+
+def test_failure_marker_is_not_shell_sourced() -> None:
+    config = CONFIG.read_text()
+    rollback = ROLLBACK.read_text()
+    assert "source failure_reason.env" not in config + rollback
+    assert "sed -n 's/^FAILURE_REASON=//p' failure_reason.env" in config + rollback
 
 
 def test_dockerfile_python_satisfies_requires_python() -> None:
@@ -175,6 +192,11 @@ def test_smoke_fails_and_records_reason_when_recall_breaks(tmp_path: Path) -> No
         check=True,
     ).stdout
     assert sourced == "Release smoke failed: tools/call recall did not read the fact back"
+    marker = (tmp_path / "failure_reason.env").read_text().strip()
+    assert (
+        marker
+        == "FAILURE_REASON=Release smoke failed: tools/call recall did not read the fact back"
+    )
 
 
 def test_signal_skips_without_secret(tmp_path: Path) -> None:

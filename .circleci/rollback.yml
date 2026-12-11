@@ -32,12 +32,22 @@ jobs:
       - run:
           name: Validate target image before switching
           command: |
+          command: |
+            set -euo pipefail
+            : "${GHCR_USER:?GHCR_USER is required}"
+            : "${GHCR_TOKEN:?GHCR_TOKEN is required}"
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+      - run:
+          name: Validate target image before switching
+          command: |
+            set -euo pipefail
             image="ghcr.io/beer-sakthai/sak:${TARGET_VERSION}"
             docker pull "$image"
             scripts/ci/release_smoke.sh "$image"
       - run:
           name: Re-point :stable to target version
           command: |
+            set -euo pipefail
             docker buildx imagetools create \
               -t ghcr.io/beer-sakthai/sak:stable \
               "ghcr.io/beer-sakthai/sak:${TARGET_VERSION}"
@@ -50,6 +60,14 @@ jobs:
           command: |
             FAILURE_REASON="rollback step failed"
             if [ -f failure_reason.env ]; then source failure_reason.env; fi
+            set -euo pipefail
+            FAILURE_REASON="rollback step failed"
+            if [ -f failure_reason.env ]; then
+              failure_line="$(sed -n 's/^FAILURE_REASON=//p' failure_reason.env | head -n 1)"
+              if [ -n "$failure_line" ]; then
+                FAILURE_REASON="$failure_line"
+              fi
+            fi
             circleci run release update sak-mcp-rollback \
               --status=FAILED --failure-reason="$FAILURE_REASON"
 

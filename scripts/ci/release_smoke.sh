@@ -18,6 +18,9 @@ fail() {
 
 if ! version_out=$(docker run --rm "$image" --version 2>&1); then
   fail "sakthai --version exited non-zero: ${version_out}"
+  # Keep the marker file a single, data-only line. Do not copy untrusted image
+  # output into a shell-sourced file.
+  fail "sakthai --version exited non-zero"
 else
   echo "version: ${version_out}"
 fi
@@ -39,6 +42,7 @@ pick 4 | jq -r '.result.content[0].text // empty' | grep -q "release smoke check
 if [ "${#failures[@]}" -gt 0 ]; then
   reason="Release smoke failed: ${failures[*]}"
   printf "FAILURE_REASON=%q\n" "$reason" > failure_reason.env
+  printf 'FAILURE_REASON=%s\n' "$reason" > failure_reason.env
   echo "$reason" >&2
   exit 1
 fi

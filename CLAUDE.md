@@ -101,7 +101,7 @@ uv run pytest tests/                                   # full suite
 uv run pytest tests/test_memory_store.py               # one file
 uv run pytest tests/test_memory_store.py::test_name    # one test
 uv run pytest tests/ -m "not integration"              # skip tests that may hit real endpoints
-uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96   # the CI coverage gate
+uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=98   # the CI coverage gate
 
 # Lint / format / types / security (what ci.yml runs)
 uv run ruff check personas/sakthai tests
@@ -150,14 +150,19 @@ status checks that ruleset "Heart" requires (`.github/required-checks.json`;
 Per-workflow details live in `.github/workflows/`. The CI rules that are easy to
 break are in `.github/CLAUDE.md`, which loads when you work under `.github/`.
 
+CircleCI deployment and rollback behavior lives under `.circleci/` and
+`scripts/ci/`; keep deployment secrets in environment variables and preserve
+the locked coverage gate when changing those workflows.
+
 ### Coverage
 
-- **Floor:** 96%, with branch coverage, over the `sakthai` package
+- **Floor:** 98%, with branch coverage, over the `sakthai` package
   (`telegram/bot.py` omitted).
 - **Current:** 97.10% on Python 3.11 and 97.09% on 3.12 (2026-12-05), so about
   1.09pp of headroom — roughly 315 statements or branches. CI runs both
-  versions, and the lower one decides. Raise coverage; don't lower the floor.
-- **The gate is `--cov-fail-under=96` on the command line** in `ci.yml`.
+  versions, and the lower one decides. These historical figures are below the
+  current 98% CI floor; they do not establish that the full suite passes.
+- **The gate is `--cov-fail-under=98` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
   the step. Keep the two in step.
 - **`precision = 4` in `[tool.coverage.report]` makes the check exact.** The

@@ -89,3 +89,6 @@ evaluation_tasks/sakthai_eval/evaluation_report.json
 .syncfusion/
 **/syncfusion-api-key.txt
 **/syncfusion.key
+
+# Claude Code personal overrides
+.claude/settings.local.json
