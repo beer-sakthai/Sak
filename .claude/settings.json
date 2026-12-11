@@ -1,4 +1,15 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(uv run *)",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(make *)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "sf-react-mcp"
+  ],
   "hooks": {
     "PostToolUse": [
       {
