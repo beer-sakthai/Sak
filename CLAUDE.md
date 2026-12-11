@@ -41,20 +41,6 @@ local-first: there is **no** `app/` cloud bundle, `sync-app-package.sh` step, or
 Only `personas/sakthai/` is a build target; the rest is personas, deployment
 config, training assets, apps and docs.
 
-```
-personas/          six persona dirs; personas/sakthai/ is the installed package, the other five are copies
-personas/shared/   skills/ shared by every persona, config/, model_roster
-tests/             the pytest suite for the package
-library/           curated skills (a live skill root; predates the Sak- naming)
-apps/              sak_agent_dashboard (Next.js) with an embedded workflow_engine/
-services/          servicequotebot, sak-mcp-gateway, teams-copilot-mcp, patchflow, inference-endpoint, HF dataset publishing
-infra/             vm-agents (per-persona systemd/env), cloudflare, pw-poc, servicequotebot, sakthai-training-space
-training/          LoRA/model runs and HF Jobs definitions
-evaluation_tasks/  lm-evaluation-harness tasks (run-evals.yml)
-scripts/           maintenance scripts (sync_personas, compose_persona, export_agent_repo, gen_*)
-docs/              architecture, security, ADRs, plans/specs under docs/superpowers/
-```
-
 `assets/` holds untracked branding PNGs. The old root `skills/` directory was
 removed and is not a skill root.
 
@@ -65,8 +51,6 @@ ls tests/test_*.py | wc -l                                                 # tes
 uv run pytest tests/ --cov=sakthai --cov-branch                            # test count + coverage
 ```
 
-Measured 2026-12-05 at `3121299`: 274 test files, 5,010 passed / 9 skipped,
-97.10% coverage, 35 built-in tools.
 
 ### The persona package copies
 
@@ -118,7 +102,7 @@ uv run pytest tests/                                   # full suite
 uv run pytest tests/test_memory_store.py               # one file
 uv run pytest tests/test_memory_store.py::test_name    # one test
 uv run pytest tests/ -m "not integration"              # skip tests that may hit real endpoints
-uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=96   # the CI coverage gate
+uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=98   # the CI coverage gate
 
 # Lint / format / types / security (what ci.yml runs)
 uv run ruff check personas/sakthai tests
@@ -162,62 +146,24 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm tes
 
 About 180 workflows live in `.github/workflows/`. `ci.yml` produces all seven
 status checks that ruleset "Heart" requires (`.github/required-checks.json`;
-`tests/test_ci_consolidation_guards.py` keeps the two in step). These gate a
-change:
+`tests/test_ci_consolidation_guards.py` keeps the two in step).
 
-| Workflow / job | Runs on | What it does |
-|---|---|---|
-| `ci.yml` `lint`, `test` | push to `main`, every PR | README-metrics check, ruff + format → mypy + bandit → pytest with the coverage gate on Python 3.11 and 3.12, plus `services/patchflow/tests` |
-| `ci.yml` `quality-gates` | same | `Quality gates` (required): fails unless `changes`, `lint` and both `test` legs succeeded |
-| `ci.yml` `skill-validation`, `security`, `gitleaks` | same | skill validation + `make compose-personas`; workflow-permission lint, zizmor, tracked-secret check; gitleaks (`.gitleaks.toml`, history baselined in `.gitleaksignore`) |
-| `ci.yml` `dependency-review` | PR | runs `dependency-review-action` with `fail-on-severity: high`, but the step has `continue-on-error: true`, so it reports and does not block |
-| `ci.yml` `contract` | same | whitespace and persona-mirror-edit checks; agent definition, compose and export suite when persona or contract files change |
-| `ci.yml` `dashboard`, `workflow-framework`, `contracts` | push to `main`; PRs that touch `apps/` or `web/contracts.py` | dashboard lint → build → tsc → Vitest; `workflow_engine` pytest; generated-type drift |
-| `pylint.yml` | push/PR | pylint over `personas/sakthai` and `tests` |
-| `secret-scan.yml` | daily | the nightly gitleaks sweep across branches |
-| `dependency-audit.yml` | dependency PRs, weekly | pip-audit over `uv.lock`, the training-space locks and PEP 723 scripts under `training/` |
-| `subprojects.yml` | changes under `services/teams-copilot-mcp/` or `services/sak-mcp-gateway/` | each tree's own pytest from its own `uv.lock` |
-| `agent-self-evolution.yml` | changes under `personas/sakthai/evolution/`, `personas/sakthai/tests/` | that subproject's suite |
-| `codeql.yml`, `bandit.yml`, `ossar.yml`, `scorecard.yml` | push/PR/weekly | code-scanning producers |
+Per-workflow details live in `.github/workflows/`. The CI rules that are easy to
+break are in `.github/CLAUDE.md`, which loads when you work under `.github/`.
 
-Rules that are easy to break:
-
-- **Keep the code-scanning producers running.** An alert only closes when a
-  newer analysis from the same tool stops reporting it, so deleting a producer
-  freezes its alerts open (#1183 restored three that had been deleted).
-- **Everything in `.github/workflows/` is pinned by digest.** That covers
-  `uses:` by commit SHA, Docker base images by digest, and pip installs by hash
-  from `.github/*-requirements.lock`. Generate those locks with
-  `scripts/gen_hash_lock.py` (the command is in each header); never hand-edit
-  them. A bare `pip install pkg==x.y.z` is a Scorecard finding.
-- **`Quality gates` is a required status check.** It now only aggregates
-  `changes`, `lint` and `test`, so a `test` leg cancelled by a newer push fails
-  it; the newer run is the one that counts. Renaming or deleting a required job
-  blocks every merge (tried and reverted in #1402): change ruleset "Heart" and
-  `.github/required-checks.json` first.
-- **zizmor** runs `zizmor --no-online-audits --config .github/zizmor.yml
-  .github/workflows/`. Keep both the directory scope and `--no-online-audits`:
-  online audits abort the whole run on a GitHub API blip. `.github/zizmor.yml`
-  holds exactly two suppressions, each with its reason.
-- **Scorecard is not clean.** Read the live findings from the `SARIF file`
-  artifact of the latest `ossar.yml` run on `main`, via the Actions API (agent
-  tokens lack `security_events`). Pinned-Dependencies findings in developer-run
-  setup scripts and `infra/` Dockerfiles are left on purpose. Branch-Protection,
-  Code-Review, CII and Fuzzing are repository settings, not commits.
-- **CodeQL is an advanced setup.** Default setup must stay disabled in
-  repository settings, or every run fails.
-- **`branch-cleanup.yml`** (manual) treats a branch as eligible when
-  `git merge-tree --write-tree main <branch>` resolves to `main`'s own tree.
-  Protected branches and open-PR heads are never eligible.
+CircleCI deployment and rollback behavior lives under `.circleci/` and
+`scripts/ci/`; keep deployment secrets in environment variables and preserve
+the locked coverage gate when changing those workflows.
 
 ### Coverage
 
-- **Floor:** 96%, with branch coverage, over the `sakthai` package
+- **Floor:** 98%, with branch coverage, over the `sakthai` package
   (`telegram/bot.py` omitted).
 - **Current:** 97.10% on Python 3.11 and 97.09% on 3.12 (2026-12-05), so about
   1.09pp of headroom — roughly 315 statements or branches. CI runs both
-  versions, and the lower one decides. Raise coverage; don't lower the floor.
-- **The gate is `--cov-fail-under=96` on the command line** in `ci.yml`.
+  versions, and the lower one decides. These historical figures are below the
+  current 98% CI floor; they do not establish that the full suite passes.
+- **The gate is `--cov-fail-under=98` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
   the step. Keep the two in step.
 - **`precision = 4` in `[tool.coverage.report]` makes the check exact.** The
