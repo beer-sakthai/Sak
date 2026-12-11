@@ -16,6 +16,7 @@ tags:
 Use this skill anytime the task involves Ireland-focused business research: validating company information, analyzing sectors, reviewing market data, or checking regulatory/trade context for Ireland.
 
 ## Workflow
+
 1. Parse the exact Irish business entity or topic from the request.
 2. Use `web_search` with Ireland-specific queries: add `site:.ie`, `Ireland`, `companies registration office Ireland`, `IDA`, `Enterprise Ireland`, `CSO Ireland`, and `Central Bank Ireland` as relevant. `Forfás` is defunct and no longer an active agency.
 3. Use `web_extract` on authoritative sources: CRO (`cro.ie`), CSO (`cso.ie`), IDA Ireland (`idaireland.com`), Financial Regulators, enterprise bodies, company websites, and filings.
@@ -44,4 +45,5 @@ Use this skill anytime the task involves Ireland-focused business research: vali
    - Always note the limitation clearly and exclude failed sources from final facts, but still report validated findings from working sources.
 
 ## References
+
 - `references/source-transport-fallbacks.md` — validated transport status and fallback hierarchy for Ireland business sources as of 2026-06-21.

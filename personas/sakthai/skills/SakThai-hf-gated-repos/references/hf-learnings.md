@@ -3,6 +3,7 @@
 ## Topic: hf-hub-gated-repos (Deep Dive #2 — Gating Group Collections, Notifications, Advanced Settings)
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face Hub gated repositories, covering new features beyond the baseline SKILL.md: Gating Group Collections (Team/Enterprise), notification frequency configuration, gate form UI customization (`extra_gated_heading`, `extra_gated_description`, `extra_gated_button_content`), location-based enforcement (Enterprise Plus), and the full lifecycle of access revocation.
 
 ### New Insights Beyond the SKILL
@@ -14,6 +15,7 @@ Comprehensive deep-dive into Hugging Face Hub gated repositories, covering new f
 **What it is:** Organizations on Team/Enterprise plans can create a **Gating Group Collection** — a collection where granting access to ONE repo grants access to ALL models and datasets in the collection. Users request access once.
 
 **Requirements:**
+
 - Collection owner must be an **organization** (not a user)
 - Organization must be on Team or Enterprise plan
 - All models/datasets in the collection must be owned by the **same organization**
@@ -21,6 +23,7 @@ Comprehensive deep-dive into Hugging Face Hub gated repositories, covering new f
 - Only models and datasets are gated — Spaces and Papers in the collection are unaffected
 
 **How to enable:**
+
 1. Go to the collection page
 2. Click "Gating group" in bottom-right corner
 3. Click "Configure Access Requests"
@@ -71,12 +74,14 @@ extra_gated_button_content: "Acknowledge license"
 Enterprise Plus organizations can set **Advanced Gating** policies in Publisher Analytics settings:
 
 **Enforcement levels:**
+
 | Level | Behavior |
 |-------|----------|
 | **Gated repositories** | Access requests from blocked locations are auto-rejected for all org's gated repos |
 | **All repositories** | Auto-reject + deny downloads from ALL repos (including public). Blocked visitors see "not available in your region" on repo page. Dataset viewer disabled. |
 
 **Blocked locations:**
+
 - **Blocked countries** — by ISO 3166-1 alpha-2 code
 - **Blocked regions** — specific territories not covered by country list
 
@@ -87,6 +92,7 @@ Enterprise Plus organizations can set **Advanced Gating** policies in Publisher 
 ### 5. Access Revocation Lifecycle
 
 Key lifecycle rules:
+
 - **Authors can reject at any time** — even users who were auto-approved can be rejected later
 - **Rejected users cannot re-request** — they must first be moved back to "pending" (via `cancel_access_request` / "Cancel" in UI)
 - **Rejection reason** is visible to the user (max 200 chars)
@@ -97,6 +103,7 @@ Key lifecycle rules:
 ### 6. Dataset Gating Notes
 
 Dataset gating is **identical** to model gating in functionality, with two differences:
+
 1. **API base path:** `/api/datasets/{repo_id}/` instead of `/api/models/{repo_id}/`
 2. **Python SDK:** Same method names (`accept_access_request`, `list_pending_access_requests`, etc.) — pass a dataset `repo_id`
 
@@ -127,6 +134,7 @@ Dataset gating is **identical** to model gating in functionality, with two diffe
 | `api.grant_access(repo_id, user)` | Grant without prior request |
 
 ### Resources
+
 - Gated models: https://huggingface.co/docs/hub/en/models-gated
 - Gated datasets: https://huggingface.co/docs/hub/en/datasets-gated
 - Gating Group Collections: https://huggingface.co/docs/hub/en/enterprise-gating-group-collections

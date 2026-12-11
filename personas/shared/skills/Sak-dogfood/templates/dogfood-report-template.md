@@ -37,6 +37,7 @@
 {detailed_description_of_the_issue}
 
 **Steps to Reproduce:**
+
 1. {step_1}
 2. {step_2}
 3. {step_3}
@@ -51,6 +52,7 @@
 MEDIA:{screenshot_path}
 
 **Console Errors** (if applicable):
+
 ```
 {console_error_output}
 ```
@@ -68,15 +70,19 @@ MEDIA:{screenshot_path}
 ## Testing Coverage
 
 ### Pages Tested
+
 - {list_of_pages_visited}
 
 ### Features Tested
+
 - {list_of_features_exercised}
 
 ### Not Tested / Out of Scope
+
 - {areas_not_covered_and_why}
 
 ### Blockers
+
 - {any_issues_that_prevented_testing_certain_areas}
 
 ---

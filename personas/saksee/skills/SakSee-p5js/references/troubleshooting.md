@@ -50,6 +50,7 @@ Use `magSq()` instead of `mag()` for distance comparisons — avoids expensive `
 Open Chrome DevTools > Performance tab > Record while sketch runs.
 
 Common bottlenecks:
+
 1. **FES enabled** — 10x overhead on every p5 function call
 2. **pixelDensity > 1** — 4x pixel count, 4x slower
 3. **Too many draw calls** — thousands of `ellipse()`, `rect()` per frame
@@ -63,6 +64,7 @@ Common bottlenecks:
 ### Solutions
 
 **Reduce draw calls:**
+
 ```javascript
 // BAD: 10000 individual circles
 for (let p of particles) {
@@ -89,6 +91,7 @@ updatePixels();
 ```
 
 **Spatial hashing for neighbor queries:**
+
 ```javascript
 class SpatialHash {
   constructor(cellSize) {
@@ -134,6 +137,7 @@ class SpatialHash {
 ```
 
 **Object pooling:**
+
 ```javascript
 class ParticlePool {
   constructor(maxSize) {
@@ -164,6 +168,7 @@ class ParticlePool {
 ```
 
 **Throttle heavy operations:**
+
 ```javascript
 // Only update flow field every N frames
 if (frameCount % 5 === 0) {
@@ -192,12 +197,14 @@ Pixel-level operations (`loadPixels()` loops) are the most expensive common patt
 | 3840x2160 | 8.3M | ~140ms | ~560ms | WILL CRASH |
 
 **Rules of thumb:**
+
 - 1 `noise()` call per pixel at 1080x1080 = ~20ms/frame (OK at 30fps)
 - 4-octave fBM per pixel at 1080x1080 = ~80ms/frame (borderline)
 - Multi-layer domain warp at 1080x1080 = 300ms+ (too slow for real-time, fine for `noLoop()` export)
 - **Headless Chrome is 2-5x slower** than desktop Chrome for pixel ops
 
 **Solution: render at lower resolution, fill blocks:**
+
 ```javascript
 let step = 3;  // render 1/9 of pixels, fill 3x3 blocks
 loadPixels();
@@ -414,16 +421,19 @@ function setup() { createCanvas(800, 800); }
 ## Browser Compatibility
 
 ### Safari Issues
+
 - WebGL shader precision: always declare `precision mediump float;`
 - `AudioContext` requires user gesture (`userStartAudio()`)
 - Some `blendMode()` options behave differently
 
 ### Firefox Issues
+
 - `textToPoints()` may return slightly different point counts
 - WebGL extensions may differ from Chrome
 - Color profile handling can shift colors
 
 ### Mobile Issues
+
 - Touch events need `return false` to prevent scroll
 - `devicePixelRatio` can be 2x or 3x — use `pixelDensity(1)` for performance
 - Smaller canvas recommended (720p or less)
@@ -442,6 +452,7 @@ function setup() { createCanvas(800, 800); }
 ## Memory Leaks
 
 ### Symptoms
+
 - Framerate degrading over time
 - Browser tab memory growing unbounded
 - Page becomes unresponsive after minutes

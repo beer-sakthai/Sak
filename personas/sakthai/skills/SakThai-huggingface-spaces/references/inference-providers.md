@@ -15,9 +15,11 @@ Some Spaces don't need a GPU at all. If the model is available through HF Infere
 ## When NOT to use this pattern
 
 - The model isn't available on any Inference Provider. Check with:
+
   ```bash
   curl "https://huggingface.co/api/models/<ns>/<repo>?expand[]=inferenceProviderMapping"
   ```
+
 - The Space needs **custom decoding** (special sampling, tool use, retrieval, anything stateful or interactive across calls).
 - The Space needs **multimodal** beyond what the provider exposes.
 - The user explicitly wants to own the inference stack (model loading, decoding, performance tuning).

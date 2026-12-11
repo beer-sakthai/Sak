@@ -31,7 +31,7 @@
   <a href="pyproject.toml"><img alt="Package version 2.0.0 — no GitHub Release has been published yet" src="https://img.shields.io/badge/package_version-2.0.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
-  <a href="#-the-six-personas"><img alt="479 skills" src="https://img.shields.io/badge/skills-479%20on--disk-10B981"></a>
+  <a href="#-the-six-personas"><img alt="484 skills" src="https://img.shields.io/badge/skills-484%20on--disk-10B981"></a>
   <a href="#-development--verification"><img alt="322 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-322%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
@@ -45,7 +45,7 @@
 | :--- | :--- | :---: | :--- |
 | **Core Loop** | Local-first tool loop (`agent/loop.py`) | `🟢 ACTIVE` | Provider-agnostic retries, preflight & streaming |
 | **Personas** | 6 Family Agents (`personas/<name>/`) | `🟢 6/6 ONLINE` | `SakThai` · `SakSee` · `SakJules` · `SakKing` · `SakSit` · `SakTan` |
-| **Skills Catalog** | 479 On-Disk Skills (460 persona overlays + 19 shared) | `🟢 STANDARDIZED`| Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
+| **Skills Catalog** | 484 On-Disk Skills (460 persona overlays + 24 shared) | `🟢 STANDARDIZED`| Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
 | **Memory Store** | SQLite per Persona (`~/.sakthai/`) | `🟢 PERSISTENT` | Sharded persistence, Memory Studio & `sakthai memory family` |
 | **Interactive TUI** | Live Textual terminal (`sak chat --tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
@@ -69,13 +69,16 @@
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
 
 ### Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
+
 - **Tool-Call Benchmark**: Validates JSON tool argument extraction and exact-match dispatch.
 - **Context Benchmark**: Tests long-context retrieval and summarization cohesion.
 - **Math Reasoning Dataset**: Prompts require a `<scratchpad>` trace and an exact final numeric answer (for example, the muffin arithmetic check).
 
 ### 25-Round Generative AI Self-Improving Loop (planned)
+
 The repository currently ships the evaluation harness and benchmark datasets only.
 The loop below is planned work, not implemented behaviour.
+
 1. **Synthetic Generation**: Model produces challenging reasoning and tool-use queries.
 2. **Teacher Verification**: Programmatic Python assertions and calculator checks verify intermediate steps.
 3. **ORPO / DPO Alignment**: Iterative preference optimization for 25 rounds.
@@ -97,7 +100,7 @@ The loop below is planned work, not implemented behaviour.
 - **Interactive TUI & Live Tool Execution Terminal (`sak chat --tui`)** — Full-screen Textual interface featuring two-phase tool logging (`tool_call_start` and `tool_call` with elapsed duration), live running timers, and `ConfirmModalScreen` risk permission gates (`[y]es / [n]o / [a]lways` session caching) for safe operations.
 - **Multiple providers** — Anthropic, Google Gemini (**Gemini 4 Neon** flagship default; **Gemini 4 Hydrogen** free-tier fallback via `GEMINI_FREE_ONLY=true`), OpenAI-compatible endpoints, Ollama, gateways, and Hugging Face inference providers.
 - **MCP & Remote Servers** — dependency-light stdio server, remote HTTP/SSE client support with Streamable HTTP (`RemoteMCPClient`), resource and prompt exposing, plus discovery, tool allowlisting, and namespaced connections to external MCP servers (including Microsoft 365, Microsoft Learn, and Gemini API Docs).
-- **Six personas & resilience architecture** — SakThai, SakSee, SakJules, SakKing, SakSit, and SakTan, each with its own identity, curated skills (479 on-disk skills under the searchable `Sak<Agent>-<domain>-<topic>` taxonomy), default model, memory shard, and multi-tier resilience:
+- **Six personas & resilience architecture** — SakThai, SakSee, SakJules, SakKing, SakSit, and SakTan, each with its own identity, curated skills (484 on-disk skills under the searchable `Sak<Agent>-<domain>-<topic>` taxonomy), default model, memory shard, and multi-tier resilience:
   - *Governance & Routing*: Break-glass Hugging Face Hub protocol (`assert_hf_write_allowed`) and 3-second intent preflight classification.
   - *Performance & Scalability*: 3-tier web scraping escalation (HTTP $\rightarrow$ Headless $\rightarrow$ Stealth) and progressive domain manifest hydration.
   - *Automation & Reliability*: Autonomous CI auto-heal utility (`scripts/ci_auto_heal.py`), guarded algorithmic cloud fallback, and event-driven PR cache lifecycle management (`cache-cleanup.yml`).
@@ -133,7 +136,7 @@ The loop below is planned work, not implemented behaviour.
 | **SakSit** | Social, Brand & Content Specialist | **50** skills | `deepseek-ai/DeepSeek-V4-Flash` |
 | **SakTan** | Daily Ops, Daemon Watchdog & System Rhythm | **26** skills | `sakthai` on local Ollama |
 
-> The six personas collectively host **479 on-disk skills** (460 persona overlays + 19 universal shared skills in `personas/shared/skills/`) adhering to a standardized frontmatter schema and the searchable `Sak<Agent>-<domain>-<topic>` taxonomy.
+> The six personas collectively host **484 on-disk skills** (460 persona overlays + 24 universal shared skills in `personas/shared/skills/`) adhering to a standardized frontmatter schema and the searchable `Sak<Agent>-<domain>-<topic>` taxonomy.
 
 Every persona directory (`personas/<name>/`) carries the **6 core working files** — `SOUL.md` (identity, charge system v6, and self-evaluation v9 rubric), `PLAN.md` (v7 task decomposition and routing), `CYCLE.md` (v8 6-stage execution and v9 `CYCLE EVAL: <name>` rubric), `MEMORY.md` (active memory and lessons), `HANDOFF.md` (cross-persona handoff contract), and `BACKPACK.md` (domain toolbelt and skills inventory) — along with `config/config.yaml`, `config/workspace.yaml`, `config/mcp.json`, and its own DSPy/GEPA self-evolution engine (`personas/<name>/evolution/`).
 
@@ -196,7 +199,7 @@ flowchart TD
 
     subgraph Capabilities ["Capabilities, Training & Eval"]
         TOOLS["Shared Tool Registry<br/>agent/tools.py"]
-        SKILLS["Skills Architecture (479)<br/>personas/*/skills/ · personas/shared/skills/"]
+        SKILLS["Skills Architecture (484)<br/>personas/*/skills/ · personas/shared/skills/"]
         TRAIN["Model Training & Serving<br/>training/ (LoRA · Ollama GGUF · Datasets)"]
         EVAL["5-Pillar Evaluation<br/>evaluation_tasks/ · personas/*/eval.py"]
         EXT["External MCP Servers<br/>remote tools & resources"]
@@ -361,16 +364,20 @@ uv run sak setup
 The repository provides both `sakthai` and the fast alias `sak` as modern agent CLI entrypoints:
 
 - **Interactive Multi-Turn REPL**: Launch the interactive terminal session by simply typing `sak` or `sakthai`:
+
   ```bash
   sak
   # Displays rich welcome panel, persistent history (~/.sakthai/cli_history), and tab completion
   ```
+
 - **Direct Prompt / Zero-Prefix Execution**: Run tasks immediately without needing the `run` subcommand:
+
   ```bash
   sak explain the repo architecture
   sak "review latest memory notes" --persona sakking
   sak check ci status --persona sakjules
   ```
+
 - **In-Session Slash Commands & Shell Escapes**:
   - `/persona <name>`: Switch active persona on the fly (`sakthai`, `sakjules`, `sakking`, `saksee`, `saksit`, `saktan`)
   - `/status`: Live model, provider, charge, and memory diagnostics panel
@@ -386,6 +393,7 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
 The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 80 JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
 - **JSON Output Envelope (`--json`)**: Emits a `sak.cli/v1` envelope validated against `schemas/cli-envelope.schema.json` (including root Click usage/runtime errors when `--json` appears before `--`), with `--legacy-json` or `SAK_JSON_LEGACY=1` available to unwrap raw `data`:
+
   ```json
   {
     "$schema": "https://schemas.sakthai.family/v1/cli-envelope.json",
@@ -396,6 +404,7 @@ The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 
     "warnings": []
   }
   ```
+
 - **Quiet Mode (`-q` / `--quiet`)**: Suppresses decorative UI banners, progress noise, and plain-text warnings on structured, passthrough, and server commands while keeping `--json` envelopes intact.
 - **Color Control (`--no-color`)**: Respects `--no-color` or `NO_COLOR=1` environment variables to strip Rich/ANSI escapes and propagate `NO_COLOR=1` to child subprocesses.
 - **Vibrant Rainbow Spectrum UI**: In interactive TTY mode, headers and banners illuminate with full 6-stop smooth chromatic rainbow gradients (`#FF5E7E` → `#FFAA40` → `#FFE600` → `#38EF7D` → `#00D2FF` → `#9D50BB`).

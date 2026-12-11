@@ -5,6 +5,7 @@ Hermes Agent has a built-in MCP client that connects to MCP servers at startup, 
 ## When to Use
 
 Use this whenever you want to:
+
 - Connect to MCP servers and use their tools from within Hermes Agent
 - Add external capabilities (filesystem access, GitHub, databases, APIs) via MCP
 - Run local stdio-based MCP servers (npx, uvx, or any command)
@@ -39,6 +40,7 @@ mcp_servers:
 ```
 
 Restart Hermes Agent. On startup it will:
+
 1. Connect to the server
 2. Discover available tools
 3. Register them with the prefix `mcp_time_*`
@@ -111,6 +113,7 @@ mcp_{server_name}_{tool_name}
 Hyphens and dots in names are replaced with underscores for LLM API compatibility.
 
 Examples:
+
 - Server `filesystem`, tool `read_file` → `mcp_filesystem_read_file`
 - Server `github`, tool `list-issues` → `mcp_github_list_issues`
 - Server `my-api`, tool `fetch.data` → `mcp_my_api_fetch_data`
@@ -206,6 +209,7 @@ No `mcp_servers` key in `~/.hermes/config.yaml`, or it's empty. Add at least one
 ### "Failed to connect to MCP server 'X'"
 
 Common causes:
+
 - **Command not found**: The `command` binary isn't on PATH. Ensure `npx`, `uvx`, or the relevant command is installed.
 - **Package not found**: For npx servers, the npm package may not exist or may need `-y` in args to auto-install.
 - **Timeout**: The server took too long to start. Increase `connect_timeout`.

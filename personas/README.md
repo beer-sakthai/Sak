@@ -6,7 +6,7 @@ repository.
 
 Today, they collectively host **460 specialized skills** in their overlays
 (counted as skill directories and files on disk — see the per-persona counts in the
-layout below), plus 19 shared skills in `personas/shared/skills/`. Most of that content
+layout below), plus 24 shared skills in `personas/shared/skills/`. Most of that content
 lives directly within each persona's own `skills/` folder (its overlay); a
 small number of files that are byte-identical across **all six** personas
 live once under `personas/shared/skills/` instead. This allows each agent to
@@ -74,6 +74,7 @@ personas/
 ## Agent Self-Evolution & 5-Pillar Evaluation Framework
 
 Each of the six personas hosts its own self-evolution module and evaluates across 5 core dimensions:
+
 1. **5-Pillar Composite Fleet Audit (`sakthai eval audit`)**: Evaluates all six personas across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite scoring with letter grades (S/A/B/C/F).
 2. **Working Files & v9 Self-Evaluation Rubric (`sakthai eval personas`)**: Verifies all 6 working files (`SOUL.md`, `PLAN.md`, `CYCLE.md`, `MEMORY.md`, `HANDOFF.md`, `BACKPACK.md`), the 100-point `CYCLE EVAL: <persona>` v9 rubric in `SOUL.md` and `CYCLE.md`, mandatory reply intro line, model/provider configuration, and primary skills.
 3. **Dynamic Tool Evaluation & Benchmark Telemetry (`sakthai eval tools --bench`)**: Sandboxed execution, per-tool latency/jitter profiling, error trace capture, and qualitative model feedback.

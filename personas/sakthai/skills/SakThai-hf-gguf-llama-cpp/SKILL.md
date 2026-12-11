@@ -22,7 +22,7 @@ GGUF (GPT-Generated Unified Format) is a single-file model format for inference 
 ### What GGUF is
 
 - **Single file** containing model metadata (architecture, tokenizer config, hyperparameters) and all tensors
-- **Quantization-aware**: supports many quantized data types (Q2_K through Q8_0, IQ1_S through IQ4_NL) 
+- **Quantization-aware**: supports many quantized data types (Q2_K through Q8_0, IQ1_S through IQ4_NL)
 - **Portable**: runs on CPU, GPU (CUDA/Metal/Vulkan), and hybrid setups
 - **Interchange format**: models from the Hub can be loaded in both GGUF and native HF format
 
@@ -134,12 +134,14 @@ LD_LIBRARY_PATH=. ./llama-cli -m model.gguf -t 4 -c 4096 --chat-template chatml 
 ```
 
 **Key flags:**
+
 - `-no-cnv`: disable conversation mode (one-shot, prevents interactive hang)
 - `LD_LIBRARY_PATH=.`: required — shared libraries (libllama.so, libggml.so) are in the binary directory
 - `-t 4`: CPU threads; match to available cores
 - `--no-display-prompt`: output only the generated text
 
 **Check if model repo already has a GGUF file:**
+
 ```bash
 curl -sI "https://huggingface.co/username/model-name/resolve/main/gguf/model-Q4_K_M.gguf"
 # HTTP 200 = available; HTTP 404 = create one via convert_hf_to_gguf.py

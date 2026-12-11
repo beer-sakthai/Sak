@@ -1,6 +1,7 @@
 # Performance Optimization
 
 ## Contents
+
 - PagedAttention explained
 - Continuous batching mechanics
 - Prefix caching strategies
@@ -11,22 +12,26 @@
 ## PagedAttention explained
 
 **Traditional attention problem**:
+
 - KV cache stored in contiguous memory
 - Wastes ~50% GPU memory due to fragmentation
 - Cannot dynamically reallocate for varying sequence lengths
 
 **PagedAttention solution**:
+
 - Divides KV cache into fixed-size blocks (like OS virtual memory)
 - Dynamic allocation from free block queue
 - Shares blocks across sequences (for prefix caching)
 
 **Memory savings example**:
+
 ```
 Traditional: 70B model needs 160GB KV cache → OOM on 8x A100
 PagedAttention: 70B model needs 80GB KV cache → Fits on 4x A100
 ```
 
 **Configuration**:
+
 ```bash
 # Block size (default: 16 tokens)
 vllm serve MODEL --block-size 16
@@ -39,16 +44,19 @@ vllm serve MODEL --gpu-memory-utilization 0.9
 ## Continuous batching mechanics
 
 **Traditional batching**:
+
 - Wait for all sequences in batch to finish
 - GPU idle while waiting for longest sequence
 - Low GPU utilization (~40-60%)
 
 **Continuous batching**:
+
 - Add new requests as slots become available
 - Mix prefill (new requests) and decode (ongoing) in same batch
 - High GPU utilization (>90%)
 
 **Throughput improvement**:
+
 ```
 Traditional batching: 50 req/sec @ 50% GPU util
 Continuous batching: 200 req/sec @ 90% GPU util
@@ -56,6 +64,7 @@ Continuous batching: 200 req/sec @ 90% GPU util
 ```
 
 **Tuning parameters**:
+
 ```bash
 # Max concurrent sequences (higher = more batching)
 vllm serve MODEL --max-num-seqs 256
@@ -69,11 +78,13 @@ vllm serve MODEL --max-num-seqs 256
 Reuse computed KV cache for common prompt prefixes.
 
 **Use cases**:
+
 - System prompts repeated across requests
 - Few-shot examples in every prompt
 - RAG contexts with overlapping chunks
 
 **Example savings**:
+
 ```
 Prompt: [System: 500 tokens] + [User: 100 tokens]
 
@@ -83,16 +94,19 @@ With caching: Compute 500 tokens once, then 100 tokens/request
 ```
 
 **Enable prefix caching**:
+
 ```bash
 vllm serve MODEL --enable-prefix-caching
 ```
 
 **Automatic prefix detection**:
+
 - vLLM detects common prefixes automatically
 - No code changes required
 - Works with OpenAI-compatible API
 
 **Cache hit rate monitoring**:
+
 ```bash
 curl http://localhost:9090/metrics | grep cache_hit
 # vllm_cache_hit_rate: 0.75  (75% hit rate)
@@ -103,6 +117,7 @@ curl http://localhost:9090/metrics | grep cache_hit
 Use smaller "draft" model to propose tokens, larger model to verify.
 
 **Speed improvement**:
+
 ```
 Standard: Generate 1 token per forward pass
 Speculative: Generate 3-5 tokens per forward pass
@@ -110,11 +125,13 @@ Speculative: Generate 3-5 tokens per forward pass
 ```
 
 **How it works**:
+
 1. Draft model proposes K tokens (fast)
 2. Target model verifies all K tokens in parallel (one pass)
 3. Accept verified tokens, restart from first rejection
 
 **Setup with separate draft model**:
+
 ```bash
 vllm serve meta-llama/Llama-3-70B-Instruct \
   --speculative-model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
@@ -122,6 +139,7 @@ vllm serve meta-llama/Llama-3-70B-Instruct \
 ```
 
 **Setup with n-gram draft** (no separate model):
+
 ```bash
 vllm serve MODEL \
   --speculative-method ngram \
@@ -129,6 +147,7 @@ vllm serve MODEL \
 ```
 
 **When to use**:
+
 - Output length > 100 tokens
 - Draft model 5-10x smaller than target
 - Acceptable 2-3% accuracy trade-off
@@ -136,6 +155,7 @@ vllm serve MODEL \
 ## Benchmark results
 
 **vLLM vs HuggingFace Transformers** (Llama 3 8B, A100):
+
 ```
 Metric                  | HF Transformers | vLLM   | Improvement
 ------------------------|-----------------|--------|------------
@@ -146,6 +166,7 @@ GPU Memory (GB)        | 28              | 16     | 1.75x less
 ```
 
 **vLLM vs TensorRT-LLM** (Llama 2 70B, 4x A100):
+
 ```
 Metric                  | TensorRT-LLM | vLLM   | Notes
 ------------------------|--------------|--------|------------------
@@ -204,6 +225,7 @@ vllm serve MODEL \
 **Step 5: Re-benchmark and compare**
 
 Target improvements:
+
 - Throughput: +30-100%
 - TTFT: -20-50%
 - GPU utilization: >85%
@@ -211,16 +233,19 @@ Target improvements:
 **Common performance issues**:
 
 **Low throughput (<50 req/sec)**:
+
 - Increase `--max-num-seqs`
 - Enable `--enable-prefix-caching`
 - Check GPU utilization (should be >80%)
 
 **High TTFT (>1 second)**:
+
 - Enable `--enable-chunked-prefill`
 - Reduce `--max-model-len` if possible
 - Check if model is too large for GPU
 
 **OOM errors**:
+
 - Reduce `--gpu-memory-utilization` to 0.7
 - Reduce `--max-model-len`
 - Use quantization (`--quantization awq`)

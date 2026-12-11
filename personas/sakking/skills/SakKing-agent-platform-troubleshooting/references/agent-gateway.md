@@ -5,57 +5,57 @@ what a debugger needs to triage failed requests through Agent Gateway.
 
 ## Table of Contents
 
--   [TL;DR for debugging](#tldr-for-debugging) (Lines 25-61)
--   [1. What Agent Gateway is](#1-what-agent-gateway-is) (Lines 62-139)
--   [2. Setup — what to verify when something is missing](#setup-what-to-verify)
+- [TL;DR for debugging](#tldr-for-debugging) (Lines 25-61)
+- [1. What Agent Gateway is](#1-what-agent-gateway-is) (Lines 62-139)
+- [2. Setup — what to verify when something is missing](#setup-what-to-verify)
     (Lines 140-268)
--   [3. Delegated authorization — service extensions contract](#delegated-auth)
+- [3. Delegated authorization — service extensions contract](#delegated-auth)
     (Lines 269-437)
--   [4. Logging and monitoring](#4-logging-and-monitoring) (Lines 438-593)
--   [5. Common failure modes and where to look](#5-common-failure-modes-and-where-to-look)
+- [4. Logging and monitoring](#4-logging-and-monitoring) (Lines 438-593)
+- [5. Common failure modes and where to look](#5-common-failure-modes-and-where-to-look)
     (Lines 594-613)
--   [6. Quick gcloud cheatsheet](#6-quick-gcloud-cheatsheet) (Lines 614-642)
--   [7. Gemini Enterprise (GE) Integration](#7-gemini-enterprise-ge-integration)
+- [6. Quick gcloud cheatsheet](#6-quick-gcloud-cheatsheet) (Lines 614-642)
+- [7. Gemini Enterprise (GE) Integration](#7-gemini-enterprise-ge-integration)
     (Lines 643-741)
--   [Source URLs](#source-urls) (Lines 742-759)
+- [Source URLs](#source-urls) (Lines 742-759)
 
 --------------------------------------------------------------------------------
 
 ## TL;DR for debugging
 
--   Agent Gateway is a **regional** networking resource
+- Agent Gateway is a **regional** networking resource
     (`networkservices.googleapis.com/Gateway`) that supports all HTTP-based
     traffic, including MCP and A2A traffic, in one of two modes:
     `CLIENT_TO_AGENT` (ingress) or `AGENT_TO_ANYWHERE` (egress). One gateway can
     only be one mode. At a minimum, the gateway acts as a passthrough that
     securely terminates and routes incoming traffic.
--   Logs live under monitored resource type
+- Logs live under monitored resource type
     **`networkservices.googleapis.com/Gateway`** with labels `location` and
     `gateway_name`. The interesting payload is `jsonPayload.agentGatewayInfo`,
     which contains `mcpInfo` (e.g. `tools/call`, `tools/list`) and
     `agentRegistryResource` (the matched MCP server / agent / endpoint URN).
--   Authorization is delegated through **service extensions** attached via
+- Authorization is delegated through **service extensions** attached via
     `networksecurity.authzPolicies`. Two profile types: `REQUEST_AUTHZ` (headers
     only) and `CONTENT_AUTHZ` (request/response bodies, requires `ext_proc`
     `FULL_DUPLEX_STREAMED`).
--   IAP authorization extension uses the metadata flag **`iamEnforcementMode`**
+- IAP authorization extension uses the metadata flag **`iamEnforcementMode`**
     with values `DRY_RUN` (audit only, requests still flow) or omitted
     (enforced). Logs are produced in both modes — if a request "should be denied
     but isn't", check this flag first.
--   The gateway service account for cross-project calls (Model Armor, DNS
+- The gateway service account for cross-project calls (Model Armor, DNS
     peering) is **`service-PROJECT_NUMBER@gcp-sa-dep.iam.gserviceaccount.com`**.
--   **Hard limit: max 4 custom authorization policies per Agent Gateway**
+- **Hard limit: max 4 custom authorization policies per Agent Gateway**
     (enforced by the control plane to prevent Envoy filter chain processing
     latency degradation). Policies with the same profile have **undefined
     execution order** — don't rely on ordering.
--   Default-deny posture for unregistered MCP servers/tools — a 4xx may simply
+- Default-deny posture for unregistered MCP servers/tools — a 4xx may simply
     mean the target isn't in Agent Registry for that region.
--   Agents and the gateway must be in the **same project and region** for Agent
+- Agents and the gateway must be in the **same project and region** for Agent
     Runtime; Gemini Enterprise uses the global Agent Registry path.
--   Cloud Trace only sends spans for `tools/call` (other MCP methods don't
+- Cloud Trace only sends spans for `tools/call` (other MCP methods don't
     produce spans). W3C `traceparent` only — `X-Cloud-Trace-Context` is **not**
     supported.
--   VPC Service Controls is currently not supported and will be in the near term
+- VPC Service Controls is currently not supported and will be in the near term
     future (see workaround in known-issues.md §18). Authorization conditions
     only apply to MCP — non-MCP agentic protocols won't get policy enforcement.
 
@@ -66,17 +66,17 @@ what a debugger needs to triage failed requests through Agent Gateway.
 Agent Gateway is the networking entry/exit point of the Gemini Enterprise Agent
 Platform. It secures and governs:
 
--   **Client-to-Agent (ingress):** External clients reaching agents/tools on
+- **Client-to-Agent (ingress):** External clients reaching agents/tools on
     Google Cloud.
--   **Agent-to-Anywhere (egress):** Agents on Google Cloud reaching external
+- **Agent-to-Anywhere (egress):** Agents on Google Cloud reaching external
     services, APIs, MCP servers, or other agents.
 
 ### Where it sits
 
--   **Regional** resource within a single project.
--   A single gateway is bound to one `governedAccessPath` — either
+- **Regional** resource within a single project.
+- A single gateway is bound to one `governedAccessPath` — either
     `CLIENT_TO_AGENT` or `AGENT_TO_ANYWHERE`. They are mutually exclusive.
--   "A single Agent Gateway cannot simultaneously support both Gemini Enterprise
+- "A single Agent Gateway cannot simultaneously support both Gemini Enterprise
     and Agent Runtime integrations" — deploy separate gateways per integration.
 
 ### Runtime support matrix
@@ -90,19 +90,19 @@ Platform. It secures and governs:
 
 ### What it integrates with
 
--   **Agent Registry** — gateway looks up metadata to enforce policies. Agents
+- **Agent Registry** — gateway looks up metadata to enforce policies. Agents
     must be registered in the matching region (or `global` for Gemini
     Enterprise).
--   **Agent Identity** — SPIFFE IDs, mTLS, DPoP (Demonstration of
+- **Agent Identity** — SPIFFE IDs, mTLS, DPoP (Demonstration of
     Proof-of-Possession).
--   **IAP** (Identity-Aware Proxy) — primary IAM enforcement layer; enabled by
+- **IAP** (Identity-Aware Proxy) — primary IAM enforcement layer; enabled by
     default for egress.
--   **Service Extensions** — delegation to external authz engines or Model
+- **Service Extensions** — delegation to external authz engines or Model
     Armor.
--   **Load Balancer Authorization Policies** — fine-grained MCP-attribute access
+- **Load Balancer Authorization Policies** — fine-grained MCP-attribute access
     control.
--   **Model Armor** — runtime prompt-injection / data-leak defense.
--   **Cloud Logging / Cloud Trace** — observability.
+- **Model Armor** — runtime prompt-injection / data-leak defense.
+- **Cloud Logging / Cloud Trace** — observability.
 
 ### Key resource types
 
@@ -120,17 +120,17 @@ Platform. It secures and governs:
 
 ### Limitations to remember while debugging
 
--   MCP-only authorization conditions; other agent protocols won't be filtered.
--   Gemini Enterprise has no Client-to-Agent support.
--   **VPC Service Controls is currently not supported and will be in the near
+- MCP-only authorization conditions; other agent protocols won't be filtered.
+- Gemini Enterprise has no Client-to-Agent support.
+- **VPC Service Controls is currently not supported and will be in the near
     term future (see workaround in known-issues.md §18).**
--   Default-deny for any MCP server / tool not registered in Agent Registry
+- Default-deny for any MCP server / tool not registered in Agent Registry
     (unless explicitly allowed).
--   **Each Agent Gateway instance can govern up to 5,000 resources registered in
+- **Each Agent Gateway instance can govern up to 5,000 resources registered in
     Agent Registry.**
--   For Client-to-Agent (ingress) gateways, you can configure a maximum of one
+- For Client-to-Agent (ingress) gateways, you can configure a maximum of one
     `CONTENT_AUTHZ` policy.
--   If using a custom `CONTENT_AUTHZ` extension for ingress (e.g. Semantic
+- If using a custom `CONTENT_AUTHZ` extension for ingress (e.g. Semantic
     Governance), you must ensure Model Armor is **not** enabled on the gateway.
     Other types of service extensions are not supported for ingress.
 
@@ -146,29 +146,29 @@ dependencies were assembled correctly.
 
 ### 2.1 Required APIs
 
--   `compute.googleapis.com`
--   `networksecurity.googleapis.com`
--   `networkservices.googleapis.com`
--   `modelarmor.googleapis.com` (optional; only if Model Armor extensions are
+- `compute.googleapis.com`
+- `networksecurity.googleapis.com`
+- `networkservices.googleapis.com`
+- `modelarmor.googleapis.com` (optional; only if Model Armor extensions are
     attached)
 
 ### 2.2 Required IAM permissions on the deployer
 
 Gateway management:
 
--   `networkservices.agentGateways.{create,delete,get,list,update,use}`
+- `networkservices.agentGateways.{create,delete,get,list,update,use}`
 
 Authorization extensions and policies:
 
--   `networkservices.authzExtensions.{create,delete,get,list,update,use}`
--   `networksecurity.authzPolicies.{create,delete,get,list}`
--   `networksecurity.operations.get`
+- `networkservices.authzExtensions.{create,delete,get,list,update,use}`
+- `networksecurity.authzPolicies.{create,delete,get,list}`
+- `networksecurity.operations.get`
 
 Supporting:
 
--   `compute.networkAttachments.list`
--   `compute.regions.list`
--   `modelarmor.templates.list`
+- `compute.networkAttachments.list`
+- `compute.regions.list`
+- `modelarmor.templates.list`
 
 The permission to **attach** an authz policy to a deployed gateway is
 `agentGateway.use` on the target gateway.
@@ -189,9 +189,9 @@ registries:
 
 `AGENT_REGISTRY_PATH` values:
 
--   Agent Runtime (regional):
+- Agent Runtime (regional):
     `//agentregistry.googleapis.com/projects/PROJECT_ID/locations/REGION`
--   Gemini Enterprise (global):
+- Gemini Enterprise (global):
     `//agentregistry.googleapis.com/projects/PROJECT_ID/locations/global`
 
 Create or update:
@@ -216,16 +216,16 @@ googleManaged:
 
 PSC requirements:
 
--   A Private Service Connect network attachment, **minimum `/28` subnet**.
--   The subnet used by the network attachment supports all valid ranges, but
+- A Private Service Connect network attachment, **minimum `/28` subnet**.
+- The subnet used by the network attachment supports all valid ranges, but
     Agent Gateway can only send traffic to:
-    *   RFC 1918: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
-    *   RFC 6598: `100.64.0.0/10`
-    *   Class E: `240.0.0.0/4`
-    *   `private.googleapis.com`: `199.36.153.8/30`
-    *   `restricted.googleapis.com`: `199.36.153.4/30`
--   Avoid these reserved ranges: `10.0.0.0/24`, `10.0.1.0/24`, `10.0.2.0/24`.
--   The domain name in `dnsPeeringConfig.domains` **must** end with a dot (`.`).
+  * RFC 1918: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
+  * RFC 6598: `100.64.0.0/10`
+  * Class E: `240.0.0.0/4`
+  * `private.googleapis.com`: `199.36.153.8/30`
+  * `restricted.googleapis.com`: `199.36.153.4/30`
+- Avoid these reserved ranges: `10.0.0.0/24`, `10.0.1.0/24`, `10.0.2.0/24`.
+- The domain name in `dnsPeeringConfig.domains` **must** end with a dot (`.`).
 
 YAML:
 
@@ -251,14 +251,14 @@ gcloud projects add-iam-policy-binding TARGET_PROJECT_ID \
 
 ### 2.6 Order of operations
 
-1.  Enable APIs.
-2.  Create / register agents in Agent Registry (same region; or `global` for
+1. Enable APIs.
+2. Create / register agents in Agent Registry (same region; or `global` for
     Gemini Enterprise).
-3.  Create the gateway resource.
-4.  (Optional) Configure PSC network attachment and DNS peering.
-5.  Create authorization extensions (`authzExtensions`).
-6.  Attach authorization policies (`authzPolicies`) targeting the gateway.
-7.  Route runtime / Gemini Enterprise traffic through the gateway.
+3. Create the gateway resource.
+4. (Optional) Configure PSC network attachment and DNS peering.
+5. Create authorization extensions (`authzExtensions`).
+6. Attach authorization policies (`authzPolicies`) targeting the gateway.
+7. Route runtime / Gemini Enterprise traffic through the gateway.
 
 If a stage was skipped, requests will typically fail with a default-deny or an
 unmatched-route response.
@@ -301,10 +301,10 @@ metadata:
 
 Behaviors:
 
--   `DRY_RUN` — IAM policy is evaluated and **logged**, but the request is **not
+- `DRY_RUN` — IAM policy is evaluated and **logged**, but the request is **not
     blocked** even if it would have been denied. Use this to verify policy
     without breaking traffic.
--   Field omitted — enforced mode (default). Failures are blocked.
+- Field omitted — enforced mode (default). Failures are blocked.
 
 **Debugging implication:** If "denied" requests are still succeeding,
 `iamEnforcementMode: DRY_RUN` is almost certainly set on the extension. Inspect
@@ -401,11 +401,11 @@ Model Armor project | `roles/modelarmor.user`
 
 ### 3.7 Hard limits and gotchas
 
--   **Max 4 custom authorization policies per Agent Gateway.**
--   Multiple policies sharing the same profile have **undefined execution
+- **Max 4 custom authorization policies per Agent Gateway.**
+- Multiple policies sharing the same profile have **undefined execution
     order**.
--   `CONTENT_AUTHZ` requires `ext_proc` `FULL_DUPLEX_STREAMED`.
--   Cross-project Model Armor needs all three mandatory IAM bindings; missing
+- `CONTENT_AUTHZ` requires `ext_proc` `FULL_DUPLEX_STREAMED`.
+- Cross-project Model Armor needs all three mandatory IAM bindings; missing
     any one causes silent extension failures (and `failOpen: true` masks them).
 
 ### 3.8 Latency Optimization: Versatile Extensions
@@ -413,9 +413,9 @@ Model Armor project | `roles/modelarmor.user`
 If your custom authorization extension (using `ext_proc`) is capable of handling
 both request-time (header-based) and content-based (body-based) authorization:
 
--   **Recommendation:** Configure a single `CUSTOM` authorization policy with
+- **Recommendation:** Configure a single `CUSTOM` authorization policy with
     the `CONTENT_AUTHZ` policy profile pointing to this extension.
--   This avoids the overhead of invoking separate extensions for `REQUEST_AUTHZ`
+- This avoids the overhead of invoking separate extensions for `REQUEST_AUTHZ`
     and `CONTENT_AUTHZ` (which would require two separate `ext_proc`
     connections), improving overall latency.
 
@@ -425,11 +425,11 @@ Agent Gateway integrates with third-party security and identity providers via
 Service Extensions (using `wireFormat: EXT_AUTHZ_GRPC` or custom FQDN callouts).
 Supported partners include:
 
--   **DLP / Content Inspection:** Symantec (Broadcom), Netskope, Zscaler, F5 (AI
+- **DLP / Content Inspection:** Symantec (Broadcom), Netskope, Zscaler, F5 (AI
     Guardrails).
--   **AI Security / Threat Defense:** Check Point, Cisco (AI Defense),
+- **AI Security / Threat Defense:** Check Point, Cisco (AI Defense),
     CrowdStrike (Falcon AIDR/Shield), Palo Alto Networks (Prisma AIRS).
--   **Identity & Access Governance:** Okta, Ping Identity, Saviynt, Silverfort,
+- **Identity & Access Governance:** Okta, Ping Identity, Saviynt, Silverfort,
     Thales (Imperva).
 
 Source:
@@ -538,11 +538,11 @@ behavior), use the same metrics described in Cloud Load Balancing callouts:
 
 Cloud Trace covers MCP tool calls but with caveats:
 
--   Only `tools/call` operations produce spans. `tools/list`, `initialize`, etc.
+- Only `tools/call` operations produce spans. `tools/list`, `initialize`, etc.
     **don't**.
--   Only **W3C `traceparent`** is supported. The legacy `X-Cloud-Trace-Context`
+- Only **W3C `traceparent`** is supported. The legacy `X-Cloud-Trace-Context`
     header is ignored.
--   Unauthenticated, unauthorized, or policy-rejected requests may not appear in
+- Unauthenticated, unauthorized, or policy-rejected requests may not appear in
     trace samples.
 
 Trace can be triggered by either an HTTP `traceparent` header or by setting
@@ -582,10 +582,10 @@ Attribute            | Description
 The Agent Gateway observability dashboard (in the Google Cloud console) uses Log
 Analytics to display data (scorecards, charts, egress traffic logs).
 
--   **Requirement:** If the dashboard fails to load data or shows empty charts,
+- **Requirement:** If the dashboard fails to load data or shows empty charts,
     verify that the `_Default` log bucket in the project has been **upgraded to
     use Log Analytics**.
--   The dashboard retrieves data from the `_Default` bucket's `_AllLogs` view.
+- The dashboard retrieves data from the `_Default` bucket's `_AllLogs` view.
 
 Source:
 <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/monitor-agent-gateway>
@@ -655,9 +655,9 @@ The Discovery Engine Service Agent
 requires permissions to discover the registry and use the gateway. Create a
 custom role with the following permissions and grant it to the service agent:
 
--   **Agent Registry:** `agentregistry.agents.{list,search,get}`,
+- **Agent Registry:** `agentregistry.agents.{list,search,get}`,
     `agentregistry.mcpServers.{list,search,get}`
--   **Agent Gateway:** `networkservices.agentGateways.{list,get,use}`
+- **Agent Gateway:** `networkservices.agentGateways.{list,get,use}`
 
 ```bash
 gcloud iam roles create GE_AGENT_GATEWAY_ROLE \
@@ -744,19 +744,19 @@ gcloud org-policies set-policy policy.yaml
 
 ## Source URLs
 
--   Overview:
+- Overview:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview>
--   Setup:
+- Setup:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/set-up-agent-gateway>
--   Delegate authorization:
+- Delegate authorization:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/delegate-authorization>
--   Monitor:
+- Monitor:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/monitor-agent-gateway>
--   MCP + Cloud Trace:
+- MCP + Cloud Trace:
     <https://docs.cloud.google.com/mcp/monitor-mcp-tool-use-with-cloud-trace>
--   GE Routing:
+- GE Routing:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-ge-deploy>
--   VPC Connectivity:
+- VPC Connectivity:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/set-up-vpc-connectivity>
--   ISV Partners:
+- ISV Partners:
     <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agw-partners>

@@ -257,6 +257,7 @@ curl "https://datasets-server.huggingface.co/size?dataset=wikimedia/wikipedia"
 ```
 
 Key metrics per config/split:
+
 - `num_rows` — total rows
 - `num_bytes_parquet_files` — compressed size on disk
 - `num_bytes_memory` — estimated in-memory size (can be 5-10× larger for text)

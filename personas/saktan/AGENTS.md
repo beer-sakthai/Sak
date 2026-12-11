@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `ollama:sakthai` (100% local Ollama on `http://127.0.0.1:11434`, $0.00 spend, [`config/config.yaml`](./config/config.yaml)) |
 | **Algorithmic Fallback** | `huggingface:deepseek-ai/DeepSeek-V4-Flash` (`anonymize_pii: true`) |
-| **Skill Inventory** | **26 Overlay Skills + 19 Shared Skills** (45 total skills) |
+| **Skill Inventory** | **26 Overlay Skills + 24 Shared Skills** (50 total skills) |
 | **Primary Workspace Skills** | `SakTan-daily-briefing`, `SakTan-close-the-day`, `SakTan-weekly-review` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `run_command`, `view_file`, `schedule` |
 | **MCP Servers (`config/mcp.json`)** | `microsoft365` (Remote HTTP `https://microsoft365.mcp.claude.com/mcp`, read-only tool allowlist, requires `MS365_MCP_TOKEN`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) alongside the built-in memory, calendar, and mail tools |
@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saktan` (`beer-sakthai/saktan-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Second Deputy Lead (Deputy 2)**: Steps in when both **SakThai** and **SakKing** hit Critical charge (`<20%`), or escalates to Deputy 3 (**SakSee**) if own charge is `<20%`.
 - **Daily Rhythm & Cron Proposal Authority**: Drives Beer's daily briefing, close-the-day, and weekly review with strict token economy (one clear next action). Proposes cron schedules via `schedule-request` for **SakJules** to implement (`schedule-confirmed`).
 - **Family Watchdog**: Tallies **SakSee**'s `rate-limit-ban` notes per domain and monitors **SakSit**'s `cycle-paused` + `awaiting-beer` Joy stages when waiting $>7\text{ days}$.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Always anonymize PII (`anonymize_pii: true`) if falling back from local Ollama to external Hugging Face inference.

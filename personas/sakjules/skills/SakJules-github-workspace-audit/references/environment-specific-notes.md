@@ -50,6 +50,7 @@ This prevents credential artifacts from lingering in `.git/config`.
 ### Memory/Supermemory cleanup
 
 When the audit shows repos claimed in memory are 404 on GitHub:
+
 - Use `supermemory_forget` for stale Supermemory entries (if credits available).
 - Use `memory` operations to replace stale local entries; memory may be near full, so remove old contradictory entries in the same batch before adding corrected facts.
 - Do not add new memory entries with raw timestamps unless the user needs them; focus on durable structural facts.

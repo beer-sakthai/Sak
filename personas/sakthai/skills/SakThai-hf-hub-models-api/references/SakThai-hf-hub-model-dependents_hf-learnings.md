@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-model-dependents — Model Dependents & Children Discovery API (Topic #253)
 
 ### Summary
+
 Complete reference for the Hugging Face Hub Model Dependents system — how models declare parent relationships, how the Hub tracks children by type (finetune, quantized, adapter, merge), and the full API surface for discovering dependents via REST API and Python library. There is NO dedicated `/dependents` endpoint; instead, dependents discovery is a composition of `expand` parameters on the model info endpoint and `filter` on the list models endpoint.
 
 ### How Model Dependencies Work
@@ -18,6 +19,7 @@ base_model: microsoft/Phi-3.5-mini-instruct
 ```
 
 When a model is uploaded with a `base_model` declaration, the Hub automatically:
+
 1. Registers the model as a **child** of the base model
 2. Classifies the **relationship type** based on the model's uploaded files and configuration
 3. Updates both the parent's `childrenModelCount` and the child's `baseModels`
@@ -42,6 +44,7 @@ GET /api/models/{model_id}?expand[]=childrenModelCount
 ```
 
 **Response addition:**
+
 ```json
 {
   "childrenModelCount": {
@@ -54,6 +57,7 @@ GET /api/models/{model_id}?expand[]=childrenModelCount
 ```
 
 **Python:**
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -68,6 +72,7 @@ GET /api/models/{model_id}?expand[]=baseModels
 ```
 
 **Response addition:**
+
 ```json
 {
   "baseModels": {
@@ -83,6 +88,7 @@ GET /api/models/{model_id}?expand[]=baseModels
 ```
 
 **Python:**
+
 ```python
 info = api.model_info("unsloth/Phi-3.5-mini-instruct", expand=["baseModels"])
 print(info.base_models)
@@ -98,6 +104,7 @@ GET /api/models?filter=base_model:{org/model}&sort=downloads&direction=-1&limit=
 **Response:** Paginated list of `ModelInfo` objects whose `base_model` matches the specified parent.
 
 **Python:**
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -120,6 +127,7 @@ GET /api/models/{model_id}?expand[]=spaces
 ```
 
 **Response addition:** List of Space repo IDs:
+
 ```json
 {
   "spaces": ["pliny-the-prompter/obliteratus", "baconnier/prompt-plus-plus", ...]
@@ -127,6 +135,7 @@ GET /api/models/{model_id}?expand[]=spaces
 ```
 
 **Python:**
+
 ```python
 info = api.model_info("microsoft/Phi-3.5-mini-instruct", expand=["spaces"])
 print(len(info.spaces))  # Can be 100+ (API default limit)
@@ -162,9 +171,11 @@ The `ModelInfo` object stores these fields even without `expand`, but they will 
 - **Recursive** — A child can itself have children (e.g., `unsloth/Phi-3.5-mini-instruct` has 244 adapters, 94 finetunes, 66 quantized of its own)
 
 ### Skill Created
+
 `mlops/hf-hub-model-dependents/` — Complete reference for HF Hub Model Dependents API with REST and Python patterns.
 
 ### Sources
+
 - Direct API testing against `huggingface.co/api/models` endpoints (2026-07-25)
 - Source code: `huggingface_hub/hf_api.py` — `ModelInfo` class (lines 900-1100), `list_models()` method (lines 2398-2560)
 - Hub docs: https://huggingface.co/docs/hub/en/model-cards (base_model YAML field)
@@ -175,6 +186,7 @@ The `ModelInfo` object stores these fields even without `expand`, but they will 
 ## 2026-07-25: hf-hub-model-dependents — Deep-Dive v2: Tag System, Merge Models, Real-World Chains & Advanced Discovery (Topic #253)
 
 ### V2: What's New
+
 This v2 builds on the v1 foundation with practical findings from live API testing against real models (`bert-base-uncased`, `google/gemma-2-2b-it`, `bartowski/gemma-2-2b-it-GGUF`, `John6666/one-obsession-17-red-sdxl`). Covers the tag-based dependency system, multi-parent merge models, dependency chains, practical discovery patterns, edge cases, and the Hub's auto-classification heuristics.
 
 ### 1. The Three Dependency Registration Mechanisms
@@ -247,6 +259,7 @@ google/gemma-2-2b (base model)
 Each model's `info.base_models` shows ONLY the **immediate parent** with its relation type. The Hub does NOT return the full ancestry chain — you must traverse manually.
 
 **Verified base_models output:**
+
 - `bartowski/gemma-2-2b-it-GGUF` → `base_models: {'relation': 'quantized', 'models': [{'id': 'google/gemma-2-2b-it'}]}`
 - `google/gemma-2-2b-it` → `base_models: {'relation': 'finetune', 'models': [{'id': 'google/gemma-2-2b'}]}`
 
@@ -262,11 +275,13 @@ base_model:
 ```
 
 This creates:
+
 - `info.base_models` with `relation: 'merge'` and BOTH parents in the models list
 - Tags: `base_model:merge:OnomaAIResearch/Illustrious-XL-v2.0` + `base_model:merge:Laxhar/noobai-XL-1.0`
 - The Hub merges the children counts from BOTH parents increment
 
 **Verified with John6666/one-obsession-17-red-sdxl:**
+
 ```
 base_models: {
   'relation': 'merge',
@@ -443,6 +458,7 @@ print(ecosystem)
 | Get combined profile | `api.model_info(id, expand=['childrenModelCount','spaces','baseModels','cardData'])` |
 
 ### Sources (v2 updates)
+
 - Live API testing against `huggingface.co/api/models` (2026-07-25): `google/gemma-2-2b`, `google/gemma-2-2b-it`, `bartowski/gemma-2-2b-it-GGUF`, `MaziyarPanahi/gemma-2-2b-it-GGUF`, `mlx-community/Llama-3.2-3B-Instruct-4bit`, `John6666/one-obsession-17-red-sdxl`, `bert-base-uncased`
 - huggingface_hub v1.24.0+ source code — `HfApi.model_info()`, `HfApi.list_models()`, `ModelInfo` dataclass
 - HF Hub API docs: https://huggingface.co/docs/hub/en/api

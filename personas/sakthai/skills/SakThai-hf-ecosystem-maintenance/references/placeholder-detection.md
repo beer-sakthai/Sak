@@ -218,6 +218,7 @@ print(f"Real models: {len(models)}")
 ```
 
 **Real-world delta (2026-07-29):**
+
 - Raw `/api/models?author=Nanthasit` count: **16**
 - After filtering profile + no-pipeline_tag: **14 real models**
 - (1 profile + 1 dataset misindexed as model removed)
@@ -243,6 +244,7 @@ returns 404 for these models — they were converted to GGUF and the original
 safetensors may have been removed.
 
 **Fix:** Check for GGUF files too:
+
 ```python
 def has_real_weights(repo_id: str) -> bool:
     sizes = get_file_sizes(repo_id)
@@ -261,6 +263,7 @@ If a repo is private or gated, the HEAD request returns HTTP 401. This doesn't
 mean the repo is a skeleton — it means you can't verify files without auth.
 
 **Fix:** Add `Authorization: Bearer $HF_TOKEN` to the HEAD request:
+
 ```python
 req = urllib.request.Request(url, method="HEAD")
 req.add_header("Authorization", f"Bearer {os.environ.get('HF_TOKEN', '')}")

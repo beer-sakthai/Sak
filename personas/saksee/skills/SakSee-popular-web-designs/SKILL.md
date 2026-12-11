@@ -34,6 +34,7 @@ system, shadows, responsive behavior, and practical agent prompts with exact CSS
 4. Pair with the `generative-widgets` skill to serve the result via cloudflared tunnel
 
 Each template includes a **Hermes Implementation Notes** block at the top with:
+
 - CDN font substitute and Google Fonts `<link>` tag (ready to paste)
 - CSS font-family stacks for primary and monospace
 - Reminders to use `write_file` for HTML creation and `browser_vision` for verification

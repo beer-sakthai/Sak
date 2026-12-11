@@ -20,9 +20,11 @@ Know the full roster. Beer's HF account (`Nanthasit`) has **14 models** on the A
 ### Data Flow
 
 1. **Authenticated fetch** — unauthenticated requests silently omit some public repos. Always use Bearer token:
+
    ```python
    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
    ```
+
 2. **For each model, fetch README** from `https://huggingface.co/Nanthasit/<model>/raw/main/README.md`
 3. **Check markers** — use string-in or regex checks per the matrix below
 
@@ -65,6 +67,7 @@ for model_id in model_list:
 ```
 
 **What to do when a slug is broken:**
+
 1. **Find the correct slug** by querying `api.list_collections(owner='Nanthasit')` and matching the collection by title (not slug).
 2. **Fix every model/dataset card** that references the broken slug by uploading a corrected README.
 3. **Root cause** — broken slugs arise from: (a) copy-paste from an outdated README; (b) collection was re-created with a new UUID; (c) auto-sync cron modified the collection while another agent held the old slug.
@@ -74,6 +77,7 @@ for model_id in model_list:
 ### Prioritisation
 
 Priority order for fixing gaps:
+
 1. Zero-download models first (< 50 dl)
 2. Models with missing sibling cross-links (direct impact on discoverability)
 3. Models missing badges (visual signal of neglect)
@@ -82,6 +86,7 @@ Priority order for fixing gaps:
 ### Reporting Format
 
 Each audit produces:
+
 - Per-model: pass/fail per marker, count of siblings linked vs expected
 - Cumulative: total issues by category (badge missing, sibling missing, section missing)
 - Priority queue: 2-3 models to fix next, in order
@@ -89,6 +94,7 @@ Each audit produces:
 ### Historical Findings
 
 **2026-07-27 (first systematic audit):**
+
 - Only `sakthai-embedding` (28 dl) had a dynamic download badge — all 11 others missing
 - `sakthai-tts-model` (0 dl): worst offender — 4/11 siblings linked, no download badge, no Family Links section → fixed this run
 - `sakthai-vision-7b` (0 dl): missing 3 sibling links (7b-128k, 1.5b-tools, 0.5b-tools), no download badge, says "16 models" in narrative

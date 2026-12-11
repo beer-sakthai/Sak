@@ -1,4 +1,5 @@
 # Hope — Solution Engineering
+>
 > Stage 2 of 6 · Sak Family cycle · หวัง (Wǎng)
 
 > **Mantra** — *Turn the vision into a plan worth defending.*

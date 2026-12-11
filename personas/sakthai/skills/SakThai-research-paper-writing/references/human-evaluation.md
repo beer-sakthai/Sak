@@ -148,6 +148,7 @@ Explanation: [why this is a 2]
 ### Pilot Testing
 
 **Always run a pilot** before the full study:
+
 1. 3-5 annotators, 20-30 items
 2. Compute agreement metrics
 3. Discuss disagreements in group session
@@ -170,6 +171,7 @@ Explanation: [why this is a 2]
 **Fair compensation**: Always pay at least the equivalent of local minimum wage for the annotator's location. Many conferences (ACL in particular) now ask about annotator compensation. Paying below minimum wage is an ethics risk.
 
 **Prolific setup (recommended for most ML papers):**
+
 1. Create study on prolific.co
 2. Set prescreening filters (language, country, approval rate >95%)
 3. Estimate time per task from pilot → set fair payment

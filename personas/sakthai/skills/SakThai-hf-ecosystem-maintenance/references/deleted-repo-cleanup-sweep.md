@@ -91,6 +91,7 @@ Insert after the Growing the Ecosystem table:
 ### Template: Fixed family table
 
 Before cleanup, the table might have 20 rows (12 real + 8 deleted). After:
+
 - Keep only rows whose repos return HTTP 200
 - Verify each remaining link: `curl -s -o /dev/null -w "%{http_code}" "https://huggingface.co/api/models/Nanthasit/$name"`
 

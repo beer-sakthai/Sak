@@ -123,6 +123,7 @@ key.par.shadowsoftness = 0.02            # softshadow only
 ```
 
 **Tips:**
+
 - Soft shadows are GPU-expensive. Start with `shadowsize = 1024` and only go higher (2048/4096) if shadow edges look pixelated at your resolution.
 - Set the spot light's `near`/`far` to JUST contain the scene. Wider range = wasted shadow map precision.
 - Multiple shadow-casting lights compound cost. Limit to 1-2 in real-time work; pre-bake the rest into the materials.

@@ -5,7 +5,8 @@
 **Problem:** `"schedule": "1m"` normalizes to `"once in 1m"` system-side. When combined with a finite `repeat=N`, the job runs ONCE then immediately goes to `state: "completed"` with `repeat: "1/N"`. Next run never fires.
 
 **Symptoms in cron list:**
-- `"schedule": "once in 1m"` 
+
+- `"schedule": "once in 1m"`
 - `"repeat": "1/5"` (should be "5 times" or progression)
 - `"next_run_at": null`
 - `"state": "completed"` after first run
@@ -31,6 +32,7 @@ cronjob(
 ## Working Pattern: no_agent Scripts
 
 For `no_agent=True` script-based jobs:
+
 - Script stdout IS the delivery
 - Empty stdout = silent (nothing sent to user)
 - Works well for watchdogs: script checks state, outputs only on state change

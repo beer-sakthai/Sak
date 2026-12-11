@@ -49,6 +49,7 @@ After confirming deletion:
 ## Interpretation
 
 **Why would a public model disappear?**
+
 - **Creator deletion** — the owner deleted the repo from HF. This is the most common cause.
 - **HF policy action** — models violating terms may be removed by HF. Unlikely for small personal repos.
 - **Account change** — the model was moved to another account or made private.

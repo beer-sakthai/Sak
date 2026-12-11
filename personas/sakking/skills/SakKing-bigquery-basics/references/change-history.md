@@ -59,11 +59,11 @@ FROM
 
 **Key Output Columns:**
 
--   `_CHANGE_TYPE`: A `STRING` value indicating the type of change (`INSERT`,
+- `_CHANGE_TYPE`: A `STRING` value indicating the type of change (`INSERT`,
     `UPDATE`, `DELETE`).
--   `_CHANGE_TIMESTAMP`: A `TIMESTAMP` value indicating the commit time of the
+- `_CHANGE_TIMESTAMP`: A `TIMESTAMP` value indicating the commit time of the
     transaction that made the change.
--   `_CHANGE_IS_FOR_UPDATE`: A `BOOL` value that is `TRUE` for a `DELETE` event
+- `_CHANGE_IS_FOR_UPDATE`: A `BOOL` value that is `TRUE` for a `DELETE` event
     produced by a row update. Otherwise, the value is `FALSE` (only present in
     `CHANGES`).
 

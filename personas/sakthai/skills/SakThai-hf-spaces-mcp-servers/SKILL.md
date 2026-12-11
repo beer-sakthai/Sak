@@ -22,6 +22,7 @@ Hugging Face Spaces can be exposed as MCP (Model Context Protocol) servers, maki
 MCP (Model Context Protocol) is a standardized protocol for exposing tools, resources, and prompts so LLMs can use them. A Gradio Space with MCP support exposes its API endpoints as MCP tools, automatically generating schemas, descriptions, and parameter types from function signatures and docstrings.
 
 **Key capabilities:**
+
 - Any public Gradio Space with an MCP badge is a one-click-add MCP tool
 - Build your own MCP-compatible Space with `mcp_server=True` in `.launch()`
 - Supports tools, resources, and prompts (all three MCP primitives)
@@ -100,6 +101,7 @@ demo.launch(mcp_server=True)   # exposes an MCP schema automatically
 ```
 
 **What this does:**
+
 1. Starts the regular Gradio web interface
 2. Also starts an MCP server at `/gradio_api/mcp/`
 3. Automatically converts each function into an MCP tool with name, description, and input schema derived from the function's docstring and type hints
@@ -131,6 +133,7 @@ export GRADIO_MCP_SERVER=True
 ### File Handling
 
 MCP tools handle file data transparently:
+
 - Image and audio files are automatically converted between MCP and Gradio formats
 - Input files accepted as URLs (`http://` / `https://`)
 - A companion STDIO-based MCP server is also generated for file uploads to remote apps
@@ -188,6 +191,7 @@ Disable progress overhead (saves ~500ms per call) with `queue=False` on your eve
 ### Tool Description Customization
 
 Control tool descriptions via `api_description`:
+
 - `None` (default): auto-generated from function docstring
 - `False`: no description sent to LLM
 - `str`: custom description string

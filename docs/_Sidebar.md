@@ -1,10 +1,12 @@
 ### 🏰 House of Sak
+
 - [[🏠 Knowledge Hub Home|Home]]
 - [[Overview & Team Roster|sak-family-agent-overview]]
 
 ---
 
 ### 1. 🏠 Core Architecture & Platform
+
 - [[Architecture Overview|architecture]]
 - [[Agent Capabilities|capabilities]]
 - [[Runtimes & Model Providers|runtimes]]
@@ -18,6 +20,7 @@
 ---
 
 ### 2. 👥 Six Personas & SOUL
+
 - [[Shared Family SOUL|SOUL]]
 - [[Character Guide & Roster|family-agents-character-guide]]
 - [[👑 SakThai (Main Lead)|sakthai_soul_template]]
@@ -30,6 +33,7 @@
 ---
 
 ### 3. 🛠️ CLI & Runtime Operations
+
 - [[Operating Contract|OPERATING_CONTRACT]]
 - [[Beer's Values & Profile|USER]]
 - [[Integrations & Local Recipes|integrations]]
@@ -40,6 +44,7 @@
 ---
 
 ### 4. 🔄 The 6-Stage Soul Cycle
+
 - [[Stage 1: Dream|Dream]]
 - [[Stage 2: Hope|Hope]]
 - [[Stage 3: Care|Care]]
@@ -50,6 +55,7 @@
 ---
 
 ### 5. 🧠 Persistent Memory & Knowledge Base
+
 - [[LLM Knowledge Base Schema|SCHEMA]]
 - [[Master Knowledge Index|index]]
 - [[Knowledge Provenance Log|log]]
@@ -58,6 +64,7 @@
 ---
 
 ### 6. 🛡️ Security, CI/CD & Governance
+
 - [[Security Policy|SECURITY]]
 - [[CI/CD Analytics & Fleet Optimization|ci-cd-analytics]]
 - [[Dependency Security Guide|manage-your-dependency-security]]
@@ -75,6 +82,7 @@
 ---
 
 ### 7. 📊 Ecosystem, Hugging Face & Community
+
 - [[HF Model Improvement Plan|hf-model-improvement-plan-2026-11]]
 - [[HF Cards Improvement Plan|hf-cards-improvement-plan]]
 - [[Repository Audit (2026-08)|audits/repo-audit-2026-08-08]]

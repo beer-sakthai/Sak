@@ -59,6 +59,7 @@ multi-view RGB ──► DINOv3 (ViT-B/16 LIBERO | ViT-L/16 RoboTwin, full unfre
 ```
 
 **Key components** (from `turbovla/models/turbovla.py`, `components/fusion.py`):
+
 - **DINOv3 visual encoder** — flash_attention_2, BF16 autocast, `dinov3-vitb16`/`vitl16-pretrain-lvd1689m` (facebook/dinov3 ViT-B/L, 1689M-image LVD pretraining), vision_dropout 0.1. DINOv3 weights NOT redistributed.
 - **Frozen BERT text encoder** — `google-bert/bert-base-uncased`, max_text_len 256, cached instruction features (runs once per instruction, not per step — big inference win).
 - **BiAttentionBlock** — GroundingDINO lineage: cross-modal attention both directions (v→l and l→v) with FeatureResizer, scaled-dot-product alignment, l1/l2/softmax norm options. This IS the "lightweight bidirectional vision-language interaction".

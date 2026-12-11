@@ -17,6 +17,7 @@ Triage here is systematic **classification, duplicate checking, and completeness
 ## Goal
 
 Given an issue number (or several), deliver a clear triage recommendation:
+
 1. Classification labels across standard axes (type, priority, component/area).
 2. Detection of potential duplicate issues or existing PRs.
 3. Verification of bug reproduction completeness (logs, environment, reproduction steps).
@@ -38,6 +39,7 @@ gh issue view <issue-number> [--repo <owner/repo>] --json number,title,body,auth
 ### 2. Inspect Valid Repository Labels Live
 
 Read labels dynamically from the target repo rather than assuming taxonomy:
+
 ```bash
 gh label list [--repo <owner/repo>] --limit 100
 ```
@@ -55,6 +57,7 @@ gh pr list --state open --limit 20
 ### 4. Evaluate Completeness
 
 For bug reports, verify:
+
 - Expected vs. actual behavior is stated.
 - Steps to reproduce are present.
 - Environment details (OS, Python version, package version) are documented.
@@ -63,6 +66,7 @@ For bug reports, verify:
 ### 5. Propose Recommendations
 
 Present a structured triage proposal:
+
 - **Labels Proposed**: `type:*`, `priority:*`, `area:*`.
 - **Duplicates**: Link any candidate issues or PRs.
 - **Missing Information**: Specific questions to ask the reporter if blocked.

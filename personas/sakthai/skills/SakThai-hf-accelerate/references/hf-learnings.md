@@ -25,11 +25,13 @@ accelerator.backward(loss)
 ```
 
 Then launch via:
+
 ```bash
 accelerate launch {my_script.py}
 ```
 
 Under the hood, Accelerate:
+
 - Detects the hardware environment (GPUs, TPUs, CPU)
 - Configures device placement, mixed precision, and distributed strategy
 - Wraps model/optimizer/dataloader with distributed-aware versions
@@ -83,6 +85,7 @@ Accelerator
 ### Core Methods (50+ total)
 
 #### `accelerator.prepare(*objects)`
+
 Wraps model, optimizer, dataloader, scheduler for distributed training. The single most important method.
 
 ```python
@@ -97,9 +100,11 @@ model, optimizer, dataloader, scheduler = accelerator.prepare(
 - Wraps optimizer for gradient scaling
 
 #### `accelerator.backward(loss)`
+
 Replaces `loss.backward()`. Scales gradients according to gradient accumulation plugin and calls correct backward based on configuration.
 
 #### `accelerator.accumulate(*models)`
+
 Context manager for gradient accumulation. Inside the block, gradients are accumulated across `gradient_accumulation_steps` without syncing.
 
 ```python
@@ -114,33 +119,43 @@ for batch in dataloader:
 ```
 
 #### `accelerator.gather(tensor)`
+
 Gather tensors across all processes and concatenate on first dimension. For evaluation metrics.
 
 #### `accelerator.gather_for_metrics(input_data, use_gather_object=False)`
+
 Like gather but drops duplicates in the last batch on distributed systems. Always use this for metric computation.
 
 #### `accelerator.unwrap_model(model)`
+
 Returns the original unwrapped model (removes DDP/FSDP wrappers). Essential for saving.
 
 #### `accelerator.save_state(output_dir)`
+
 Saves model, optimizer, scheduler, RNG, and registered objects to directory.
 
 #### `accelerator.load_state(input_dir)`
+
 Loads a previously saved state.
 
 #### `accelerator.save_model(model, save_directory, ...)`
+
 Saves model in a format suitable for inference. Can shard checkpoints.
 
 #### `accelerator.get_state_dict(model, unwrap=True)`
+
 Returns state dict potentially without full precision.
 
 #### `accelerator.clip_grad_norm_(parameters, max_norm)`
+
 Gradient clipping — replaces `torch.nn.utils.clip_grad_norm_`.
 
 #### `accelerator.clip_grad_value_(parameters, clip_value)`
+
 Gradient value clipping — replaces `torch.nn.utils.clip_grad_value_`.
 
 #### `accelerator.autocast()`
+
 Context manager for automatic mixed precision (fp16/bf16).
 
 ```python
@@ -149,57 +164,75 @@ with accelerator.autocast():
 ```
 
 #### `accelerator.join_uneven_inputs(joinables, even_batches=None)`
+
 Context manager for handling uneven dataset sizes in distributed settings. Wraps `torch.distributed.algorithms.join`.
 
 #### `accelerator.main_process_first()`
+
 Context manager — main process (rank 0) enters first, others wait.
 
 #### `accelerator.local_main_process_first()`
+
 Like main_process_first but for local processes only.
 
 #### `accelerator.on_main_process` / `accelerator.on_local_main_process`
+
 Decorators for running functions only on main/local main process.
 
 #### `accelerator.wait_for_everyone()`
+
 Sync point — blocks until all processes reach this call.
 
 #### `accelerator.free_memory()`
+
 Releases all references and calls garbage collector. Use between trainings.
 
 #### `accelerator.clear()`
+
 Alias for `free_memory()`.
 
 #### `accelerator.end_training()`
+
 Stops trackers, destroys process group. Must call at end.
 
 #### `accelerator.set_trigger()` / `accelerator.check_trigger()`
+
 Inter-process signaling — set a flag on one process, check from another.
 
 #### `accelerator.print(obj)`
+
 Print only from main process (avoids spam).
 
 #### `accelerator.log(values, step=None)`
+
 Log metrics through all initialized trackers.
 
 #### `accelerator.init_trackers(project_name, config=None)`
+
 Initialize experiment tracking.
 
 #### `accelerator.get_tracker(name)`
+
 Get a specific tracker by name.
 
 #### `accelerator.skip_first_batches(dataloader, num_batches)`
+
 Skip N batches — useful for resuming from checkpoint mid-epoch.
 
 #### `accelerator.split_between_processes(list_or_tensor)`
+
 Split data evenly across processes.
 
 #### `accelerator.reduce(tensor, reduction='sum')`
+
 Reduce tensor across all processes.
 
 #### `accelerator.pad_across_processes(tensor, dim=0, pad_index=0)`
+
 Pad tensors to same size across processes for gather.
 
 #### `accelerator.autocast_cache_enabled` property
+
 Controls whether autocast caching is enabled.
 
 ---
@@ -207,6 +240,7 @@ Controls whether autocast caching is enabled.
 ## 3. CLI Toolkit
 
 ### `accelerate config`
+
 Interactive configuration wizard. Creates `default_config.yaml`.
 
 ```bash
@@ -218,6 +252,7 @@ accelerate config update          # update existing to latest defaults
 Config file location: `~/.cache/huggingface/accelerate/default_config.yaml` (or `HF_HOME/accelerate/`)
 
 ### `accelerate launch`
+
 Launches training script on distributed hardware.
 
 ```bash
@@ -238,9 +273,11 @@ accelerate launch [options] training_script.py --training_args
 ```
 
 ### `accelerate env`
+
 Prints environment info — always include when filing bugs.
 
 ### `accelerate estimate-memory {model_name}`
+
 Estimates vRAM needed for model inference/training without loading it.
 
 ```bash
@@ -253,9 +290,11 @@ accelerate estimate-memory bigscience/bloom-176b --dtypes float16 int8
 - Supports `--trust_remote_code`
 
 ### `accelerate test`
+
 Validates configuration by running test script.
 
 ### `accelerate tpu-config`
+
 Manages TPU pod setup and command execution.
 
 ---
@@ -263,6 +302,7 @@ Manages TPU pod setup and command execution.
 ## 4. Mixed Precision Training
 
 ### FP16 (Automatic Mixed Precision — AMP)
+
 - Enabled via `mixed_precision="fp16"` or `--mixed_precision fp16`
 - Uses PyTorch native `torch.cuda.amp`
 - Forward pass in fp16, master weights in fp32
@@ -270,6 +310,7 @@ Manages TPU pod setup and command execution.
 - Works on all NVIDIA GPUs with CUDA compute ≥ 7.0
 
 ### BF16 (Brain Floating Point)
+
 - Enabled via `mixed_precision="bf16"`
 - No loss scaling needed (same exponent range as fp32)
 - Requires Ampere or newer NVIDIA GPU, or TPU
@@ -280,6 +321,7 @@ Manages TPU pod setup and command execution.
 Three backends:
 
 #### TransformersEngine (TE) — Recommended
+
 - Drop-in replacement for `nn.Linear` and `nn.LayerNorm`
 - Selects FP8 for GEMM layers, BF16 for everything else
 - Configured via `FP8RecipeKwargs`:
@@ -302,6 +344,7 @@ accelerator = Accelerator(mixed_precision="fp8", kwargs_handlers=[kwargs_handler
 - CLI flags: `--fp8_backend te`, `--fp8_format`, `--fp8_margin`, etc.
 
 #### MS-AMP (Microsoft) — Deprecated
+
 - Three optimization levels (O1, O2, O3)
 - O1: fp8 comm + fp16 weights + fp32 optimizer
 - O2: fp8 comm + fp16 weights + fp8/fp16 optimizer states
@@ -310,6 +353,7 @@ accelerator = Accelerator(mixed_precision="fp8", kwargs_handlers=[kwargs_handler
 - Incompatible with CUDA 12.x+, modern NCCL, PyTorch 2.2+
 
 #### torchao (PyTorch Native)
+
 - Native PyTorch FP8 via `torch.ao`
 - Set `--fp8_backend torchao`
 - Most modern, actively maintained
@@ -329,11 +373,13 @@ accelerator = Accelerator(mixed_precision="fp8", kwargs_handlers=[kwargs_handler
 ## 5. Big Model Inference
 
 ### Problem
+
 Loading a 6B+ param model requires 2 copies in RAM (initialization + checkpoint), easily exceeding available memory.
 
 ### Solution: 3-Step Process
 
 #### Step 1: `init_empty_weights()`
+
 Initialize model on meta device — zero RAM usage.
 
 ```python
@@ -348,6 +394,7 @@ with init_empty_weights():
 Behind the scenes, uses PyTorch 1.9+'s `meta` device. Parameters are created but occupy no memory.
 
 #### Step 2: `load_checkpoint_and_dispatch()`
+
 Loads checkpoint (full or sharded) and dispatches across devices.
 
 ```python
@@ -363,6 +410,7 @@ model = load_checkpoint_and_dispatch(
 ```
 
 #### Step 3: Run inference normally
+
 Accelerate adds hooks to move data between devices transparently.
 
 ```python
@@ -418,6 +466,7 @@ hook_3.offload()
 ### Sharded Checkpoints
 
 Format:
+
 ```
 checkpoint_dir/
 ├── index.json          # Maps param_name → shard_file
@@ -427,6 +476,7 @@ checkpoint_dir/
 ```
 
 `index.json` structure:
+
 ```json
 {
   "linear1.weight": "first_state_dict.bin",
@@ -449,6 +499,7 @@ checkpoint_dir/
 ## 6. FSDP Integration (PyTorch Fully Sharded Data Parallel)
 
 ### What FSDP Does
+
 - Shards model parameters, gradients, and optimizer states across GPUs
 - All-gathers parameters on-demand for forward/backward
 - Reduce-scatters gradients after backward
@@ -457,6 +508,7 @@ checkpoint_dir/
 ### Configuration
 
 Via CLI:
+
 ```bash
 accelerate launch \
   --use_fsdp \
@@ -475,6 +527,7 @@ accelerate launch \
 ```
 
 Via Plugin:
+
 ```python
 from accelerate import Accelerator
 from accelerate.utils import FullyShardedDataParallelPlugin
@@ -537,6 +590,7 @@ accelerator = Accelerator(fsdp_plugin=fsdp_plugin)
 ### Configuration
 
 Via config file:
+
 ```bash
 accelerate launch \
   --use_deepspeed \
@@ -552,6 +606,7 @@ accelerate launch \
 ```
 
 Via Plugin:
+
 ```python
 from accelerate import Accelerator
 from accelerate.utils import DeepSpeedPlugin
@@ -577,6 +632,7 @@ accelerator = Accelerator(deepspeed_plugin=deepspeed_plugin)
 ### DeepSpeed Config File (Advanced)
 
 For settings not exposed via CLI, use `--deepspeed_config_file`:
+
 ```json
 {
   "train_batch_size": 32,
@@ -633,6 +689,7 @@ Key insight: DeepSpeed ALWAYS upcasts flat params to fp32 during preparation, co
 ## 9. Gradient Accumulation
 
 ### Basic Pattern
+
 ```python
 accelerator = Accelerator(gradient_accumulation_steps=4)
 model, optimizer, dataloader = accelerator.prepare(model, optimizer, dataloader)
@@ -647,13 +704,16 @@ for batch in dataloader:
 ```
 
 ### How It Works
+
 - Inside `accumulate()`: gradients are accumulated without syncing
 - At the boundary: gradients are synced (all-reduced) across processes
 - Optimizer step is taken only at sync points
 - `sync_gradients` property indicates whether gradients are being synced
 
 ### Gradient Accumulation Plugin
+
 For more control:
+
 ```python
 from accelerate.utils import GradientAccumulationPlugin
 
@@ -669,6 +729,7 @@ accelerator = Accelerator(gradient_accumulation_plugin=plugin)
 ## 10. Experiment Tracking
 
 ### Supported Trackers
+
 - TensorBoard (`"tensorboard"`)
 - WandB (`"wandb"`)
 - MLflow (`"mlflow"`)
@@ -681,6 +742,7 @@ accelerator = Accelerator(gradient_accumulation_plugin=plugin)
 - `"all"` — auto-detect all available
 
 ### Initialization
+
 ```python
 accelerator = Accelerator(log_with=["tensorboard", "wandb"])
 accelerator.init_trackers(
@@ -690,17 +752,20 @@ accelerator.init_trackers(
 ```
 
 ### Logging
+
 ```python
 accelerator.log({"train/loss": loss.item(), "train/accuracy": acc}, step=step)
 ```
 
 ### Checkpoint Integration
+
 ```python
 accelerator.save_state("checkpoint_dir")
 accelerator.load_state("checkpoint_dir")
 ```
 
 ### At End of Training
+
 ```python
 accelerator.end_training()
 ```
@@ -735,6 +800,7 @@ accelerate estimate-memory timm/resnet50 --library_name timm --dtypes float16
 ```
 
 **Uses:**
+
 - Model metadata from Hugging Face Hub
 - Parameter counts × bytes per parameter
 - Training estimate ≈ 4× inference estimate (for Adam)
@@ -784,9 +850,11 @@ accelerate estimate-memory timm/resnet50 --library_name timm --dtypes float16
 ---
 
 ## Skill Created
+
 `mlops/hf-accelerate/` — complete reference with SKILL.md + this learning reference.
 
 ## Repository Search Tags
+
 - `accelerate.Accelerator` — main class API
 - `accelerate launch` — CLI launcher
 - `init_empty_weights` — meta device initialization

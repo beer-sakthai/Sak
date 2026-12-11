@@ -51,6 +51,7 @@ curl -s https://raw.githubusercontent.com/beer-sakthai/house-of-sak/main/diaries
 ## When This Happens
 
 After any content production cycle (post planning, posting, diary writing):
+
 1. File saved locally at `/opt/data/house-of-sak/diaries/<agent-name>/`
 2. Try `git commit && git push` in the local repo
 3. If push fails (no auth) → use this Composio fallback

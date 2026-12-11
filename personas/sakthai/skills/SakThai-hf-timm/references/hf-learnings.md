@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-timm — PyTorch Image Models Deep Dive (Topic #178 — New)
 
 ### Summary
+
 Comprehensive deep-dive into `timm` (PyTorch Image Models) v1.0.28 — the library of 1,000+ pretrained vision models now part of the Hugging Face ecosystem. Covers installation, model creation/listing, inference pipeline, feature extraction (penultimate, multi-scale, intermediate), data augmentation and transforms, Hugging Face Hub integration, the official training script, and key configuration parameters.
 
 ### Source
+
 - timm docs: https://huggingface.co/docs/timm/en/index
 - Quickstart: https://huggingface.co/docs/timm/en/quickstart
 - Installation: https://huggingface.co/docs/timm/en/installation
@@ -22,6 +24,7 @@ Comprehensive deep-dive into `timm` (PyTorch Image Models) v1.0.28 — the libra
 `timm` (PyTorch Image Models) is an open-source library by Ross Wightman that provides **1,000+ pretrained vision models** across 200+ architectures. It became part of the Hugging Face ecosystem and is available as `timm` on PyPI. It covers CNNs (ResNet, EfficientNet, ConvNeXt), Vision Transformers (ViT, DeiT, Swin), hybrid architectures, and more.
 
 Key design principles:
+
 - **Unified interface** — `timm.create_model(model_name, pretrained=True)` works for ALL models
 - **Pretrained weights** for 1,000+ models, cached locally and on HF Hub
 - **Feature extraction** — consistent API for penultimate, multi-scale, and intermediate features
@@ -37,6 +40,7 @@ pip install git+https://github.com/rwightman/pytorch-image-models.git  # Bleedin
 ```
 
 Verify installation:
+
 ```python
 from timm import list_models
 print(list_models(pretrained=True)[:5])
@@ -103,6 +107,7 @@ m = timm.create_model('resnet50', scriptable=True)
 ```
 
 **Key create_model kwargs:**
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `pretrained` | bool/str | Load pretrained weights (True=ImageNet-1k default, or specific tag) |
@@ -381,12 +386,14 @@ huggingface-cli login
 #### Model Name Format on Hub
 
 The `include_tags=True` flag enables the `model.tag` naming convention:
+
 ```python
 models = timm.list_models(pretrained=True, include_tags=True)
 # ['mobilenetv3_large_100.ra_in1k', 'resnet50.a1_in1k', ...]
 ```
 
 The tag suffix indicates the training recipe / dataset:
+
 - `.ra_in1k` — RandAugment, ImageNet-1k
 - `.a1_in1k` — A1 training recipe, ImageNet-1k
 - `.lvd142m` — DINOv2 self-supervised on LVD-142M
@@ -398,6 +405,7 @@ The tag suffix indicates the training recipe / dataset:
 The official training script (`train.py`) from the timm GitHub repo supports distributed training with extensive hyperparameters.
 
 **Basic usage:**
+
 ```bash
 ./distributed_train.sh 2 --data-dir /data/imagenet --model seresnet34 \
     --sched cosine --epochs 150 --warmup-epochs 5 --lr 0.4 \
@@ -405,6 +413,7 @@ The official training script (`train.py`) from the timm GitHub repo supports dis
 ```
 
 **Key training arguments:**
+
 | Arg | Default | Description |
 |-----|---------|-------------|
 | `--model` | required | Model architecture name |
@@ -426,6 +435,7 @@ The official training script (`train.py`) from the timm GitHub repo supports dis
 | `--dist-bn` | `reduce` | Distributed BN stats |
 
 **Example — EfficientNet-B2 (80.4 top-1):**
+
 ```bash
 ./distributed_train.sh 2 --data-dir /imagenet --model efficientnet_b2 -b 128 \
     --sched step --epochs 450 --decay-epochs 2.4 --decay-rate .97 \
@@ -439,6 +449,7 @@ The official training script (`train.py`) from the timm GitHub repo supports dis
 #### pretrained_cfg attributes
 
 Every model exposes its pretrained config via `model.pretrained_cfg`:
+
 ```python
 {
     'url': 'https://github.com/.../weights.pth',
@@ -458,6 +469,7 @@ Every model exposes its pretrained config via `model.pretrained_cfg`:
 #### feature_info attributes
 
 When `features_only=True`, the model has `.feature_info`:
+
 ```python
 m = timm.create_model('resnet50', features_only=True)
 m.feature_info.channels()   # [64, 256, 512, 1024, 2048]
@@ -481,6 +493,7 @@ m.feature_info.reduction()  # [2, 4, 8, 16, 32]
 | MaxViT | maxvit_tiny, maxvit_base | Multi-axis attention, efficient |
 
 ### Key Takeaways
+
 1. timm provides 1,000+ pretrained models from 200+ architectures with a unified `create_model()` interface
 2. Always call `.eval()` for inference; configure transforms via `resolve_data_config(model.pretrained_cfg)`
 3. Feature extraction: `forward_features()` for penultimate, `features_only=True` for multi-scale, `forward_intermediates()` for flexible layer access

@@ -42,6 +42,7 @@ hf jobs run \
 ```
 
 **What happens:**
+
 1. An A10G-small GPU instance spins up
 2. The `vllm/vllm-openai` Docker image starts
 3. vLLM loads LFM2.5-8B-A1B (model downloaded via authenticated HF token)
@@ -59,6 +60,7 @@ https://{job.id}--{port}.hf.jobs
 - Each exposed port gets its own URL
 - Requires an HF token with `read` permission to the job's namespace
 - Slots directly into any OpenAI-compatible client as the `base_url`:
+
   ```python
   from openai import OpenAI
   client = OpenAI(
@@ -66,6 +68,7 @@ https://{job.id}--{port}.hf.jobs
       api_key="hf_your_token"
   )
   ```
+
 - These URLs work from scripts, notebooks, and agents — everywhere you'd use OpenAI-compatible API
 - They cannot be opened directly in a browser
 
@@ -93,6 +96,7 @@ hf jobs run \
 ```
 
 Key differences from vLLM:
+
 - Uses **volume mount** (`-v hf://repo:/path:ro`) to pull GGUF files from the Hub
 - The volume mount reads directly from the GGUF repo (`ggml-org/gemma-4-E4B-it-GGUF`)
 - `-ngl 99` offloads all layers to GPU
@@ -115,6 +119,7 @@ hf jobs run --timeout 2h ...
 ```
 
 **Billing lifecycle:**
+
 - Charged per minute only while status is `Starting` or `Running`
 - No cost during Docker image build phase
 - Billing stops immediately when you cancel the job or timeout is reached
@@ -147,6 +152,7 @@ hf jobs run --timeout 2h ...
 - **Monitor with `hf jobs list`** to catch orphaned jobs.
 - **Pre-pull models locally** if testing multiple times — Jobs downloads the model each time.
 - **Use the `/v1/models` endpoint** to confirm your server loaded correctly:
+
   ```bash
   curl -H "Authorization: Bearer $HF_TOKEN" https://{job.id}--8000.hf.jobs/v1/models
   ```
@@ -171,4 +177,3 @@ hf jobs run --timeout 2h ...
 - https://huggingface.co/docs/hub/en/jobs-manage — job lifecycle management
 
 ---
-

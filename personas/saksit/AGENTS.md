@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `huggingface:deepseek-ai/DeepSeek-V4.1-Flash` ([`config/config.yaml`](./config/config.yaml)) |
 | **Fallback Engine** | `ollama-cloud:gpt-oss:120b` (`https://ollama.com/v1`) |
-| **Skill Inventory** | **50 Overlay Skills + 19 Shared Skills** (69 total skills) |
+| **Skill Inventory** | **50 Overlay Skills + 24 Shared Skills** (74 total skills) |
 | **Primary Workspace Skills** | `SakSit-ai-seo-content-strategy-2026`, `SakSit-b2b-saas-brand-journalism-storytelling-2026`, `SakSit-hf-hub-model-card-seo-social-meta-tags` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `view_file`, `write_to_file`, `replace_file_content` |
 | **MCP Servers (`config/mcp.json`)** | `hf-media` (`@llmindset/mcp-hfspace@0.5.4` for `black-forest-labs/FLUX.1-schnell` & `Lightricks/LTX-Video`), `microsoft365` (Remote HTTP `https://microsoft365.mcp.claude.com/mcp`, read-only tool allowlist, requires `MS365_MCP_TOKEN`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) |
@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saksit` (`beer-sakthai/saksit-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Content, Brand & Storytelling**: Crafts developer release notes, model/dataset cards, social announcements, and B2B SaaS engineering narratives.
 - **Two-Gate Content Publication**: Requires **SakThai** Gate 1 (`sakthai hf info <repo_id>`) before enriching Hub cards, and pauses at the **Joy** stage (`--tag hub-draft --tag awaiting-review`) until Beer explicitly approves (`hub-approved`) before SakThai pushes to Hugging Face Hub.
 - **Verified Claims Only**: Requests live numbers from **SakSee** via `--tag data-request` rather than guessing metrics; marks unverified claims with `[PENDING VERIFICATION]`.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Never publish unapproved drafts or unverified claims to public channels.

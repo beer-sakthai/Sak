@@ -23,8 +23,10 @@ Status legend: ✅ done · 📋 decision recorded (re-derivation is follow-on wo
 | `DASHBOARD_IMPROVEMENTS.md` | 📋 folded (see below) | 426-line v1 Streamlit proposal by a third-party agent. Most "weaknesses" it lists are already addressed in v2 (Phase 8: session analytics, token-by-model, export/import) or deferred to v3. Declined as a standalone doc; the few still-open ideas are captured under [Dashboard backlog](#dashboard-backlog). |
 
 ### Dashboard backlog
+
 Still-open, genuinely-v2-relevant ideas distilled from OG `DASHBOARD_IMPROVEMENTS.md`
 (everything else there is done or v3-scoped):
+
 - Mobile/responsive breakpoints for the Streamlit layout.
 - Inline fact editing/deletion from the Memory tab (currently read-only there;
   mutation is CLI/MCP-only via `forget`).
@@ -72,7 +74,7 @@ so the real gap was small — not ~6–10.
 
 | New skill | Fills gap | OG inspiration (intent only) |
 |-----------|-----------|------------------------------|
-| `library/memory/sakthai-memory-store` | how to *write* memory (fact vs observation, kind/key, reuse keys) — recall/search existed but not store | `sakthai-memory-store/management` |
+| `library/memory/sakthai-memory-store` (now `personas/shared/skills/Sak-memory-store`) | how to *write* memory (fact vs observation, kind/key, reuse keys) — recall/search existed but not store | `sakthai-memory-store/management` |
 | `library/agent/sakthai-agent-reasoning` | tool-use/reasoning discipline in the loop | `sakthai-agent-reasoning` |
 | `library/learning/sakthai-learning-curation` | consolidate/dedupe/forget as a habit | `sakthai-learning-curation` |
 
@@ -133,7 +135,7 @@ record a one-line rationale per kept/dropped file at re-derivation time.
 
 - **Re-derived now (✅):** `SAKTHAI.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`
   (plus `CONTRIBUTING.md`/`SECURITY.md` confirmed already v2-accurate);
-  eight skill keepers — `library/memory/sakthai-memory-store`,
+  eight skill keepers — `library/memory/sakthai-memory-store` (now `personas/shared/skills/Sak-memory-store`),
   `library/agent/sakthai-agent-reasoning`,
   `library/learning/sakthai-learning-curation`,
   `library/coding/sakthai-coding-codebase-knowledge`,

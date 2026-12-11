@@ -48,6 +48,7 @@ PUT https://huggingface.co/api/{repo_type}s/{repo_id}/settings
 ```
 
 With JSON payload:
+
 ```json
 {
   "gated": "auto",
@@ -58,6 +59,7 @@ With JSON payload:
 ### Internal Resolution Logic
 
 The `_resolve_repo_visibility` helper handles the `private`/`visibility` mapping:
+
 - `private=True` → `"private"`
 - `private=False` → `"public"`
 - `visibility="protected"` → only valid for Spaces; raises `ValueError` otherwise

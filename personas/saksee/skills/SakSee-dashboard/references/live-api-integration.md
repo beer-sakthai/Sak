@@ -1,9 +1,11 @@
 # Live API Integration Pattern for SakThai Dashboard
 
 ## Problem
+
 The default SakThai dashboard (`src/main.js`) contains hardcoded static data. It shows placeholder metrics (188 skills, 23.3 MB memory) and a static activity feed. This is not production-ready.
 
 ## Solution
+
 Rewrite `src/main.js` to fetch live data from the API endpoints on page load, then render the dashboard dynamically.
 
 ## Pattern

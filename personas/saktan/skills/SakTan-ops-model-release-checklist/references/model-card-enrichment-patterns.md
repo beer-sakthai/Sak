@@ -7,20 +7,25 @@ Practical patterns for enriching Hugging Face model cards beyond the basics — 
 Before enriching, get the current card. Two approaches:
 
 ### Reliable (curl)
+
 ```bash
 curl -s https://huggingface.co/{owner}/{repo}/raw/main/README.md
 ```
+
 Works without auth, no billing issues. Always available.
 
 ### Avoid: web_extract / Firecrawl on HF raw URLs
+
 ```python
 # ❌ This may fail with 402 Billing Error:
 from hermes_tools import web_extract
 web_extract(urls=["https://huggingface.co/{owner}/{repo}/raw/main/README.md"])
 ```
+
 Hermes' `web_extract` (Firecrawl) can return HTTP 402 `Insufficient available balance` errors on `huggingface.co/raw/` URLs. This is a Firecrawl billing issue, not an HF auth issue — the content itself is public. **Always use curl for HF raw content.** The Firecrawl billing failure is transient and depends on the org's subscription balance, not the target site.
 
 ### Python API
+
 ```python
 from huggingface_hub import hf_hub_download
 path = hf_hub_download(repo_id="owner/repo", filename="README.md")
@@ -31,17 +36,21 @@ with open(path) as f:
 ## Badge Patterns
 
 ### Downloads — Daily
+
 ```markdown
 <img src="https://img.shields.io/huggingface/dd/{owner}/{repo}" alt="Daily Downloads"/>
 ```
 
 ### Downloads — Total (dynamic from API)
+
 ```markdown
 <img src="https://img.shields.io/badge/dynamic/json?url=https%3A//huggingface.co/api/models/{owner}/{repo}&query=%24.downloads&label=total%20downloads&color=blue&cacheSeconds=3600" alt="Downloads"/>
 ```
+
 URL-encode the API path: `https%3A//huggingface.co/api/models/{owner}/{repo}`, query `%24.downloads` (decoded: `$.downloads`).
 
 ### Downloads — Total (shields.io dynamic)
+
 A second badge variant using shields.io's Hugging Face endpoint directly — may render faster than the dynamic-JSON variant:
 
 ```markdown
@@ -51,6 +60,7 @@ A second badge variant using shields.io's Hugging Face endpoint directly — may
 This uses shields.io's native `huggingface/models` transformer which fetches the model's download count directly. The `?label=Downloads` overrides the default label text; without it the label shows "models" (legacy behavior). Adding `&logo=huggingface` inserts the HF logo icon.
 
 ### Downloads — Total (huggingface/dt, simplest)
+
 The simplest total downloads badge — no JSON path, no URL encoding:
 
 ```markdown
@@ -58,20 +68,24 @@ The simplest total downloads badge — no JSON path, no URL encoding:
 ```
 
 This uses shields.io's `huggingface/dt` endpoint (daily-total namespace) which takes the raw repo ID. The badge auto-updates. **Preferred over dynamic-JSON** because:
+
 - No URL-encoding needed (no `%24.query` complexity)
 - No billing / API key dependency — shields.io caches HF API data server-side
 - Renders faster than dynamic JSON (shields.io native endpoint vs. fetch+eval)
 - Works for models AND datasets (dynamic JSON requires different API paths per repo type)
 
 ### License Badge
+
 A static badge showing the model's license — helps users quickly identify permissive licenses:
 
 ```markdown
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square)
 ```
+
 Format: `https://img.shields.io/badge/{label}-{message}-{color}`. Replace spaces and special chars with URL encoding (`%20` for space, `%2F` for `/`).
 
 ### Model Info Badge
+
 Highlights the model size or distinctive technique at a glance:
 
 ```markdown
@@ -80,6 +94,7 @@ Highlights the model size or distinctive technique at a glance:
 ```
 
 ### Badge Row Layout
+
 Group compact badges on one line below the title for a clean header:
 
 ```markdown
@@ -89,10 +104,13 @@ Group compact badges on one line below the title for a clean header:
 ```
 
 ### Custom Tech Badge
+
 For highlighting a specific technique (rsLoRA, QLoRA, etc.):
+
 ```markdown
 <img src="https://img.shields.io/badge/rsLoRA-All%207%20modules-purple" alt="rsLoRA"/>
 ```
+
 Format: `{label}-{message}-{color}` with spaces encoded as `%20`.
 
 ## YAML Tag Strategies
@@ -135,6 +153,7 @@ When fine-tuning from a known base model, show a comparison table with honest st
 ```
 
 **Patterns:**
+
 - Source base model scores from the base model's own card (or the [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard))
 - Mark fine-tune scores as `*pending* ⏳` when not yet evaluated — honest and shows intent
 - Add a footnote with evaluation caveats: engine used, format mismatch risks, multi-trial methodology
@@ -144,6 +163,7 @@ When fine-tuning from a known base model, show a comparison table with honest st
 For code-generation models, show examples in multiple languages to demonstrate versatility:
 
 ### Python (functional, data-focused)
+
 ```markdown
 ### Python — [Task description]
 
@@ -161,6 +181,7 @@ inputs = tokenizer.apply_chat_template(messages, return_tensors="pt").to(model.d
 outputs = model.generate(inputs, max_new_tokens=512, temperature=0.2)
 print(tokenizer.decode(outputs[0], skip_special_tokens=True))
 ```
+
 ```
 
 Then show the **expected output** — realistic code the model would generate:
@@ -171,6 +192,7 @@ def fetch_model_downloads(model_ids: list[str], delay: float = 0.5) -> dict[str,
 ```
 
 ### JavaScript (API/server-side)
+
 ```markdown
 ### JavaScript — [Task description]
 
@@ -184,6 +206,7 @@ function authMiddleware(apiKey) {
   };
 }
 ```
+
 ```
 
 ### TypeScript (typed async patterns)
@@ -208,6 +231,7 @@ function debounce<T extends (...args: unknown[]) => unknown>(
 TypeScript examples show generics, async patterns, and type-safe utility functions — distinct from JS (which focuses on API/server middleware).
 
 ### Go (error handling, stdlib)
+
 ```markdown
 ### Go — URL validator with net/url
 
@@ -236,6 +260,7 @@ func IsValidURL(rawURL string) bool {
 Go examples highlight stdlib usage, error handling patterns, and idiomatic Go conventions. Avoid third-party deps so the example runs anywhere.
 
 ### Rust (iterators, ownership)
+
 ```markdown
 ### Rust — Fibonacci sequence iterator
 
@@ -293,6 +318,7 @@ widget:
 ```
 
 **Best practices:**
+
 - Use **different domains** for each language (Python: data processing/CLI scripts; JS: Express middleware/web APIs; Go: stdlib networking; Rust: iterators/zero-cost)
 - Include the full inference code at the top so users can run it immediately
 - Add temperature guidance: **0.2** for code generation, **0.7** for creative/tool-calling
@@ -322,6 +348,7 @@ from the [Hugging Face repo](https://huggingface.co/{owner}/{repo}/tree/main) an
   -n 512 \
   -p "Write a Rust function to compute SHA-256"
 ```
+
 ```
 
 **Best practices:**
@@ -348,6 +375,7 @@ inference:
 ```
 
 **Key rules:**
+
 - `parameters` block sets the playground sliders — temperature, max_new_tokens, top_p, top_k are common
 - `widget` is an array; each entry must have `text` (prompt) and `output.text` (expected output)
 - `output.text` must be SINGLE-QUOTED with `\n` for newlines — double-quoted or unquoted values break on special chars
@@ -368,6 +396,7 @@ For fine-tunes/merges, compare against the predecessor:
 ## Uploading the Updated Card
 
 ### Preferred: Python HfApi (cron-safe)
+
 ```python
 from huggingface_hub import HfApi
 import os
@@ -386,6 +415,7 @@ print("Commit:", url)
 ```
 
 ### Alternative: curl (fragile — prefer Python)
+
 ```bash
 # ⚠️ POST/PUT /api/repos/{repo}/content does NOT work
 # Use `hf upload` or Python HfApi instead

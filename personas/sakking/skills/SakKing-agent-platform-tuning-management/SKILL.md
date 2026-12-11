@@ -25,11 +25,11 @@ too long.
 Before executing any commands on behalf of the user, you MUST adhere to the
 following safety tiers based on the action requested:
 
-1.  **Tier R: Read-only (`list`, `get`)**
-    *   **Rule**: No confirmation needed. You may execute these commands
+1. **Tier R: Read-only (`list`, `get`)**
+    * **Rule**: No confirmation needed. You may execute these commands
         immediately to gather information for the user.
-2.  **Tier D: Destructive & Interruptive (`cancel`)**
-    *   **Rule**: This requires **explicit typed confirmation**. You MUST output
+2. **Tier D: Destructive & Interruptive (`cancel`)**
+    * **Rule**: This requires **explicit typed confirmation**. You MUST output
         a text message to the user explaining that this will stop the tuning
         process and any progress will be lost, and asking them to type "I
         confirm" or "Yes, cancel it". You MUST ask for this confirmation
@@ -40,7 +40,7 @@ following safety tiers based on the action requested:
 **CRITICAL**: Before running any of the Python snippets below, you MUST ensure
 the environment is correctly initialized by following these steps:
 
-1.  **Google Cloud Authentication**: Authenticate with your Google Cloud account
+1. **Google Cloud Authentication**: Authenticate with your Google Cloud account
     and configure active Application Default Credentials (ADC) for Agent
     Platform access:
 
@@ -49,7 +49,7 @@ the environment is correctly initialized by following these steps:
     gcloud auth application-default login
     ```
 
-2.  **Python Dependencies**: This skill needs `google-cloud-aiplatform`. Do
+2. **Python Dependencies**: This skill needs `google-cloud-aiplatform`. Do
     **not** create a virtual environment — it starts empty and hides packages
     the environment already provides, forcing a redundant install. Probe, and
     install only what is missing:
@@ -58,26 +58,26 @@ the environment is correctly initialized by following these steps:
     python3 -c "import vertexai" || pip install google-cloud-aiplatform
     ```
 
-3.  **Execution**: Run Python snippets with a plain `python3`. There is no
+3. **Execution**: Run Python snippets with a plain `python3`. There is no
     environment to activate first.
 
 ## Workflow Decision Tree
 
-1.  **Information Gathering**: Do you have a Project ID and Region?
+1. **Information Gathering**: Do you have a Project ID and Region?
 
-    *   **No** -> You **MUST** ask the user for the missing Project ID and
+    * **No** -> You **MUST** ask the user for the missing Project ID and
         Region in plain text, or advise them to check their gcloud
         configuration. If neither location has this information, then ask the
         user to provide it. Do not attempt to search random regions on your own.
-    *   **Yes** -> Proceed to Step 2.
+    * **Yes** -> Proceed to Step 2.
 
-2.  **Task Type**: What does the user want to do?
+2. **Task Type**: What does the user want to do?
 
-    *   **Find or List Jobs** -> Use the Python SDK to list tuning jobs. (Tier
+    * **Find or List Jobs** -> Use the Python SDK to list tuning jobs. (Tier
         R)
-    *   **Check Status / Inspect a Specific Job** -> Use the Python SDK to get
+    * **Check Status / Inspect a Specific Job** -> Use the Python SDK to get
         tuning job details. (Tier R)
-    *   **Cancel a Job** -> Ask for confirmation, then use the Python SDK to
+    * **Cancel a Job** -> Ask for confirmation, then use the Python SDK to
         cancel the tuning job. (Tier D)
 
 ## Using the Python SDK

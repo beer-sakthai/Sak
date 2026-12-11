@@ -24,6 +24,7 @@ Comprehensive deep-dive into Hugging Face's Inference Router — the OpenAI-comp
 ## Topics Covered
 
 ### Architecture & API Surface (Topic #361)
+
 - Router architecture and proxy model
 - Provider selection policies (`:fastest`, `:cheapest`, `:preferred`, explicit provider)
 - `/v1/models` endpoint — listing available models with provider metadata
@@ -34,6 +35,7 @@ Comprehensive deep-dive into Hugging Face's Inference Router — the OpenAI-comp
 - Limitations (chat completions only)
 
 ### Practical Patterns Deep-Dive (Topic #363 — new)
+
 - **Responses API (beta)** — unified event-driven interface with streaming, reasoning controls, MCP tools
 - **Structured outputs** — Pydantic/JSON Schema via both `chat.completions` and `responses` APIs
 - **Function calling** — execution patterns with tool_choice control, tool call lifecycle

@@ -14,17 +14,20 @@ This Space is a **Docker Space that doesn't load any model weights** — it's a 
 When investigating an unfamiliar Docker Space, use these signals to determine if it's a proxy-gateway:
 
 ### From HF API (`/api/spaces/{id}`)
+
 - `sdk: docker`
 - `runtime.hardware.current: cpu-basic` — even though the Space orchestrates LLM/VLM/ASR/TTS inference
 - `models` array present but references large foundation models → inference happens remotely
 - `cardData.hf_oauth: true` — the Space needs user identity for metering/permissions
 
 ### From Dockerfile
+
 - `FROM python:3.x-slim` — lightweight image, no CUDA/cuDNN
 - `CMD ["uvicorn", "server:app", ...]` — FastAPI entrypoint
 - No model weight downloads in the build stage
 
 ### From `server.py`
+
 - Imports `FastAPI`, `httpx`, `StaticFiles`
 - Defines API routes that proxy to remote backends: `/api/session`, `/api/search`, `/api/config`
 - Exposes `GET /api/config` returning environment state (search key presence, LB URL mode, auth config)
@@ -32,6 +35,7 @@ When investigating an unfamiliar Docker Space, use these signals to determine if
 - Exposes `POST /api/session` that proxies load balancer handshake (hides LB URL from browser)
 
 ### From `requirements.txt`
+
 - `fastapi`, `uvicorn[standard]`, `httpx` — network proxy stack
 - `huggingface_hub[oauth]` — HF login integration
 - No ML inference libraries (`torch`, `transformers`, `diffusers`)

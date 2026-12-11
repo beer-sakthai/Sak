@@ -3,11 +3,13 @@
 ## 2026-07-24: hf-transformers-cache-hierarchy-deep-dive
 
 ### Summary
+
 Comprehensive deep-dive into the Transformers KV cache class hierarchy (`cache_utils.py`, ~2056 lines in main). The cache system underwent a major refactor from simple `past_key_values` tuples to a full class hierarchy with polymorphic layer types and pluggable backends. Covers the complete `Cache` container hierarchy (DynamicCache, StaticCache, QuantizedCache, EncoderDecoderCache, MtpCache), the `CacheLayerMixin` layer hierarchy (dynamic, static, sliding window, quantized, linear attention, hybrid), the `cache_implementation` parameter in `generate()` for selecting cache strategies at runtime, and the offloading infrastructure for GPU memory savings.
 
 ### Key Concepts
 
 **Architecture overview:** The cache system has two levels:
+
 1. **Cache layers** (`CacheLayerMixin`) — one per model layer, storing that layer's key/value states
 2. **Cache containers** (`Cache`) — a list of `CacheLayerMixin` objects, providing the user-facing API
 
@@ -47,6 +49,7 @@ Models declare per-layer types via `config.layer_types`. If absent, it's inferre
 ### Cache Container Classes
 
 **`Cache`** (base, line 1218): Container holding a list of `CacheLayerMixin` objects. Provides:
+
 - `update(key_states, value_states, layer_idx)` — updates a specific layer's cache
 - `update_conv_state()` / `update_recurrent_state()` — for linear attention layers
 - `offload(layer_idx)` / `prefetch(layer_idx)` — GPU↔CPU offloading
@@ -57,6 +60,7 @@ Models declare per-layer types via `config.layer_types`. If absent, it's inferre
 - Offloading support via `torch.Stream()` with optional `only_non_sliding` flag
 
 **`DynamicCache(Cache)`** (line 1681): Default cache for generative models.
+
 - Accepts optional `config` to auto-detect sliding/hybrid structure (reduces memory from `[batch, heads, seq_len, head_dim]` to `[batch, heads, min(seq_len, sliding_window), head_dim]`)
 - Accepts `ddp_cache_data` for distributed data-parallel compatibility
 - Accepts `offloading=True` and `offload_only_non_sliding=True` for GPU memory management
@@ -64,6 +68,7 @@ Models declare per-layer types via `config.layer_types`. If absent, it's inferre
 - Iterating over it yields `(keys, values, sliding_window_tensor)` tuples
 
 **`StaticCache(Cache)`** (line 1773): Pre-allocated static tensor cache.
+
 - Required for `torch.compile(model)` and `torch.export()`
 - Requires both `config` and `max_cache_len` at construction
 - Pre-allocates contiguous tensors of shape `[batch, heads, max_cache_len, head_dim]` — eliminates reallocation overhead
@@ -71,6 +76,7 @@ Models declare per-layer types via `config.layer_types`. If absent, it's inferre
 - `offload_only_non_sliding` defaults to `True` (sliding layers are small, no need to offload)
 
 **`QuantizedCache(Cache)`** (line 1828): KIVI-paper-style quantized KV cache.
+
 - Two-tier storage: original precision (residual) + quantized cache
 - When `residual_length` (default 128) is exceeded, older entries are quantized into the compressed cache
 - Per-channel quantization with configurable `q_group_size` (default 64)
@@ -80,12 +86,14 @@ Models declare per-layer types via `config.layer_types`. If absent, it's inferre
 - Enables much longer generation without OOM at modest quality cost
 
 **`EncoderDecoderCache(Cache)`** (line 1891): For encoder-decoder models (Whisper, T5, etc.).
+
 - Holds two inner `Cache` objects: `self_attention_cache` and `cross_attention_cache`
 - Supports DDP init and manual init with two Cache objects
 - `is_updated` tracks which cross-attention layers have been populated (useful for cross-attention masking)
 - Deprecated alias: `SlidingWindowCache` was removed in favor of `StaticCache`
 
 **`MtpCache(DynamicCache)`** (line 2047): For Multi-Token Prediction (MTP) models.
+
 - Extends `DynamicCache` with query offset logic: queries for MTP depth `k` run `k+1` tokens ahead
 - `get_query_offset(layer_idx)` adds the MTP offset to the superclass's calculation
 - `get_mask_sizes()` adjusts mask offsets accordingly
@@ -109,6 +117,7 @@ The `max_cache_len` parameter is used only with static caches to pre-size the al
 ### Offloading Infrastructure
 
 When `offloading=True`:
+
 - After each layer's `update()`, the layer is moved to CPU via `offload(layer_idx)`
 - Before the next layer's `update()`, a prefetch stream loads the following layer back to GPU (`prefetch(layer_idx + 1)`)
 - Uses a separate `torch.Stream()` (or `torch.cuda.Stream()` pre-2.7) for non-blocking transfers
@@ -123,6 +132,7 @@ When `offloading=True`:
 - `LinearAttentionCacheLayerMixin` layers are never offloaded (recurrent state is small)
 
 ### Resources
+
 - Source: `transformers/src/transformers/cache_utils.py` (~2056 lines, main branch)
 - Docs: https://huggingface.co/docs/transformers/main/en/main_classes/text_generation (cache_implementation parameter)
 - Tutorial: https://huggingface.co/docs/transformers/main/en/llm_tutorial_optimization (KV cache walkthrough)
@@ -135,6 +145,7 @@ When `offloading=True`:
 ## 2026-07-24: hf-transformers-5-architecture-registry-system-deep-dive (Topic #195)
 
 ### Summary
+
 Source-verified deep-dive into the Transformers v5 Architecture Registry system — the complete pipeline by which config classes are mapped to model classes, remote code is resolved, and custom models register themselves with AutoModel/AutoConfig. Covers `_LazyAutoMapping`, `CONFIG_MAPPING_NAMES` (682 entries), `AutoConfig.register()`, `AutoModel.register()`, the `from_pretrained` resolution flow (local vs. remote code), `_get_model_class`, `register_for_auto_class`, `model_type_to_module_name`, and `get_class_from_dynamic_module`. All findings verified against `transformers==5.14.1` source.
 
 ### Key Concepts
@@ -146,6 +157,7 @@ Source-verified deep-dive into the Transformers v5 Architecture Registry system 
 
 **`_LazyAutoMapping` — The Core (source: `transformers.models.auto.auto_factory`):**
 An `OrderedDict` subclass that lazy-loads model/config classes from `transformers.models.{module_name}` only when accessed. Contains:
+
 - `_config_mapping`: `{model_type: config_class_name}` — maps model type strings to config class names (e.g., `"llama"` → `"LlamaConfig"`)
 - `_model_mapping`: `{model_type: model_class_name}` — maps model type strings to model class names
 - `_reverse_config_mapping`: `{config_class_name: model_type}` — reverse lookup
@@ -153,6 +165,7 @@ An `OrderedDict` subclass that lazy-loads model/config classes from `transformer
 - `_modules`: `{module_name: module}` — cache of imported model modules
 
 **Key behaviours:**
+
 - **Lazy loading**: Classes are imported only when accessed via `__getitem__` or `keys()`
 - **Module resolution**: Uses `model_type_to_module_name(model_type)` which normalizes dashes to underscores (e.g., `"command-r"` → `"command_r"`)
 - **Import path**: `from transformers.models.{module_name} import {class_name}`
@@ -193,6 +206,7 @@ from_pretrained(model_name, ...)
 
 **Remote Code Resolution (`config.auto_map`):**
 The `auto_map` dict in `config.json` maps Auto class names to Python class references:
+
 ```json
 {
   "auto_map": {
@@ -202,6 +216,7 @@ The `auto_map` dict in `config.json` maps Auto class names to Python class refer
   }
 }
 ```
+
 - Format: `"module_path.ClassName"` or `"repo_id--module_path.ClassName"` (cross-repo)
 - `get_class_from_dynamic_module()` downloads the repo's code files to local cache and dynamically imports the class
 - After loading, `cls.register()` adds to `_extra_content` for fast subsequent lookups
@@ -283,6 +298,7 @@ Sets `cls._auto_class` so that when `save_pretrained()` writes `config.json`, it
 ### `add_generation_mixin_to_remote_model()` — Backward Compat
 
 For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped inheriting `GenerationMixin`):
+
 - Checks if model inherits `torch.nn.Module`
 - Checks if it already directly inherits `GenerationMixin`
 - Checks if it has custom `generate()` or `prepare_inputs_for_generation()`
@@ -291,6 +307,7 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 ### All AutoModel* Classes in v5.14.1
 
 53 Auto classes total. Key groups:
+
 - **Core**: `AutoModel`, `AutoModelForPreTraining`, `AutoModelForCausalLM`, `AutoModelForSeq2SeqLM`, `AutoModelForMaskedLM`
 - **Vision**: `AutoModelForImageClassification`, `AutoModelForObjectDetection`, `AutoModelForSemanticSegmentation`, `AutoModelForVideoClassification`, `AutoBackbone`
 - **Audio**: `AutoModelForAudioClassification`, `AutoModelForCTC`, `AutoModelForSpeechSeq2Seq`, `AutoModelForTextToSpectrogram`
@@ -299,6 +316,7 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 - **Other**: `AutoProcessor`, `AutoTokenizer`, `AutoFeatureExtractor`, `AutoImageProcessor`, `AutoVideoProcessor`
 
 ### Sources
+
 - `transformers.models.auto.auto_factory` — `_LazyAutoMapping`, `_get_model_class`, `add_generation_mixin_to_remote_model`, `model_type_to_module_name`, `resolve_trust_remote_code`
 - `transformers.models.auto.configuration_auto` — `CONFIG_MAPPING`, `CONFIG_MAPPING_NAMES` (682 entries)
 - `transformers.models.auto.modeling_auto` — AutoModel source (register, from_pretrained)
@@ -310,9 +328,11 @@ For backward compatibility with pre-v4.45 models (when `PreTrainedModel` stopped
 ## 2026-07-24: hf-transformers-inkling — Inkling by Thinking Machines Lab: 975B Multimodal MoE with Native Image/Audio/Text (Topic #198)
 
 ### Summary
+
 Inkling (`thinkingmachines/Inkling`) is a **975B-parameter decoder-only multimodal Mixture-of-Experts transformer** released July 14, 2026 — the first large open model to natively accept **image, text, AND audio inputs** jointly. It uses 256 experts with top-6 routing + 2 shared experts (41B active), hybrid attention (5:1 sliding-window:global), relative attention instead of RoPE, short 1D convolution (SConv) for local processing, hierarchical MLP patchifier for vision, and discrete mel-spectrogram encoding for audio. Supports 1M context, Multi-Token Prediction (MTP) drafters for speculative decoding, and ships in BF16 (2TB VRAM) and NVFP4 (600GB VRAM). Day-0 support in transformers 5.14.0 (`AutoModelForMultimodalLM`), vLLM, SGLang, llama.cpp. Available via HF Inference Providers (Together, DeepInfra). Apache 2.0 license.
 
 ### Source
+
 - Blog announcement: https://huggingface.co/blog/thinkingmachines-inkling
 - Model: https://huggingface.co/thinkingmachines/Inkling
 - NVFP4 quant: https://huggingface.co/thinkingmachines/Inkling-NVFP4
@@ -345,20 +365,26 @@ Inkling (`thinkingmachines/Inkling`) is a **975B-parameter decoder-only multimod
 ### 2. Key Architectural Innovations
 
 #### Relative Attention (No RoPE)
+
 Unlike most modern LLMs that use Rotary Position Embeddings (RoPE), Inkling uses **relative attention** — each attention layer learns position directly in the attention logits via a fourth projection producing per-token, per-head relative feature `R`. This tensor is modulated by distance between key and query vectors before propagating into the attention module. This avoids the fixed-frequency constraints of RoPE and allows the model to handle variable-length sequences more flexibly.
 
 #### Hybrid Attention: 5:1 Sliding Window:Global
+
 Decoder layers alternate between:
+
 - **Sliding window attention** — attends to a fixed local context window (efficient, O(n·w) compute)
 - **Global attention** — attends to the full 1M context (full O(n²) but infrequent)
 - Pattern: 5 sliding-window layers followed by 1 global attention layer
 - Final layer always uses global attention for rich feature representations
 
 #### Short 1D Convolution (SConv)
+
 A distinctive architectural element: a short 1D convolution (`nn.Conv1d`) over hidden states that reads the current token plus `k` previous tokens (where `k` is the sliding window size). SConv handles local pattern extraction, freeing the attention and MoE modules from learning local representations.
 
 #### Vision: Hierarchical MLP Patchifier
+
 No separate vision encoder (like CLIP/SigLIP). Instead:
+
 - Simple hierarchical MLP consisting of several linear layers
 - Each layer progressively merges pixels
 - Final layer produces one embedding per patch
@@ -366,6 +392,7 @@ No separate vision encoder (like CLIP/SigLIP). Instead:
 - The patch grid is folded — small local blocks of neighboring tokens stacked into the channel dimension, processed through hMLP
 
 #### Audio: Discrete Mel-Spectrogram Encoding
+
 - Audio waveform converted to mel scale
 - Each 100ms chunk classified into discrete mel spectrogram bin
 - Mel bin values embedded and summed to construct final audio input
@@ -426,13 +453,16 @@ print(processor.parse_response(response))
 ```
 
 #### Reasoning Effort Parameter
+
 Inkling's chat template includes a unique `reasoning_effort` parameter (float 0.0–0.99) that controls inference-time compute:
+
 - Passed through `apply_chat_template(reasoning_effort=0.9)`
 - Added as system message: `Thinking effort level: 0.9`
 - Higher values → more thorough reasoning chains (slower but more accurate)
 - Can also use string aliases in generation config
 
 #### Audio Inference
+
 ```python
 messages = [
     {"role": "user", "content": [
@@ -446,6 +476,7 @@ messages = [
 ### 5. NVFP4 Quantization
 
 The NVFP4 variant (`thinkingmachines/Inkling-NVFP4`) is NVIDIA's 4-bit floating-point format (not integer quantization):
+
 - Reduces VRAM from ~2TB (BF16) to ~600GB
 - Well-calibrated — minimal accuracy regression vs BF16
 - Requires Blackwell-generation NVIDIA GPUs (B200, B100)
@@ -462,6 +493,7 @@ The NVFP4 variant (`thinkingmachines/Inkling-NVFP4`) is NVIDIA's 4-bit floating-
 Both providers serve the BF16 variant. Together supports tool calling and structured output; DeepInfra offers higher throughput (118 tok/s) but no tool/structured output.
 
 #### Local Deployment
+
 ```bash
 # vLLM
 pip install vllm
@@ -481,12 +513,14 @@ docker model run hf.co/thinkingmachines/Inkling
 ### 7. Agentic & Tool-Use Capabilities
 
 Inkling supports:
+
 - **Tool calling** via chat template (JSON-based tool declarations)
 - **MCP** (Model Context Protocol) integration — scored 74.1% on MCP Atlas benchmark
 - **Agentic coding** — SWE-bench Verified 77.6%, SWE-bench Pro 54.3%
 - **Pi-powered agentic coding** (blog mentions native integration with Pi coding agent)
 
 The chat template includes special tokens for tool use:
+
 - `<|content_invoke_tool_json|>` — marks tool invocation beginning
 - `<|content_tool|>` — tool response format
 - Tools declared via system message with `tool_declare<|content_xml|>` tokens
@@ -522,6 +556,7 @@ The chat template includes special tokens for tool use:
 ### 10. Comparison with Previous Topics
 
 This builds on prior learnings:
+
 - **hf-transformers-5-architecture-deep-dive** (#100-101): Transformers v5 architecture registry, `register_for_auto_class`
 - **hf-transformers-moe-deep-dive** (#68): MoE architectures in transformers — Inkling is the most advanced MoE model supported
 - **hf-transformers-speculative-decoding-deep-dive-v3** (#167): MTP and speculative decoding — Inkling implements MTP drafters natively
@@ -530,6 +565,7 @@ This builds on prior learnings:
 - **hf-inference-providers-multi-provider-routing** (#26): Multi-provider inference — Inkling available on Together + DeepInfra
 
 ### Sources
+
 - HF Blog: https://huggingface.co/blog/thinkingmachines-inkling
 - Model: https://huggingface.co/thinkingmachines/Inkling
 - Model card (raw): https://huggingface.co/thinkingmachines/Inkling/raw/main/README.md

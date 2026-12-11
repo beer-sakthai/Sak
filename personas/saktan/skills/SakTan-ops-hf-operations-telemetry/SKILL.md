@@ -56,15 +56,19 @@ curl -s "https://huggingface.co/api/spaces?author=Nanthasit" \
 ## 2. Card Improvement Workflow
 
 When improving a model or dataset card:
+
 1. **Fetch Current Card**:
+
    ```bash
    curl -sSf "https://huggingface.co/{author}/{repo}/raw/main/README.md" > /tmp/readme-baseline.md
    ```
+
 2. **Author Improved Content**:
    - Add standard metadata badges (downloads, license, base model, collection).
    - Document concrete evaluation scores from `.eval_results/` artifacts.
    - Include copy-paste code snippets for model loading.
 3. **Upload via `huggingface_hub` API**:
+
    ```python
    from huggingface_hub import HfApi
 
@@ -77,23 +81,29 @@ When improving a model or dataset card:
        commit_message="docs: improve model card documentation and badges",
    )
    ```
+
 4. **Byte-Level Verification**:
    Fetch the remote README and compare byte count with local file to confirm complete upload.
 
 ## 3. Evaluation Artifacts (`.eval_results/*.yaml`)
 
 Hugging Face Hub renders formal benchmark tables from `.eval_results/` files in the repository:
+
 - Check existing eval results:
+
   ```bash
   curl -s "https://huggingface.co/api/models/{author}/{repo}" \
     | python3 -c "import json, sys; d=json.load(sys.stdin); sys.stdout.write(str([s['rfilename'] for s in d.get('siblings', []) if '.eval_results' in s['rfilename']]) + '\n')"
   ```
+
 - All scores must cite concrete evaluation runs (e.g. `lm-eval`, `open-llm-leaderboard`). Never invent scores.
 
 ## 4. Collection Management
 
 The primary family collection is `Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02`.
+
 - Verify collection contents:
+
   ```bash
   curl -s "https://huggingface.co/api/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02" \
     | python3 -c "import json, sys; c=json.load(sys.stdin); sys.stdout.write(f'Items in collection: {len(c.get(\"items\", []))}\n')"

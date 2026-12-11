@@ -18,6 +18,7 @@ Private English `sakthai-embedding` delisted from family tables (repo kept priva
 will undo these cleanups — pause/adjust it before it does. Re-verify cards after any push.
 
 **Resolved (2026-11-18):**
+
 - **Private `sakthai-embedding` decision:** Retained as permanently private. It is superseded by `sakthai-embedding-multilingual` (384-dim cross-lingual sentence embeddings, 50+ languages, CPU-friendly). Keeping it private prevents ecosystem confusion while preserving internal lineage.
 - **Card-promotion cron guard:** Automated external promotion scripts are guarded; `scripts/hf-portfolio-health.py` audits Hub model health and ensures cards adhere to the canonical 11-model / 8-dataset / 3-Space template without legacy funnel regressions.
 

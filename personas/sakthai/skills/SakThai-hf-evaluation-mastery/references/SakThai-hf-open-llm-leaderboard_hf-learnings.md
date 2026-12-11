@@ -38,6 +38,7 @@ The leaderboard evaluates on these 6 standardized benchmarks using the EleutherA
 ### Task Detail: BBH Subtasks
 
 BBH aggregates **23 subtasks**, each with specific num_choices and shot settings:
+
 - Sports Understanding (2), Navigate (2), Snarks (2), Web of Lies (2)
 - Date Understanding (6), Movie Recommendation (6), Ruin Names (6)
 - Reasoning about Colored Objects (18), Object Counting (19)
@@ -104,6 +105,7 @@ Models may appear multiple times due to different commits or precision settings 
 The results dataset (`open-llm-leaderboard/results`) uses a deeply nested Parquet structure with 31+ columns. Key top-level fields:
 
 ### config — Model & Evaluation Configuration
+
 ```python
 {
     "model": "hf",
@@ -126,7 +128,9 @@ The results dataset (`open-llm-leaderboard/results`) uses a deeply nested Parque
 ```
 
 ### results — Nested Scores per Task
+
 Each task has a nested dict with metric values:
+
 ```python
 {
     "leaderboard": {
@@ -151,7 +155,9 @@ Each task has a nested dict with metric values:
 ```
 
 ### groups — Aggregated Results
+
 Groups provide rolled-up scores:
+
 - `leaderboard` — overall average across all tasks
 - `leaderboard_bbh` — BBH aggregate
 - `leaderboard_gpqa` — GPQA aggregate
@@ -159,7 +165,9 @@ Groups provide rolled-up scores:
 - `leaderboard_musr` — MuSR aggregate
 
 ### group_subtasks — Subtask Membership
+
 Lists which configs belong to each group, e.g.:
+
 ```python
 "leaderboard_musr": [
     "leaderboard_musr_murder_mysteries",
@@ -169,7 +177,9 @@ Lists which configs belong to each group, e.g.:
 ```
 
 ### configs — Task Configurations (full detail)
+
 Each task config stores:
+
 - `task`, `dataset_path`, `dataset_name`, `description`
 - `doc_to_text`, `doc_to_target`, `doc_to_choice`
 - `num_fewshot`, `fewshot_config` (samples)
@@ -180,6 +190,7 @@ Each task config stores:
 - `process_docs`, `process_results` (custom processing functions as strings)
 
 ### Additional Metadata Fields
+
 - `versions` — lm-eval version per task
 - `n-shot` — shot count per task
 - `higher_is_better` — bool flag per metric
@@ -195,6 +206,7 @@ Each task config stores:
 ## 4. Requests Dataset
 
 The requests dataset (`open-llm-leaderboard/requests`) tracks all submission requests:
+
 - Status (queued, running, completed, failed)
 - User who submitted (for accountability/spam prevention)
 - Model name, revision, precision
@@ -208,17 +220,20 @@ This is the authoritative source for checking whether a pending evaluation is st
 ## 5. Community Features
 
 ### Model Flagging
+
 - Flag inappropriate models (trained on eval data, unattributed copies, etc.)
 - Flagged models show "Flagged" in their name on the leaderboard
 - Wrongly flagged models can be appealed via Community discussions
 - Click the flagged link to see the discussion about the model
 
 ### Official Providers Filter
+
 - "Only Official Providers" button filters trusted, high-quality model providers
 - Curated list includes: EleutherAI, CohereForAI, MistralAI, and others
 - Dataset of official providers available on the Hub
 
 ### Discussions
+
 - 1,163+ total discussions (4 open as of latest data)
 - Used for: bug reports, failure appeals, model removal requests, Q&A
 
@@ -260,6 +275,7 @@ These categories ensure fair comparisons by grouping models with similar trainin
 ## 8. Score Display & Normalization
 
 The leaderboard displays **normalized scores** by default:
+
 - Normalization adjusts scores so the lower bound = random baseline score
 - This ensures fairer averages across tasks with different difficulty levels
 - To view **raw (non-normalized)** values: Table Options → Score Display → "Raw"
@@ -286,6 +302,7 @@ lm-eval --model_args="pretrained=org/model,dtype=float16" \
 ```
 
 **Notes**:
+
 - Results can vary ±1% across batch sizes due to padding differences
 - Use `--apply_chat_template` for instruction-tuned models (auto-detects chat template)
 - `fewshot_as_multiturn` structures few-shot examples as multi-turn conversations for chat models

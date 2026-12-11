@@ -31,6 +31,7 @@ Auth: Bearer <HF_TOKEN>
 All methods live on `HfApi` or the `InferenceEndpoint` object from `huggingface_hub`.
 
 **Key constants:**
+
 ```python
 INFERENCE_ENDPOINTS_ENDPOINT = "https://api.endpoints.huggingface.cloud/v2"  # REST API base
 INFERENCE_ENDPOINT = "https://api-inference.huggingface.co"                  # serverless inference
@@ -324,6 +325,7 @@ endpoint = api.create_inference_endpoint(
 ```
 
 Two scaling metrics:
+
 - `"pendingRequests"` — number of queued requests
 - `"hardwareUsage"` — CPU/GPU utilization
 

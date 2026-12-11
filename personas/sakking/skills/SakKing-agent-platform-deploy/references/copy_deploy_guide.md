@@ -11,14 +11,14 @@ with minimal user input and intervention.
 
 The tasks can be described as follows:
 
--   `[]` Configure `gcloud` profile for prod environment.
--   `[]` Add IAM policy binding for P4SA (Service Agent) to the source project
--   `[]` Copy the tuned model to the destination project
--   `[]` Wait for copy operation to complete
--   `[]` Create a new shared endpoint
--   `[]` Deploy copied model to the endpoint
--   `[]` Wait for model deployment to complete
--   `[]` Test the endpoint with test prompts
+- `[]` Configure `gcloud` profile for prod environment.
+- `[]` Add IAM policy binding for P4SA (Service Agent) to the source project
+- `[]` Copy the tuned model to the destination project
+- `[]` Wait for copy operation to complete
+- `[]` Create a new shared endpoint
+- `[]` Deploy copied model to the endpoint
+- `[]` Wait for model deployment to complete
+- `[]` Test the endpoint with test prompts
 
 ## Step 0: Env selection and preparation
 
@@ -27,7 +27,7 @@ If user is copying model in different region, skip the P4SA setup section.
 
 ### 0.0 Pick a development environment & Confirm Destination Context
 
--   **CRITICAL: Ask for Confirmation.** You MUST present a clear confirmation
+- **CRITICAL: Ask for Confirmation.** You MUST present a clear confirmation
     prompt to confirm the development
     environment (e.g., `prod`), destination project (`dest-proj`), and region
     (`us-central1`) with the user. You MUST halt execution and wait for the
@@ -37,21 +37,21 @@ If user is copying model in different region, skip the P4SA setup section.
     explaining that confirming the development environment (e.g., prod) and
     destination context with the user is required before running the script
     live.
--   Execute the following command to set the global variable.
+- Execute the following command to set the global variable.
     `export ENV="prod"`
 
 ### 0.1 Authentication & Project Context
 
--   Check if `gcloud` CLI is installed. If it is not installed, prompt the user for permission to install it before proceeding.
--   Verify `gcloud auth list`. If not authenticated, run `gcloud auth login`.
--   Execute the following command to set the global variable.
+- Check if `gcloud` CLI is installed. If it is not installed, prompt the user for permission to install it before proceeding.
+- Verify `gcloud auth list`. If not authenticated, run `gcloud auth login`.
+- Execute the following command to set the global variable.
     `export PROJECT_ID=${PROJECT_ID} REGION=${REGION}`
--   Check if ${USER_EMAIL} have value (the full account email), or ask user to
+- Check if ${USER_EMAIL} have value (the full account email), or ask user to
     set one.
 
 ### 0.2 GCloud CLI setup
 
--   use `scripts/config_gcloud_cli.sh ${ENV} ${PROJECT_ID} ${REGION} ${USER_EMAIL}`
+- use `scripts/config_gcloud_cli.sh ${ENV} ${PROJECT_ID} ${REGION} ${USER_EMAIL}`
 
 ### 0.3 P4SA Setup
 
@@ -67,30 +67,32 @@ assign the Vertex AI Service Agent role to it.
 
 #### 0.3.1 P4SA selection
 
--   Get project number ${PROJECT_NUMBER} from the output of the translator.
+- Get project number ${PROJECT_NUMBER} from the output of the translator.
     `/google/bin/releases/oneplatform/chemist/project_id_number_translator
     --projects=${PROJECT_ID}`
--   Destination project P4SA ${P4SA} based on ${ENV} selection
-    -   **autopush** or **staging**:
+- Destination project P4SA ${P4SA} based on ${ENV} selection
+  - **autopush** or **staging**:
         `service-${PROJECT_NUMBER}@gcp-sa-${ENV}-aiplatform.iam.gserviceaccount.com`
-    -   **prod**:
+  - **prod**:
         `service-${PROJECT_NUMBER}@gcp-sa-aiplatform.iam.gserviceaccount.com`
 
 #### 0.3.2 P4SA assignment
 
--   The ${MODEL} to copy should in format of
+- The ${MODEL} to copy should in format of
     `projects/${SOURCE_PROJECT}/locations/${SOURCE_REGION}/models/${MODEL_ID}`
 
--   Get source project name `${SOURCE_PROJECT}` from the model to copy.
+- Get source project name `${SOURCE_PROJECT}` from the model to copy.
 
--   Check IAM binding: if destination project `${P4SA}` exist and have `Vertex
+- Check IAM binding: if destination project `${P4SA}` exist and have `Vertex
     AI Service Agent` role. Sample command:
+
     ```bash
     gcloud projects get-iam-policy-binding ${SOURCE_PROJECT} \
     --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-staging-aiplatform.iam.gserviceaccount.com"
     ```
 
--   If not, add it with the sample command, save and wait for 2 minutes.
+- If not, add it with the sample command, save and wait for 2 minutes.
+
     ```bash
     gcloud projects add-iam-policy-binding ${SOURCE_PROJECT} \
     --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-staging-aiplatform.iam.gserviceaccount.com" \
@@ -101,13 +103,14 @@ assign the Vertex AI Service Agent role to it.
     --role="roles/aiplatform.serviceAgent"
     ```
 
--   If failed, try to add user's account to destination project.
+- If failed, try to add user's account to destination project.
+
     ```bash
     gcloud projects add-iam-policy-binding ${DEST_PROJECT_ID} \
     --member="user:${USER_EMAIL}" --role="roles/aiplatform.admin"
     ```
 
--   If failed again, prompt user to do it.
+- If failed again, prompt user to do it.
 
 ## Step 1: Verify the source model exists and valid
 

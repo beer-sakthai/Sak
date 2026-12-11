@@ -22,7 +22,7 @@ Gemini Enterprise Agent Platform (global) | `wss://aiplatform.googleapis.com/ws/
 
 ### Auth
 
--   `Authorization: Bearer <ADC token>` (or API key in Express mode).
+- `Authorization: Bearer <ADC token>` (or API key in Express mode).
 
 ### Frames
 
@@ -201,7 +201,7 @@ The Live API supports **30 prebuilt voices**. Names are case-sensitive.
 
 **Reference (authoritative voice list):**
 
--   <https://cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-language-voice#voices-supported>
+- <https://cloud.google.com/gemini-enterprise-agent-platform/models/live-api/configure-language-voice#voices-supported>
 
 > The available set may vary per model (e.g. native-audio vs. half-cascade
 > models). If a voice is rejected during `setup`, the WebSocket closes
@@ -842,7 +842,7 @@ Text + image + audio in a single user turn:
 - **Ignoring `interrupted: true`** — leftover queued audio will play over the
   user's next utterance.
 - **Replying to `toolCall` with `clientContent`** — must be `toolResponse`.
--   **Forgetting `FunctionResponse.id`** — request rejected.
+- **Forgetting `FunctionResponse.id`** — request rejected.
 - **Wrong audio format** — input must be 16 kHz PCM, output is 24 kHz PCM.
--   **No reconnect handling** — sessions have a max duration; always honor
+- **No reconnect handling** — sessions have a max duration; always honor
     `goAway` and persist the latest `SessionResumptionUpdate.newHandle`.

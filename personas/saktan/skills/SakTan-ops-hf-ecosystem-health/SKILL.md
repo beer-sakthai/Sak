@@ -35,6 +35,7 @@ uv run python3 scripts/hf-portfolio-health.py
 ```
 
 The script evaluates:
+
 - **Models**: Validates `pipeline_tag`, library tags (`transformers`, `sentence-transformers`), and card metadata.
 - **Datasets**: Audits documentation and tag taxonomy.
 - **Spaces**: Verifies container runtime status and SDK configuration (`gradio`, `docker`, `static`).

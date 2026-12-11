@@ -37,6 +37,7 @@ Trigger when: user asks about HF storage quotas, freeing space, cleaning LFS fil
 ## How to Free Storage Space
 
 ### 1. Delete Individual LFS Files (Web UI)
+
 1. Navigate to repository **Settings** page
 2. Click **"List LFS files"** in the **Storage** section
 3. Review files by size, find what you want to remove
@@ -44,31 +45,40 @@ Trigger when: user asks about HF storage quotas, freeing space, cleaning LFS fil
 5. ⚠️ This is destructive and cannot be undone
 
 ### 2. Delete PR Refs
+
 Closed or merged Pull Requests create git refs that still consume storage:
+
 1. Open the closed/merged PR on the Hub
 2. Look for the storage notice at the bottom showing estimated reclaimable space
 3. Click **"Delete ref"** to permanently remove the PR ref
 4. ⚠️ Irreversible — prevents anyone from fetching those commits
 
 ### 3. Super-Squash Repository (Python API)
+
 Compresses entire Git history into a single commit:
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
 api.super_squash_history(repo_id="username/repo-name")
 ```
+
 - ⚠️ **Irreversible** — commit history and LFS file history permanently lost
 - Storage quota reflects changes within 36 hours
 - Only available via Python API or REST API
 
 ### 4. Track LFS File References
+
 Find which commit introduced a specific LFS file by its SHA-256 OID:
+
 ```bash
 git log --all -p -S <SHA-256-OID>
 ```
+
 Example output shows the commit, date, and diff that added/removed the file.
 
 ### 5. List All LFS Files (Python API)
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -86,6 +96,7 @@ for lfs_file in api.list_lfs_files(repo_id="username/repo-name"):
 | `HfApi.list_repo_refs(repo_id)` | List all branches, tags, and PR refs     |
 
 ## Critical Warnings
+
 - ❌ Deleting LFS **pointers** (`.gitattributes` entries) does NOT free storage
 - ❌ Without rewriting history, future checkouts of branches referencing deleted LFS files will fail
 - ✅ Prevent checkout failures: add `git config --global lfs.skipdownloaderrors true`
@@ -93,6 +104,7 @@ for lfs_file in api.list_lfs_files(repo_id="username/repo-name"):
 - ⏱ Storage quota updates after super-squash take up to 36 hours
 
 ## Xet Storage (HF's Next-Gen Storage)
+
 - Alternative to pure Git LFS with better deduplication and compression
 - Initialize: `git xet install` in cloned repo
 - Track custom extensions: `git xet track "*.ext"`
@@ -146,6 +158,7 @@ hf://[<repo_type_prefix>]<repo_id>[@<revision>]/<path/in/repo>
 ### Key Integrations
 
 **Pandas / Polars / Dask** — read/write DataFrames directly:
+
 ```python
 import pandas as pd
 df = pd.read_csv("hf://datasets/my-username/my-dataset-repo/train.csv")
@@ -153,6 +166,7 @@ df.to_csv("hf://datasets/my-username/my-dataset-repo/test.csv")
 ```
 
 **DuckDB** — query remote files:
+
 ```python
 from huggingface_hub import HfFileSystem
 import duckdb
@@ -163,6 +177,7 @@ df = duckdb.query("SELECT * FROM 'hf://datasets/.../data.parquet' LIMIT 10").df(
 ```
 
 **Zarr** — use the Hub as an array store:
+
 ```python
 import zarr
 import numpy as np
@@ -188,15 +203,18 @@ hffs = HfFileSystem(token="hf_...")  # or use `huggingface-cli login`
 Most operations accept a `revision=` parameter (branch, tag, commit hash). Note: revision is **not compatible** with Hugging Face Buckets.
 
 ### Known Limitations
+
 - Binary mode by default (same as fsspec): explicitly pass `mode="r"` or `mode="w"` for text
 - Appending (modes `"a"` / `"ab"`) not yet supported
 - Buckets revision parameter not supported
 
 ## Related Skills
+
 - [`mlops/huggingface-hub`](../SakThai-huggingface-hub/SKILL.md) — HF CLI for repos, datasets, cache/prune, webhooks, general Hub ops
 - [`mlops/spaces-zerogpu`](../spaces-zerogpu/SKILL.md) — ZeroGPU allocation planning (storage-related for Spaces)
 
 ## Research/Academic Grants
+
 - Contact `datasets@huggingface.co` or `models@huggingface.co`
 - Requires demonstrated community impact (downloads, citations)
 - Case-by-case evaluation for high-impact open-source work

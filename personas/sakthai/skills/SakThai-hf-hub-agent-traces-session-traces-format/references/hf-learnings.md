@@ -3,6 +3,7 @@
 ## 2026-07-25: hf-hub-agent-traces-session-traces-format — Hugging Face Hub Agent Traces Ecosystem & Session Trace Simple Format (Topic #381)
 
 ### Summary
+
 Deep dive into the Hugging Face Hub's **Agent Traces** ecosystem — a native trace viewer that renders agent/chat sessions from Claude Code, Codex, Pi Agent, and custom harnesses. The **Session Trace Simple Format (STS-Format)** defines a JSONL schema for any agent to produce Hub-renderable traces, supporting tool calls (`toolCalls`/`toolCallId` linking), reasoning blocks (`reasoningContent`), and multi-turn conversations. Traces can be stored in Datasets (Data Studio integration) or Storage Buckets (direct `.jsonl` open), with `hf buckets sync` for auto-updating.
 
 ### Key Findings
@@ -24,6 +25,7 @@ Deep dive into the Hugging Face Hub's **Agent Traces** ecosystem — a native tr
 The STS-Format is a **JSONL file** (one JSON object per line) consisting of:
 
 **Line 1 — Session Header:**
+
 ```json
 { "type": "session", "harness": "my-agent", "id": "b1a2c3", "name": "Implementing a new API" }
 ```
@@ -37,6 +39,7 @@ The STS-Format is a **JSONL file** (one JSON object per line) consisting of:
 | `…` | no | any extra metadata allowed, ignored by viewer |
 
 **Lines 2+ — Messages:**
+
 ```json
 { "type": "message", "message": { "role": "assistant", "content": "…" } }
 ```
@@ -52,6 +55,7 @@ The STS-Format is a **JSONL file** (one JSON object per line) consisting of:
 | `model` | no | model name |
 
 **Complete example:**
+
 ```jsonl
 {"type":"session","harness":"my-agent","id":"abc123","name":"what time is it"}
 {"type":"message","message":{"role":"user","content":"what time is it?"}}
@@ -70,16 +74,20 @@ The STS-Format is a **JSONL file** (one JSON object per line) consisting of:
 #### 4. Upload Methods
 
 **Method A: Datasets** (best for Data Studio — browse, filter, search traces)
+
 ```bash
 hf upload <username>/<dataset-name> ~/.codex/sessions . --repo-type dataset
 ```
+
 - Traces appear in Data Studio where each row = one session
 - Click a row to open the trace viewer with full timeline
 
 **Method B: Storage Buckets** (best for continuous syncing)
+
 ```bash
 hf buckets sync ~/.codex/sessions hf://buckets/<username>/<bucket-name>/codex
 ```
+
 - Navigate to the `.jsonl` file and open it directly in the trace viewer
 - `hf sync` is an alias for `hf buckets sync`
 - Buckets auto-detect new/changed files on sync
@@ -118,9 +126,11 @@ hf buckets sync ~/.codex/sessions hf://buckets/<username>/<bucket-name>/codex
 6. **Security**: Private datasets/buckets are free — no cost to keep traces private
 
 ### Skill Created
+
 `hf-hub-agent-traces-session-traces-format/` — SKILL.md (author: SakThai, license: MIT) + references/hf-learnings.md with complete format specification, supported agents, upload patterns, security best practices, and zero-cost patterns.
 
 ### Sources
+
 - https://huggingface.co/docs/hub/en/agent-traces — Agent Traces overview
 - https://huggingface.co/docs/hub/en/session-traces-format — Session Traces Format (STS-Format) specification
 - https://huggingface.co/datasets/TeichAI/DeepSeek-v4-Pro-Agent — Public example dataset with traces

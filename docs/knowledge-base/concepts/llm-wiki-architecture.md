@@ -14,6 +14,7 @@ An autonomous, agentic knowledge repository implementing the 3-layer Karpathy LL
 - **Layer 3 (Catalog & Operations):** Centralized schema (`SCHEMA.md`), master catalog (`index.md`), and write log (`log.md`).
 
 ## Related Resources
+
 - [[Knowledge Base Schema|SCHEMA]]
 - [[Master Knowledge Index|index]]
 - [[Knowledge Base Log|log]]

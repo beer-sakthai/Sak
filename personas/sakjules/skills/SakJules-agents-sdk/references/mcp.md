@@ -77,11 +77,13 @@ await this.removeMcpServer(serverId);
 Use `McpAgent` from the SDK to create an MCP server.
 
 **Install dependencies:**
+
 ```bash
 npm install @modelcontextprotocol/sdk zod
 ```
 
 **Wrangler config:**
+
 ```jsonc
 {
   "durable_objects": {
@@ -92,6 +94,7 @@ npm install @modelcontextprotocol/sdk zod
 ```
 
 **Server implementation:**
+
 ```typescript
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";

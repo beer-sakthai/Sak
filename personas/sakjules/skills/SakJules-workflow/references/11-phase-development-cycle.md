@@ -3,6 +3,7 @@
 Detailed phase breakdown, command mappings, and execution checklists for model and agent lifecycles.
 
 ## 1. The 11-Phase Cycle
+
 1. **Data**: Augmentation, cleaning, and versioning.
 2. **Train**: QLoRA / rsLoRA execution on Kaggle T4 ($0) or free tiers.
 3. **Eval**: Two-tier evaluation (BFCL benchmark + BenchmarkQED / LLM-as-judge).
@@ -16,6 +17,7 @@ Detailed phase breakdown, command mappings, and execution checklists for model a
 11. **Continuous Learning**: Journal entry and skill evolution.
 
 ## 2. Command Lookup Table
+
 | Phase | Core Commands | Validation Trigger |
 |---|---|---|
 | Data | `sakthai dataset audit` | Schema and format validation |

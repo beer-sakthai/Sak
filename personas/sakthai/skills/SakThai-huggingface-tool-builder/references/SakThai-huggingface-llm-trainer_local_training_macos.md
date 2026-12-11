@@ -42,11 +42,13 @@ pip install -U "torch>=2.2" "transformers>=4.40" "trl>=0.12" "peft>=0.10" \
 ```
 
 Verify MPS:
+
 ```bash
 python -c "import torch; print(torch.__version__, '| MPS:', torch.backends.mps.is_available())"
 ```
 
 Optional — configure Accelerate for local Mac (no distributed, no mixed precision, MPS device):
+
 ```bash
 accelerate config
 ```
@@ -157,12 +159,15 @@ PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0 python train_lora_sft.py      # disable MPS
 ```
 
 **Local JSONL format** — chat messages or plain text:
+
 ```jsonl
 {"messages": [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": "Hi!"}]}
 ```
+
 ```jsonl
 {"text": "User: Hello\nAssistant: Hi!"}
 ```
+
 For plain text: `DATA_FILES="file.jsonl" TEXT_FIELD="text" MESSAGES_FIELD="" python train_lora_sft.py`
 
 ### Verify Success

@@ -112,6 +112,7 @@ MathTex(r"""
 ```
 
 Note: `MathTex` wraps content in `align*` by default. Override with `tex_environment` if needed:
+
 ```python
 MathTex(r"...", tex_environment="gather*")
 ```

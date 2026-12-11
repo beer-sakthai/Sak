@@ -21,17 +21,20 @@ Follow the write rules of [`launchdarkly-release-autopilot-settings`](../launchd
 This skill requires the remotely hosted LaunchDarkly MCP server. Installing the LaunchDarkly plugin is the first step: it adds this skill and the MCP server. In Claude Code, run `/plugin marketplace add launchdarkly/ai-tooling`, then `/plugin install launchdarkly@launchdarkly-ai-tooling`. In Cursor, install **LaunchDarkly** from **Settings > Plugins**. Then sign in to the `launchdarkly` server when the client asks.
 
 **Required MCP tools:**
+
 - `get-automations` / `update-automations`: `get-automations` returns the account settings and the repos on the GitHub App install with their mappings; `update-automations` takes `accountWide: true` for account settings or `accountWide: false` with `repo` for one repository
 - `get-member-self`
 
 On a server that has not picked up the Automations rename yet, the same tools are named `get-release-autopilot`, `update-release-autopilot`, and `delete-release-autopilot-repo-settings`; use those names with the same arguments. If a call fails with "this tool has been removed from the server", ask the user to reconnect the LaunchDarkly MCP server so it loads the new tool names, then retry.
 
 **Required for auto-releasing:**
+
 - `get-environment-release-plans` / `create-environment-release-plan` / `update-default-environment-release-plan`: environment release plans (see [Release setup](#release-setup)). These are required only for auto-releasing. If any of them is missing, skip release setup as [Release setup](#release-setup) says, and continue the wizard with the other capabilities
 - [`launchdarkly-release-plans`](../launchdarkly-release-plans/SKILL.md): how to read, choose, create, and set the default for environment release plans and the project's flag release plan.
 - `get-flag-release-plans` / `create-flag-release-plan` / `update-flag-release-plan`: the project's flag release plan. These tools are still reaching accounts. When one is missing, do not skip release setup: the user runs that step's command in their own terminal and pastes the output, as the release plans skill's "User-run commands" says. Do not say that the account lacks flag release plans. If the user skips a command, the plan becomes a follow-up, and the wizard continues.
 
 **Used when available:**
+
 - `get-metrics` and `search-contexts`: the release plans skill uses them before it offers a starter plan
 - `get-projects` (with `projectKey` for one project and its environments): offer project and environment keys as options instead of asking for free text
 

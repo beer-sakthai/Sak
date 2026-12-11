@@ -48,10 +48,12 @@ The Hugging Face Hub calculates rate limits over **5-minute fixed windows** acro
 ## Rate Limit Headers (IETF Draft v9)
 
 When receiving responses from the Hub, inspect these headers:
+
 ```http
 RateLimit: "api";r=980;t=240
 RateLimit-Policy: 1000;w=300
 ```
+
 - `r`: Remaining requests in current window.
 - `t`: Seconds until quota reset.
 - `w`: Window duration in seconds (typically 300s = 5 minutes).
@@ -74,4 +76,5 @@ def call_with_rate_limit_guard(api_call, *args, **kwargs):
 ```
 
 ## References
+
 - Comprehensive deep-dive on rate limit headers and burst handling: [`references/hf-learnings.md`](./references/hf-learnings.md).

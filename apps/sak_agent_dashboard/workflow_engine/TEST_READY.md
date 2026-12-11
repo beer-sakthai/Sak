@@ -1,10 +1,12 @@
 # E2E Test Suite Ready
 
 ## Test Runner
+
 - Command: `python verify.py`
 - Expected: all tests pass with exit code 0
 
 ## Coverage Summary
+
 | Tier | Count | Description |
 |------|------:|-------------|
 | 1. Feature Coverage | 35 | ≥5 tests across 7 feature areas (Schema & Parsing, DAG & Cycles, State Passing & Interpolation, History Store, Concurrency Engine, Retries & Short-Circuiting, CLI Commands) |
@@ -14,6 +16,7 @@
 | **Total** | **50** | Comprehensive unit & integration tests (79 total execution checks in `verify.py`) |
 
 ## Feature Checklist
+
 | Feature | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
 |---------|:------:|:------:|:------:|:------:|
 | Workflow Definition Schema & Parsing (FEAT-ENG-01) | 5 | ✓ | ✓ | Scenario 1..4 |

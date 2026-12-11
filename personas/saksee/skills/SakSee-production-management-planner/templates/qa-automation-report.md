@@ -1,24 +1,27 @@
 # QA Automation Service Report Template (QA Shield)
 
 ## EXECUTIVE SUMMARY
+
 - **Project Status**: [Completed / In Progress / Delayed]
 - **Budget Status**: [Under Budget / On Budget / Over Budget]
-- **Key Accomplishments**: 
+- **Key Accomplishments**:
 - **Major Challenges**:
 - **Client Satisfaction**: [Rating 1-5]
 - **Recommendations**:
 
 ## PROJECT OVERVIEW
-- **Project Name**: 
+
+- **Project Name**:
 - **Service Type**: QA Automation (QA Shield)
-- **Reporting Period**: 
+- **Reporting Period**:
 - **Project Manager**: Beer (House of Sak)
-- **Client**: 
-- **Stakeholders**: 
+- **Client**:
+- **Stakeholders**:
 
 ## SERVICE METRICS
 
 ### Cost Analysis
+
 | Metric | Actual | Budget | Variance | Variance % |
 |--------|--------|--------|----------|------------|
 | Material Costs (Cloud) | $0 | $0 | $0 | 0% |
@@ -29,6 +32,7 @@
 | Client Price | €200-500 | €200-500 | €0 | 0% |
 
 ### QA Performance Metrics
+
 | Metric | Actual | Target | Variance |
 |--------|--------|--------|----------|
 | Test Coverage | % | 90-100% | % |
@@ -39,6 +43,7 @@
 | Maintenance Requests | # | <5 | # |
 
 ### Quality Metrics
+
 | Metric | Actual | Target | Variance |
 |--------|--------|--------|----------|
 | Client Satisfaction | 1-5 | >4.5 | rating |
@@ -47,6 +52,7 @@
 | Support Response Time | hours | <24h | hours |
 
 ### Timeline Metrics
+
 | Milestone | Planned Date | Actual Date | Variance (Days) |
 |-----------|--------------|-------------|-----------------|
 | Project Scoping | | | |
@@ -57,6 +63,7 @@
 | Final Delivery | | | |
 
 ## TEST RESULTS SUMMARY
+
 | Test Suite | Tests Implemented | Tests Passed | Tests Failed | Pass Rate |
 |------------|-------------------|--------------|--------------|-----------|
 | Login Flow | | | | % |
@@ -67,16 +74,19 @@
 | **TOTAL** | | | | **%** |
 
 ## BUG REPORT
+
 | Bug ID | Severity | Description | Status | Resolution |
 |--------|----------|-------------|--------|------------|
 |        |          |             |        |            |
 
 ## RISK ASSESSMENT
+
 | Risk | Probability | Impact | Status | Mitigation |
 |------|-------------|--------|--------|------------|
 |      |             |        |        |            |
 
 ## RESOURCE UTILIZATION
+
 | Resource | Allocated | Used | Utilization % | Notes |
 |----------|-----------|------|---------------|-------|
 | SakSee (QA) | 40 hours | hours | % | |
@@ -84,27 +94,32 @@
 | Beer (Management) | 10 hours | hours | % | |
 
 ## CLIENT FEEDBACK
-- **Positive Feedback**: 
-- **Constructive Feedback**: 
-- **Additional Requests**: 
+
+- **Positive Feedback**:
+- **Constructive Feedback**:
+- **Additional Requests**:
 
 ## LESSONS LEARNED
+
 - **What went well**:
 - **What didn't go well**:
 - **Improvement opportunities**:
 
 ## NEXT STEPS
-1. 
-2. 
-3. 
+
+1.
+2.
+3.
 
 ## RETAINER OPTIONS
+
 - **30-day Maintenance**: €50-150/month for ongoing test maintenance + new flow coverage
 - **Quarterly Reviews**: €100/quarter for test suite updates and improvements
 - **Priority Support**: Included with maintenance package
 
 ## APPROVAL
-- **Prepared by**: 
-- **Reviewed by**: 
-- **Client Approval**: 
+
+- **Prepared by**:
+- **Reviewed by**:
+- **Client Approval**:
 - **Date**:

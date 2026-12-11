@@ -1,12 +1,15 @@
 # HF Learnings: Inference Endpoints — Custom Containers
 
 ## Topic
+
 `hf-inference-endpoints-custom-containers-deep-dive`
 
 ## Date
+
 2026-07-25
 
 ## Sources
+
 - https://huggingface.co/docs/inference-endpoints/en/engines/custom_container — "Deploy with your own container"
 - https://huggingface.co/docs/inference-endpoints/en/guides/configuration — "Configuration"
 - https://huggingface.co/docs/inference-endpoints/en/guides/analytics — "Analytics and Metrics"
@@ -54,6 +57,7 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
 ```
 
 This means:
+
 - Your image is **model-agnostic** — the same container can serve any compatible model
 - You can change the model without rebuilding the image (just re-deploy with a different model repo)
 - Weights download is accelerated by hf_transfer (Rust) and Xet backend
@@ -92,6 +96,7 @@ class ModelManager:
 ```
 
 **Why this pattern:**
+
 - Avoids raw global model/tokenizer objects (no lifecycle control)
 - Eager load on startup, safe unload on shutdown
 - Health check can probe ModelManager to return 503 until model is ready
@@ -223,6 +228,7 @@ Supports registries: Docker Hub, Amazon ECR, Azure ACR, Google GCR.
 ## 5. Endpoint Configuration Reference
 
 ### 5.1 Model Selection
+
 - **Model repo**: The Hub repo whose contents get mounted at `/repository`
 - **Commit revision**: Pin to a specific commit hash for reproducible deployments
 
@@ -256,6 +262,7 @@ Supports registries: Docker Hub, Amazon ECR, Azure ACR, Google GCR.
 **Critical**: Scale-to-zero saves cost but causes cold starts (model reload on first request after idle period). Set min replicas > 0 for production latency requirements.
 
 ### 5.5 Container Configuration
+
 - **Container arguments**: CLI args passed to CMD (e.g., `--workers 2`)
 - **Container command**: Override ENTRYPOINT entirely
 - **Image URL**: Full registry path to your Docker image
@@ -268,9 +275,11 @@ Supports registries: Docker Hub, Amazon ECR, Azure ACR, Google GCR.
 | **Secret env** | Stored encrypted, injected at runtime, never visible in UI |
 
 ### 5.7 Tags
+
 Plain-text labels for filtering/sorting endpoints in dashboard (e.g., `for-testing`, `production`, `team-alpha`).
 
 ### 5.8 Network
+
 - **Internet**: Default — accessible via public endpoint URL with TLS/SSL
 - **AWS PrivateLink**: Restrict to a specific VPC (requires AWS account ID)
 
@@ -313,6 +322,7 @@ curl -X GET "https://api.endpoints.huggingface.cloud/v2/endpoint/{namespace}/{en
 ```
 
 Returns metrics like:
+
 ```
 # HELP latency_distribution Latency distribution
 # TYPE latency_distribution summary
@@ -387,6 +397,7 @@ curl -X POST "https://random-number.region.endpoints.huggingface.cloud/generate"
 | H100 (80GB VRAM) | ~$4.50/h |
 
 **Zero-cost alternatives:**
+
 - **Serverless Inference Providers** — free tier for many models (rate-limited)
 - **ZeroGPU Spaces** — free GPU allocation for Gradio demos
 - **Local inference** — use GGUF models with llama.cpp or Transformers on CPU
@@ -412,7 +423,9 @@ For Beer's use case (no income), custom Inference Endpoints are not viable. Docu
 ---
 
 ## Skill Created
+
 `hf-inference-endpoints-custom-containers/` with:
+
 - `SKILL.md` — topic overview and metadata (author: SakThai, license: MIT)
 - `references/hf-learnings.md` — this full reference
 
@@ -421,6 +434,7 @@ For Beer's use case (no income), custom Inference Endpoints are not viable. Docu
 ## 2026-07-25: Deepening — Custom Router, Updated Official Patterns, Download Pattern (Topic #370 Deepening 1)
 
 ### Sources
+
 - https://huggingface.co/docs/inference-endpoints/en/engines/custom_container (latest)
 - https://huggingface.co/docs/inference-endpoints/en/guides/custom_router (new)
 - https://huggingface.co/docs/inference-endpoints/en/guides/configuration (latest)
@@ -466,6 +480,7 @@ The **Custom Router** feature lets you deploy a custom load-balancing proxy alon
 ```
 
 **How it works:**
+
 1. The **oldest replica** is elected as the **leader** — all requests go to its router
 2. The router decides which replica should handle each request
 3. On scale-up, scale-down, or rolling update, the platform sends an updated list via `POST /_custom_router/set-backends`
@@ -637,6 +652,7 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 Key improvements over earlier versions:
+
 - **`uv lock` step** — must be run before `docker build` to create `uv.lock`
 - **`--no-install-project`** — installs dependencies only, not the project itself, for better caching
 - **Two-layer build** — dependencies layer (`--no-install-project`) cached separately from application code layer
@@ -644,6 +660,7 @@ Key improvements over earlier versions:
 #### 12.3 New `uv lock` Requirement
 
 Before building the Docker image, run `uv lock` in your project directory:
+
 ```bash
 cd my-endpoint/
 uv lock
@@ -664,6 +681,7 @@ The **Download Pattern** advanced setting allows you to specify glob patterns fo
 | **Download Pattern** | Glob pattern(s) for model file selection | `*.safetensors`, `*`, `model-00001-of-*.safetensors` |
 
 Use cases:
+
 - **Selective download**: Only download specific shards for large models
 - **Exclude non-essential files**: Skip `.gitignore`, `README.md`, etc. to reduce download time
 - **Custom format**: Only download files in a specific format (e.g., only `.safetensors`, skip `.bin`)
@@ -704,6 +722,7 @@ Endpoints can be in one of these states:
 ### 16. Skill Deepened
 
 Existing skill `hf-inference-endpoints-custom-containers/` deepened with:
+
 - `references/hf-learnings.md` — appended this Deepening section (topics #11–16)
 - `SKILL.md` — already has `author: SakThai` and `license: MIT` (verified)
 - New coverage: Custom Router architecture, contract, configuration, metrics, and building your own router; updated official custom container patterns; Download Pattern; Endpoint States reference

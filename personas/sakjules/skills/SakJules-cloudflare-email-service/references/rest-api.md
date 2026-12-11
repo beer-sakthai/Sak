@@ -120,6 +120,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/s
 ```
 
 Attachment fields differ by type:
+
 - **Regular attachment**: `content` (base64), `filename`, `type` (MIME), `disposition: "attachment"`
 - **Inline image**: `content` (base64), `filename`, `type` (MIME), `disposition: "inline"`, `content_id` (referenced in HTML as `cid:<content_id>`)
 

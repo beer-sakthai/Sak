@@ -23,12 +23,14 @@ patch(
 ```
 
 **Why `patch()` for prepend:**
+
 - No tirith blocks (managed tool, not shell command)
 - No temp files — single tool call
 - No race condition — atomic operation
 - Reliable anchor — `# Learning Journal\n\n## ...` is usually unique
 
 **Caveats:**
+
 - Requires the `##` title to be unique across the file. If two entries share the same title, include date or a unique content line in old_string.
 - For large new entries (>50 lines), the patch string becomes unwieldy. Use two-step snippet workflow instead: `write_file` snippet → `cat snippet >> TARGET.md` (but this appends, not prepends — use patch or the Python stdin-redirect approach).
 - `patch()` with newlines in strings needs no escaping in the skill tool (literal newlines work), but in terminal use base64-encode or `printf` with `%b` escapes.
@@ -36,6 +38,7 @@ patch(
 ## Failure Mode — old_string Not Unique (Found N Matches)
 
 The typical anchor `# Learning Journal\n\n---\n\n## 2026-07-30 — Title` can fail with "Found N matches" when:
+
 - The same title string appears elsewhere in the journal (common in long journals)
 - The fuzzy matcher finds partial matches against other content
 - `---\n##` pattern is common enough to collide with other entries
@@ -58,6 +61,7 @@ When a prepend patch succeeds but leaves structural problems, fix incrementally:
 The old entry's `## Title` remains on its own line with no content below it (the content was consumed by the patch match boundary).
 
 **Fix:** Replace the orphaned title with a `---` separator:
+
 ```
 patch(old_string="## 2026-07-30 — Orphaned Title\n\n###", new_string="---\n\n###")
 ```
@@ -67,6 +71,7 @@ patch(old_string="## 2026-07-30 — Orphaned Title\n\n###", new_string="---\n\n#
 The new entry ends abruptly and the old entry content starts right after.
 
 **Fix:** Insert the separator:
+
 ```
 patch(old_string="last line of your new entry\n\n### Old Section",
       new_string="last line of your new entry\n\n---\n\n### Old Section")
@@ -77,6 +82,7 @@ patch(old_string="last line of your new entry\n\n### Old Section",
 Two section headers appear on consecutive lines with no content between (happens when old_string ended at `### What was discovered` and new_string also started with another `###` header).
 
 **Fix:** Remove the duplicate:
+
 ```
 patch(old_string="### What was discovered\n### The Story in Numbers",
       new_string="### The Story in Numbers")
@@ -87,6 +93,7 @@ patch(old_string="### What was discovered\n### The Story in Numbers",
 Text adjacent to the match boundary was silently dropped by fuzzy matching.
 
 **Fix:** Read the affected section, reconstruct the lost content from your session transcript or the original API data, and reinsert with patch():
+
 ```
 patch(old_string="surviving text before the gap\ntext after the gap",
       new_string="surviving text before the gap\nRECONSTRUCTED LOST TEXT\ntext after the gap")
@@ -108,6 +115,7 @@ grep -n "^## " /opt/data/LEARNING_JOURNAL.md | head -3
 ```
 
 Confirm:
+
 - New entry's `##` title is the first heading after `# Learning Journal\n\n---`
 - Exactly one `---` separator between the new entry and the one below it
 - Next entry's `##` title is intact (not corrupted by fuzzy-match boundary overlap)

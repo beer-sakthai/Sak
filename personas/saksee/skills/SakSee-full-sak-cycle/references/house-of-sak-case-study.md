@@ -35,6 +35,7 @@ to provide affordable AI services to small businesses and people who struggle.
 ## Key decisions
 
 ### Pricing
+
 | Service | Price range | Agent |
 |---------|------------|-------|
 | QA Shield | €200–€500/project | SakSee (Playwright) |
@@ -45,6 +46,7 @@ to provide affordable AI services to small businesses and people who struggle.
 | Full House Bundle | €600–€1,600 (30% off) | All 6 |
 
 ### Revenue targets
+
 - Month 1: €300–€500 (1–2 QA projects + 1 retainer)
 - Month 3: €800–€1,200 (3–4 projects + 2 retainers)
 - Month 6: €1,500–€2,000 (steady pipeline + 1 enterprise audit)

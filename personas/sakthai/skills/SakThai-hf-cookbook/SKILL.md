@@ -49,6 +49,7 @@ Based on the [HF Open-Source AI Cookbook](https://huggingface.co/learn/cookbook)
 6. **Enterprise recipes:** also check `/learn/cookbook/enterprise_*` recipes for SSO, serverless inference, dedicated endpoints, and Dev Spaces workflows
 
 ### Latest recipes (July 2026)
+
 - **Concurrent Multi-Config SFT Training with RapidFire AI** — train multiple SFT configs in parallel using RapidFire AI's orchestration layer
 - **Optimizing Language Models with DSPy GEPA** — use DSPy's Generalized Exploration Policy Algorithm for prompt/program optimization
 - **Efficient Online Training with GRPO and vLLM in TRL** — combine GRPO (Group Relative Policy Optimization) with vLLM for fast rollout generation during online RL training
@@ -57,6 +58,7 @@ Based on the [HF Open-Source AI Cookbook](https://huggingface.co/learn/cookbook)
 - **TRL GRPO Reasoning with Advanced Reward** — advanced reward shaping for GRPO-based reasoning training
 
 ### Enterprise recipes
+
 - `enterprise_cookbook_overview` — overview of enterprise HF Hub features
 - `enterprise_cookbook_dev_spaces` — using Spaces in enterprise dev workflows
 - `enterprise_hub_serverless_inference_api` — serverless inference via HF Hub API
@@ -78,9 +80,11 @@ Based on the [HF Open-Source AI Cookbook](https://huggingface.co/learn/cookbook)
 ```bash
 curl -sL https://huggingface.co/learn/cookbook | grep -oP 'recipe-\w+' | head -5
 ```
+
 Returns the first few recipe IDs from the cookbook page.
 
 Check the GitHub repo for the latest notebooks:
+
 ```bash
 curl -sL https://api.github.com/repos/huggingface/cookbook/contents | jq -r '.[].name'
 ```

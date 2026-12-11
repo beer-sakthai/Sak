@@ -6,6 +6,7 @@
 ## The Problem
 
 Instagram's `INSTAGRAM_POST_IG_USER_MEDIA` requires images via either:
+
 - `image_url` — a clean public HTTPS URL with NO query parameters
 - `image_file` — a Composio internal S3 reference (`s3key`)
 
@@ -14,6 +15,7 @@ Google Drive download links always include query parameters (?id=...&export=down
 ## Full Pipeline (confirmed working)
 
 ### Step 1: Find the image in Drive
+
 ```bash
 GOOGLEDRIVE_FIND_FILE
   q: "mimeType contains 'image/' and trashed = false"
@@ -23,6 +25,7 @@ GOOGLEDRIVE_FIND_FILE
 ```
 
 ### Step 2: Download via authenticated API
+
 ```json
 {
   "tool_slug": "GOOGLEDRIVE_DOWNLOAD_FILE",
@@ -33,6 +36,7 @@ GOOGLEDRIVE_FIND_FILE
 ```
 
 Response structure:
+
 ```json
 {
   "id": "<file-id>",
@@ -49,16 +53,19 @@ Response structure:
 ### Step 3: Extract s3key from s3url
 
 The s3url format is:
+
 ```
 https://temp.<bucket>.r2.cloudflarestorage.com/<ACCOUNT_ID>/<TOOLKIT>/<TOOL_SLUG>/response/<HASH>?X-Amz-...
 ```
 
 The s3key is the path **after the leading slash**:
+
 ```
 <ACCOUNT_ID>/<TOOLKIT>/<TOOL_SLUG>/response/<HASH>
 ```
 
 Python extraction:
+
 ```python
 from urllib.parse import urlparse
 parsed = urlparse(s3url)
@@ -67,6 +74,7 @@ s3key = parsed.path.lstrip('/')
 ```
 
 ### Step 4: Create Instagram container
+
 ```json
 {
   "tool_slug": "INSTAGRAM_POST_IG_USER_MEDIA",
@@ -83,6 +91,7 @@ s3key = parsed.path.lstrip('/')
 ```
 
 ### Step 5: Publish
+
 ```json
 {
   "tool_slug": "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH",

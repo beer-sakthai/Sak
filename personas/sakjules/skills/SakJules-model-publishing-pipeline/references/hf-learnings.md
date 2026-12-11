@@ -464,24 +464,31 @@ else:
 ## 9. Common Pitfalls
 
 ### Pitfall 1: `create_repo` without `exist_ok=True` in scripts
+
 Always use `exist_ok=True` in automation scripts. Without it, a second run crashes with `HTTPError: 409 Client Error`.
 
 ### Pitfall 2: Uploading to wrong `path_in_repo`
+
 `path_in_repo="."` uploads to root. `path_in_repo="./subdir"` creates a subfolder. For sharded models, keep them at root with `path_in_repo="."`.
 
 ### Pitfall 3: LFS file limits
+
 Free HF accounts have limited LFS storage (5GB for models). Uploading large GGUF files (>5GB) may hit storage limits. Use `hf upload-large-folder` or the bucket API for >5GB files.
 
 ### Pitfall 4: No card = poor discoverability
+
 Models without cards (README.md with YAML front matter) don't appear in HF Hub search properly. Always push a card with pipeline_tag, license, and tags.
 
 ### Pitfall 5: Model card YAML format strictness
+
 The `license` and `tags` fields in YAML must use the exact identifiers HF recognizes. Invalid values cause the card to render without metadata in the web UI.
 
 ### Pitfall 6: `create_commit` with no operations fails
+
 `api.create_commit()` with an empty `operations` list raises an error. Always check `if ops:` before calling.
 
 ### Pitfall 7: Moving repos breaks existing URLs
+
 `move_repo()` changes the repo_id. All existing URLs, git remotes, and cached references break. Use sparingly and update all references.
 
 ---

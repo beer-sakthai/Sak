@@ -255,4 +255,3 @@ sakthai gateway models --url http://127.0.0.1:8080
 # Quick chat test via the gateway
 sakthai gateway chat "Tell me your role" --model sakjules --stream
 ```
-

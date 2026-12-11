@@ -3,9 +3,11 @@
 ## 2026-07-25: hf-data-studio-sql-console-deep-dive — Hugging Face Data Studio & SQL Console Complete Reference
 
 ### Summary
+
 Comprehensive deep-dive into Hugging Face's **Data Studio** and its **SQL Console** — the in-browser DuckDB SQL query engine for analyzing Hub datasets at zero cost. Covers the DuckDB WASM architecture, the SQL Console CRUD embeds API, the `hf://` protocol integration with DuckDB CLI, the `hf datasets sql` wrapper, natural language to SQL via HuggingChat integration, leakage detection, column profiling, Storage Bucket querying, and best practices for programmatic dataset analysis without downloading the full dataset.
 
 ### Sources
+
 - HF Hub Data Studio docs: https://huggingface.co/docs/hub/en/datasets-viewer
 - Dataset viewer analyze guide: https://huggingface.co/docs/dataset-viewer/en/analyze_data
 - Dataset viewer DuckDB guide: https://huggingface.co/docs/dataset-viewer/en/duckdb
@@ -57,6 +59,7 @@ Your browser
 ```
 
 **Key characteristics**:
+
 - **Zero cost** — queries execute in YOUR browser, NOT on HF servers
 - **No data egress** — Parquet data streams directly from HF's CDN
 - **SQL dialect** — Full DuckDB SQL (PostgreSQL-compatible)
@@ -128,6 +131,7 @@ hf datasets sql "SELECT * FROM dataset LIMIT 5" \
 **Under the hood**: `hf datasets sql` translates the query into DuckDB SQL and runs it against the dataset's Parquet files on HF's servers. It uses the datasets-server API to discover the Parquet file locations, then streams and queries them.
 
 **Available options**:
+
 | Flag | Description |
 |------|-------------|
 | `--dataset` | Dataset ID (e.g. `codeparrot/codecomplex`) |
@@ -152,11 +156,13 @@ SELECT * FROM 'hf://datasets/codeparrot/codecomplex';
 ```
 
 **How it works**:
+
 - The `huggingface` DuckDB extension leverages the HF datasets-server API
 - It discovers Parquet files for the specified dataset
 - Queries run server-side on the Parquet files (pushdown predicates applied)
 
 **Installation of the extension**:
+
 ```bash
 # DuckDB CLI
 duckdb -c "INSTALL huggingface FROM community; LOAD huggingface; SELECT * FROM 'hf://datasets/codeparrot/codecomplex' LIMIT 10;"
@@ -170,6 +176,7 @@ print(result)
 ```
 
 **Supported URI patterns**:
+
 - `hf://datasets/<owner>/<dataset>` — default config and split
 - `hf://datasets/<owner>/<dataset>?split=train` — specific split
 - `hf://datasets/<owner>/<dataset>?config=<subset>` — specific subset
@@ -204,11 +211,13 @@ The embeds have a CRUD-style API:
 | `DELETE` | `/studio/embeds/<id>` | Delete a saved embed |
 
 **Share a query link**:
+
 ```
 https://huggingface.co/datasets/codeparrot/codecomplex/studio?query=SELECT%20label%2C%20COUNT(*)%20FROM%20dataset%20GROUP%20BY%20label
 ```
 
 **Load a specific row**:
+
 ```
 https://huggingface.co/datasets/nyu-mll/glue/studio/mrpc/test/241
 ```
@@ -385,12 +394,14 @@ Data Studio is built on top of the Dataset Viewer REST API endpoints:
 ### 13. Best Practices & Tips
 
 **Performance**:
+
 - Always `LIMIT` your queries during exploration — some datasets are 100M+ rows
 - Use `WHERE` clauses with indexed columns (string columns with `==` comparisons)
 - Avoid `SELECT *` on wide datasets with many columns
 - Prefer aggregation pushdown: `SELECT COUNT(*)` is much faster than loading all rows
 
 **Common pitfalls**:
+
 - DuckDB is **case-insensitive** for keywords but **case-sensitive** for column names
 - The `dataset` table name is the default alias — use it unless you define others
 - Column names with special characters need double-quoting: `"column-name"`
@@ -398,6 +409,7 @@ Data Studio is built on top of the Dataset Viewer REST API endpoints:
 - Some DuckDB extensions (fuzzy matching, spatial, etc.) are NOT loaded in the WASM build
 
 **Power user tips**:
+
 - Use `DESCRIBE dataset` to see column names and types
 - Use `SUMMARIZE dataset` for a quick statistical profile of every column
 - Join multiple splits: `SELECT * FROM dataset_train UNION ALL SELECT * FROM dataset_test`
@@ -421,6 +433,7 @@ Data Studio is built on top of the Dataset Viewer REST API endpoints:
 | Storage Bucket queries | **Free** | Direct DuckDB read_parquet |
 
 **Beer's practical use**:
+
 - Analyze any HF dataset without downloading GBs of data
 - Use `hf datasets sql` for quick scriptable analysis in cron jobs
 - Check data leakage between splits before training

@@ -228,6 +228,7 @@ self.play(tracker.animate.set_value(10), run_time=5, rate_func=linear)
 ## Domain-specific patterns
 
 ### ML papers
+
 - Show data flow through the model (animated pipeline)
 - Training curves with `ValueTracker`
 - Attention heatmaps as colored grids
@@ -235,12 +236,14 @@ self.play(tracker.animate.set_value(10), run_time=5, rate_func=linear)
 - Loss landscape as 3D surface with gradient descent dot
 
 ### Physics/math papers
+
 - Use `LinearTransformationScene` for linear algebra
 - Vector fields with `ArrowVectorField` / `StreamLines`
 - Phase spaces with `NumberPlane` + trajectories
 - Wave equations with time-parameterized plots
 
 ### Systems/architecture papers
+
 - Pipeline diagrams built progressively
 - `ShowPassingFlash` for data flow along arrows
 - `ZoomedScene` for zooming into components

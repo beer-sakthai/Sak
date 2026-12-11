@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `huggingface:Qwen/Qwen3-Coder-30B-A3B-Instruct` ([`config/config.yaml`](./config/config.yaml)) |
 | **Fallback Engine** | `ollama-cloud:gpt-oss:120b` (`https://ollama.com/v1`) |
-| **Skill Inventory** | **64 Overlay Skills + 19 Shared Skills** (83 total skills) |
+| **Skill Inventory** | **64 Overlay Skills + 24 Shared Skills** (88 total skills) |
 | **Primary Workspace Skills** | `SakKing-subagent-driven-development`, `SakKing-coding-tdd`, `SakKing-executing-plans`, `SakKing-systematic-debugging` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `run_command`, `view_file`, `replace_file_content`, `write_to_file`, `invoke_subagent` |
 | **MCP Servers (`config/mcp.json`)** | `playwright` (`@playwright/mcp@0.0.83`), `chrome-devtools` (`chrome-devtools-mcp@1.10.1`), `hf-media` (`@llmindset/mcp-hfspace@0.5.4`), `stepsecurity` (Remote SSE), `microsoft365` (Remote HTTP `https://microsoft365.mcp.claude.com/mcp`, read-only tool allowlist, requires `MS365_MCP_TOKEN`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) |
@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/sakking` (`beer-sakthai/sakking-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **First Deputy Lead (Deputy 1)**: Steps in when **SakThai** hits Critical charge (`<20%`). Checks own charge before activating; escalates to Deputy 2 (**SakTan**) if also Critical.
 - **TDD & Execution Engine**: Executes red-green-refactor cycles, multi-step CLI tasks, and depth-bounded cross-persona delegation (`DEFAULT_MAX_DELEGATION_DEPTH = 2`).
 - **Break-Glass Hub Access**: Authorized to execute emergency Hugging Face Hub writes only when `--tag emergency-hf-delegate` or `--tag quorum-approved` (co-signed by SakKing and SakTan) is verified in shared family memory.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - Shell execution requires explicit opt-in (`SAKTHAI_SHELL_ALLOW`) and passes through `DataLossGuardrail`.

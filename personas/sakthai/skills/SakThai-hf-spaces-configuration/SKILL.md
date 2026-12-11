@@ -58,12 +58,14 @@ Hugging Face Spaces are configured through a YAML block at the top of the `READM
 ## Hardware Flavors
 
 ### CPU
+
 | Flavor | vCPU | RAM | Disk | Price |
 |--------|------|-----|------|-------|
 | `cpu-basic` | 2 | 16 GB | 50 GB | Free |
 | `cpu-upgrade` | 8 | 32 GB | 50 GB | $0.03/hr |
 
 ### GPU
+
 | Flavor | vCPU | RAM | VRAM | Disk | Price |
 |--------|------|-----|------|------|-------|
 | `t4-small` | 4 | 15 GB | 16 GB | 50 GB | $0.40/hr |
@@ -98,6 +100,7 @@ Spaces expose these environment variables at runtime:
 | `SPACE_CREATOR_USER_ID` | `6032802e...` | Original creator user ID |
 
 With OAuth enabled, additional variables:
+
 | Variable | Description |
 |----------|-------------|
 | `OAUTH_CLIENT_ID` | OAuth client ID |
@@ -108,18 +111,21 @@ With OAuth enabled, additional variables:
 ## SDK-Specific Behavior
 
 ### Gradio Spaces
+
 - Default `sdk: gradio` with auto-detection from `app.py`
 - Version pin via `sdk_version` (supports all Gradio versions)
 - Gradio 5/6 fully supported
 - requires paid plan (except ZeroGPU free tier)
 
 ### Docker Spaces
+
 - `sdk: docker` with custom Dockerfile
 - `app_port` defaults to 7860
 - Full flexibility for any framework
 - Requires paid plan
 
 ### Static Spaces
+
 - `sdk: static` with `app_file` pointing to HTML
 - `app_build_command` runs at build time via Jobs
 - Build output stored in `refs/convert/build`
@@ -127,6 +133,7 @@ With OAuth enabled, additional variables:
 - Use `app_file: dist/index.html` with build commands
 
 ### Streamlit Spaces
+
 - `sdk: streamlit` (auto-configured)
 - Standard Streamlit configuration
 - Requires paid plan
@@ -175,6 +182,7 @@ Enables `SharedArrayBuffer` and other powerful features. All values must be lowe
 ## Programmatic Hardware Configuration
 
 Via `huggingface_hub`:
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -190,6 +198,7 @@ api.duplicate_space(
 ```
 
 ## Sources
+
 - HF Spaces Configuration Reference: https://huggingface.co/docs/hub/en/spaces-config-reference
 - HF Spaces GPU Upgrades: https://huggingface.co/docs/hub/en/spaces-gpus
 - HF Spaces Overview: https://huggingface.co/docs/hub/en/spaces-overview

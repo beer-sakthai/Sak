@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `huggingface:deepseek-ai/DeepSeek-V4.1-Flash` ([`config/config.yaml`](./config/config.yaml)) |
 | **Fallback Engine** | `ollama-cloud:gpt-oss:120b` (`https://ollama.com/v1`) |
-| **Skill Inventory** | **98 Overlay Skills + 19 Shared Skills** (117 total skills) |
+| **Skill Inventory** | **98 Overlay Skills + 24 Shared Skills** (122 total skills) |
 | **Primary Workspace Skills** | `SakSee-chrome-devtools-cli`, `SakSee-playwright-visual-snapshot-regression`, `Sak-ocr-and-documents` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `run_command`, `view_file`, `read_url_content`, `search_web` |
 | **MCP Servers (`config/mcp.json`)** | `playwright` (`@playwright/mcp@0.0.83`), `chrome-devtools` (`chrome-devtools-mcp@1.10.1`), `microsoft365` (Remote HTTP `https://microsoft365.mcp.claude.com/mcp`, read-only tool allowlist, requires `MS365_MCP_TOKEN`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) |
@@ -27,6 +27,7 @@
 | **Standalone Export Target** | `build/agent-repos/saksee` (`beer-sakthai/saksee-agent`) |
 
 ### Lane Boundaries & Authority
+
 - **Live Web & Browser Specialist (Deputy 3)**: Owns live web browsing, Playwright automation, Chrome DevTools inspection, visual snapshot regression, and OCR extraction.
 - **Monitoring Cache & Provenance**: Every live web extraction writes a `monitoring-result` note with an explicit `retrieved_at` ISO timestamp to shared memory so siblings never re-scrape the same target.
 - **Rate-Limit Ban Escalation**: Logs `rate-limit-ban` observations per domain for **SakTan** to tally and retire blocking domains.
@@ -101,6 +102,7 @@ export OPENAI_API_KEY=sk-...          # GEPA default models are openai/*
 Everything else (`--iterations`, `--optimizer-model`, `--eval-source`, `--run-tests`, …) is forwarded verbatim to `python -m evolution.skills.evolve_skill`.
 
 ### Safety Invariants
+
 - The live agent is **never** modified unless you pass `--apply`. By default the evolved skill only lands as a PR on the agent's skills repo for review.
 - Only the `skills/` tree is published; `.env`, auth, tokens, and secrets are excluded from every push. Skills repos are created **private**.
 - All MCP servers (`@playwright/mcp@0.0.83`, `chrome-devtools-mcp@1.10.1`) use pinned versions; `@latest` is forbidden.

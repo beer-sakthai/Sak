@@ -90,7 +90,7 @@ Audio files: wav, mp3, flac, ogg. Model expects 16kHz mono — resample if neede
 
 ### Audio Classification Models
 
-| Model | Parameters | Tasks | 
+| Model | Parameters | Tasks |
 |-------|-----------|-------|
 | `facebook/wav2vec2-base` | 95M | General audio events |
 | `MIT/ast-finetuned-audioset-10-10-0.2` | 87M | AudioSet (527 classes) |

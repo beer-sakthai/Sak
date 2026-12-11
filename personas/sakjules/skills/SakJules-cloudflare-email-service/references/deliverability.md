@@ -30,6 +30,7 @@ See the [suppressions docs](https://developers.cloudflare.com/email-service/conc
 ## Your Responsibilities
 
 ### Content
+
 - Include both HTML and plain text versions
 - Use a recognizable sender name: `{ email: "noreply@app.com", name: "My App" }`
 - Write honest subject lines — avoid ALL CAPS, excessive punctuation
@@ -37,11 +38,13 @@ See the [suppressions docs](https://developers.cloudflare.com/email-service/conc
 - Use full URLs from your domain — avoid URL shorteners
 
 ### List Quality
+
 - Validate email addresses before sending
 - Implement double opt-in for subscriptions
 - Honor unsubscribe requests promptly
 
 ### Transactional Only
+
 Email Service is for **transactional email** (triggered by user actions: signups, password resets, order confirmations). Marketing/bulk campaigns are not permitted — use a dedicated marketing platform.
 
 ## Monitoring Deliverability

@@ -364,6 +364,7 @@ results = evaluate_model(eval_data, pipe)
 ## Procedure
 
 1. **Load a model and tokenizer:**
+
    ```python
    from transformers import AutoModelForCausalLM, AutoTokenizer
    model = AutoModelForCausalLM.from_pretrained("microsoft/Phi-3-mini-4k-instruct")
@@ -371,6 +372,7 @@ results = evaluate_model(eval_data, pipe)
    ```
 
 2. **Run inference:**
+
    ```python
    inputs = tokenizer("Hello, I am", return_tensors="pt")
    outputs = model.generate(**inputs, max_new_tokens=50)
@@ -378,12 +380,14 @@ results = evaluate_model(eval_data, pipe)
    ```
 
 3. **Load a dataset:**
+
    ```python
    from datasets import load_dataset
    dataset = load_dataset("imdb", split="train")
    ```
 
 4. **Fine-tune with Trainer:**
+
    ```python
    from transformers import Trainer, TrainingArguments
    training_args = TrainingArguments(output_dir="./results", num_train_epochs=3)
@@ -392,12 +396,14 @@ results = evaluate_model(eval_data, pipe)
    ```
 
 5. **Share to Hub:**
+
    ```python
    model.push_to_hub("your-username/model-name")
    tokenizer.push_to_hub("your-username/model-name")
    ```
 
 6. **Build a Gradio demo:**
+
    ```python
    import gradio as gr
    gr.Interface(fn=predict, inputs="text", outputs="text").launch()

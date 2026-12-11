@@ -78,6 +78,7 @@ curl -sL -o /dev/null -w "%{http_code} %{size_download} %{content_type}" \
 The API response's `usedStorage` field gives the **entire repo** storage, not just the model weights. The redirect-following curl gives you the exact file size of `model.safetensors` specifically.
 
 For a 1.5B BF16 model (~1.54B parameters × 2 bytes = ~3.08 GB):
+
 - Model file (actual): ~3,087,467,144 bytes (~2.88 GiB)
 - Repo total (usedStorage): ~3,098,889,036 bytes (~2.89 GiB)
 

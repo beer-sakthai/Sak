@@ -280,7 +280,6 @@ build is warning-free — both of the warnings it used to emit were real deploy
 faults, and both are fixed rather than silenced; see
 [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-
 ## Keyboard
 
 | Key | Does |

@@ -3,10 +3,12 @@
 ## Accessing Profile Data
 
 **Via API (read-only, requires HF_TOKEN):**
+
 ```python
 GET https://huggingface.co/api/whoami-v2
 Authorization: Bearer $HF_TOKEN
 ```
+
 Returns: id, name, fullname, email, avatarUrl, isPro, orgs[], bio, websiteUrl, signup (github, homepage, linkedin, twitter, bluesky, details)
 
 **Via browser:**
@@ -35,11 +37,13 @@ Navigate to `https://huggingface.co/<username>` — the page HTML contains a JSO
 ## Update Capability
 
 **Can NOT update via API or tools:**
+
 - Hugging Face offers no public REST/PATCH endpoint for profile edits (browser-based bot detection blocks automation)
 - The `/settings/profile` page is behind CloudFront WAF — automated browsers get 403
 - No Composio toolkit exists for Hugging Face at all
 
 **Manual updates required at:** https://huggingface.co/settings/profile
+
 - Bio text (1000 char max)
 - AI & ML interests (comma-separated tags)
 - Social links (GitHub, LinkedIn, Twitter/X, Bluesky)

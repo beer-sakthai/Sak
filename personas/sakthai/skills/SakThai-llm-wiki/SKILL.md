@@ -24,6 +24,7 @@ summarizes, cross-references, files, and maintains consistency.
 ## When This Skill Activates
 
 Use this skill when the user:
+
 - Asks to create, build, or start a wiki or knowledge base
 - Asks to ingest, add, or process a source into their wiki
 - Asks a question and an existing wiki is present at the configured path
@@ -83,6 +84,7 @@ read_file "$WIKI/log.md" offset=<last 30 lines>
 ```
 
 Only after orientation should you ingest, query, or lint. This prevents:
+
 - Creating duplicate pages for entities that already exist
 - Missing cross-references to existing content
 - Contradicting the schema's conventions
@@ -162,9 +164,11 @@ and flag drift when it has changed. Compute over the body only (everything after
 `---`), not the frontmatter itself.
 
 ## Tag Taxonomy
+
 [Define 10-20 top-level tags for the domain. Add new tags here BEFORE using them.]
 
 Example for AI/ML:
+
 - Models: model, architecture, benchmark, training
 - People/Orgs: person, company, lab, open-source
 - Techniques: optimization, fine-tuning, inference, alignment, data
@@ -174,6 +178,7 @@ Rule: every tag on a page must appear in this taxonomy. If a new tag is needed,
 add it here first, then use it. This prevents tag sprawl.
 
 ## Page Thresholds
+
 - **Create a page** when an entity/concept appears in 2+ sources OR is central to one source
 - **Add to existing page** when a source mentions something already covered
 - **DON'T create a page** for passing mentions, minor details, or things outside the domain
@@ -181,32 +186,41 @@ add it here first, then use it. This prevents tag sprawl.
 - **Archive a page** when its content is fully superseded — move to `_archive/`, remove from index
 
 ## Entity Pages
+
 One page per notable entity. Include:
+
 - Overview / what it is
 - Key facts and dates
 - Relationships to other entities ([[wikilinks]])
 - Source references
 
 ## Concept Pages
+
 One page per concept or topic. Include:
+
 - Definition / explanation
 - Current state of knowledge
 - Open questions or debates
 - Related concepts ([[wikilinks]])
 
 ## Comparison Pages
+
 Side-by-side analyses. Include:
+
 - What is being compared and why
 - Dimensions of comparison (table format preferred)
 - Verdict or synthesis
 - Sources
 
 ## Update Policy
+
 When new information conflicts with existing content:
+
 1. Check the dates — newer sources generally supersede older ones
 2. If genuinely contradictory, note both positions with dates and sources
 3. Mark the contradiction in frontmatter: `contradictions: [page-name]`
 4. Flag for user review in the lint report
+
 ```
 
 ### index.md Template

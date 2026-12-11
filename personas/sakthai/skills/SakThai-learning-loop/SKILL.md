@@ -38,6 +38,7 @@ Each iteration builds on the previous — fix what the eval found, improve the d
 ## The 5-Iteration Plan
 
 ### Iteration 1: Baseline — Merge & Measure v2
+
 ```
 Goal:   Complete the unfinished v2 model
 Data:   sakthai-combined-v7 + irrelevance-supplement (existing)
@@ -45,9 +46,11 @@ Train:  Already trained (v2 LoRA exists) — just merge + eval
 Eval:   Run on bench-v2
 Action: Merge LoRA → model.safetensors → upload → benchmark
 ```
+
 **Success metric**: Selection accuracy > 48.2% (v1 1.5B baseline)
 
 ### Iteration 2: rsLoRA + All-Module Tuning
+
 ```
 Goal:   Retrain 1.5B with the v2 recipe but fix known issues
 Data:   sakthai-combined-v7 + irrelevance-supplement
@@ -56,9 +59,11 @@ Train:  rsLoRA enabled, all 7 linear targets, dropout 0.05
 Eval:   Run on bench-v2 + BenchmarkQED AutoE
 Action: Compare vs Iteration 1. Did rsLoRA help? Did all-module targeting help?
 ```
+
 **Success metric**: Selection accuracy > Iteration 1
 
 ### Iteration 3: Pure Tool-Calling Data (no chat dilution)
+
 ```
 Goal:   Fix the "larger models underperform" problem
 Data:   Create a filtered dataset — ONLY tool-calling examples
@@ -67,9 +72,11 @@ Train:  Same hyperparams as Iteration 2
 Eval:   Run on bench-v2
 Action: Compare vs Iteration 2. Does removing chat data improve tool-calling?
 ```
+
 **Success metric**: Selection accuracy > Iteration 2. Ideally > 70%.
 
 ### Iteration 4: Data Augmentation + Hard Negatives
+
 ```
 Goal:   Close the gap to 0.5B (91.2%)
 Data:   Augment with:
@@ -81,9 +88,11 @@ Train:  Same hyperparams
 Eval:   Run on bench-v2 + held-out tools
 Action: Compare vs Iteration 3
 ```
+
 **Success metric**: Selection accuracy > 85%
 
 ### Iteration 5: Production Polish
+
 ```
 Goal:   Publish the best model yet
 Data:   Use best config from Iterations 1-4
@@ -92,6 +101,7 @@ Eval:   Full eval: bench-v2 + BenchmarkQED + cross-model comparison
 Action: Merge → GGUF (Q4_K_M + Q5_K_M) → model card → Space → deploy
         Update HF Collections, publish benchmark results
 ```
+
 **Success metric**: Published model with complete card, Space, GGUF, and > 0 downloads
 
 ## Eval tracking table

@@ -60,6 +60,7 @@ Model Release ──► YAML Frontmatter Extraction (Tags, Pipeline, License)
 ## 3. Reference Documents
 
 For thumbnail URL schemas, badge builders, and verified Open Graph behavior:
+
 - [SEO Card Optimization Guide](./references/seo-card-optimization-guide.md)
 - [Dynamic Badge URLs](./references/dynamic-badge-urls.md)
 - [Verified Open Graph Tag Behavior](./references/verified-og-tag-behavior.md)

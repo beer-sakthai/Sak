@@ -184,6 +184,7 @@ In this case:
   detected`. This is still a Setup Mode completion, not a bypass.
 
 Install component skills only when:
+
 - existing Syncfusion usage is detected, or
 - the user requests new Syncfusion functionality.
 

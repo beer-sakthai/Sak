@@ -95,6 +95,7 @@ def compute_eos_token_mask(self, input_ids, eos_token_id):
 
 The training script lives at `examples/synthid_text/detector_training.py` in the
 transformers repo. Training data pairs:
+
 - Watermarked text → compute g-values using `SynthIDTextWatermarkLogitsProcessor`
 - Unwatermarked text → random g-values sampled from Bernoulli(0.5)
 

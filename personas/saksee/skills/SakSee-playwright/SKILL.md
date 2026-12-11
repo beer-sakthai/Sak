@@ -12,28 +12,35 @@ tags:
 # Playwright Automation
 
 ## Overview
+
 Guidelines for using Playwright via Node.js in the Hermes environment.
 
 ## Runtime: LOCAL on the host (this profile, since 2026-06-20)
+
 This profile now uses `terminal.backend: local` — your shell runs **directly on
 the host** (a WSL2 box with **WSLg**, `DISPLAY=:0`), not in the Modal sandbox.
 That means:
+
 - You can see the **host filesystem** directly — e.g. `~/tmp/pw-poc/`. No need to
   clone into `/tmp`; just `cd` to the real project path.
 - **Real Google Chrome is installed** (`/usr/bin/google-chrome`) and you can run
   **headed** so the window shows up on the laptop:
+
   ```js
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ channel: 'chrome', headless: false });
   ```
+
   Verified: a headed Chrome window opened on the host via Saksee. For
   unattended/CI runs, headless is still fine.
 - Host Node is v24; host browsers cache is `~/.cache/ms-playwright`.
 
 ### Signed-in Chrome (persistent profile)
+
 To act as a **logged-in** user (Google, etc.), do NOT use `launch()` — it starts
 logged out every time. Use a **persistent profile** so cookies survive between
 runs:
+
 ```js
 const { chromium } = require('playwright');
 const ctx = await chromium.launchPersistentContext('/home/sakthai/.pw-chrome-profile', {
@@ -45,6 +52,7 @@ const page = ctx.pages()[0] || await ctx.newPage();
 // ... already signed in; do work ...
 await ctx.close();
 ```
+
 - The profile dir `/home/sakthai/.pw-chrome-profile` is signed in **once by the
   user** via `~/tmp/pw-poc/signin-chrome.js` (a visible window where they enter
   credentials by hand — never script-type passwords). After that, every run that
@@ -57,7 +65,9 @@ The Modal-sandbox notes below apply only if this profile is switched back to
 `backend: modal`.
 
 ## Sandbox runtime (only if backend: modal)
+
 In the Modal sandbox (`nikolaik/python-nodejs:python3.11-nodejs20`, Node 20):
+
 - **No display** — always launch `headless: true`.
 - **Ephemeral container** — browsers install to `/root/.cache/ms-playwright` and
   persist within a session, but a fresh session needs the bootstrap again.
@@ -66,16 +76,21 @@ In the Modal sandbox (`nikolaik/python-nodejs:python3.11-nodejs20`, Node 20):
   sandbox. To work on an existing repo, **`git clone` it into `/tmp` first**; to
   start fresh, create the project under `/tmp`.
 - **One-shot bootstrap** (run once per session, before the first launch):
+
   ```bash
   cd /tmp && npm init -y >/dev/null 2>&1 && npm i playwright@1.61.0 >/dev/null 2>&1
   npx -y playwright@1.61.0 install --with-deps chromium
   ```
+
   `--with-deps` is required — without it Chromium fails with missing `.so` errors.
 - **Alternate headless shell** — in some sandbox configurations the default Chromium binary is not loadable. Use the Playwright headless shell instead:
+
   ```bash
   python -m playwright install chromium-headless-shell
   ```
+
   The binary lands under `~/.cache/ms-playwright/chromium_headless_shell-<ver>/chrome-headless-shell-linux64`. If launch fails with `EACCES`, run `chmod +x` on that binary. Launch with:
+
   ```js
   browser = await chromium.launch({
     headless: true,
@@ -91,9 +106,11 @@ bootstrap completes. Even if a project `.venv` exists, use Node unless the
 user explicitly wants Python.
 
 ## Prerequisites
+
 - Node.js (npm) must be available (checked via `which npm`).
 
 ## Installation
+
 ```bash
 npm install -D playwright
 # After install, fetch browsers (use --with-deps in the sandbox)
@@ -101,32 +118,42 @@ npx playwright install --with-deps chromium
 ```
 
 ## Prerequisites (Linux/WSL)
+
 The browsers need a set of system libraries. On Debian‑based systems install them with:
+
 ```
 apt-get install -y libnspr4 libnss3 libatk-bridge2.0-0 libatk1.0-0 libxshmfence1 libdrm2 libgbm1 libxss1 libxrender1
 ```
+
 These packages were required for the Chrome headless shell.
 
 ## Running a script
+
 1. Save your script to a file, e.g. `script.js`.
 2. Execute it with:
+
    ```bash
    node script.js
    ```
+
    or, for Playwright test files, use:
+
    ```bash
    npx playwright test
    ```
 
 ## Recommended config
+
 Use TypeScript by default. The template `templates/playwright.config.ts` includes
 HTML reporter, one project, and sensible retry/screenshot/video settings.
 Create it with:
+
 ```bash
 cp ~/.hermes/profiles/sakthai/skills/software-development/playwright/templates/playwright.config.ts ./playwright.config.ts
 ```
 
 ## Running tests
+
 ```bash
 # Run suite with list + html reporters
 npx playwright test --reporter=list,html
@@ -136,20 +163,26 @@ npx playwright test --reporter=list,html
 # For CI-style artifacts (JUnit + JSON) explicitly:
 npx playwright test --reporter=list,html,junit,json --junit=test-results/junit.xml --json=test-results/results.json
 ```
+
 HTML report: `playwright-report/index.html`
 
 ## Test project structure
+
 - `tests/*.spec.ts` — Playwright test files
 - `playwright-report/` — HTML report directory
 - `test-results/` — screenshots, videos, error context per failing test
 
 ## Python alternative (verified)
+
 Playwright also works from Python in this sandbox. Use the async API:
+
 ```bash
 python3 -m pip install playwright
 playwright install --with-deps chromium
 ```
+
 Reference snippet:
+
 ```python
 import asyncio
 from playwright.async_api import async_playwright
@@ -166,11 +199,14 @@ asyncio.run(main())
 ```
 
 ## Profiles boundary
+
 When scripts write a new skill, the runtime defaults to `cross_profile: false` for paths under `/home/sakthai/.hermes/`. For the cross-profile playwright-minute learner, set `cross_profile: true` explicitly.
 
 ## Zero-cost QA deliverables
+
 To produce full Playwright test suites, CI-ready configs, and deliverable
 reports at **no monetary cost**:
+
 1. Use the project-local `npx playwright test` runner (open-source).
 2. Store results as HTML report (`playwright-report/`), JUnit XML
    (`test-results/junit.xml`), and JSON (`test-results/results.json`).
@@ -182,7 +218,9 @@ reports at **no monetary cost**:
    placeholder test output.
 
 ## Targeting local apps
+
 When a local server is available:
+
 - Set `baseURL` in `playwright.config.ts` to the local origin.
 - Ensure the server is running and healthy before kicking off the suite
   (curl `/health`, `/api/...`, or `page.goto('/')` smoke probe).
@@ -191,6 +229,7 @@ When a local server is available:
   is confirmed.
 
 ## Visual regression
+
 - Snapshots live under `tests/<file>-spec.ts-snapshots/`.
 - First run: `UPDATE_SNAPSHOTS=1 npx playwright test <suite>` to capture
   baselines.
@@ -199,12 +238,14 @@ When a local server is available:
   before screenshot. `page.waitForSelector('#root', { state: 'attached' })`.
 
 ## Accessibility & matcher caveats
+
 - `toHaveCountGreaterThan(n)` is **not** a built-in Playwright matcher.
   Use: `await expect(await locator.count()).toBeGreaterThan(n)`.
 - Headless environments may skip geolocation tests: guard with
   `if (coords.unsupported || coords.error) test.skip();`.
 
 ## Network timing on local apps
+
 - `waitUntil: 'networkidle'` often times out on local apps with external
   resources (fonts, analytics). Use `domcontentloaded` or rely on
   `page.waitForSelector(...)` for readiness.
@@ -212,6 +253,7 @@ When a local server is available:
   `actionTimeout: 30000`.
 
 ## Report generation
+
 - `html` reporter alone does not guarantee `junit.xml` / `results.json`.
 - Explicitly pass reporters: `--reporter=html,junit,json` **and** set
   `outputDir: 'test-results/'` in config, **or** pass `--junit=... --json=...`
@@ -220,12 +262,15 @@ When a local server is available:
   even when the suite fails.
 
 ## Test recording baseline
+
 Use the companion template `templates/demo.spec.ts` as a starting point for:
+
 - title / text assertions
 - API endpoint validation
 - click + state-change assertions
 
 ## References
+
 - `references/install.md` – detailed install commands and verification steps.
 - `references/test-recording.md` – recorded test run notes, artifacts layout, and rerun checklist.
 - `references/system-chrome.md` – notes on `npx playwright install chrome --with-deps` and `channel: 'chrome'` usage on hosts where default Chromium is unsupported.

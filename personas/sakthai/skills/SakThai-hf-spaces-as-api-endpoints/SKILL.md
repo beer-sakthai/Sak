@@ -31,6 +31,7 @@ Trigger when: user asks about calling Spaces programmatically, using Spaces as A
 Every Gradio Space on Hugging Face automatically exposes a REST API. This means any Space you can use in a browser can also be called programmatically via Python, JavaScript, or plain HTTP (curl).
 
 The API system provides:
+
 - **Auto-generated OpenAPI spec** at `https://{space-subdomain}.hf.space/gradio_api/openapi.json`
 - **Queue-based two-step API** for reliable async execution
 - **Server-Sent Events (SSE)** for streaming results
@@ -260,6 +261,7 @@ ZeroGPU Spaces have daily GPU usage quotas:
 | Team/Enterprise | Extended (pre-paid credits available) |
 
 **Key details:**
+
 - Authenticated requests consume the account's GPU quota
 - Unauthenticated requests use a shared pool with stricter limits
 - PRO+ users can purchase credits at $1/10 min of GPU time

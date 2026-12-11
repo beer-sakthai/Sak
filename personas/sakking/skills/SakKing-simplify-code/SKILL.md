@@ -83,14 +83,17 @@ wider codebase. Each reviewer gets `terminal`, `file`, and `search`
 toolsets (so they can `git`, `read_file`, and `search_files`/grep).
 
 Tell each reviewer to:
+
 - Search the existing codebase for evidence (don't reason from the diff alone).
 - **Apply Chesterton's Fence:** before flagging anything for removal, run
   `git blame` on the line to understand why it exists. If you can't determine
   the original purpose, mark it `confidence: low` — don't guess.
 - Report findings as structured output with confidence and risk:
+
   ```
   file:line → problem → suggested fix | confidence: high/medium/low | risk: SAFE/CAREFUL/RISKY
   ```
+
   - **SAFE** = proven not to affect behavior (unused imports, commented-out
     code, pass-through wrappers). Auto-apply these.
   - **CAREFUL** = improves without changing semantics (rename local variable,

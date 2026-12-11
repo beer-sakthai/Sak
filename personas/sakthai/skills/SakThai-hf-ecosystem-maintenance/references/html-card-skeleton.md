@@ -185,6 +185,7 @@ result = client.<method>(&quot;input&quot;, model=&quot;<author>/<repo>&quot;)
 ## Generating HTML Entities
 
 For emojis in HTML context (inside `<h1>`, `<p>`, `<td>`), use hex entities:
+
 - 🚀 = `&#x1F680;`
 - 🌱 = `&#x1F331;`
 - 🎤 = `&#x1F3A4;`

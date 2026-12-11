@@ -26,6 +26,7 @@ Use model-specific or task-specific paths so siblings never collide:
 ```
 
 Good examples:
+
 - `.eval_results/health-check-lora-adapter.yaml`
 - `.eval_results/health-check-vision-7b.yaml`
 - `.eval_results/health-check-context-1.5b.yaml`
@@ -39,9 +40,11 @@ When you MUST use a shared path (e.g., system hard-codes the filename):
 1. **Upload first** — `upload_file()` / `hf upload` is atomic at the API level. Your content reaches HF correctly even when the local file is being overwritten.
 
 2. **Verify against remote** — fetch the raw URL and confirm YOUR markers:
+
    ```bash
    curl -s "https://huggingface.co/<user>/<repo>/raw/main/.eval_results/health-check.yaml" | grep -c "your-unique-marker"
    ```
+
    If the marker is present, the upload succeeded regardless of local file state.
 
 3. **Ignore the local file** — it's unreliable. The remote HF artifact is the source of truth.

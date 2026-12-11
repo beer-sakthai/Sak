@@ -47,12 +47,14 @@ Two independent layers:
 2. **Application gate:** `sbx-server` checks a per-sandbox `X-Sandbox-Token` on every request
 
 Token derivation:
+
 ```
 nonce = random 128-bit hex  (stored in job label "hf-sandbox-nonce")
 token = HMAC-SHA256(key=your_hf_token, msg="hf-sandbox:" + nonce)
 ```
 
 Consequences:
+
 - Reconnect from anywhere with the same HF token
 - HF token never enters the sandbox (unless `forward_hf_token=True`)
 - Each sandbox has a unique nonce — leaked token compromises one sandbox only
@@ -89,6 +91,7 @@ Creating a sandbox is `mkdir + chown + build ruleset` ≈ 1ms server-side.
 ### Isolation: uid + Landlock
 
 Verified against hostile sandbox A attacking victim B:
+
 - ✅ A cannot read B's `environ` → tokens never leak
 - ✅ A cannot `SIGKILL` / `ptrace` / read B's memory or `0700` home
 - ✅ `/tmp` and `/dev/shm` denied — confined to own home
@@ -96,6 +99,7 @@ Verified against hostile sandbox A attacking victim B:
 - ✅ Cross-sandbox abstract unix sockets blocked (`LANDLOCK_SCOPED_ABSTRACT_UNIX_SOCKET`)
 
 ⚠ **Not a VM substitute:** kernel is shared. Two gaps:
+
 - **Resource DoS:** No cgroup delegation. `RLIMIT_NPROC`/`RLIMIT_AS` bound per-process, but aggressive sandbox can starve neighbours or trip OOM.
 - **Process-list metadata:** A sandbox can see other processes via `/proc` (names, cmdlines) — just can't read/signal them.
 

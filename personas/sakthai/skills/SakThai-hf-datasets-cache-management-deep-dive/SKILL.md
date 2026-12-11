@@ -44,7 +44,9 @@ This skill focuses on the **Datasets Arrow cache** — its architecture, managem
 ## Key Concepts
 
 ### Arrow Cache
+
 When you call `load_dataset()`, the library:
+
 1. Downloads raw source files into the Hub cache (if not cached)
 2. Converts them into Apache Arrow format
 3. Writes Arrow files to the datasets cache directory
@@ -53,13 +55,17 @@ When you call `load_dataset()`, the library:
 Subsequent loads skip re-downloading AND re-converting — they just memory-map the existing Arrow files.
 
 ### Memory Mapping
+
 Datasets uses PyArrow's memory mapping (`pa.memory_map()`) to load cached Arrow files. This means:
+
 - No separate deserialization step — data is accessed directly from disk via virtual memory
 - Multiple processes can share the same mapped memory pages
 - OS handles paging; frequently accessed data stays in RAM, cold data stays on disk
 
 ### Cache File Structure
+
 Each split's processed output is stored as:
+
 ```
 ~/.cache/huggingface/datasets/
   <dataset_name>/
@@ -82,6 +88,7 @@ Each split's processed output is stored as:
 | `HF_DATASETS_OFFLINE` | Disable network access | unset |
 
 ### Precedence
+
 - `HF_DATASETS_CACHE` overrides `HF_HOME/datasets`
 - `HF_HUB_CACHE` overrides `HF_HOME/hub`
 - `HF_HOME` is the broadest — sets both datasets and hub caches
@@ -101,19 +108,24 @@ Use `force_redownload` when the source dataset has been updated or you need a cl
 ## Cache Control in Dataset.map()
 
 ### Per-call control
+
 ```python
 dataset = dataset.map(my_function, load_from_cache_file=False)
 ```
+
 When `True` (default), if a cached output exists for the same function + args + dataset state, it's loaded from cache instead of re-executed. Set to `False` to force re-execution.
 
 ### Global toggle
+
 ```python
 from datasets import disable_caching()
 # All subsequent map() calls re-execute
 ```
 
 ### Cache invalidation
+
 The cache key is a hash of:
+
 - The function's bytecode
 - The function's `__code__.co_code`
 - Input dataset fingerprint
@@ -124,12 +136,14 @@ Change any of these and a new cache entry is created automatically.
 ## Cache Cleanup
 
 ### Per-dataset
+
 ```python
 cleaned = dataset.cleanup_cache_files()
 # Returns number of removed files
 ```
 
 ### Full cleanup
+
 ```bash
 rm -rf ~/.cache/huggingface/datasets
 # Or scoped to a specific dataset:
@@ -137,6 +151,7 @@ rm -rf ~/.cache/huggingface/datasets/<namespace>__<dataset_name>
 ```
 
 ### Automated cleanup strategies
+
 1. Set `HF_DATASETS_CACHE` to a tempdir for disposable workloads
 2. Use `download_mode='force_redownload'` periodically to refresh
 3. Monitor cache size with `du -sh ~/.cache/huggingface/datasets`
@@ -151,11 +166,13 @@ datasets.config.IN_MEMORY_MAX_SIZE = 2 * 1024**3  # 2GB
 ```
 
 Or via environment:
+
 ```bash
 export HF_DATASETS_IN_MEMORY_MAX_SIZE=2000000000
 ```
 
 When set:
+
 - Dataset loads directly into RAM instead of Arrow files
 - No disk I/O for subsequent operations
 - All `map()`, `filter()`, `select()` etc. operate on in-memory data

@@ -56,6 +56,7 @@ Model Garden Query ──► Match Deployment Config (Machine Type / GPU)
 ## 3. Reference Documents
 
 For complete gcloud command recipes, copy-deploy guides, and endpoint manifests:
+
 - [Deployment Commands Reference](./references/deployment_commands.md)
 - [1P Tuned Model Copy & Deployment Guide](./references/copy_deploy_guide.md)
 - [Usage Guidelines](./references/usage.md)

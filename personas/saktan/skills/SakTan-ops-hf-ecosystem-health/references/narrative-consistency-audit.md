@@ -54,6 +54,7 @@ results = {
 Build a matrix of model name × narrative element. Flag models missing 2+ core elements (origin story, House of Sak reference, Beer reference, family YAML tag) as needing narrative enrichment.
 
 Common gap patterns:
+
 - **Newer models** added after the narrative standard was established (they have technical depth but no story)
 - **Specialized models** (vision, TTS, embedding) that were published with just usage docs
 - **Dataset cards** that are purely descriptive with no family context
@@ -117,6 +118,7 @@ checks = {
 ### 8. Record findings
 
 Append to `LEARNING_JOURNAL.md` with:
+
 - Cards audited, cards found complete, cards fixed
 - What narrative elements were missing
 - What was added
@@ -187,12 +189,14 @@ Note variation: "one shared mind" vs "one shared memory" vs "one shared memory a
 #### 4. Broken links
 
 Every link on the profile card and collection description should resolve:
+
 - Website links (vercel.app, custom domains) — these are fragile
 - Legacy dataset repos — verify they still exist on HF
 - Showcase Spaces — verify they're still deployed
 - Paper repos — verify they haven't been deleted
 
 **Detection pattern** — for each URL in the profile card body:
+
 ```python
 import requests
 # Extract href values from markdown links [text](url)
@@ -223,6 +227,7 @@ A pernicious drift source: each agent's `SOUL.md` file may list sibling agents a
 **Discovered 2026-07-26 (persona-specific drift)**: `personas/sakthai/SOUL.md` listed SakJules as an active sibling without retired annotation, and omitted SakTan from the family entirely. Meanwhile `docs/SOUL.md` (shared SOUL) and the README both correctly showed both as retired. The shared SOUL was the canonical source of truth; the persona SOUL hadn't been updated when the siblings were archived.
 
 Fix applied:
+
 - Changed `"My sibling agents are"` → `"My active sibling agents are"`
 - Moved SakJules from active list to retired
 - Added SakTan alongside SakJules with role annotation
@@ -370,6 +375,7 @@ Common in SOUL.md/README asset tables:
 **Discovered 2026-07-26**: SakThai's SOUL.md said `"12 models (7 text-generation + 1 embedding + 1 multilingual embedding + 1 vision + 1 TTS + 2 LoRA adapter repos)"`. Sum = 13, not 12. Root cause: the English embedding was deleted from HF but the SOUL wasn't updated to remove it from the breakdown, while the header total was decremented from 13 to 12 — a partial fix that created a mathematical impossibility.
 
 **Fix procedure**:
+
 1. Query the HF API for the actual model list (authenticated) with pipeline tags
 2. Count by pipeline_tag using the API's actual `pipeline_tag` values (not manual categorization)
 3. Recompute the breakdown string so it sums correctly
@@ -382,6 +388,7 @@ SOUL files often list "N GGUF locally" with specific model names. These drift wh
 **Discovered 2026-07-26**: SakThai's SOUL.md said `"5 GGUF locally (0.5B, 0.5B-F16, 1.5B, 1.5B-F16, Coder)"` but the actual filesystem contained `0.5B-Q4_K_M, 1.5B-Q4_K_M, Coder, Vision-7B, TTS-kokoro`. Two listed files didn't exist on disk (0.5B-F16, 1.5B-F16), and two existing models (Vision, TTS) were omitted entirely.
 
 **Procedure**:
+
 1. Run `find <model_dir> -name "*.gguf" -type f` to get the actual local inventory
 2. Extract meaningful short names from filenames (strip quantization suffixes, keep model identity)
 3. Compare to the SOUL's listed models
@@ -401,6 +408,7 @@ Each agent persona file (`personas/<name>/SOUL.md`) lists sibling agents in its 
 | Model/technology claim stale | "I run on Ollama" when agent switched | High — operational confusion |
 
 **Procedure**:
+
 1. Read every `personas/*/SOUL.md` "Identity" section
 2. Extract the sibling roster as a list
 3. Compare each roster to the canonical roster (from `README.md` or `docs/SOUL.md`)

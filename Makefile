@@ -1,5 +1,5 @@
 .PHONY: help compose-personas sync-personas export-agent-repos export-agent-repo test lint mutation \
-	dashboard-dev dashboard-test contract-types system-snapshot readme-metrics
+	dashboard-dev dashboard-test contract-types system-snapshot readme-metrics docs-lint docs-links
 
 help:
 	@echo "SakThai Agent v2 - Workspace Operations"
@@ -15,6 +15,8 @@ help:
 	@echo "  make contract-types  - Regenerate the dashboard TypeScript types from web/contracts.py"
 	@echo "  make system-snapshot - Regenerate the dashboard System view's repo snapshot"
 	@echo "  make readme-metrics  - Regenerate docs/metrics-snapshot.json from tree"
+	@echo "  make docs-lint       - Lint every tracked *.md with markdownlint-cli2 (the gate)"
+	@echo "  make docs-links      - Report unresolved relative Markdown links/anchors (advisory)"
 	@echo "  make dashboard-test  - Lint, build, typecheck and test apps/sak_agent_dashboard"
 	@echo "  make dashboard-dev   - Run the web API (:3001) and the dashboard (:3000) together"
 
@@ -86,6 +88,22 @@ system-snapshot:
 
 readme-metrics:
 	@uv run --frozen python scripts/gen_readme_metrics.py
+
+# -- docs --------------------------------------------------------------------
+
+# docs-lint is the enforceable Markdown gate: markdownlint-cli2 over every
+# tracked *.md, honoring .markdownlint-cli2.jsonc (structure + correctness,
+# cosmetic style left alone). Pinned to the validated version via npx; not yet
+# wired into CI (keeps the required-check surface untouched).
+docs-lint:
+	@npx --yes markdownlint-cli2@0.24.2 "**/*.md"
+
+# docs-links is advisory, not a gate: a hermetic, offline checker for
+# unresolved relative links and cross-file heading anchors. It still reports
+# pre-existing broken links across the tree, so it is run on demand rather than
+# gating.
+docs-links:
+	@python3 scripts/check_markdown_links.py
 
 # The same sequence .github/workflows/apps.yml runs. Build precedes typecheck
 # because next-env.d.ts imports ./.next/types/*.d.ts, which only exists after

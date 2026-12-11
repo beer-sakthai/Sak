@@ -20,6 +20,7 @@ Unlike GitHub (where a fork creates a linked upstream/downstream relationship), 
 The only trace of origin is that the git history itself contains the original commits. If a user deletes their fork, the parent repo is unaffected, and vice versa.
 
 **Implication:** To "sync" a fork with upstream changes, you must either:
+
 1. **Re-fork** (`duplicate_repo` again — overwrites the old fork)
 2. **Use git** (add upstream remote, fetch, rebase/merge, push)
 3. **Selective file copy** (`copy_files` or `hf repos cp` for individual changed files)
@@ -31,6 +32,7 @@ The only trace of origin is that the git history itself contains the original co
 *(Full details already documented in previous entry — this section adds CLI perspective and practical workflows.)*
 
 **Python API:**
+
 ```python
 from huggingface_hub import duplicate_repo
 
@@ -43,6 +45,7 @@ duplicate_repo("openai/gdpval", to_id="myorg/my-gdpval", repo_type="dataset")
 ```
 
 **CLI equivalent:**
+
 ```bash
 # Simple fork
 hf repos duplicate openai-community/gpt2
@@ -66,6 +69,7 @@ hf repos duplicate openai-community/gpt2 -q
 ```
 
 **Key CLI options not in Python API directly:**
+
 | Option | Description |
 |--------|-------------|
 | `--flavor` | Hardware flavor for Spaces (`cpu-basic`, `t4-medium`, `l4x4`, etc.) |
@@ -129,6 +133,7 @@ git push origin main
 For syncing only specific files (e.g., updated config files, tokenizer files) without recreating the entire fork:
 
 **Python:**
+
 ```python
 from huggingface_hub import copy_files
 
@@ -158,6 +163,7 @@ copy_files(
 ```
 
 **CLI:**
+
 ```bash
 # Copy a single file between repos
 hf repos cp hf://openai-community/gpt2/config.json hf://myorg/my-gpt2/config.json
@@ -170,11 +176,13 @@ hf repos cp hf://datasets/org/original-data/train/ hf://datasets/me/forked-data/
 ```
 
 **Shortcut: `hf cp` is the same as `hf repos cp`:**
+
 ```bash
 hf cp hf://source/model/config.json hf://dest/model/config.json
 ```
 
 **Limitations:**
+
 - ❌ Bucket-to-repo copies not supported
 - ❌ Cross-region copies not supported (error if regions differ)
 - ⚠️ `.gitattributes` auto-excluded for repo→bucket copies
@@ -188,6 +196,7 @@ hf cp hf://source/model/config.json hf://dest/model/config.json
 **What it is:** A full bidirectional sync between a local directory and a Hugging Face bucket (S3-compatible storage on the Hub). This is the `hf sync` CLI command.
 
 **Python API:**
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -222,6 +231,7 @@ api.sync_bucket(apply="sync-plan.jsonl")
 ```
 
 **CLI:**
+
 ```bash
 # Upload (local → bucket)
 hf sync ./training-data hf://buckets/username/my-bucket
@@ -244,6 +254,7 @@ hf sync --apply sync-plan.jsonl
 ```
 
 **Sync rules (rsync-inspired):**
+
 | Flag | Behavior |
 |------|----------|
 | Default | Copy new/changed files based on modification time + size |
@@ -266,6 +277,7 @@ hf sync --apply sync-plan.jsonl
 **What it is:** A convenience wrapper that syncs a local directory to a bucket and returns a `Volume` object ready to mount in a Job (via `run_job`, `run_uv_job`, `create_scheduled_job`).
 
 **Python API:**
+
 ```python
 from huggingface_hub import sync_job_volume, run_uv_job
 
@@ -290,12 +302,14 @@ job = run_uv_job("process.py", volumes=[volume])
 ```
 
 **How it works:**
+
 1. Auto-creates a private bucket at `{namespace}/jobs-artifacts` (if not exist)
 2. Syncs local directory to `hf://buckets/{namespace}/jobs-artifacts/{remote_name}`
 3. Returns `Volume(type="bucket", source=bucket_id, mount_path=mount_path, path=folder, read_only=bool)`
 4. If source directory is empty, uploads a `.keep` placeholder so the volume can still be mounted
 
 **Key details:**
+
 | Parameter | Description |
 |-----------|-------------|
 | `source` | Local directory path (required, must exist) |
@@ -311,6 +325,7 @@ job = run_uv_job("process.py", volumes=[volume])
 ## 7. Practical Fork Sync Workflows
 
 ### Scenario A: Fresh Fork (No Local Changes)
+
 Goal: Get an exact copy of a model/dataset/Space.
 
 ```bash
@@ -319,6 +334,7 @@ hf repos duplicate google/gemma-2b my-gemma-2b --exist-ok
 ```
 
 ### Scenario B: Custom Fork with Upstream Merge
+
 Goal: Keep your custom fork in sync with upstream while preserving modifications.
 
 ```bash
@@ -338,6 +354,7 @@ git push origin main
 ```
 
 ### Scenario C: Selective File Sync
+
 Goal: Only pull specific updated files from upstream without merging history.
 
 ```python
@@ -352,6 +369,7 @@ for file in ["config.json", "tokenizer.json", "generation_config.json"]:
 ```
 
 ### Scenario D: Periodic Re-Create
+
 Goal: Automated fresh fork (CI/CD pipeline).
 
 ```bash
@@ -360,6 +378,7 @@ hf repos duplicate google/gemma-2b my-gemma-2b --exist-ok --quiet
 ```
 
 ### Scenario E: Bucket-Based Data Sync for Training
+
 Goal: Keep training data and checkpoints synced between local and cloud.
 
 ```bash
@@ -387,6 +406,7 @@ HF Hub operates multiple storage regions (US, EU, Asia). This affects fork and c
 | Git push/pull | ✅ Works globally |
 
 **Workaround for cross-region copy:** Download to local, then upload:
+
 ```bash
 # Download from source region
 hf download source-org/model config.json
@@ -410,6 +430,7 @@ hf upload config.json dest-org/model config.json
 | Cross-region copy | **Free** | VIA manual download/upload (no egress fees) |
 
 **Storage costs:**
+
 - Forks count against your account's total storage quota (50 GB free for most users)
 - Buckets: 50 GB free, larger plans available via billing
 - To save storage: delete old forks you no longer need using `hf repos delete <repo>` or `api.delete_repo()`
@@ -454,6 +475,7 @@ hf upload config.json dest-org/model config.json
 ## 12. Source Reference — Key Implementation Details
 
 ### `sync_bucket` internal flow:
+
 1. Determines direction (local→bucket or bucket→local) based on which argument is an `hf://` URI
 2. Walks source directory tree (or lists bucket objects)
 3. Compares files by mtime + size (or as configured by flags)
@@ -464,6 +486,7 @@ hf upload config.json dest-org/model config.json
 8. Otherwise executes immediately
 
 ### `sync_job_volume` internal flow:
+
 1. Validates mount_path starts with `/`
 2. Validates source is an existing directory
 3. Creates private bucket `{namespace}/jobs-artifacts` (`create_bucket`)

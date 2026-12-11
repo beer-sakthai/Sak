@@ -58,6 +58,7 @@ curl -s -X POST "http://localhost:8000/v1/completions" \
 ```
 
 **Key vLLM FIM parameters:**
+
 - `prompt` — Must be formatted with the model's FIM tokens
 - No special flag needed — vLLM auto-detects FIM tokens in the prompt
 - Supports streaming: set `"stream": True`
@@ -124,6 +125,7 @@ result = client.text_generation(
 ```
 
 **Tips for small-model FIM:**
+
 - Use `temperature=0.1` for deterministic output (small models are more prone to drift)
 - Set `max_new_tokens` conservatively (50–100 tokens max)
 - Provide more prefix context (at least 5–10 lines before cursor)
@@ -229,22 +231,27 @@ def test_fim_support(provider: str, model: str = "bigcode/starcoder2-3b"):
 ## 12. Common Issues & Solutions
 
 ### Issue: Model returns prefix text repeated instead of infilled code
+
 **Cause:** Model doesn't recognize FIM tokens (wrong format or model not trained for FIM)
 **Fix:** Verify FIM tokens from the model card; try chat-based approach instead
 
 ### Issue: Generated code doesn't connect properly with suffix
+
 **Cause:** Generated code ends at wrong point, typically too short or too long
 **Fix:** Add explicit stop tokens; increase `max_new_tokens`; adjust temperature
 
 ### Issue: Provider returns 400 Bad Request for FIM prompt
+
 **Cause:** Provider doesn't serve models with TGI/vLLM backend
 **Fix:** Switch provider; use `chat_completion()` instead of `text_generation()`
 
 ### Issue: Small model keeps repeating the same token
+
 **Cause:** Temperature too high for model size; repetition penalty not set
 **Fix:** Set `temperature=0.1`, `repetition_penalty=1.05`, add strong stop tokens
 
 ### Issue: InferenceClient routes text_generation to chat endpoint
+
 **Cause:** The provider routes all requests through chat completion
 **Fix:** Check `get_endpoint_info()`; use provider that separates text_gen from chat
 

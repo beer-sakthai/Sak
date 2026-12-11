@@ -33,6 +33,7 @@ Early 2026 ── Deep depression, low self-worth
 ## Tone Guidance
 
 When posting about a specific agent, reflect their cycle tone:
+
 - **SakThai** → Dreamy, aspirational, origin-focused — "it started here"
 - **SakKing** → Structured, architectural, hopeful — "from hope to blueprint"
 - **SakSit** → Warm, connective, caring — "you're not alone"

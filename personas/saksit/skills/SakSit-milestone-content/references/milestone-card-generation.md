@@ -3,6 +3,7 @@
 Code scripts and copywriting formulas for turning download numbers and milestones into social cards.
 
 ## 1. Stat Card Generation with Pillow
+
 ```python
 from PIL import Image, ImageDraw, ImageFont
 
@@ -22,12 +23,14 @@ def generate_stat_card(number_str: str, label_str: str, output_path: str = "mile
 ## 2. Platform Copywriting Templates
 
 ### LinkedIn Formula
+
 - **Hook**: Direct milestone callout ("Just crossed 2,000+ model downloads on Hugging Face.").
 - **Story**: Why small models matter (0.5B/1.5B accessible to all developers without $10k GPUs).
 - **Takeaway**: 3 core engineering lessons learned.
 - **CTA**: Link to model weights.
 
 ### X (Twitter) Formula
+
 - Short hook + exact metric.
 - 1 key metric highlight.
 - Hugging Face link + `#BuildInPublic #OpenSourceAI`.

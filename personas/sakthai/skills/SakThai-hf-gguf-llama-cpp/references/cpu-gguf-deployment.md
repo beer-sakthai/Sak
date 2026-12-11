@@ -45,6 +45,7 @@ hf download username/model-name --local-dir ./model gguf/model-Q4_K_M.gguf
 ```
 
 If no GGUF exists, convert from HF format:
+
 ```bash
 python3 convert_hf_to_gguf.py ./hf-model --outfile ./model-f16.gguf --outtype f16
 ```
@@ -60,6 +61,7 @@ LD_LIBRARY_PATH=. ./llama-cli \
 ```
 
 Flags explained:
+
 - `-no-cnv`: disable conversation mode (single-turn)
 - `-t 4`: 4 CPU threads
 - `-n 128`: max 128 tokens to generate
@@ -128,6 +130,7 @@ echo "$OUTPUT" | grep -c "get_weather"
 ### Benchmark script
 
 A full benchmark script is available in the GitHub repo:
+
 ```
 github.com/beer-sakthai/sakthai-skills/scripts/benchmark-sakthai.sh
 ```

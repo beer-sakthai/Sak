@@ -7,6 +7,7 @@
 **Error**: `ModuleNotFoundError: No module named 'audiocraft'`
 
 **Solutions**:
+
 ```bash
 # Install from PyPI
 pip install audiocraft
@@ -23,6 +24,7 @@ python -c "from audiocraft.models import MusicGen; print('OK')"
 **Error**: `RuntimeError: ffmpeg not found`
 
 **Solutions**:
+
 ```bash
 # Ubuntu/Debian
 sudo apt-get install ffmpeg
@@ -42,6 +44,7 @@ ffmpeg -version
 **Error**: `RuntimeError: CUDA error: no kernel image is available`
 
 **Solutions**:
+
 ```bash
 # Check CUDA version
 nvcc --version
@@ -59,6 +62,7 @@ pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu118
 **Error**: `ImportError: xformers` related errors
 
 **Solutions**:
+
 ```bash
 # Install xformers for memory efficiency
 pip install xformers
@@ -79,6 +83,7 @@ from audiocraft.models import MusicGen
 **Error**: `torch.cuda.OutOfMemoryError` during model loading
 
 **Solutions**:
+
 ```python
 # Use smaller model
 model = MusicGen.get_pretrained('facebook/musicgen-small')
@@ -102,6 +107,7 @@ model = MusicgenForConditionalGeneration.from_pretrained(
 **Error**: Connection errors or incomplete downloads
 
 **Solutions**:
+
 ```python
 # Set cache directory
 import os
@@ -123,6 +129,7 @@ model = MusicGen.get_pretrained('/local/path/to/model')
 **Error**: Loading wrong model for task
 
 **Solutions**:
+
 ```python
 # For text-to-music: use MusicGen
 from audiocraft.models import MusicGen
@@ -146,6 +153,7 @@ model = MusicGen.get_pretrained('facebook/musicgen-stereo-medium')
 **Problem**: Generated audio is silent or very quiet
 
 **Solutions**:
+
 ```python
 import torch
 
@@ -170,6 +178,7 @@ wav_normalized = normalize_audio(wav)
 **Problem**: Generated music sounds bad or noisy
 
 **Solutions**:
+
 ```python
 # Use larger model
 model = MusicGen.get_pretrained('facebook/musicgen-large')
@@ -198,6 +207,7 @@ wav = mbd.tokens_to_wav(tokens)
 **Problem**: Audio shorter than expected
 
 **Solutions**:
+
 ```python
 # Check duration setting
 model.set_generation_params(duration=30)  # Set before generate
@@ -218,6 +228,7 @@ print(f"Actual duration: {actual_duration}s")
 **Error**: Issues with melody-conditioned generation
 
 **Solutions**:
+
 ```python
 import torchaudio
 from audiocraft.models import MusicGen
@@ -255,6 +266,7 @@ wav = model.generate_with_chroma(["piano cover"], melody, 32000)
 **Error**: `torch.cuda.OutOfMemoryError: CUDA out of memory`
 
 **Solutions**:
+
 ```python
 import torch
 
@@ -282,6 +294,7 @@ model = MusicGen.get_pretrained('facebook/musicgen-small', device="cpu")
 **Problem**: Memory grows over time
 
 **Solutions**:
+
 ```python
 import gc
 import torch
@@ -313,6 +326,7 @@ with torch.inference_mode():
 **Problem**: Audio plays at wrong speed
 
 **Solutions**:
+
 ```python
 import torchaudio
 
@@ -335,6 +349,7 @@ wav_resampled = resampler(wav)
 **Problem**: Wrong number of channels
 
 **Solutions**:
+
 ```python
 # Check model type
 print(f"Audio channels: {wav.shape}")
@@ -358,6 +373,7 @@ model = MusicGen.get_pretrained('facebook/musicgen-stereo-medium')
 **Problem**: Audio has clipping or distortion
 
 **Solutions**:
+
 ```python
 import torch
 
@@ -386,6 +402,7 @@ model.set_generation_params(temperature=0.7)  # More controlled
 **Error**: Issues with MusicgenProcessor
 
 **Solutions**:
+
 ```python
 from transformers import AutoProcessor, MusicgenForConditionalGeneration
 
@@ -410,6 +427,7 @@ print(processor.feature_extractor)
 **Error**: Invalid generation parameters
 
 **Solutions**:
+
 ```python
 # HuggingFace uses different parameter names
 audio_values = model.generate(
@@ -434,6 +452,7 @@ audio_values = model.generate(**inputs, max_new_tokens=max_tokens)
 **Problem**: Generation takes too long
 
 **Solutions**:
+
 ```python
 # Use smaller model
 model = MusicGen.get_pretrained('facebook/musicgen-small')
@@ -460,6 +479,7 @@ model.lm = torch.compile(model.lm)
 **Problem**: Generation running on CPU instead of GPU
 
 **Solutions**:
+
 ```python
 import torch
 
@@ -495,6 +515,7 @@ print(f"Model device: {next(model.lm.parameters()).device}")
 ### Reporting Issues
 
 Include:
+
 - Python version
 - PyTorch version
 - CUDA version

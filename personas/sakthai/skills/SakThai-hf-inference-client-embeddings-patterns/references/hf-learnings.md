@@ -24,6 +24,7 @@ InferenceClient.feature_extraction(text)
 ```
 
 ### Key difference from other tasks
+
 `feature-extraction` and `sentence-similarity` use a **different URL pattern** than all other inference tasks:
 
 - Most tasks: `POST /models/{model_id}`
@@ -33,6 +34,7 @@ InferenceClient.feature_extraction(text)
 This is because embedding models often support **multiple tasks** (e.g., `sentence-transformers/all-MiniLM-L6-v2` can do both feature-extraction and sentence-similarity). The `/pipeline/` suffix disambiguates which endpoint to hit.
 
 Source: `HFInferenceTask._prepare_url()` in `_providers/hf_inference.py`:
+
 ```python
 return (
     f"{self.base_url}/models/{mapped_model}/pipeline/{self.task}"
@@ -61,12 +63,14 @@ Source: `PROVIDERS` dict in `huggingface_hub/inference/_providers/__init__.py`
 ## 3. Default/Widely Available Models
 
 ### Default recommended models (from `/api/tasks`):
+
 | Task | Default Model | Notes |
 |------|--------------|-------|
 | `feature-extraction` | `facebook/bart-base` | Encoder-decoder; 768-dim hidden |
 | `sentence-similarity` | `sentence-transformers/all-MiniLM-L6-v2` | 384-dim, good for similarity |
 
 ### Top embedding models on Hub (by downloads):
+
 | Model | Dimensions | Language | Library | Downloads |
 |-------|:----------:|:--------:|:--------:|:---------:|
 | `BAAI/bge-small-en-v1.5` | 384 | English | sentence-transformers | 67.7M |
@@ -79,6 +83,7 @@ Source: `PROVIDERS` dict in `huggingface_hub/inference/_providers/__init__.py`
 | `Qwen/Qwen3-Embedding-8B` | 4096 | Multilingual | custom | 3.2M |
 
 ### Recommended for zero-cost:
+
 1. **`BAAI/bge-small-en-v1.5`** — Best quality/speed trade-off (384-dim, fast, widely available)
 2. **`sentence-transformers/all-MiniLM-L6-v2`** — Default for sentence-similarity, reliable (384-dim)
 3. **`BAAI/bge-base-en-v1.5`** — Higher quality but slower (768-dim)
@@ -89,6 +94,7 @@ Source: `PROVIDERS` dict in `huggingface_hub/inference/_providers/__init__.py`
 ## 4. Method Signatures & Parameters
 
 ### `feature_extraction()`
+
 ```python
 def feature_extraction(
     self,
@@ -105,6 +111,7 @@ def feature_extraction(
 ```
 
 ### `sentence_similarity()`
+
 ```python
 def sentence_similarity(
     self,
@@ -135,6 +142,7 @@ def sentence_similarity(
 ## 5. Provider Routing Details
 
 ### Auto-routing flow
+
 ```python
 client = InferenceClient(provider="auto")
 client.feature_extraction("text", model="BAAI/bge-small-en-v1.5")
@@ -147,12 +155,14 @@ client.feature_extraction("text", model="BAAI/bge-small-en-v1.5")
 5. If the user hasn't configured provider order, defaults to `hf-inference`
 
 ### Explicit hf-inference:
+
 ```python
 client = InferenceClient(provider="hf-inference")
 # Bypasses auto-routing, always uses HF Inference API
 ```
 
 ### Using a TEI endpoint directly:
+
 ```python
 client = InferenceClient(model="https://your-tei-endpoint.com")
 # If model starts with http:// or https://, always uses hf-inference provider
@@ -166,17 +176,21 @@ client = InferenceClient(model="https://your-tei-endpoint.com")
 **Critical:** Most sentence-transformer models return **per-token** embeddings, not a single sentence embedding!
 
 ### What `feature_extraction` returns:
+
 - **BERT-style models** (e.g., `facebook/bart-base`): `(batch_size, sequence_length, hidden_dim)` — one vector per token
 - **Sentence-transformers** with pooling layer: Depends on model config
 - **Some models** (e.g., `BAAI/bge-*`) include a pooling instruction in the config
 
 ### How to get a single sentence embedding:
+
 **Option 1: Use `sentence_similarity`** — handles pooling server-side
+
 ```python
 scores = client.sentence_similarity("query", ["doc1", "doc2", "doc3"])
 ```
 
 **Option 2: Manual mean-pooling** (for feature_extraction output)
+
 ```python
 import numpy as np
 emb = client.feature_extraction("My sentence")  # (tokens, 768)
@@ -184,6 +198,7 @@ sentence_embedding = emb.mean(axis=0)           # (768,)
 ```
 
 **Option 3: Use BGE's instruction prefix**
+
 ```python
 # BGE models use query/document prefixes
 client.feature_extraction(
@@ -193,6 +208,7 @@ client.feature_extraction(
 ```
 
 **Option 4: prompt_name parameter** (for sentence-transformers with `prompts` config)
+
 ```python
 client.feature_extraction(
     "What is the capital of France?",
@@ -206,6 +222,7 @@ client.feature_extraction(
 ## 7. Batch Processing Patterns
 
 ### Small batches (up to ~100 texts per request):
+
 ```python
 texts = ["text1", "text2", ..., "text100"]
 embeddings = client.feature_extraction(texts, model="BAAI/bge-small-en-v1.5")
@@ -213,6 +230,7 @@ embeddings = client.feature_extraction(texts, model="BAAI/bge-small-en-v1.5")
 ```
 
 ### Large batches — chunk and iterate:
+
 ```python
 from huggingface_hub import InferenceClient
 import numpy as np
@@ -232,9 +250,11 @@ def batch_embed(texts, model="BAAI/bge-small-en-v1.5", batch_size=32):
 ```
 
 ### Rate limit awareness:
+
 - Serverless `hf-inference` has **no documented strict rate limit** per token, but very large batches (>1000 texts) may hit proxy timeouts
 - Typical timeout: 60s default (configurable via `InferenceClient(timeout=120)`)
 - Stagger batches with small delays if hitting 503 errors:
+
 ```python
 import time
 for batch in batches:
@@ -271,6 +291,7 @@ for batch in batches:
 ## 9. Practical Patterns: Semantic Search
 
 ### Pattern 1: In-memory vector search
+
 ```python
 import numpy as np
 from huggingface_hub import InferenceClient
@@ -299,6 +320,7 @@ print(f"Best match: {docs[best_idx]} (score: {scores[best_idx]:.3f})")
 ```
 
 ### Pattern 2: RAG chunk retrieval
+
 ```python
 def retrieve_relevant_chunks(query: str, chunks: list[str], top_k: int = 3):
     """Retrieve top-k chunks for a query using serverless embeddings."""
@@ -313,6 +335,7 @@ def retrieve_relevant_chunks(query: str, chunks: list[str], top_k: int = 3):
 ```
 
 ### Pattern 3: Using sentence_similarity for direct comparison
+
 ```python
 def rank_documents(query: str, documents: list[str]):
     """Direct ranking via sentence_similarity."""
@@ -348,6 +371,7 @@ emb = client.feature_extraction(
 ```
 
 **Parameters unique to OpenAI-compatible endpoints:**
+
 - `dimensions` — Request fewer dimensions than the model's full output
 - `encoding_format` — `"float"` (default) or `"base64"` (smaller payload)
 
@@ -378,6 +402,7 @@ def load_embeddings(path: str):
 ```
 
 For larger datasets, consider **parquet** format:
+
 ```python
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -459,6 +484,7 @@ Key files in `huggingface_hub`:
 | `inference/_providers/openai.py` | OpenAI-compatible embeddings (dimensions, encoding_format) |
 
 Key URLs:
+
 - `GET https://huggingface.co/api/tasks` — Recommended models per task
 - `GET https://huggingface.co/api/models/{model_id}/inference-providers` — Provider routing for a model
 - `POST https://api-inference.huggingface.co/models/{model_id}/pipeline/feature-extraction` — Embeddings endpoint

@@ -81,6 +81,7 @@ Repository and test scope: {{repository_scope}}
 Then perform the applicable checks:
 
 1. Read the latest charge report, household charge summary, conservation-mode record, open PR state, and any resumable SakJules interruption or pause records. The canonical pre-task queries are:
+
    ```bash
    sakthai memory family "CHARGE: sakjules" --tag charge-report --limit 1
    sakthai memory family "HOUSEHOLD CHARGE SUMMARY" --tag charge-summary --limit 1
@@ -89,6 +90,7 @@ Then perform the applicable checks:
    sakthai memory family "CYCLE INTERRUPTED: sakjules" --tag cycle-interrupted --tag sakjules --tag resumable --limit 1
    sakthai memory family "CYCLE PAUSED: sakjules" --tag cycle-paused --tag sakjules --limit 5
    ```
+
 2. Read relevant family memory and prior task snapshots. Confirm whether this is a new task, a resumable cycle, an existing PR, a CI failure, or a schedule request.
 3. Check approval state before any action that may publish, delete, force-push, email, spend money, or otherwise be irreversible.
 4. Check SakTan’s `schedule-request` records before implementing any cron or scheduled workflow.

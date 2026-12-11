@@ -56,7 +56,9 @@ House of Sak (`Sak`) is a local-first, layered multi-agent architecture built in
 ## Subsystems & Repository Paths
 
 ### 1. Core Package Structure (`personas/sakthai/`)
+
 The canonical installable package is rooted at `personas/sakthai/` (configured in `pyproject.toml`). It contains the following modules:
+
 - **`agent/`**: The tool-using agent loop (`loop.py`), shared tool registry (`tools.py`), and safety guardrails (`guardrails.py`).
 - **`cli/`**: Modular Click CLI commands (`run.py`, `chat.py`, `memory.py`, `mcp.py`, `cycle.py`, `skills.py`, `platform.py`, `repo.py`, `lead.py`, `train.py`, `eval.py`, `telegram.py`, `dashboard.py`, `doctor.py`, `system.py`).
 - **`client/`**: Model provider client resolvers (`manager.py`, `verifier.py`, `models.py`).
@@ -74,7 +76,9 @@ The canonical installable package is rooted at `personas/sakthai/` (configured i
 - **`agent_platform/`**: Enterprise agent runtime bridge (`agent_engine.py`), destructive command guardrails (`safety.py`), dependency manager isolation (`dep_manager.py`), progressive disclosure (`customizations.py`), and Harness AI pipeline generator (`harness_exporter.py`).
 
 ### 2. Skills Architecture (`personas/*/skills/` & `personas/shared/skills/`)
+
 There is **no root-level `skills/` directory**. Skills live in structured overlays:
+
 - **Persona Skill Overlays (`personas/<persona>/skills/`)**:
   - `personas/sakthai/skills/` — **170 skills** (MLOps, Hugging Face Hub, model evaluation, spaces)
   - `personas/saksee/skills/` — **106 skills** (Playwright, web scraping, Chrome DevTools Protocol, DOM analysis)
@@ -83,20 +87,23 @@ There is **no root-level `skills/` directory**. Skills live in structured overla
   - `personas/saksit/skills/` — **45 skills** (Content creation, social strategy, model cards, storytelling)
   - `personas/saktan/skills/` — **26 skills** (Daily rhythm, Ollama ops, memory health, system monitoring)
 - **Shared Skills (`personas/shared/skills/`)**:
-  - **19 universal shared skills** accessible by all six family agents.
+  - **24 universal shared skills** accessible by all six family agents.
 - **Taxonomy & Standards**:
-  - Total on-disk skills: **481 skills** (462 persona overlays + 19 universal shared).
+  - Total on-disk skills: **486 skills** (462 persona overlays + 24 universal shared).
   - Searchable taxonomy: `Sak<Agent>-<domain>-<topic>`.
   - Parsed and validated by `personas/sakthai/sakthai/skills.py`.
 
 ### 3. Persistent Memory Subsystem (`memory/`)
+
 Persistence is sharded across SQLite databases under `~/.sakthai/` (or `$SAKTHAI_HOME`):
+
 - **Persona Shards (`~/.sakthai/<persona>/memory.db`)**: Dedicated database per persona for identity, observations, and domain facts.
 - **Unscoped Core Shard (`~/.sakthai/memory.db`)**: Global system facts and cross-persona defaults.
 - **`MemoryStore` (`personas/sakthai/sakthai/memory/store.py`)**: SQLite interface executing parameterized queries under `BEGIN IMMEDIATE` transactions with automatic schema migrations (`_migrate_schema()`).
 - **Session Search (`personas/sakthai/sakthai/memory/session_search.py`)**: Substring and vector index searches over past session runs recorded in `~/.sakthai/sessions/*.json`.
 - **Family Merged Memory (`personas/sakthai/sakthai/memory/merged.py`)**: `FamilyMemoryView` aggregates across all six shards concurrently (`sakthai memory family`).
 - **Memory Schema**:
+
   ```sql
   facts(id, kind DEFAULT 'note', key, value NOT NULL,
         source_session, created_at, updated_at, tags)
@@ -106,7 +113,9 @@ Persistence is sharded across SQLite databases under `~/.sakthai/` (or `$SAKTHAI
   ```
 
 ### 4. Safety & Security Guardrails
+
 Safety is enforced through multiple concentric defense-in-depth layers:
+
 - **Tool Guardrails (`personas/sakthai/sakthai/agent/guardrails.py`)**:
   - Validates every tool call before invocation.
   - `read_file` is strictly jailed to `Path.cwd()`, `~/.sakthai/`, and `SAKTHAI_READ_ALLOW`.
@@ -122,6 +131,7 @@ Safety is enforced through multiple concentric defense-in-depth layers:
   - Dependency Review Action enforcing external policy (`.github/dependency-review-config.yml`).
 
 ### 5. Operation & Execution Pipelines
+
 - **Agent Loop (`personas/sakthai/sakthai/agent/loop.py`)**: Single-agent tool loop supporting Anthropic, Google Gemini, OpenAI-compatible APIs, Ollama local models, and Hugging Face router backends with streaming and dry-run preflight.
 - **Team Pipelines (`personas/sakthai/sakthai/team/`)**:
   - `engine.py`: Multi-persona pipeline orchestration.
@@ -131,7 +141,9 @@ Safety is enforced through multiple concentric defense-in-depth layers:
 - **Unified Dashboard & Embedded Engine (`apps/sak_agent_dashboard/`)**: Next.js 15+ frontend embedding the consolidated durable workflow engine (`apps/sak_agent_dashboard/workflow_engine/`), backed by the HTTP API in `web/server.py`.
 
 ### 6. Model Training & Serving Subsystem (`training/`)
+
 The repository contains a standalone, reproducible training and model serving subsystem:
+
 - **Synthetic Dataset Builder (`training/hf-jobs/build_toolcalling_dataset.py`)**: Generates structured tool-calling SFT examples for SakThai's 8 built-in tools (`learn`, `recall`, `search`, `forget`, `read_file`, `run_command`, `send_telegram_message`, `run_agent_loop`) along with no-tool negative prompts in Qwen chat template format (`messages` + `tools`).
 - **PEP 723 Training Recipes (`training/hf-jobs/*.py`)**: Zero-infrastructure remote compute runs on Hugging Face Jobs (`train_toolcalling_lora.py`, `train_persona_lora.py`, `train_eval_coder_lora.py`) with pinned base model commit SHAs.
 - **Local Ollama Serving (`training/serving/export_ollama.py`)**: Merges fine-tuned LoRA adapters with base models and generates Ollama `Modelfile` definitions for 100% offline agent loop execution (`sakthai run --provider ollama --model sakthai`).

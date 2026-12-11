@@ -36,4 +36,5 @@ The size and quality of your dataset should dictate your parameter choices. Refe
 - **Checkpoints**: The final model is always saved to `<output_uri>/postprocess/node-0/checkpoints/final`.
 
 ## Hardware and Limitations
+
 For specific hardware recommendations and sequence length limits per model, please refer to the [Models Catalog](models.md).

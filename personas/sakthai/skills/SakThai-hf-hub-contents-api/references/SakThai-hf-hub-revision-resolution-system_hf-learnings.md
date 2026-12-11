@@ -40,6 +40,7 @@ HUGGINGFACE_CO_URL_TEMPLATE = ENDPOINT + "/{repo_id}/resolve/{revision}/{filenam
 ```
 
 **With repo type prefix:**
+
 ```python
 REPO_TYPES_URL_PREFIXES = {
     "dataset": "datasets/",
@@ -56,6 +57,7 @@ REPO_TYPES_URL_PREFIXES = {
 Every endpoint that accepts a `revision` parameter follows the same pattern:
 
 #### 3a. Model Info (hf_api.py:3297-3301)
+
 ```python
 # No revision → returns data at default branch (main)
 f"{endpoint}/api/models/{repo_id}"
@@ -67,6 +69,7 @@ f"{endpoint}/api/models/{repo_id}/revision/{quote(revision, safe='')}"
 **Key finding:** When no revision is specified, the API path omits the `/revision/` segment entirely — the server returns the current state of the default branch. When a revision IS specified, it's appended as `/revision/{quoted_revision}`. This is true for all three repo types (`model_info`, `dataset_info`, `space_info`).
 
 #### 3b. File Tree Listing (hf_api.py:3949-3953)
+
 ```python
 revision = quote(revision, safe="") if revision is not None else constants.DEFAULT_REVISION
 tree_url = f"{self.endpoint}/api/{repo_type}s/{repo_id}/tree/{revision}{encoded_path_in_repo}"
@@ -74,6 +77,7 @@ tree_url = f"{self.endpoint}/api/{repo_type}s/{repo_id}/tree/{revision}{encoded_
 ```
 
 #### 3c. Path Info (hf_api.py:4248-4252)
+
 ```python
 revision = quote(revision, safe="") if revision is not None else constants.DEFAULT_REVISION
 # POST {endpoint}/api/{repo_type}s/{repo_id}/paths-info/{revision}
@@ -81,12 +85,14 @@ revision = quote(revision, safe="") if revision is not None else constants.DEFAU
 ```
 
 #### 3d. Commits Listing (hf_api.py:4183-4184)
+
 ```python
 revision = quote(revision, safe="") if revision is not None else constants.DEFAULT_REVISION
 f"{self.endpoint}/api/{repo_type}s/{repo_id}/commits/{revision}"
 ```
 
 #### 3e. Refs Listing (hf_api.py:4083-4084)
+
 ```python
 # Lists ALL refs (branches and tags) — no revision needed
 f"{self.endpoint}/api/{repo_type}s/{repo_id}/refs"
@@ -94,6 +100,7 @@ f"{self.endpoint}/api/{repo_type}s/{repo_id}/refs"
 ```
 
 #### 3f. Revision Exists Check (hf_api.py:3722-3726)
+
 ```python
 def revision_exists(self, repo_id, revision, ...):
     try:
@@ -104,6 +111,7 @@ def revision_exists(self, repo_id, revision, ...):
     except RepositoryNotFoundError:
         return False
 ```
+
 Uses `repo_info` internally — if no exception is raised, the revision exists.
 
 ### 4. File Download Resolution (`/resolve/` endpoint)
@@ -111,12 +119,14 @@ Uses `repo_info` internally — if no exception is raised, the revision exists.
 The `hf_hub_download()` function in `file_download.py` implements the most complex revision resolution pipeline:
 
 #### 4a. Default Revision (file_download.py:960-961)
+
 ```python
 if revision is None:
     revision = constants.DEFAULT_REVISION  # "main"
 ```
 
 #### 4b. Commit Hash Fast Path (file_download.py:1071-1084)
+
 ```python
 if REGEX_COMMIT_HASH.match(revision):
     pointer_path = _get_pointer_path(storage_folder, revision, relative_filename)
@@ -124,23 +134,30 @@ if REGEX_COMMIT_HASH.match(revision):
         if not force_download:
             return pointer_path  # shortcut: file already in cache at this commit
 ```
+
 **Fast path:** If the revision is a full 40-character hex commit SHA, the system checks the local snapshot directory directly: `<cache>/models--repo-id/snapshots/<commit_hash>/<filename>`. If the file exists, it's returned immediately with NO network request.
 
 #### 4c. HEAD Request Resolution (file_download.py:1088-1101, 1694-1717)
+
 For non-commit-hash revisions (branch names, tags, special refs), the system makes a HEAD request:
+
 ```python
 url = hf_hub_url(repo_id, filename, repo_type=repo_type, revision=revision, endpoint=endpoint)
 # Example HEAD: https://huggingface.co/bert-base-uncased/resolve/main/config.json
 metadata = get_hf_file_metadata(url=url, ...)
 ```
+
 The HEAD response returns:
+
 - `X-Repo-Commit` header → the resolved commit SHA (`commit_hash`)
 - `ETag` or `X-Linked-Etag` → content fingerprint for caching
 - `Content-Length` or `X-Linked-Size` → file size
 - `Location` → redirected URL (for CDN/LFS)
 
 #### 4d. Local Cache Fallback (file_download.py:1113-1139)
+
 If the HEAD request fails (offline, network error, 5xx), the system falls back to local cache:
+
 ```python
 if REGEX_COMMIT_HASH.match(revision):
     commit_hash = revision  # direct lookup
@@ -150,7 +167,9 @@ else:
         with open(ref_path) as f:
             commit_hash = f.read()  # read commit hash from refs file
 ```
+
 The `refs/` directory maps branch/tag names to commit hashes:
+
 ```
 <storage>/
   refs/
@@ -167,13 +186,16 @@ The `refs/` directory maps branch/tag names to commit hashes:
 ```
 
 #### 4e. XET Tree Cache (file_download.py:1682-1692)
+
 For the XET storage backend, an additional optimization exists:
+
 ```python
 if tree_cache_folder is not None and REGEX_COMMIT_HASH.match(revision):
     tree_metadata = _xet_file_metadata_from_tree_cache(...)
     if tree_metadata is not None:
         return tree_metadata  # skip the HEAD call entirely
 ```
+
 This rebuilds file metadata from an on-disk tree listing for commit-hash lookups, eliminating the per-file HEAD request.
 
 ### 5. Refs API — Listing All Named Revisions
@@ -189,6 +211,7 @@ response = get_session().get(
 ```
 
 **Response structure:**
+
 ```python
 @dataclass
 class GitRefs:
@@ -209,6 +232,7 @@ class GitRefInfo:
 ### 6. Special Refs — PRs, Convert Refs, and Others
 
 #### 6a. PR Refs (`refs/pr/N`)
+
 Pull requests on the Hub create lightweight refs at `refs/pr/<number>`. These can be used as a `revision` parameter:
 
 ```python
@@ -219,9 +243,11 @@ hf_hub_url("bert-base-uncased", "config.json", revision="refs/pr/5")
 The URL-encoded form (`refs%2Fpr%2F5`) is critical — without encoding, the slash would be interpreted as a path separator.
 
 #### 6b. Convert Refs (`refs/convert/parquet`)
+
 Used by the datasets server to store auto-converted parquet versions of datasets. These are special refs that can be listed via `list_repo_refs()` where they appear in the `converts` field.
 
 #### 6c. SPECIAL_REFS_REVISION_REGEX (hf_api.py:265-272)
+
 ```python
 SPECIAL_REFS_REVISION_REGEX = re.compile(
     r"""
@@ -232,11 +258,14 @@ SPECIAL_REFS_REVISION_REGEX = re.compile(
     re.VERBOSE,
 )
 ```
+
 This regex is used in `HfFileSystem` path resolution to determine whether a revision should be kept **unquoted** in `hf://` URIs:
+
 ```python
 def safe_revision(revision: str) -> str:
     return revision if SPECIAL_REFS_REVISION_REGEX.match(revision) else safe_quote(revision)
 ```
+
 Special refs are displayed without URL-encoding in `hf://` paths for readability, but are still URL-encoded when making actual HTTP requests.
 
 ### 7. URL Encoding Rules
@@ -274,6 +303,7 @@ Different layers apply different quoting:
 ```
 
 The `repo_folder_name()` function (file_download.py:718-726):
+
 ```python
 def repo_folder_name(*, repo_id: str, repo_type: str) -> str:
     parts = [f"{repo_type}s", *repo_id.split("/")]
@@ -287,6 +317,7 @@ def repo_folder_name(*, repo_id: str, repo_type: str) -> str:
 The `snapshot_download()` function (`_snapshot_download.py`) resolves the revision for a batch download:
 
 **Key code path (line 298):**
+
 ```python
 if REGEX_COMMIT_HASH.match(revision):
     # Use the commit hash directly for cache lookup
@@ -297,6 +328,7 @@ else:
 ```
 
 The `dry_run` mode returns a `list[DryRunFileInfo]` with the resolved commit hash for each file:
+
 ```python
 @dataclass
 class DryRunFileInfo:
@@ -313,24 +345,30 @@ class DryRunFileInfo:
 The API methods for managing refs:
 
 #### 10a. Creating Branches (hf_api.py:6901-6979)
+
 ```python
 # POST {endpoint}/api/{repo_type}s/{repo_id}/branch/{quoted_branch}
 # Body: {"startingPoint": revision}  # optional, defaults to main
 ```
+
 The branch name itself is URL-quoted with `quote(branch, safe="")`. If `exist_ok=True`, a 409 error means the branch already exists and returns silently.
 
 #### 10b. Creating Tags (hf_api.py:7034-7063)
+
 ```python
 # POST {endpoint}/api/{repo_type}s/{repo_id}/tag/{quoted_tag}
 # Body: {"startingPoint": revision, "description": tag_message}
 ```
+
 Same pattern as branches but for immutable tags.
 
 #### 10c. Deleting Branches/Tags (hf_api.py:6981-7019, 7108+)
+
 ```python
 # DELETE {endpoint}/api/{repo_type}s/{repo_id}/branch/{quoted_branch}
 # DELETE {endpoint}/api/{repo_type}s/{repo_id}/tag/{quoted_tag}
 ```
+
 Protected branches (e.g., `main`) cannot be deleted.
 
 ### 11. Revision Error Handling

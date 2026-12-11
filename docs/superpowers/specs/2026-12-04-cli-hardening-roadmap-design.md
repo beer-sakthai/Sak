@@ -29,6 +29,7 @@ The `sak` / `sakthai` CLI has grown to **127 leaf commands** across **24 modules
 ## 2. Goals, Non-Goals & Anti-Goals
 
 ### Goals
+
 - Cut `sak --version` and `sak --help` startup time from ~4.3s warm to **< 0.5s** with deterministic `sys.modules` guards.
 - Prevent typo-triggered LLM runs while preserving natural multi-word prompts (`sak "explain architecture"`, `sak --persona sakjules check ci status`).
 - Make `sak run` cost-safe by default: never silently pick `claude-opus-4-8`; require explicit `--model` (or explicit config) for Opus.
@@ -38,12 +39,14 @@ The `sak` / `sakthai` CLI has grown to **127 leaf commands** across **24 modules
 - Collapse mirrored persona diffs on GitHub via `.gitattributes` (`linguist-generated=true`) and reject hand-edits to mirrored copies in CI without increasing the PR workflow fan-out budget (`PR_FANOUT_BUDGET = 33`).
 
 ### Non-Goals
+
 - Deleting the five committed persona package copies (ADR-0001 Option C remains deferred until standalone persona repos retire).
 - Renaming the Python package (`sakthai`), home directory (`~/.sakthai`), or `SAKTHAI_*` environment variables.
 - Removing backward-compatible `sakthai` binary, `sak mcp`, `sak mcp serve`, or `SAK_JSON_LEGACY=1` escape hatches.
 - Changing dashboard frontend behavior (`apps/sak_agent_dashboard/`).
 
 ### Anti-Goals (Failure Modes Even If Technically Working)
+
 - **Silent cost escalation:** Any default path resolving to `claude-opus-4-8` without an explicit caller request.
 - **Offline stall:** Probing Ollama with a long HTTP timeout (> 300ms) that hangs every `sak run` when Ollama is not running.
 - **Silent JSON regression for existing scripts:** Migrating the 47 existing `--json` commands without preserving raw payload output under `SAK_JSON_LEGACY=1` and `--legacy-json`.
@@ -70,6 +73,7 @@ Every implementation plan in this roadmap MUST satisfy these project-wide invari
 ## 4. Architecture & Approaches Considered
 
 ### Track 1 — Safety, Branding & Startup Speed (`Phase 1` + `Phase 2`)
+
 - **Approaches considered:**
   1. *Defer heavy third-party imports inside function bodies only* — helps a little, but still imports 24 CLI modules, Click definitions, and `sakthai.agent.tools` (~1.2s), and is brittle as new commands are added.
   2. *Subprocess shim in C/Rust* — violates pure-Python packaging and adds build complexity.
@@ -98,6 +102,7 @@ Every implementation plan in this roadmap MUST satisfy these project-wide invari
   - **Program-name-aware branding:** Helper `cli_prog_name(ctx: click.Context | None = None) -> str` returning `"sakthai"` when invoked as `sakthai`, otherwise `"sak"`. Used in `--version`, `status`/`doctor`/`setup` hints, `cycle set` hints, and implicit-run hints. Never renames `~/.sakthai`, `SAKTHAI_*`, or `import sakthai`.
 
 ### Track 2 — Uniform JSON Output Contract (`Phase 3/F6.2`, `F6.3`, `F6.4`)
+
 - **Approaches considered:**
   1. *Hand-roll `json.dumps` per command* — repeats envelope keys, diverges on error codes and `-q` compaction.
   2. **Chosen: Centralize on `@output_options` + `OutputContext` in `cli/_output.py`, add `@passthrough_options` (`-q`/`--quiet`, `--no-color`) for streaming/server/subprocess commands, and add a root `SakThaiGroup.main()` JSON error boundary for Click usage/abort errors when `--json` is in `args`.**
@@ -110,6 +115,7 @@ Every implementation plan in this roadmap MUST satisfy these project-wide invari
   - Authoritative spec document `docs/cli-output-contract.md` documents the `sak.cli/v1` schema, exit codes (`0`, `1`, `2`, `3`, `130`), stream separation (`stdout` = payload, `stderr` = warnings/diagnostics), `NO_COLOR`/`FORCE_COLOR`, and `SAK_JSON_LEGACY=1`, with links synced into `README.md` and `GEMINI.md`.
 
 ### Track 3 — CLI UX, User Config & Shell Completion (`Phase 3/UX`)
+
 - **Approaches considered:**
   1. *YAML user config (`~/.sakthai/config.yaml`)* — requires PyYAML on the startup hot path and drifts from `pyproject.toml`.
   2. **Chosen: Stdlib `tomllib` reader + minimal atomic writer for `~/.sakthai/config.toml` (zero third-party dependency; zero startup overhead), sectioned `LazyGroup.format_commands()`, `sak serve` group, `doctor --fix`, hidden deprecated aliases, and Click 8 native `shell_completion` backend.**
@@ -134,6 +140,7 @@ Every implementation plan in this roadmap MUST satisfy these project-wide invari
     - Uses Click 8's built-in `click.shell_completion.get_completion_class(shell)` for both `sak` and `sakthai` (`--prog-name sak|sakthai`, default derived from `cli_prog_name`), emitting valid completion scripts to `stdout` and optional setup instructions via `--install-hint`.
 
 ### Track 4 — Mirror Noise Reduction (`Phase 4`)
+
 - **Approaches considered:**
   1. *Delete mirrors now (ADR-0001 Option C)* — explicitly deferred in `PLAN.md` §12 Phase 4 until standalone persona repos retire.
   2. *Add a new GitHub Actions workflow `.github/workflows/mirror-guard.yml`* — breaches `tests/test_ci_consolidation_guards.py` (`PR_FANOUT_BUDGET = 33`).

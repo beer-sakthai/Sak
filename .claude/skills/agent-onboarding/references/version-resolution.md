@@ -90,7 +90,7 @@ If Syncfusion packages are already present:
 
 - Determine the project's required version using the rule for its package manager (see "The rule" table above). Do not default to major-version matching — that rule applies to npm only.
 - If the discovered packages do not satisfy their package-manager rule (shared major for npm; shared exact version for NuGet; shared exact constraint for Flutter), fail closed and report the inconsistency instead of selecting a version arbitrarily.
-- **npm only:** 
+- **npm only:**
     1. Determine the project's shared major version.
     2. If the user explicitly requests a Syncfusion version:
         - If the requested major version matches the project's shared major version, install the exact version requested by the user.

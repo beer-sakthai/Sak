@@ -58,6 +58,7 @@ of Beer's HF dataset cards, tracked in
      "Download counts verified live YYYY-MM-DD" so future runs know they're fresh.
 6. **Upload** via `uv run python3` inline (uv is the working python entry point;
    system python3 has no pip):
+
    ```python
    from huggingface_hub import HfApi
    api = HfApi(token=os.environ["HF_TOKEN"])
@@ -66,6 +67,7 @@ of Beer's HF dataset cards, tracked in
                        commit_message="Improve dataset card: ...")
    print(r.commit_url)   # attribute access — CommitInfo is a dataclass, NOT a dict
    ```
+
 7. **Append to tracker** (append-only — never load-edit-save that drops entries).
 8. **Verify**: commit present via
    `GET /api/datasets/{id}/commits/main` (match `id` against SHA — the
@@ -80,6 +82,7 @@ Some repos contain only README.md + LICENSE (data migrated into successors;
 e.g. `Nanthasit/SimpleToolCalling`). datasets-server `/splits` returns
 `No (supported) data files found` and `load_dataset` raises
 `DataFilesNotFoundError`. Improve the card anyway:
+
 - State clearly: "documentation-only, no data files hosted here"
 - Document the original schema + XML tool-call format
 - Give a **fallback loading example** pointing at the successor dataset

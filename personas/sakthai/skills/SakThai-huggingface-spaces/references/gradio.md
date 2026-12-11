@@ -10,6 +10,7 @@ For ZeroGPU-specific decorator + worker semantics, see [`zerogpu.md`](zerogpu.md
 
 - Default theme preference: `gr.themes.Citrus()`. Alternatives: `gr.themes.Soft()` or no theme. Pick once and don't over-style.
 - For apps that don't need full-width, constrain with CSS so they're readable on 4K displays:
+
   ```python
   CSS = """
   #col-container { max-width: 1100px; margin: 0 auto; }
@@ -17,6 +18,7 @@ For ZeroGPU-specific decorator + worker semantics, see [`zerogpu.md`](zerogpu.md
   """
   with gr.Blocks(theme=gr.themes.Citrus(), css=CSS) as demo: ...
   ```
+
   Always include the `.dark .gradio-container` override with `gr.themes.Citrus()` — without it Citrus's dark mode renders dark text on a dark background (text inherits unset colors). The same fix is harmless (and worth keeping) under other themes.
 - Width-cap with `!important` if Gradio 6's own breakpoints fight you — target `main`, `.gradio-container`, and the inner fillable wrapper, otherwise the width caps but goes flush-left.
 
@@ -92,6 +94,7 @@ Use `gr.update(label=...)` for status narration — feels like a status line wit
 
 - `progress=gr.Progress(track_tqdm=True)` in the GPU function gives a free tqdm-driven progress bar.
 - Pair a "Randomize seed" checkbox with the seed input, and write the actually-used seed back so users can re-run deterministically:
+
   ```python
   randomize = gr.Checkbox(label="Randomize seed", value=True)
   seed = gr.Number(label="Seed", value=0, precision=0)

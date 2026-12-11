@@ -3,6 +3,7 @@
 ## 2026-07-25: Hugging Face Hub — Daily Papers & Paper Pages API and Ecosystem Deep Dive
 
 ### Summary
+
 Deep-dive into the Hugging Face Daily Papers and Paper Pages ecosystem — the API
 endpoints, data structures, linking mechanism, discussion system, authorship
 claims, paper indexing, and programmatic discovery patterns. This is the complete
@@ -86,6 +87,7 @@ descending (most recent first). Each entry has:
 ```
 
 **Key fields**:
+
 - `paper.id` — ArXiv ID (e.g., `2607.21557`)
 - `paper.publishedAt` — original ArXiv publication date
 - `paper.submittedOnDailyAt` — when submitted to Daily Papers (use `?date=` filter)
@@ -98,9 +100,11 @@ descending (most recent first). Each entry has:
 - `isAuthorParticipating` — whether paper authors are active in discussion
 
 **Date filtering**:
+
 ```
 GET /api/daily_papers?date=2026-07-24
 ```
+
 Returns all papers submitted on that specific day. This is the limit of date
 filtering — no date range, no `before`/`after` params.
 
@@ -136,6 +140,7 @@ filtering — no date range, no `before`/`after` params.
 ```
 
 **Additional fields** (not in daily_papers):
+
 - `projectPage` — external project page URL
 - `githubRepo` — linked GitHub repo
 - `githubRepoAddedBy` — who added the repo link (`"user"` or `"auto"`)
@@ -183,6 +188,7 @@ filtering — no date range, no `before`/`after` params.
 ```
 
 **Example**: The Llama 3 Herd of Models paper (`2407.21783`) has:
+
 - 72 linked models
 - 15 linked datasets
 - 324 linked Spaces
@@ -199,6 +205,7 @@ GET /api/papers?limit=50
 ```
 
 **Behavior**:
+
 - Search (`?search=`) — full-text search across titles and authors, **max 3 results**
 - Sort (`?sort=publishedAt`) — chronological browse, no limit cap
 - Sort (`?sort=upvotes`) — by upvote count, no limit cap
@@ -206,6 +213,7 @@ GET /api/papers?limit=50
 - No pagination, no offset parameter
 
 **Search response** (summary format):
+
 ```json
 {
   "id": "2607.21594",
@@ -236,7 +244,7 @@ Papers are linked to HF repos through the **repo card tag system**:
    paper's HF Paper Page (`/papers/{id}`) AND also acts as a filter to find
    other repos citing the same paper.
 
-4. **Bidirectional relationship**: 
+4. **Bidirectional relationship**:
    - Paper page → shows linked models/datasets/Spaces via `linkedModels`, `linkedDatasets`, `linkedSpaces`
    - Model/Dataset/Space page → shows the arxiv tag linking back to the paper
 
@@ -291,6 +299,7 @@ with Svelte. The `<div data-target="PaperContent" data-props="...">` element
 contains the full page state as a JSON-encoded string (HTML-entity escaped).
 
 **Embedded data keys**:
+
 | Key | Description |
 |-----|-------------|
 | `paper` | Full paper object (same as API) |
@@ -308,9 +317,11 @@ contains the full page state as a JSON-encoded string (HTML-entity escaped).
 | `query` | Current URL query params |
 
 **Markdown content URL pattern**:
+
 ```
 https://huggingface.co/buckets/huggingchat/papers-content/resolve/{folder}/{arxivId}.md
 ```
+
 Where `{folder}` is the ArXiv ID up to the dot (e.g., `2607` for `2607.21557`).
 This delivers the paper content as Markdown, converted from the ArXiv HTML source.
 
@@ -322,6 +333,7 @@ This delivers the paper content as Markdown, converted from the ArXiv HTML sourc
 HF users based on their registered email address.
 
 **Claiming process**:
+
 1. Visit the paper page (`hf.co/papers/{arxivId}`)
 2. Click on your name in the author list → "claim authorship"
 3. Redirected to paper settings where you confirm the request
@@ -329,12 +341,14 @@ HF users based on their registered email address.
 5. Once confirmed, the paper shows as "verified" on your profile
 
 **Profile management**:
+
 - Visit `https://huggingface.co/settings/papers` to see all verified papers
 - Toggle "Show on profile" checkbox per paper to control visibility
 - Papers that have not been indexed yet can be indexed by visiting
   `hf.co/papers/XXXX.YYYYY` directly (with the ArXiv ID)
 
 **Indexing a new paper**:
+
 1. Go to the main Papers page at `https://huggingface.co/papers`
 2. Search by paper name or ArXiv ID
 3. If the paper doesn't exist, HF offers an option to index it
@@ -349,6 +363,7 @@ HF users based on their registered email address.
 page HTML as an array of user objects.
 
 **Thumbnails**: Papers get auto-generated social thumbnails:
+
 ```
 https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/{arxivId}.png
 ```
@@ -364,6 +379,7 @@ badge and link on the paper page.
 #### 10. Programmatic Access Patterns (Zero-Cost)
 
 **Daily monitoring of new papers**:
+
 ```python
 import requests
 
@@ -376,6 +392,7 @@ for entry in papers:
 ```
 
 **Get paper details + linked resources**:
+
 ```python
 arxiv_id = "2407.21783"
 r = requests.get(f"https://huggingface.co/api/papers/{arxiv_id}")
@@ -384,12 +401,14 @@ print(f"Models: {data['numTotalModels']}, Datasets: {data['numTotalDatasets']}, 
 ```
 
 **Search for papers on a topic**:
+
 ```python
 r = requests.get("https://huggingface.co/api/papers", params={"search": "multi-agent"})
 # Note: max 3 results returned
 ```
 
 **Extract comments from paper page** (HTML scraping):
+
 ```python
 import re, json, requests
 from html import unescape
@@ -410,6 +429,7 @@ if match:
 ```
 
 **Get paper content as Markdown**:
+
 ```python
 arxiv_id = "2607.21557"
 folder = arxiv_id.split(".")[0]
@@ -418,6 +438,7 @@ md = requests.get(url).text
 ```
 
 **Find repos linked to a paper**:
+
 ```python
 r = requests.get(f"https://huggingface.co/api/papers/2407.21783")
 data = r.json()
@@ -448,12 +469,14 @@ for sp in data.get("linkedSpaces", []):
 | **Best uses** | Research monitoring, finding models for papers, trend analysis |
 
 **Integration with other HF features**:
+
 - Paper tags (`arxiv:XXXX.YYYYY`) integrate with the Hub's tag system and model
   search — you can filter models by arxiv tag
 - Paper pages support discussions which integrate with HF's notification system
 - Paper authorship links to user profiles and organization pages
 
 ### References
+
 - https://huggingface.co/docs/hub/en/paper-pages (Hub docs)
 - https://huggingface.co/api/daily_papers (Daily Papers API)
 - https://huggingface.co/api/papers/{id} (Paper detail API)

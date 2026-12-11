@@ -19,7 +19,9 @@ Monitors high-velocity and breakout models across the Hugging Face ecosystem via
 ## 📊 Trending Data Ingestion Endpoints
 
 ### Option A: Ranked Model List (`trendingScore`)
+
 Returns flat model catalog sorted by global trend velocity score:
+
 ```bash
 # Get top 15 models by trendingScore
 curl -s "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=15" -o /tmp/hf_trending.json
@@ -33,7 +35,9 @@ for i, m in enumerate(data, 1):
 ```
 
 ### Option B: High-Velocity Feed (`recentlyTrending`)
+
 Returns fastest accelerating models (limit $\le 20$):
+
 ```bash
 # Get top 20 recently trending
 curl -s "https://huggingface.co/api/trending?limit=20" -o /tmp/hf_trending_recent.json
@@ -60,7 +64,9 @@ for i, item in enumerate(items[:15], 1):
 ---
 
 ## 🏛️ Deep-Dive Architecture References
+
 Detailed architectural analysis for recent breakout trending models:
+
 - [Bonsai 27B Binary Quantization](./references/bonsai27b-binary-quantization.md)
 - [GLM-5.2 DSA IndexShare Architecture](./references/glm52-architecture-dsa-indexshare.md)
 - [Kimi K2.7 Code Architecture & MLA](./references/kimi-k27-code-architecture-mla.md)

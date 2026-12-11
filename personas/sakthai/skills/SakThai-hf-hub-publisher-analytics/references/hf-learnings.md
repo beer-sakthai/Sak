@@ -1,6 +1,7 @@
 # HF Hub Publisher Analytics — Complete Deep-Dive
 
 ## Topic: hf-hub-publisher-analytics (#397)
+
 **Date:** 2026-07-26
 **Author:** SakThai
 **License:** MIT
@@ -12,12 +13,14 @@
 **Publisher Analytics** is an Enterprise-tier feature on the Hugging Face Hub that gives organizations detailed visibility into download activity across all their Models and Datasets. It solves the problem of understanding aggregate usage when you manage multiple repositories as an organization.
 
 ### Who needs it
+
 - **Organizations** managing 10+ models/datasets who need aggregate dashboards
 - **Enterprise teams** needing per-repo drill-down with time-series trends
 - **Compliance teams** requiring per-request audit logs (Enterprise Plus add-on)
 - **Model publishers** wanting to track download growth over time
 
 ### What it provides
+
 | Feature | Availability |
 |---------|-------------|
 | Dashboard (All Time / Last Month) | Team & Enterprise |
@@ -61,12 +64,14 @@ This is where you identify which of your models are gaining traction and which o
 The most powerful programmatic access is via the CSV export endpoint:
 
 ### Endpoint
+
 ```
 GET https://huggingface.co/organizations/YOUR_ORG_NAME/settings/publisher-analytics/download-breakdown
 Authorization: Bearer YOUR_HF_TOKEN
 ```
 
 ### cURL example
+
 ```bash
 curl -H "Authorization: Bearer YOUR_HF_TOKEN" \
   "https://huggingface.co/organizations/YOUR_ORG_NAME/settings/publisher-analytics/download-breakdown" \
@@ -74,6 +79,7 @@ curl -H "Authorization: Bearer YOUR_HF_TOKEN" \
 ```
 
 ### CSV Response Structure
+
 Each record represents one day of downloads for one repository:
 
 ```csv
@@ -85,6 +91,7 @@ dataset,huggingface/documentation-images,2167284,2021-11-28T00:00:00.000Z,18
 ```
 
 ### Field Reference
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `repoType` | string | `"model"`, `"dataset"`, or `"space"` |
@@ -94,6 +101,7 @@ dataset,huggingface/documentation-images,2167284,2021-11-28T00:00:00.000Z,18
 | `downloads` | integer | Number of downloads on that specific day |
 
 ### Important notes
+
 - Records are ordered **chronologically** (ascending by timestamp)
 - Provides **daily granularity** — one row per repo per day
 - Download figures are **NOT deduplicated by user** — if the same user downloads the same file 5 times, that counts as 5 downloads
@@ -104,9 +112,11 @@ dataset,huggingface/documentation-images,2167284,2021-11-28T00:00:00.000Z,18
 ## 5. Enterprise Plus: Unique Downloader Detection
 
 ### Granular access logs
+
 The Enterprise Plus add-on provides **anonymized, request-level access logs** for all Models and Datasets published by your organization. Each line represents a single download-related HTTP request.
 
 ### Log column reference
+
 | Column | Description |
 |--------|-------------|
 | `timestamp` | Request timestamp |
@@ -121,17 +131,20 @@ The Enterprise Plus add-on provides **anonymized, request-level access logs** fo
 | `userAgent` | HTTP User-Agent header value |
 
 ### Key capabilities
+
 - **Deduplicate by user**: Group by `hashedUserId` to count unique downloaders
 - **Geographic analysis**: Filter by `country` / `region` to understand where your users are
 - **Request patterns**: Classify by `status` and `method` to separate HEAD probes from actual downloads
 - **HTTP status classification**: 200/206 = successful download, 302 = redirect to CDN, 307 = temporary redirect, 304 = Not Modified (cache hit)
 
 ### Implementation responsibility
+>
 > "Your team is responsible for ingesting these logs and running computations on them."
 
 The export includes raw HTTP status codes and methods so you can classify patterns based on your own analytics needs.
 
 ### Availability
+
 This is a **custom add-on to Enterprise Plus** requiring setup of a custom data export pipeline (Elastic index, etc.) on Hugging Face's side. Not self-serve.
 
 ---
@@ -151,7 +164,9 @@ This is a **custom add-on to Enterprise Plus** requiring setup of a custom data 
 | **API access** | `huggingface_hub` model stats | Dedicated endpoint |
 
 ### Public download stats API (free alternative)
+
 For individual publishers without an Enterprise plan:
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -167,11 +182,13 @@ print(f"Downloads: {model_info.downloads}")
 Understanding what Publisher Analytics actually counts:
 
 ### Counting rules
+
 - Downloads are counted **server-side** as the Hub serves files
 - Every HTTP request (GET and HEAD) to counted files increments the counter
 - No client-side tracking, no JavaScript, no cookies
 
 ### Query files by library
+
 The Hub uses specific files to count downloads (to avoid double-counting sharded/split models):
 
 | Library | Query File(s) |
@@ -184,9 +201,11 @@ The Hub uses specific files to count downloads (to avoid double-counting sharded
 | Custom libraries | Configurable via PR to HF internal codebase |
 
 ### GGUF handling
+
 GGUF files are self-contained and not tied to a single library — **all GGUF downloads are counted**. This may double-count if someone clones an entire repo, but most users download a single GGUF file per repo.
 
 ### Custom query files
+
 You can register your own library's query files by opening a PR to the Hugging Face Hub's internal codebase. See the [integration guide](https://huggingface.co/docs/hub/en/models-uploading) for details.
 
 ---
@@ -194,6 +213,7 @@ You can register your own library's query files by opening a PR to the Hugging F
 ## 8. Practical Use Cases for Sak
 
 ### Tracking Beer's model family downloads
+
 Since Beer owns 11 models (6 text-gen, 1 embedding, 1 code GGUF, 1 vision, 1 TTS, 1 multilingual) across account `Nanthasit`, Publisher Analytics would provide:
 
 - **Aggregate view**: Total downloads across all 11 models
@@ -201,6 +221,7 @@ Since Beer owns 11 models (6 text-gen, 1 embedding, 1 code GGUF, 1 vision, 1 TTS
 - **Export for reporting**: CSV data for monthly reports or grant applications
 
 ### Implementation plan (if Enterprise)
+
 ```python
 import pandas as pd
 import requests
@@ -220,7 +241,9 @@ summary = df.groupby("repoName").agg(
 ```
 
 ### Zero-cost alternative
+
 Since Beer's account is individual (not Enterprise), use the public API:
+
 ```python
 from huggingface_hub import HfApi
 api = HfApi()
@@ -238,12 +261,14 @@ for model in models:
 The **Model Release Checklist** (new Hub docs page) provides a complementary framework for before and after releasing a model — Publisher Analytics helps with the "after" phase.
 
 ### Key checklist items related to analytics
+
 - ✅ **Usage Metrics**: Track downloads and likes to understand reach and adoption
 - ✅ **Review Community Contributions**: Check for PRs and discussions
 - ✅ **Add Evaluation Results**: Use `.eval_results/` folder with Hub benchmark datasets
 - ✅ **Enterprise Features**: Publisher Analytics for deeper insights
 
 ### Model release best practices (summary)
+
 1. **Use separate repos** per model variant (not directory listing)
 2. **Prefer safetensors** over pickle
 3. **Write comprehensive model cards** with proper YAML metadata
@@ -253,6 +278,7 @@ The **Model Release Checklist** (new Hub docs page) provides a complementary fra
 7. **Add quantized variants** (GGUF) in separate repos with `base_model_relation: quantized`
 
 ### Evaluation results format
+
 ```yaml
 # .eval_results/gpqa.yaml
 - dataset:
@@ -270,12 +296,14 @@ The **Model Release Checklist** (new Hub docs page) provides a complementary fra
 ## 10. API Reference Summary
 
 ### Publisher Analytics CSV Export
+
 ```
 GET /organizations/{org_name}/settings/publisher-analytics/download-breakdown
 Authorization: Bearer {token}
 ```
 
 ### Related public API methods
+
 ```python
 # huggingface_hub methods
 HfApi.get_model_downloads(model_id)  # Total downloads
@@ -284,6 +312,7 @@ HfApi.model_info(model_id).downloads # Per-model download count
 ```
 
 ### Granular log export (Enterprise Plus)
+
 Setup via custom pipeline (contact HF Enterprise Sales).
 
 ---
@@ -304,6 +333,7 @@ Setup via custom pipeline (contact HF Enterprise Sales).
 ---
 
 ## Sources
+
 - Official HF Hub docs: https://huggingface.co/docs/hub/en/publisher-analytics
 - Official HF Hub docs — Model Release Checklist: https://huggingface.co/docs/hub/en/model-release-checklist
 - Official HF Hub docs — Models Download Stats: https://huggingface.co/docs/hub/en/models-download-stats

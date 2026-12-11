@@ -21,19 +21,19 @@ intelligence capabilities.
 
 ## Setup and Basic Usage
 
-1.  **Enable the BigQuery API:**
+1. **Enable the BigQuery API:**
 
     ```bash
     gcloud services enable bigquery.googleapis.com --quiet
     ```
 
-2.  **Create a Dataset:**
+2. **Create a Dataset:**
 
     ```bash
     bq mk --dataset --location=US my_dataset
     ```
 
-3.  **Create a Table:**
+3. **Create a Table:**
 
     Create a file named `schema.json` with your table schema:
 
@@ -58,7 +58,7 @@ intelligence capabilities.
     bq mk --table my_dataset.mytable schema.json
     ```
 
-4.  **Run a Query:**
+4. **Run a Query:**
 
     ```bash
     bq query --use_legacy_sql=false \
@@ -74,7 +74,7 @@ intelligence capabilities.
 - [Change History](references/change-history.md): Tracking and querying
   incremental table changes using APPENDS and CHANGES.
 
--   [Continuous Queries](references/continuous-queries.md): Running continuous
+- [Continuous Queries](references/continuous-queries.md): Running continuous
     SQL statements to analyze incoming data in real time.
 
 - [CLI Usage](references/cli-usage.md): Essential `bq` command-line tool

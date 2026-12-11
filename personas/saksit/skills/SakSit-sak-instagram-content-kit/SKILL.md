@@ -60,6 +60,7 @@ Concept ──► Choose Format (Feed Post / Carousel / Story)
 ## 3. Reference Documents
 
 For carousel templates, DM handling workflows, and image generation guides:
+
 - [Instagram Publishing Workflow](./references/insta-publish-workflow.md)
 - [Instagram DM Workflow & Auto-Reply](./references/instagram-dm-workflow.md)
 - [Image Generation Backends](./references/image-gen-backends.md)

@@ -88,6 +88,7 @@ model-index:
 SakThai Context 7B is the **full-power member of the SakThai family** — the strongest reasoning and tool-use model, fine-tuned from Qwen2.5-7B-Instruct using QLoRA, then merged to full weights. Despite its size, it runs on a single free-tier T4 GPU (~5.6 GB VRAM at BF16).
 
 **What makes it special:**
+
 - ⚡ Full-power reasoning — best quality in the family
 - 💾 Fits a single T4 (~5.6 GB VRAM, verified)
 - 🗳️ Structured tool-calling output via `<tools>` and `<function_call>`

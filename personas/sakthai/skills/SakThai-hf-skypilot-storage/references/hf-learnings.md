@@ -16,6 +16,7 @@
 ## 2. The Solution: Hugging Face Storage + SkyPilot
 
 **Hugging Face Storage** is now a first-class SkyPilot backend. Together they provide:
+
 - **Zero egress on reads**: reading data from HF Storage onto GPUs on any cloud costs nothing
 - **Write-back still costs** your compute cloud's usual egress (same as any off-cloud store), but reads dominate in AI workloads (datasets streamed over epochs, weights pulled onto new nodes)
 
@@ -74,6 +75,7 @@ SkyPilot tasks reference HF storage via `store: hf` and `source: hf://...` URIs.
 - On-disk cache: repeat reads stay local
 - MOUNT and MOUNT_CACHED behave identically for HF (hf-mount has its own cache)
 - **Configuration** via `config.mount.hf_mount_args`:
+
   ```yaml
   config:
     mount:
@@ -218,11 +220,13 @@ From the blog post's benchmark (Qwen SFT training):
 ## 9. Troubleshooting
 
 ### hf-mount FUSE fails
+
 - **Cause**: hf-mount v0.6.5+ dynamically linked against glibc 2.34+
 - **Cause**: Some K8s clusters don't allow `/dev/fuse` in unprivileged containers
 - **Fix**: Use `mode: COPY` instead (falls back to `huggingface_hub`)
 
 ### Slow first-epoch reads
+
 - **Cause**: Nothing cached yet — Xet streams on demand
 - **Benefit**: GPU starts almost immediately instead of blocking on full file download
 

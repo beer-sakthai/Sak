@@ -9,6 +9,7 @@
 ## 1. Overview & Security Mandate
 
 To prevent supply-chain attacks (such as tag mutation, compromised upstream accounts, or unexpected breaking changes), all third-party GitHub Actions utilized in the House of Sak repository must adhere to the following invariants:
+
 1. **Commit SHA Pinning:** Every `uses:` reference must target a full 40-character commit SHA accompanied by a human-readable tag comment (e.g., `owner/repo@<sha> # <tag>`).
 2. **Explicit Permissions Mapping:** Top-level and job-level permissions must be declared as explicit YAML mappings (e.g., `contents: read`). Broad scalar declarations (`read-all`, `write-all`) are rejected by repository linting.
 3. **StepSecurity Harden-Runner:** Every runner instance executing third-party actions must initialize StepSecurity's `harden-runner` as its first step to enforce outbound network and file integrity.
@@ -137,7 +138,6 @@ To prevent supply-chain attacks (such as tag mutation, compromised upstream acco
 | **Docker Metadata** | [`docker/metadata-action`](https://github.com/docker/metadata-action) | `v6.2.0` | `dc802804100637a589fabce1cb79ff13a1411302` | `contents: read` | Extracts Docker tags and labels from Git reference and GitHub events |
 | **Docker Repo Sync** | [`cloudposse/github-action-sync-docker-repos`](https://github.com/cloudposse/github-action-sync-docker-repos) | `v0.0.1` | `a1a04d57b75e6d64c978f02f777307ad03f6f605` | `contents: read` | Synchronizes container images across Docker Hub and OCI container repositories |
 
-
 ---
 
 ## 3. Workflow Implementations & Usage
@@ -251,6 +251,7 @@ graph TD
 ```
 
 ### 3.1 Wiki Sync Workflow ([`.github/workflows/wiki-sync.yml`](../.github/workflows/wiki-sync.yml))
+
 Synchronizes documentation from `docs/` to GitHub Wiki on push to `main`:
 
 ```yaml
@@ -262,6 +263,7 @@ Synchronizes documentation from `docs/` to GitHub Wiki on push to `main`:
 ```
 
 ### 3.2 PR Comment Trigger Workflow ([`.github/workflows/pr-comment-trigger.yml`](../.github/workflows/pr-comment-trigger.yml))
+
 Detects slash commands (e.g., `@deploy`, `/benchmark`, `/preview`, `/test`) on pull requests:
 
 ```yaml
@@ -276,6 +278,7 @@ Detects slash commands (e.g., `@deploy`, `/benchmark`, `/preview`, `/test`) on p
 ```
 
 ### 3.3 Markdown Autodocs Workflow ([`.github/workflows/autodocs.yml`](../.github/workflows/autodocs.yml))
+
 Updates documentation tables and code blocks automatically:
 
 ```yaml
@@ -286,6 +289,7 @@ Updates documentation tables and code blocks automatically:
 ```
 
 ### 3.4 Reusable Deployment Workflow ([`.github/workflows/reusable-deployment.yml`](../.github/workflows/reusable-deployment.yml))
+
 Creates GitHub environment deployments and connects status tracking:
 
 ```yaml
@@ -299,6 +303,7 @@ Creates GitHub environment deployments and connects status tracking:
 ```
 
 ### 3.5 Branch Sync Workflow ([`.github/workflows/branch-sync.yml`](../.github/workflows/branch-sync.yml))
+
 Synchronizes branches across staging or downstream environments:
 
 ```yaml
@@ -311,6 +316,7 @@ Synchronizes branches across staging or downstream environments:
 ```
 
 ### 3.6 Automated Maintenance PR Workflow ([`.github/workflows/automated-pr-maintenance.yml`](../.github/workflows/automated-pr-maintenance.yml))
+
 Performs automated hygiene commits and opens structured Pull Requests:
 
 ```yaml
@@ -334,6 +340,7 @@ Performs automated hygiene commits and opens structured Pull Requests:
 ```
 
 ### 3.7 Git PR Release Workflow ([`.github/workflows/git-pr-release.yml`](../.github/workflows/git-pr-release.yml))
+
 Aggregates merged pull requests into a release candidate pull request:
 
 ```yaml
@@ -346,6 +353,7 @@ Aggregates merged pull requests into a release candidate pull request:
 ```
 
 ### 3.8 Reusable PR Deploy Workflow ([`.github/workflows/reusable-pr-deploy.yml`](../.github/workflows/reusable-pr-deploy.yml))
+
 Spins up containerized PR preview environments on remote Docker hosts:
 
 ```yaml
@@ -361,6 +369,7 @@ Spins up containerized PR preview environments on remote Docker hosts:
 ```
 
 ### 3.9 Continuous Benchmark Workflow ([`.github/workflows/continuous-benchmark.yml`](../.github/workflows/continuous-benchmark.yml))
+
 Monitors execution performance and tracks metrics across commits:
 
 ```yaml
@@ -377,6 +386,7 @@ Monitors execution performance and tracks metrics across commits:
 ```
 
 ### 3.10 Release from Tag Workflow ([`.github/workflows/release-from-tag.yml`](../.github/workflows/release-from-tag.yml))
+
 Creates GitHub Releases automatically upon pushing SemVer `v*` tags:
 
 ```yaml
@@ -389,10 +399,12 @@ Creates GitHub Releases automatically upon pushing SemVer `v*` tags:
 ```
 
 ### 3.11 Activity in Readme Workflow ([`.github/workflows/activity-readme.yml`](../.github/workflows/activity-readme.yml)) — *Decommissioned in PR #2085*
+>
 > [!NOTE]
 > Decommissioned: The repository README's activity section is manually curated with governance documents (plans, ADRs, coverage). Furthermore, protected branch policies reject direct automated commits to `main`. Succeeded by automated status checks and weekly maintenance workflows.
 
 ### 3.12 Renovate Bot Workflow ([`.github/workflows/renovate.yml`](../.github/workflows/renovate.yml))
+
 Self-hosted Renovate runner checking dependencies with dry-run support:
 
 ```yaml
@@ -407,6 +419,7 @@ Self-hosted Renovate runner checking dependencies with dry-run support:
 ```
 
 ### 3.13 Multi-Linter Action Workflow ([`.github/workflows/lint-check.yml`](../.github/workflows/lint-check.yml))
+
 Runs linters and formatters with automatic annotations and optional fixes:
 
 ```yaml
@@ -419,6 +432,7 @@ Runs linters and formatters with automatic annotations and optional fixes:
 ```
 
 ### 3.14 Reusable GitHub App Token Generator ([`.github/workflows/reusable-app-token.yml`](../.github/workflows/reusable-app-token.yml))
+
 Exchanges app credentials for short-lived bot installation access tokens:
 
 ```yaml
@@ -432,6 +446,7 @@ Exchanges app credentials for short-lived bot installation access tokens:
 ```
 
 ### 3.15 Dependabot Auto-Merge Workflow ([`.github/workflows/dependabot-auto-merge.yml`](../.github/workflows/dependabot-auto-merge.yml))
+
 Automatically evaluates, approves, and merges eligible Dependabot pull requests based on SemVer policies and un-spoofable actor verification:
 
 ```yaml
@@ -445,6 +460,7 @@ Automatically evaluates, approves, and merges eligible Dependabot pull requests 
 ```
 
 ### 3.16 PR Lint Action Workflow ([`.github/workflows/pr-lint.yml`](../.github/workflows/pr-lint.yml))
+
 Enforces Conventional Commits title structure on incoming pull requests:
 
 ```yaml
@@ -456,6 +472,7 @@ Enforces Conventional Commits title structure on incoming pull requests:
 ```
 
 ### 3.17 PR Label Checker Workflow ([`.github/workflows/pr-label-checker.yml`](../.github/workflows/pr-label-checker.yml))
+
 Automated workflow checking for mandatory classification labels on pull requests:
 
 ```yaml
@@ -464,6 +481,7 @@ Automated workflow checking for mandatory classification labels on pull requests
 ```
 
 ### 3.18 Manual Workflow Approval Gate ([`.github/workflows/reusable-manual-approval-gate.yml`](../.github/workflows/reusable-manual-approval-gate.yml))
+
 Enforces human-in-the-loop verification on critical pipelines:
 
 ```yaml
@@ -476,6 +494,7 @@ Enforces human-in-the-loop verification on critical pipelines:
 ```
 
 ### 3.19 Step CI API Testing ([`.github/workflows/step-ci.yml`](../.github/workflows/step-ci.yml))
+
 Performs declarative HTTP/REST integration testing with Step CI:
 
 ```yaml
@@ -486,6 +505,7 @@ Performs declarative HTTP/REST integration testing with Step CI:
 ```
 
 ### 3.20 Reusable Workflow Dispatch ([`.github/workflows/reusable-workflow-dispatch.yml`](../.github/workflows/reusable-workflow-dispatch.yml))
+
 Dispatches dependent downstream workflows programmatically:
 
 ```yaml
@@ -497,6 +517,7 @@ Dispatches dependent downstream workflows programmatically:
 ```
 
 ### 3.21 Repo File Sync Workflow ([`.github/workflows/repo-file-sync.yml`](../.github/workflows/repo-file-sync.yml))
+
 Synchronizes configuration and governance templates across repositories:
 
 ```yaml
@@ -507,6 +528,7 @@ Synchronizes configuration and governance templates across repositories:
 ```
 
 ### 3.22 Reusable Trigger Workflow and Wait ([`.github/workflows/reusable-trigger-workflow-wait.yml`](../.github/workflows/reusable-trigger-workflow-wait.yml))
+
 Triggers workflows and polls for final status conclusion:
 
 ```yaml
@@ -520,6 +542,7 @@ Triggers workflows and polls for final status conclusion:
 ```
 
 ### 3.23 Workflow Conclusion Evaluator ([`.github/workflows/workflow-conclusion.yml`](../.github/workflows/workflow-conclusion.yml))
+
 Aggregates predecessor status outcomes across multiple asynchronous matrix jobs:
 
 ```yaml
@@ -528,6 +551,7 @@ Aggregates predecessor status outcomes across multiple asynchronous matrix jobs:
 ```
 
 ### 3.24 Actions Version Updater ([`.github/workflows/actions-version-updater.yml`](../.github/workflows/actions-version-updater.yml))
+
 Automated periodic scanner to discover and propose action updates:
 
 ```yaml
@@ -538,6 +562,7 @@ Automated periodic scanner to discover and propose action updates:
 ```
 
 ### 3.25 Runner Disk Space Cleaner ([`.github/workflows/runner-disk-cleaner.yml`](../.github/workflows/runner-disk-cleaner.yml))
+
 Reclaims ephemeral disk space before executing large ML, model, or container builds:
 
 ```yaml
@@ -546,6 +571,7 @@ Reclaims ephemeral disk space before executing large ML, model, or container bui
 ```
 
 ### 3.26 Reusable Workflow Dispatch & Wait ([`.github/workflows/reusable-workflow-dispatch-wait.yml`](../.github/workflows/reusable-workflow-dispatch-wait.yml))
+
 Triggers a workflow dispatch event and waits for conclusion:
 
 ```yaml
@@ -557,6 +583,7 @@ Triggers a workflow dispatch event and waits for conclusion:
 ```
 
 ### 3.27 Workflow Queue Serializer ([`.github/workflows/workflow-queue.yml`](../.github/workflows/workflow-queue.yml))
+
 Guarantees strictly serialized execution across concurrent workflow dispatch events:
 
 ```yaml
@@ -568,6 +595,7 @@ Guarantees strictly serialized execution across concurrent workflow dispatch eve
 ```
 
 ### 3.28 GitHub Workflow Sync ([`.github/workflows/github-workflow-sync.yml`](../.github/workflows/github-workflow-sync.yml))
+
 Synchronizes GitHub Actions workflow files across repositories:
 
 ```yaml
@@ -580,6 +608,7 @@ Synchronizes GitHub Actions workflow files across repositories:
 ```
 
 ### 3.29 Auto Cancel Redundant Workflows ([`.github/workflows/auto-cancel-redundant.yml`](../.github/workflows/auto-cancel-redundant.yml))
+
 Automatically cancels outdated in-flight runs when newer commits arrive:
 
 ```yaml
@@ -590,6 +619,7 @@ Automatically cancels outdated in-flight runs when newer commits arrive:
 ```
 
 ### 3.30 Workflow Run Wait ([`.github/workflows/workflow-run-wait.yml`](../.github/workflows/workflow-run-wait.yml))
+
 Waits for previous in-flight workflow runs to complete:
 
 ```yaml
@@ -601,6 +631,7 @@ Waits for previous in-flight workflow runs to complete:
 ```
 
 ### 3.31 GitFlow Lifecycle Automation ([`.github/workflows/gitflow-lifecycle.yml`](../.github/workflows/gitflow-lifecycle.yml))
+
 Automates GitFlow branching, release tags, and hotfix merges:
 
 ```yaml
@@ -612,6 +643,7 @@ Automates GitFlow branching, release tags, and hotfix merges:
 ```
 
 ### 3.32 Setup GitHub Licensed ([`.github/workflows/licensed-audit.yml`](../.github/workflows/licensed-audit.yml))
+
 Installs and configures official GitHub Licensed dependency audit tools:
 
 ```yaml
@@ -622,6 +654,7 @@ Installs and configures official GitHub Licensed dependency audit tools:
 ```
 
 ### 3.33 Workflow Immortality Keepalive ([`.github/workflows/workflow-immortality.yml`](../.github/workflows/workflow-immortality.yml))
+
 Prevents scheduled GitHub Actions from being disabled due to 60 days of inactivity:
 
 ```yaml
@@ -632,6 +665,7 @@ Prevents scheduled GitHub Actions from being disabled due to 60 days of inactivi
 ```
 
 ### 3.34 Actions Usage Audit ([`.github/workflows/actions-usage-audit.yml`](../.github/workflows/actions-usage-audit.yml))
+
 Audits billable GitHub Actions runner minutes across the organization:
 
 ```yaml
@@ -643,6 +677,7 @@ Audits billable GitHub Actions runner minutes across the organization:
 ```
 
 ### 3.35 Workflow Status Indicator ([`.github/workflows/workflow-status-indicator.yml`](../.github/workflows/workflow-status-indicator.yml))
+
 Generates dynamic status summaries and workflow conclusion indicators:
 
 ```yaml
@@ -651,6 +686,7 @@ Generates dynamic status summaries and workflow conclusion indicators:
 ```
 
 ### 3.36 Reusable Dispatch Method ([`.github/workflows/reusable-dispatch-method.yml`](../.github/workflows/reusable-dispatch-method.yml))
+
 Dispatches cross-repository workflows using configurable dispatch methods:
 
 ```yaml
@@ -665,6 +701,7 @@ Dispatches cross-repository workflows using configurable dispatch methods:
 ```
 
 ### 3.37 Checkbox Workflow Trigger ([`.github/workflows/checkbox-trigger.yml`](../.github/workflows/checkbox-trigger.yml))
+
 Triggers steps based on checkbox states in issues or pull requests:
 
 ```yaml
@@ -676,6 +713,7 @@ Triggers steps based on checkbox states in issues or pull requests:
 ```
 
 ### 3.38 Reusable Comment PR Helper ([`.github/workflows/reusable-comment-pr.yml`](../.github/workflows/reusable-comment-pr.yml))
+
 Publishes formatted markdown updates directly to pull requests:
 
 ```yaml
@@ -693,6 +731,7 @@ existing marked comment when present and otherwise creates a new comment on the
 specified pull request.
 
 ### 3.39 Wait for Workflow ([`.github/workflows/wait-for-workflow.yml`](../.github/workflows/wait-for-workflow.yml))
+
 Polls and halts until the target named workflow completes:
 
 ```yaml
@@ -704,6 +743,7 @@ Polls and halts until the target named workflow completes:
 ```
 
 ### 3.40 Git Flow Action ([`.github/workflows/git-flow-action.yml`](../.github/workflows/git-flow-action.yml))
+
 Executes GitFlow release branching and tagging operations:
 
 ```yaml
@@ -716,6 +756,7 @@ Executes GitFlow release branching and tagging operations:
 ```
 
 ### 3.41 Gemini Actions Dispatcher ([`.github/workflows/gemini-actions.yml`](../.github/workflows/gemini-actions.yml))
+
 Meta-package and dispatcher for repository tasks automated by Google Gemini AI:
 
 ```yaml
@@ -726,6 +767,7 @@ Meta-package and dispatcher for repository tasks automated by Google Gemini AI:
 ```
 
 ### 3.42 CI Dokumentor Workflow ([`.github/workflows/ci-dokumentor.yml`](../.github/workflows/ci-dokumentor.yml))
+
 Generates comprehensive documentation for CI/CD workflow manifests:
 
 ```yaml
@@ -738,6 +780,7 @@ Generates comprehensive documentation for CI/CD workflow manifests:
 ```
 
 ### 3.43 Code Review by Gemini AI ([`.github/workflows/gemini-code-review-action.yml`](../.github/workflows/gemini-code-review-action.yml))
+
 Reviews pull requests and provides automated diff chunk analysis using the Gemini API:
 
 ```yaml
@@ -755,6 +798,7 @@ Reviews pull requests and provides automated diff chunk analysis using the Gemin
 ```
 
 ### 3.44 Gemini Review Bot ([`.github/workflows/gemini-review-bot.yml`](../.github/workflows/gemini-review-bot.yml))
+
 Provides interactive PR code reviews, inline thread commentary, and diff analysis:
 
 ```yaml
@@ -768,6 +812,7 @@ Provides interactive PR code reviews, inline thread commentary, and diff analysi
 ```
 
 ### 3.45 Git Auto Commit ([`.github/workflows/git-auto-commit.yml`](../.github/workflows/git-auto-commit.yml))
+
 Automatically commits changed files during workflow execution back to the repository:
 
 ```yaml
@@ -779,6 +824,7 @@ Automatically commits changed files during workflow execution back to the reposi
 ```
 
 ### 3.46 Dependabot Auto Merge CLI ([`.github/workflows/dependabot-auto-merge-cli.yml`](../.github/workflows/dependabot-auto-merge-cli.yml))
+
 Automates approval and merge commands for Dependabot pull requests based on target semantic versioning:
 
 ```yaml
@@ -791,6 +837,7 @@ Automates approval and merge commands for Dependabot pull requests based on targ
 ```
 
 ### 3.47 Autofix CI ([`.github/workflows/autofix.yml`](../.github/workflows/autofix.yml))
+
 Automatically applies fixes for lint and formatting violations in pull requests:
 
 ```yaml
@@ -801,6 +848,7 @@ Automatically applies fixes for lint and formatting violations in pull requests:
 ```
 
 ### 3.48 Auto Request Review ([`.github/workflows/auto-request-review.yml`](../.github/workflows/auto-request-review.yml))
+
 Automatically requests reviews from designated reviewers and teams upon pull request creation:
 
 ```yaml
@@ -811,6 +859,7 @@ Automatically requests reviews from designated reviewers and teams upon pull req
 ```
 
 ### 3.49 Auto Assign Issues & PRs ([`.github/workflows/auto-assign.yml`](../.github/workflows/auto-assign.yml))
+
 Automatically assigns reviewers and assignees to new issues and pull requests:
 
 ```yaml
@@ -823,6 +872,7 @@ Automatically assigns reviewers and assignees to new issues and pull requests:
 ```
 
 ### 3.50 Auto Close Issues ([`.github/workflows/auto-close-issues.yml`](../.github/workflows/auto-close-issues.yml))
+
 Automatically identifies and closes stale or inactive issues according to repository timeline criteria:
 
 ```yaml
@@ -833,6 +883,7 @@ Automatically identifies and closes stale or inactive issues according to reposi
 ```
 
 ### 3.51 Auto Merge Pull Request ([`.github/workflows/automerge-pr.yml`](../.github/workflows/automerge-pr.yml))
+
 Automatically merges approved pull requests when required labels, reviews, and status checks pass:
 
 ```yaml
@@ -844,6 +895,7 @@ Automatically merges approved pull requests when required labels, reviews, and s
 ```
 
 ### 3.52 Auto Label Merge Conflicts ([`.github/workflows/auto-label-merge-conflicts.yml`](../.github/workflows/auto-label-merge-conflicts.yml))
+
 Scans pull requests and automatically applies conflict labels when head branches diverge:
 
 ```yaml
@@ -855,6 +907,7 @@ Scans pull requests and automatically applies conflict labels when head branches
 ```
 
 ### 3.53 Pipeline Healer ([`.github/workflows/pipeline-healer.yml`](../.github/workflows/pipeline-healer.yml))
+
 AI-powered agent to diagnose and suggest remediation steps for failed pipeline steps:
 
 ```yaml
@@ -866,6 +919,7 @@ AI-powered agent to diagnose and suggest remediation steps for failed pipeline s
 ```
 
 ### 3.54 The Auditor PR Reviewer ([`.github/workflows/the-auditor.yml`](../.github/workflows/the-auditor.yml))
+
 Gemini-powered automated pull request reviewer and code quality auditor:
 
 ```yaml
@@ -877,6 +931,7 @@ Gemini-powered automated pull request reviewer and code quality auditor:
 ```
 
 ### 3.55 Auto Reviewer Assign ([`.github/workflows/auto-reviewer-assign.yml`](../.github/workflows/auto-reviewer-assign.yml))
+
 Automatically assigns reviewers to pull requests based on configurable rules:
 
 ```yaml
@@ -887,6 +942,7 @@ Automatically assigns reviewers to pull requests based on configurable rules:
 ```
 
 ### 3.56 GH Actions Docs ([`.github/workflows/gh-actions-docs.yml`](../.github/workflows/gh-actions-docs.yml))
+
 Generates documentation tables for composite actions and workflow interfaces:
 
 ```yaml
@@ -895,6 +951,7 @@ Generates documentation tables for composite actions and workflow interfaces:
 ```
 
 ### 3.57 Merge Dependency Update PRs ([`.github/workflows/merge-pr-action.yml`](../.github/workflows/merge-pr-action.yml))
+
 Automatically reviews and merges automated dependency update pull requests:
 
 ```yaml
@@ -905,6 +962,7 @@ Automatically reviews and merges automated dependency update pull requests:
 ```
 
 ### 3.58 Auto Merge Bot ([`.github/workflows/auto-merge-bot.yml`](../.github/workflows/auto-merge-bot.yml))
+
 Merges pull requests matching target prefixes or labels when checks succeed:
 
 ```yaml
@@ -916,6 +974,7 @@ Merges pull requests matching target prefixes or labels when checks succeed:
 ```
 
 ### 3.59 Automatically Merge Pull Requests ([`.github/workflows/merge-pr.yml`](../.github/workflows/merge-pr.yml))
+
 Merges pull requests on demand or schedule based on target branch and merge method:
 
 ```yaml
@@ -927,6 +986,7 @@ Merges pull requests on demand or schedule based on target branch and merge meth
 ```
 
 ### 3.60 PR Automation ([`.github/workflows/pr-automation.yml`](../.github/workflows/pr-automation.yml))
+
 Automates pull request management and validation with branch blacklisting:
 
 ```yaml
@@ -938,6 +998,7 @@ Automates pull request management and validation with branch blacklisting:
 ```
 
 ### 3.61 GitHub Repository Self Approve Action ([`.github/workflows/self-approve.yml`](../.github/workflows/self-approve.yml))
+
 Self-approves internal automation pull requests via GitHub App installation authentication:
 
 ```yaml
@@ -950,6 +1011,7 @@ Self-approves internal automation pull requests via GitHub App installation auth
 ```
 
 ### 3.62 Autolabeler CODEOWNERS ([`.github/workflows/autolabeler-codeowners.yml`](../.github/workflows/autolabeler-codeowners.yml))
+
 Labels pull requests based on path ownership mappings defined in `CODEOWNERS`:
 
 ```yaml
@@ -960,6 +1022,7 @@ Labels pull requests based on path ownership mappings defined in `CODEOWNERS`:
 ```
 
 ### 3.63 Update PR Reminder ([`.github/workflows/update-pr-reminder.yml`](../.github/workflows/update-pr-reminder.yml))
+
 Reminds contributors to keep PR descriptions up to date when new commits are pushed:
 
 ```yaml
@@ -970,6 +1033,7 @@ Reminds contributors to keep PR descriptions up to date when new commits are pus
 ```
 
 ### 3.64 AI Code Guard ([`.github/workflows/ai-code-guard.yml`](../.github/workflows/ai-code-guard.yml))
+
 Automated AI-assisted code review guardrail for pull requests:
 
 ```yaml
@@ -981,6 +1045,7 @@ Automated AI-assisted code review guardrail for pull requests:
 ```
 
 ### 3.65 Add Badges ([`.github/workflows/add-badges.yml`](../.github/workflows/add-badges.yml))
+
 Appends CI status and coverage badges to markdown files or README documentation:
 
 ```yaml
@@ -991,6 +1056,7 @@ Appends CI status and coverage badges to markdown files or README documentation:
 ```
 
 ### 3.66 Sync Branch Action ([`.github/workflows/sync-branch-action.yml`](../.github/workflows/sync-branch-action.yml))
+
 Keeps downstream staging or feature branches synchronized with base branches:
 
 ```yaml
@@ -1003,6 +1069,7 @@ Keeps downstream staging or feature branches synchronized with base branches:
 ```
 
 ### 3.67 Generate Documentation ([`.github/workflows/genshdoc.yml`](../.github/workflows/genshdoc.yml))
+
 Generates documentation from annotated shell scripts using `genshdoc`:
 
 ```yaml
@@ -1013,6 +1080,7 @@ Generates documentation from annotated shell scripts using `genshdoc`:
 ```
 
 ### 3.68 Safe Dependabot Policy ([`.github/workflows/safe-dependabot.yml`](../.github/workflows/safe-dependabot.yml))
+
 Validates `.github/dependabot.yml` against conservative update policies and ecosystem directory coverage:
 
 ```yaml
@@ -1026,6 +1094,7 @@ Validates `.github/dependabot.yml` against conservative update policies and ecos
 ```
 
 ### 3.69 Dependabot Helper ([`.github/workflows/dependabot-helper.yml`](../.github/workflows/dependabot-helper.yml))
+
 Records execution timestamps and greets automated dependency maintainers:
 
 ```yaml
@@ -1036,6 +1105,7 @@ Records execution timestamps and greets automated dependency maintainers:
 ```
 
 ### 3.70 Dependabot Automerge ([`.github/workflows/dependabot-automerge.yml`](../.github/workflows/dependabot-automerge.yml))
+
 Automatically reviews, approves, and merges eligible patch and minor Dependabot pull requests:
 
 ```yaml
@@ -1044,6 +1114,7 @@ Automatically reviews, approves, and merges eligible patch and minor Dependabot 
 ```
 
 ### 3.71 Dependabot Workflow Action ([`.github/workflows/dependabot-workflow.yml`](../.github/workflows/dependabot-workflow.yml))
+
 Runs containerized Dependabot version update passes directly inside custom GitHub Actions workflows:
 
 ```yaml
@@ -1056,6 +1127,7 @@ Runs containerized Dependabot version update passes directly inside custom GitHu
 ```
 
 ### 3.72 Dependabot Fetch Metadata ([`.github/workflows/dependabot-fetch-metadata.yml`](../.github/workflows/dependabot-fetch-metadata.yml))
+
 Extracts structured metadata (semver delta, ecosystems, alert CVSS, compatibility scores) from Dependabot pull requests:
 
 ```yaml
@@ -1067,6 +1139,7 @@ Extracts structured metadata (semver delta, ecosystems, alert CVSS, compatibilit
 ```
 
 ### 3.73 Dependabot Issue for PRs ([`.github/workflows/dependabot-issue.yml`](../.github/workflows/dependabot-issue.yml))
+
 Automatically creates triage and tracking issues for incoming Dependabot pull requests:
 
 ```yaml
@@ -1077,6 +1150,7 @@ Automatically creates triage and tracking issues for incoming Dependabot pull re
 ```
 
 ### 3.74 Enable Automerge for Dependabot ([`.github/workflows/enable-automerge-dependabot.yml`](../.github/workflows/enable-automerge-dependabot.yml))
+
 Enables GitHub native auto-merge for incoming Dependabot PRs based on target SemVer update rules:
 
 ```yaml
@@ -1089,6 +1163,7 @@ Enables GitHub native auto-merge for incoming Dependabot PRs based on target Sem
 ```
 
 ### 3.75 Automatic Contrib PRs ([`.github/workflows/auto-contrib-pr.yml`](../.github/workflows/auto-contrib-pr.yml))
+
 Automatically scans and opens pull requests adding standard CONTRIBUTING.md guidelines to repositories missing contribution documentation:
 
 ```yaml
@@ -1103,6 +1178,7 @@ Automatically scans and opens pull requests adding standard CONTRIBUTING.md guid
 ```
 
 ### 3.76 Auto Update Branches ([`.github/workflows/autoupdate-branches.yml`](../.github/workflows/autoupdate-branches.yml) & [`.github/workflows/auto-update-branch.yml`](../.github/workflows/auto-update-branch.yml))
+
 Automatically updates open pull request branches with latest changes landed on destination branches:
 
 ```yaml
@@ -1118,8 +1194,8 @@ Automatically updates open pull request branches with latest changes landed on d
 
 Complementary native workflow [`.github/workflows/auto-update-branch.yml`](../.github/workflows/auto-update-branch.yml) uses [`scripts/auto_update_pr_branch.py`](../scripts/auto_update_pr_branch.py) to provide multi-event triggers (`push`, `pull_request`, `workflow_run`, `issue_comment`, `schedule`, `workflow_dispatch`), non-blocking conflict warnings, and rich Step Summary reporting.
 
-
 ### 3.77 Generate Roadmap ([`.github/workflows/generate-roadmap.yml`](../.github/workflows/generate-roadmap.yml))
+
 Generates dynamic Mermaid flowchart roadmaps from repository milestones and issue dependencies:
 
 ```yaml
@@ -1133,6 +1209,7 @@ Generates dynamic Mermaid flowchart roadmaps from repository milestones and issu
 ```
 
 ### 3.78 Rational Test Automation Server ([`.github/workflows/rational-test-server.yml`](../.github/workflows/rational-test-server.yml))
+
 Executes enterprise test automation suites hosted on Rational Test Automation Server:
 
 ```yaml
@@ -1144,6 +1221,7 @@ Executes enterprise test automation suites hosted on Rational Test Automation Se
 ```
 
 ### 3.79 GitHub Actions Documenter ([`.github/workflows/gh-actions-documenter.yml`](../.github/workflows/gh-actions-documenter.yml))
+
 Generates automated agenda and table documentation for repository GitHub Actions workflows:
 
 ```yaml
@@ -1154,6 +1232,7 @@ Generates automated agenda and table documentation for repository GitHub Actions
 ```
 
 ### 3.80 Wiki Page Maintenance ([`.github/workflows/wiki-page-maintenance.yml`](../.github/workflows/wiki-page-maintenance.yml))
+
 Generates and maintains table of contents and backlinks across repository Markdown wiki documentation:
 
 ```yaml
@@ -1166,6 +1245,7 @@ Generates and maintains table of contents and backlinks across repository Markdo
 ```
 
 ### 3.81 GitHub Actions Auto-Docs ([`.github/workflows/gh-actions-auto-docs.yml`](../.github/workflows/gh-actions-auto-docs.yml))
+
 Extracts action and workflow metadata to update markdown documentation tables:
 
 ```yaml
@@ -1178,6 +1258,7 @@ Extracts action and workflow metadata to update markdown documentation tables:
 ```
 
 ### 3.82 SLSA Provenance Generator ([`.github/workflows/generator-generic-ossf-slsa3-publish.yml`](../.github/workflows/generator-generic-ossf-slsa3-publish.yml))
+
 Generates SLSA Level 3 cryptographically signed provenance for build artifacts using OpenSSF's official generic generator reusable workflow:
 
 ```yaml
@@ -1189,6 +1270,7 @@ Generates SLSA Level 3 cryptographically signed provenance for build artifacts u
 ```
 
 ### 3.83 Dependfix Security Auto Fix ([`.github/workflows/dependfix-security-auto-fix.yml`](../.github/workflows/dependfix-security-auto-fix.yml))
+
 Automates remediation and reporting for Dependabot & Code Scanning security alerts:
 
 ```yaml
@@ -1202,6 +1284,7 @@ Automates remediation and reporting for Dependabot & Code Scanning security aler
 ```
 
 ### 3.84 DependaFix AI Remediation ([`.github/workflows/dependafix-ai-remediation.yml`](../.github/workflows/dependafix-ai-remediation.yml))
+
 AI-powered agent to resolve breaking syntax and API changes introduced by dependency updates:
 
 ```yaml
@@ -1214,6 +1297,7 @@ AI-powered agent to resolve breaking syntax and API changes introduced by depend
 ```
 
 ### 3.85 Patchbot Vulnerability Scanner ([`.github/workflows/patchbot-scanner.yml`](../.github/workflows/patchbot-scanner.yml))
+
 Scans lockfiles and packages against vulnerability threat feeds and exports SARIF findings:
 
 ```yaml
@@ -1227,6 +1311,7 @@ Scans lockfiles and packages against vulnerability threat feeds and exports SARI
 ```
 
 ### 3.86 Python Lint Code Scanning ([`.github/workflows/python-lint-sarif.yml`](../.github/workflows/python-lint-sarif.yml))
+
 Executes Python linters/type checkers and publishes findings to GitHub Code Scanning:
 
 ```yaml
@@ -1240,6 +1325,7 @@ Executes Python linters/type checkers and publishes findings to GitHub Code Scan
 ```
 
 ### 3.87 Verified Bot Commit ([`.github/workflows/verified-bot-commit.yml`](../.github/workflows/verified-bot-commit.yml))
+
 Generates cryptographically verified commits authored by bot accounts via GitHub GraphQL API without local GPG signing keys:
 
 ```yaml
@@ -1253,6 +1339,7 @@ Generates cryptographically verified commits authored by bot accounts via GitHub
 ```
 
 ### 3.88 Issue Bot Automation ([`.github/workflows/issue-bot.yml`](../.github/workflows/issue-bot.yml))
+
 Generates scheduled issues, manages project backlogs, and automates assignee rotation and previous issue closure:
 
 ```yaml
@@ -1267,6 +1354,7 @@ Generates scheduled issues, manages project backlogs, and automates assignee rot
 ```
 
 ### 3.89 No Free Usage Guard ([`.github/workflows/no-free-usage.yml`](../.github/workflows/no-free-usage.yml))
+
 Validates community contributor engagement (star/fork status) on new issue creation:
 
 ```yaml
@@ -1280,6 +1368,7 @@ Validates community contributor engagement (star/fork status) on new issue creat
 ```
 
 ### 3.90 Setup GitHub Actions Bot Identity ([`.github/workflows/setup-github-actions-bot.yml`](../.github/workflows/setup-github-actions-bot.yml))
+
 Configures canonical git author identity for automated bot commits (`github-actions[bot]`):
 
 ```yaml
@@ -1288,6 +1377,7 @@ Configures canonical git author identity for automated bot commits (`github-acti
 ```
 
 ### 3.91 Auto Issue Bot Triage ([`.github/workflows/auto-issue-bot.yml`](../.github/workflows/auto-issue-bot.yml))
+
 Batch triage and management of repository issues across scheduled intervals:
 
 ```yaml
@@ -1300,6 +1390,7 @@ Batch triage and management of repository issues across scheduled intervals:
 ```
 
 ### 3.92 Set Bot Git User Identity ([`.github/workflows/set-bot-github-user.yml`](../.github/workflows/set-bot-github-user.yml))
+
 Flexible bot author configuration supporting multiple service accounts (`github-actions`, `dependabot`):
 
 ```yaml
@@ -1310,6 +1401,7 @@ Flexible bot author configuration supporting multiple service accounts (`github-
 ```
 
 ### 3.93 GitHub CI Bot Commands & Automation ([`.github/workflows/github-ci-bot.yml`](../.github/workflows/github-ci-bot.yml))
+
 Prow-style chat command automation and pull request lifecycle management (`/lgtm`, `/hold`, `/rebase`, `/cherry-pick`):
 
 ```yaml
@@ -1321,6 +1413,7 @@ Prow-style chat command automation and pull request lifecycle management (`/lgtm
 ```
 
 ### 3.94 Google Chat Dispatcher ([`.github/workflows/google-chat-notification.yml`](../.github/workflows/google-chat-notification.yml))
+
 Sends build status cards and CI event notifications to Google Chat spaces via webhooks:
 
 ```yaml
@@ -1338,6 +1431,7 @@ Sends build status cards and CI event notifications to Google Chat spaces via we
 ```
 
 ### 3.95 CODEOWNERS Bot Generator ([`.github/workflows/codeowners-bot.yml`](../.github/workflows/codeowners-bot.yml))
+
 Compiles modular directory-level CODEOWNERS files into the canonical repository `.github/CODEOWNERS`:
 
 ```yaml
@@ -1346,6 +1440,7 @@ Compiles modular directory-level CODEOWNERS files into the canonical repository 
 ```
 
 ### 3.96 GitHub Bot Auto-Answer ([`.github/workflows/github-bot-auto-answer.yml`](../.github/workflows/github-bot-auto-answer.yml))
+
 Auto-responds with contributor onboarding guidance and acknowledgement on new issue creation:
 
 ```yaml
@@ -1359,6 +1454,7 @@ Auto-responds with contributor onboarding guidance and acknowledgement on new is
 ```
 
 ### 3.97 PR Triage Bot ([`.github/workflows/pr-triage-bot.yml`](../.github/workflows/pr-triage-bot.yml))
+
 Triages incoming pull requests at birth: classifies change types, calculates risk scores, detects duplicate submissions, and generates author profiles:
 
 ```yaml
@@ -1373,6 +1469,7 @@ Triages incoming pull requests at birth: classifies change types, calculates ris
 ```
 
 ### 3.98 AI PR Opener Bot ([`.github/workflows/ai-pr-opener-bot.yml`](../.github/workflows/ai-pr-opener-bot.yml))
+
 Automates GitHub App-authenticated pull request creation, branching, drafting, and reviewer requests for autonomous agents:
 
 ```yaml
@@ -1388,6 +1485,7 @@ Automates GitHub App-authenticated pull request creation, branching, drafting, a
 ```
 
 ### 3.99 Fixed Issues Labeler ([`.github/workflows/fixed-issues-labeler.yml`](../.github/workflows/fixed-issues-labeler.yml))
+
 Labels issues referenced by merged/closed pull requests with configurable resolution tags (`fixed`):
 
 ```yaml
@@ -1399,6 +1497,7 @@ Labels issues referenced by merged/closed pull requests with configurable resolu
 ```
 
 ### 3.100 Playwright Test Failure Triage Bot ([`.github/workflows/playwright-test-failure-triage-bot.yml`](../.github/workflows/playwright-test-failure-triage-bot.yml))
+
 Analyzes failed Playwright JSON test execution reports using Gemini Flash Lite and comments root-cause explanations on pull requests:
 
 ```yaml
@@ -1411,6 +1510,7 @@ Analyzes failed Playwright JSON test execution reports using Gemini Flash Lite a
 ```
 
 ### 3.101 Git as GitHub Actions Bot ([`.github/workflows/git-as-github-actions-bot.yml`](../.github/workflows/git-as-github-actions-bot.yml))
+
 Sets Git committer identity to `github-actions[bot]` at local, global, or system configuration levels:
 
 ```yaml
@@ -1421,6 +1521,7 @@ Sets Git committer identity to `github-actions[bot]` at local, global, or system
 ```
 
 ### 3.102 Bot Check Action ([`.github/workflows/bot-check-action.yml`](../.github/workflows/bot-check-action.yml))
+
 Verifies contributor authenticity on newly opened issues and pull requests to filter automated bot spam and apply verification tags:
 
 ```yaml
@@ -1434,6 +1535,7 @@ Verifies contributor authenticity on newly opened issues and pull requests to fi
 ```
 
 ### 3.103 Setup GitHub App as Bot ([`.github/workflows/setup-github-app-as-bot.yml`](../.github/workflows/setup-github-app-as-bot.yml))
+
 Generates short-lived scoped installation tokens and configures Git author credentials for custom GitHub Apps:
 
 ```yaml
@@ -1448,6 +1550,7 @@ Generates short-lived scoped installation tokens and configures Git author crede
 ```
 
 ### 3.104 AutoHeal-CI Multi-Agent Self-Healing ([`.github/workflows/autoheal-ci.yml`](../.github/workflows/autoheal-ci.yml))
+
 Autonomous multi-agent CI/CD self-healing with AST-aware slicing, sandbox test reproduction, and patch generation:
 
 ```yaml
@@ -1464,6 +1567,7 @@ Autonomous multi-agent CI/CD self-healing with AST-aware slicing, sandbox test r
 ```
 
 ### 3.105 Pull Request Code Review Bot ([`.github/workflows/pull-request-code-review-bot.yml`](../.github/workflows/pull-request-code-review-bot.yml))
+
 Automates comprehensive code reviews on PR diffs with LLM-backed analysis and constructive suggestions:
 
 ```yaml
@@ -1475,6 +1579,7 @@ Automates comprehensive code reviews on PR diffs with LLM-backed analysis and co
 ```
 
 ### 3.106 Config Git Actions Bot ([`.github/workflows/config-git-actions-bot.yml`](../.github/workflows/config-git-actions-bot.yml))
+
 Quickly configures Git global committer identity for CI workflows using standard GitHub Actions bot credentials:
 
 ```yaml
@@ -1483,6 +1588,7 @@ Quickly configures Git global committer identity for CI workflows using standard
 ```
 
 ### 3.107 Add Reviewers to GitHub PR ([`.github/workflows/add-reviewers.yml`](../.github/workflows/add-reviewers.yml))
+
 Automatically assigns reviewers (`beer-sakthai`) to pull requests with self-author omission and configurable re-request rules:
 
 ```yaml
@@ -1498,6 +1604,7 @@ Automatically assigns reviewers (`beer-sakthai`) to pull requests with self-auth
 ```
 
 ### 3.108 Dependency Review ([`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml))
+
 Scans dependency manifest changes in pull requests and blocks newly introduced high/critical vulnerabilities:
 
 ```yaml
@@ -1510,6 +1617,7 @@ Scans dependency manifest changes in pull requests and blocks newly introduced h
 ```
 
 ### 3.109 npm Audit ([`.github/workflows/npm-audit.yml`](../.github/workflows/npm-audit.yml))
+
 Audits npm dependencies in `apps/sak_agent_dashboard` with `npm audit --audit-level=high --omit=dev`. The root `package.json` is an npm workspace root without a lockfile, so the step passes `--workspaces=false` to audit the app's own lockfile instead of walking up to the workspace root:
 
 ```yaml
@@ -1519,6 +1627,7 @@ Audits npm dependencies in `apps/sak_agent_dashboard` with `npm audit --audit-le
 ```
 
 ### 3.110 GitHub Code Review Assistant ([`.github/workflows/github-code-review-assistant.yml`](../.github/workflows/github-code-review-assistant.yml))
+
 Static analysis on pull requests to detect security issues, debug code, and quality anti-patterns across JS/TS/HTML/CSS/C# with inline comments and PR summaries:
 
 ```yaml
@@ -1532,6 +1641,7 @@ Static analysis on pull requests to detect security issues, debug code, and qual
 ```
 
 ### 3.111 Playwright CI Debugger ([`.github/workflows/playwright-ci-debugger.yml`](../.github/workflows/playwright-ci-debugger.yml))
+
 Debugs Playwright CI test failures with automated AI root-cause summaries, unified test artifacts, and shareable reports:
 
 ```yaml
@@ -1546,6 +1656,7 @@ Debugs Playwright CI test failures with automated AI root-cause summaries, unifi
 ```
 
 ### 3.112 Artifact Attestations ([`.github/workflows/attest-build-provenance.yml`](../.github/workflows/attest-build-provenance.yml) & [`.github/workflows/reusable-artifact-attestation.yml`](../.github/workflows/reusable-artifact-attestation.yml))
+
 Generates cryptographically signed Sigstore build provenance, SBOM, and custom predicate attestations for workflow artifacts (`.whl`, `.tar.gz`) using GitHub's native Sigstore OIDC integration, verifiable via `gh attestation verify`:
 
 ```yaml
@@ -1556,6 +1667,7 @@ Generates cryptographically signed Sigstore build provenance, SBOM, and custom p
 ```
 
 ### 3.113 Reviewdog Code Suggestions ([`.github/workflows/reviewdog-suggester.yml`](../.github/workflows/reviewdog-suggester.yml))
+
 Generates multi-line GitHub code suggestions on pull requests based on automated code formatting and linter diffs:
 
 ```yaml
@@ -1569,6 +1681,7 @@ Generates multi-line GitHub code suggestions on pull requests based on automated
 ```
 
 ### 3.114 Actionlint Workflow Review ([`.github/workflows/actionlint-review.yml`](../.github/workflows/actionlint-review.yml))
+
 Automated workflow static analysis with inline PR review comments and annotations on modified GitHub Actions workflow files:
 
 ```yaml
@@ -1583,6 +1696,7 @@ Automated workflow static analysis with inline PR review comments and annotation
 ```
 
 ### 3.115 Misspell Code Review ([`.github/workflows/misspell-review.yml`](../.github/workflows/misspell-review.yml))
+
 Automated spell-checking across codebase files and documentation with inline PR review comments and suggestions:
 
 ```yaml
@@ -1599,6 +1713,7 @@ Automated spell-checking across codebase files and documentation with inline PR 
 ```
 
 ### 3.116 Anchore SBOM Action ([`.github/workflows/anchore-sbom.yml`](../.github/workflows/anchore-sbom.yml))
+
 Generates comprehensive Software Bill of Materials (SBOM) in standard SPDX JSON format using Syft, with automated artifact upload:
 
 ```yaml
@@ -1613,6 +1728,7 @@ Generates comprehensive Software Bill of Materials (SBOM) in standard SPDX JSON 
 ```
 
 ### 3.117 Setup Agent Skills Action ([`.github/workflows/setup-agent-skills.yml`](../.github/workflows/setup-agent-skills.yml))
+
 Installs and configures curated agent skills for GitHub Copilot and Claude Code using the `gh skill` CLI with integrity verification:
 
 ```yaml
@@ -1625,6 +1741,7 @@ Installs and configures curated agent skills for GitHub Copilot and Claude Code 
 ```
 
 ### 3.118 Setup GitHub Copilot CLI Action ([`.github/workflows/copilot-cli.yml`](../.github/workflows/copilot-cli.yml))
+
 Downloads and installs the official GitHub Copilot CLI executable on runner environments for automated agent workflows:
 
 ```yaml
@@ -1635,6 +1752,7 @@ Downloads and installs the official GitHub Copilot CLI executable on runner envi
 ```
 
 ### 3.119 GitHub Copilot CLI Action ([`.github/workflows/copilot-cli.yml`](../.github/workflows/copilot-cli.yml))
+
 Executes natural-language prompt instructions against GitHub Copilot CLI, captures logs, and archives session transcripts:
 
 ```yaml
@@ -1649,6 +1767,7 @@ Executes natural-language prompt instructions against GitHub Copilot CLI, captur
 ```
 
 ### 3.120 CI Doctor Action ([`.github/workflows/ci-doctor.yml`](../.github/workflows/ci-doctor.yml))
+
 Audits repository GitHub Actions workflows for waste, cost inefficiency, and security anti-patterns, generating job summary metrics:
 
 ```yaml
@@ -1662,6 +1781,7 @@ Audits repository GitHub Actions workflows for waste, cost inefficiency, and sec
 ```
 
 ### 3.121 Workflow Doctor Action ([`.github/workflows/workflow-doctor.yml`](../.github/workflows/workflow-doctor.yml))
+
 Audits repository GitHub Actions workflows for security, reliability, cost, and maintainability issues, generating JSON reports and job summaries:
 
 ```yaml
@@ -1675,6 +1795,7 @@ Audits repository GitHub Actions workflows for security, reliability, cost, and 
 ```
 
 ### 3.122 Agent Skills Doctor Action ([`.github/workflows/agent-skills-doctor.yml`](../.github/workflows/agent-skills-doctor.yml))
+
 Runs zero-dependency health checks, linting, and token budgeting across AI agent skills directories:
 
 ```yaml
@@ -1687,6 +1808,7 @@ Runs zero-dependency health checks, linting, and token budgeting across AI agent
 ```
 
 ### 3.123 Auto Close Fixed Issues Action ([`.github/workflows/auto-close-fixed-issues.yml`](../.github/workflows/auto-close-fixed-issues.yml))
+
 Automatically closes issues fixed in pull requests targeting non-default branches with customized closing comments:
 
 ```yaml
@@ -1698,6 +1820,7 @@ Automatically closes issues fixed in pull requests targeting non-default branche
 ```
 
 ### 3.124 npm Audit Fix Action ([`.github/workflows/npm-audit-fix.yml`](../.github/workflows/npm-audit-fix.yml))
+
 Runs automated vulnerability remediation via `npm audit fix` and opens a pull request with the updated lockfile:
 
 ```yaml
@@ -1719,6 +1842,7 @@ Runs automated vulnerability remediation via `npm audit fix` and opens a pull re
 ```
 
 ### 3.125 Clean Engine Action ([`.github/workflows/clean-engine.yml`](../.github/workflows/clean-engine.yml))
+
 Executes automated issue fixes, draft PR generation, and PR typo checking:
 
 ```yaml
@@ -1731,6 +1855,7 @@ Executes automated issue fixes, draft PR generation, and PR typo checking:
 ```
 
 ### 3.126 Dependabot Risk Report Action ([`.github/workflows/dependabot-risk-report.yml`](../.github/workflows/dependabot-risk-report.yml))
+
 Analyzes release notes and changelogs to evaluate real breaking and security risk for dependency updates:
 
 ```yaml
@@ -1744,6 +1869,7 @@ Analyzes release notes and changelogs to evaluate real breaking and security ris
 ```
 
 ### 3.127 PR-Agent Pro AI Reviewer Action ([`.github/workflows/ai-pr-reviewer.yml`](../.github/workflows/ai-pr-reviewer.yml))
+
 Performs automated AI-driven pull request reviews, security leak auditing, and one-click diff suggestions:
 
 ```yaml
@@ -1757,6 +1883,7 @@ Performs automated AI-driven pull request reviews, security leak auditing, and o
 ```
 
 ### 3.128 Dependencies Autoupdate Action ([`.github/workflows/dependencies-autoupdate.yml`](../.github/workflows/dependencies-autoupdate.yml))
+
 Language-agnostic dependency updater that updates lockfiles, runs checks, and creates automated pull requests:
 
 ```yaml
@@ -1771,6 +1898,7 @@ Language-agnostic dependency updater that updates lockfiles, runs checks, and cr
 ```
 
 ### 3.129 Multi-Linter Action ([`.github/workflows/multi-lint-action.yml`](../.github/workflows/multi-lint-action.yml))
+
 Runs multi-language linters across codebases with optional automated code style fixes:
 
 ```yaml
@@ -1789,6 +1917,7 @@ Runs multi-language linters across codebases with optional automated code style 
 ```
 
 ### 3.130 GitHub Multi Deployments Action ([`.github/workflows/reusable-deployment.yml`](../.github/workflows/reusable-deployment.yml) & [`.github/workflows/reusable-pr-deploy.yml`](../.github/workflows/reusable-pr-deploy.yml))
+
 Manages multi-environment deployment states, auto-inactivation of historical deployments, and transient PR preview lifecycles:
 
 ```yaml
@@ -1805,6 +1934,7 @@ Manages multi-environment deployment states, auto-inactivation of historical dep
 ```
 
 ### 3.131 Dependabot Lockfile Fixer ([`.github/workflows/dependabot-lockfile-fixer.yml`](../.github/workflows/dependabot-lockfile-fixer.yml))
+
 Resolves lockfile merge conflicts on Dependabot PR branches by rebasing/merging the base branch, regenerating the package manager lockfile, committing, and pushing back to the PR branch:
 
 ```yaml
@@ -1815,6 +1945,7 @@ Resolves lockfile merge conflicts on Dependabot PR branches by rebasing/merging 
 ```
 
 ### 3.132 Docker Build Cloud & Toolchain ([`.github/workflows/build.yml`](../.github/workflows/build.yml))
+
 Coordinates multi-platform container building, Docker Hub authentication, and offloads builds to Docker Build Cloud with remote BuildKit endpoints:
 
 ```yaml
@@ -1843,6 +1974,7 @@ Coordinates multi-platform container building, Docker Hub authentication, and of
 ```
 
 ### 3.133 Docker Repository Sync ([`.github/workflows/docker-sync-repos.yml`](../.github/workflows/docker-sync-repos.yml))
+
 Synchronizes images and multi-architecture manifests across Docker Hub and container registries using Skopeo:
 
 ```yaml
@@ -1855,6 +1987,7 @@ Synchronizes images and multi-architecture manifests across Docker Hub and conta
 ```
 
 ### 3.134 PR Rules Checker ([`.github/workflows/pr-rules-checker.yml`](../.github/workflows/pr-rules-checker.yml))
+
 Validates incoming pull requests against repository checklist rules written in markdown (`.github/pr-rules.md`):
 
 ```yaml
@@ -1867,6 +2000,7 @@ Validates incoming pull requests against repository checklist rules written in m
 ```
 
 ### 3.135 Awesome Lint
+
 Comprehensive multi-linter pipeline for repository quality assurance and formatting validation:
 
 ```yaml
@@ -1875,6 +2009,7 @@ Comprehensive multi-linter pipeline for repository quality assurance and formatt
 ```
 
 ### 3.136 Actions AI
+
 Enables AI model interaction and automated completions directly in GitHub Actions pipelines:
 
 ```yaml
@@ -1883,6 +2018,7 @@ Enables AI model interaction and automated completions directly in GitHub Action
 ```
 
 ### 3.137 AI Issue and Comment Moderator ([`.github/workflows/ai-moderator.yml`](../.github/workflows/ai-moderator.yml))
+
 Automatically inspects new issues and comments using GitHub Models, tagging spam and filtering noise:
 
 ```yaml
@@ -1893,6 +2029,7 @@ Automatically inspects new issues and comments using GitHub Models, tagging spam
 ```
 
 ### 3.138 Contrast AI SmartFix
+
 Generates automated remediation pull requests for identified security vulnerabilities:
 
 ```yaml
@@ -1901,6 +2038,7 @@ Generates automated remediation pull requests for identified security vulnerabil
 ```
 
 ### 3.139 Microsoft Security DevOps ([`.github/workflows/microsoft-security-devops.yml`](../.github/workflows/microsoft-security-devops.yml))
+
 Executes Microsoft Security DevOps static analysis tools and uploads findings to GitHub Advanced Security:
 
 ```yaml

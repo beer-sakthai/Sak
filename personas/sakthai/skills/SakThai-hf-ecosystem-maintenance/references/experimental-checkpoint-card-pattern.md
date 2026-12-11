@@ -50,6 +50,7 @@ datasets:
 ```
 
 **Mandatory additions:**
+
 - `license:` — set explicitly (Apache-2.0 for most SakThai work)
 - `pipeline_tag:` — enables HF search filtering (e.g., `text-generation`)
 - `base_model:` — critical for attribution; links back to the foundational model
@@ -69,6 +70,7 @@ datasets:
 ```
 
 Badges needed:
+
 | Badge | Purpose | Static/Dynamic |
 |-------|---------|:-------------:|
 | Collection | Links to the family collection hub | Static |
@@ -86,6 +88,7 @@ Badges needed:
 ```
 
 Place this right after the title/badges, before any technical content. The message must:
+
 - Use **bold** for "Experimental training checkpoint"
 - State what kind of training this is (LoRA SFT, full SFT, etc.)
 - Link to the production merged model
@@ -131,6 +134,7 @@ The best-performing variant was merged into
 ```
 
 **Requirements:**
+
 - **Bold + marker** for the current variant ("← you are here")
 - Every variant in the sweep must be listed (even if some don't have cards yet)
 - Include the "best performed → merged into" line at the bottom linking to the production model
@@ -248,6 +252,7 @@ print(f'SHA: {d.get(\"sha\",\"?\")[:12]}')
 ## Do's and Don'ts
 
 **Do:**
+
 - Boldly state "NOT a production model" — prevents misuse
 - Include the full experiment family table — context is the main value of this card
 - Link to the production model prominently
@@ -255,6 +260,7 @@ print(f'SHA: {d.get(\"sha\",\"?\")[:12]}')
 - Use `PeftModel.from_pretrained()` for usage examples (not `AutoModel` directly)
 
 **Don't:**
+
 - Claim benchmark results you haven't run (these are training checkpoints, not eval'd)
 - Make the card longer than the production model's card
 - Include download-count badges that show 0 — it looks abandoned; omit the badge or use a dynamic one
@@ -263,6 +269,7 @@ print(f'SHA: {d.get(\"sha\",\"?\")[:12]}')
 ## Real Example
 
 Applied 2026-07-29 to `Nanthasit/sakthai-context-0.5b-exp-lora-masked-v2`:
+
 - Before: 5,180-byte auto-generated boilerplate, `library_name: transformers` only in YAML, no sections populated
 - After: 4,569-byte dense card with YAML frontmatter (12 tags), experiment family table, training details, PEFT usage example, badges, cross-links
 - Commit: `aed3e0f` — [view on HF](https://huggingface.co/Nanthasit/sakthai-context-0.5b-exp-lora-masked-v2/commit/aed3e0f0f444e10033b40c5265888e8159d5fc7b)

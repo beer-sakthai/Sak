@@ -33,18 +33,23 @@ The Hugging Face Hub provides a comprehensive REST API and Python library for ma
 ## Key APIs
 
 ### `update_repo_settings`
+
 The primary API for changing repo visibility and gated access status.
 
 ### `create_tag` / `delete_tag`
+
 Git-style tagging for commits on the Hub.
 
 ### `get_model_tags` / `get_dataset_tags`
+
 Discover valid tags for classification.
 
 ### `update_collection_metadata`
+
 Modify collection appearance and access settings.
 
 ### `repo_info` with `expand`
+
 Read comprehensive repo metadata including settings.
 
 ## Author

@@ -107,6 +107,7 @@ if __name__ == "__main__":
 ```
 
 **Key points:**
+
 - Include a detailed **docstring** on your function — it becomes the tool
   description for the LLM
 - Set `mcp_server=True` in `.launch()`
@@ -225,6 +226,7 @@ single MCP integration.
 ## Setup Verification
 
 After connecting, test with example prompts:
+
 - "Search Hugging Face models for Qwen 3.6 Quantizations"
 - "Find a Space that can transcribe audio files"
 - "Show datasets about weather time-series"
@@ -333,6 +335,7 @@ Docker: `ghcr.io/evalstate/hf-mcp-server:latest` (defaults to StreamableHTTP JSO
 ## Changelog
 
 **v2.0.0** (2026-07-26) — Consolidation update:
+
 - hf_fs consolidation (4 tool categories instead of 28)
 - One-click gallery installs (Claude, VSCode, Cursor, Gemini CLI)
 - Native CLI commands: `claude mcp add`, `gemini mcp add`
@@ -346,6 +349,7 @@ Docker: `ghcr.io/evalstate/hf-mcp-server:latest` (defaults to StreamableHTTP JSO
 
 **v1.1.0** (2026-07-24) — Deep dive: source code analysis, 28 built-in tools, bouquet/mix system, proxy tools, full env var reference, transport options, NPM packages.
 **v1.0.0** (2026-07-23) — Initial release covering:
+
 - HF MCP Server setup and built-in tools
 - Community tools via Gradio Spaces
 - Building custom MCP servers with Gradio (`mcp_server=True`)

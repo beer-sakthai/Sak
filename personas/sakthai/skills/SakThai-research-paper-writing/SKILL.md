@@ -67,31 +67,37 @@ This is an **iterative loop** — results trigger new experiments, reviews trigg
 ## Lifecycle Phases & Reference Index
 
 ### Phase 0: Project Setup
+
 - Establish consistent directory structure: `paper/`, `experiments/`, `code/`, `results/`.
 - Articulate the single-sentence contribution statement.
 - See full methodology in [AutoReason Methodology](./references/autoreason-methodology.md).
 
 ### Phase 1: Literature Review
+
 - Fetch papers programmatically via Semantic Scholar and arXiv APIs.
 - Construct the bibTeX database with normalized citation keys.
 - See [Citation Workflow](./references/citation-workflow.md) and [Sources Guide](./references/sources.md).
 
 ### Phase 2: Experiment Design
+
 - Formulate specific falsifiable hypotheses tied to paper claims.
 - Establish baseline models, compute budgets, and evaluation metrics.
 - See [Experiment Patterns & Protocols](./references/experiment-patterns.md).
 
 ### Phase 3 & 4: Execution, Monitoring & Analysis
+
 - Run structured ablation batches with seed replication and confidence intervals.
 - Generate high-quality vector figures and camera-ready LaTeX tables.
 - For human evaluations, consult [Human Evaluation Guide](./references/human-evaluation.md).
 
 ### Phase 5: Paper Drafting
+
 - Draft sections in order: Methods → Experiments → Results → Introduction → Related Work → Abstract → Title.
 - Adhere strictly to the conference style guidelines and page limits.
 - See detailed templates in [Writing Guide](./references/writing-guide.md) and [Paper Types](./references/paper-types.md).
 
 ### Phase 6 & 7: Review, Revision & Submission
+
 - Conduct rigorous self-review against official reviewer rubrics.
 - Complete pre-submission verification checklist (anonymity, reproducibility, checklist answers).
 - Consult [Reviewer Guidelines](./references/reviewer-guidelines.md) and [Submission Checklists](./references/checklists.md).

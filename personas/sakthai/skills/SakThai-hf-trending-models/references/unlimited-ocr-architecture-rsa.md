@@ -90,6 +90,7 @@ Key lesson: **The authoritative decoder parameters live under `language_config`,
 ## Sibling Check: Eval Results & Weights
 
 As of the discovery tick:
+
 - **No eval result files** were published under `.eval_results/` in the HF repo
 - **No safetensors shards** are stored on the Hub — the model uses a gated/redirect mechanism (downloads still count from usage via Transformers/sglang/vllm pipelines)
 - **Custom code** — model uses `trust_remote_code=True` (custom modeling file `modeling_unlimitedocr.py`)
@@ -97,6 +98,7 @@ As of the discovery tick:
 ## Training & Lineage
 
 Unlimited-OCR builds on the DeepSeek-OCR lineage, replacing standard attention with R-SWA:
+
 - DeepSeek-OCR → DeepSeek-OCR-2 → Unlimited-OCR
 - Baidu's curated multilingual OCR dataset for training
 - End-to-end trained: dual vision encoder → linear projector → MoE decoder with R-SWA

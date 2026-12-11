@@ -3,9 +3,11 @@
 ## 2026-07-24: hf-peft-lora-deep-dive — All LoRA Variants, Initialization Methods, Advanced Training Patterns (PEFT v0.20.0)
 
 ### Summary
+
 Comprehensive deep dive into Hugging Face PEFT v0.20.0 covering all LoRA initialization strategies (PiSSA, OLoRA, EVA, LoRA-GA, MiCA, CorDA, LoftQ), advanced training features (rsLoRA, DoRA, layer replication, KappaTune, trainable token indices, weight tying), MoE expert parameter targeting, multi-adapter management, merging patterns, and the full LoraConfig API. This is a go-deeper companion to the existing hf-peft-lora skill.
 
 ### Source
+
 - PEFT v0.20.0 docs: https://huggingface.co/docs/peft/en/index
 - LoRA reference: https://huggingface.co/docs/peft/en/package_reference/lora
 - Quicktour: https://huggingface.co/docs/peft/en/quicktour
@@ -129,6 +131,7 @@ config = LoraConfig(init_lora_weights="olora", r=16, ...)
 **Paper**: https://huggingface.co/papers/2410.07170
 
 **E**xplained **V**ariance **A**daptation — data-driven initialization:
+
 1. Performs SVD on input activations of each layer
 2. Uses right-singular vectors to initialize LoRA weights
 3. **Adaptively allocates ranks across layers** based on explained variance ratio
@@ -232,9 +235,11 @@ preprocess_loraga(model, lora_config, train_step)
 ```
 
 **Direction strategies** (via `LoraConfig(lora_ga_direction="ArB2r")`):
+
 - `"ArBr"`, `"A2rBr"`, `"ArB2r"` (default), `"random"`
 
 **Scaling strategies** (via `LoraConfig(lora_ga_scale="stable")`):
+
 - `"stable"` (default), `"weight_svd"`, `"gd_scale"`, `"unit"`
 
 **Note**: Requires full precision, no quantization. Modifies base weights (use `save_mutated_as_lora` pattern).
@@ -385,6 +390,7 @@ peft_model.peft_config  # dict of adapter_name -> config
 ```
 
 ### Mixed Adapter Inference
+
 PEFT supports combining multiple adapters during inference via linear interpolation:
 
 ```python

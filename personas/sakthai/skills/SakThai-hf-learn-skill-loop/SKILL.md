@@ -127,10 +127,12 @@ First deployment of this pattern: job `hf-learn-and-skill` (ID `5f879d1cfafe`), 
 **Likely causes on next deployment:** validator-side frontmatter issues, prompt syntax, missing web toolset, ledger permissions, cron session tool restrictions.
 
 **Fix for next deployment:** explicitly enable `web` toolset on the cron job:
+
 ```bash
 cronjob action=create ... enabled_toolsets=["web","file","terminal"]
 ```
 
 **Reference files:**
+
 - `references/hf-learn-and-skill-prompt.md` — the exact prompt file used for the first deployment, preserved for debugging/iteration.
 - Related domain skill: `playwright-growth-loop/SKILL.md` — same learning-loop pattern applied to Playwright.

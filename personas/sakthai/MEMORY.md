@@ -1,4 +1,5 @@
 # MEMORY.md — SakThai 🤗
+>
 > *Hugging Face Hub, Model Lifecycle, 6-Stage Energy Cycle, QLoRA & Family Orchestration — Memory Store & Execution Registry*
 
 ---
@@ -79,12 +80,13 @@ sakthai memory --persona sakthai deduplicate
 ```
 
 Connected MCP & Platform Tools:
+
 - **🤗 Built-in Hugging Face Hub & Inference Engine (`huggingface_inference` & `sakthai hf`)**:
   - `sakthai hf info <repo_id>` — Live Hub model/dataset/Space inspection (Gate 1 for SakSit)
   - `sakthai hf download <repo_id>` — Safe artifact retrieval
   - `config/mcp.json` declares `{}` (zero external npx servers; all Hub calls run through native tools)
 - **Unified Agent Platform (`sakthai.agent_platform`)**: `check_data_loss_guardrail`, `wrap_with_isolated_runner`, `render_skills_progressive_summary`, `AntigravityAgentRunner`, `harness_exporter`
-- **Skills Overlay**: 174 skills in [`personas/sakthai/skills/`](./skills) + 19 shared skills in [`personas/shared/skills/`](../shared/skills)
+- **Skills Overlay**: 174 skills in [`personas/sakthai/skills/`](./skills) + 24 shared skills in [`personas/shared/skills/`](../shared/skills)
 
 ---
 

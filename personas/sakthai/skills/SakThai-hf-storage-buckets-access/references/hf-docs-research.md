@@ -3,6 +3,7 @@
 Source pages consulted for skill creation, with key excerpts preserved.
 
 ## 1. [Storage Buckets Overview](https://huggingface.co/docs/hub/en/storage-buckets)
+
 - Buckets vs Repositories comparison table (versioning, types, use cases, dedup)
 - Creating buckets: UI at `/new-bucket`, CLI `hf buckets create`, Python `create_bucket()`
 - Browsing: `hf buckets list` with `-h`, `-R`, `--tree` flags
@@ -12,7 +13,9 @@ Source pages consulted for skill creation, with key excerpts preserved.
 - Pricing: free tier + per-TB billing, dedup-based for Enterprise
 
 ## 2. [Access Patterns](https://huggingface.co/docs/hub/en/storage-buckets-access)
+
 Five access methods table with best-for column:
+
 | Method | Best for | Details |
 |--------|----------|---------|
 | hf-mount | Mount as local FS | NFS/FUSE, lazy fetch |
@@ -28,6 +31,7 @@ Volume mounts: `hf jobs run -v hf://buckets/ns/name:/data python:3.12 script.py`
 HfFileSystem: fsspec-compatible, `hffs.open()`, `hffs.ls()`, `hffs.cp()`, `hffs.rm()`, `hffs.glob()`.
 
 ## 3. [Bucket Integrations](https://huggingface.co/docs/hub/en/storage-buckets-integrations)
+
 - pandas: `pd.read_parquet("hf://buckets/u/b/data.parquet")`
 - Dask: `dd.read_parquet("hf://buckets/u/b/data.parquet")`
 - Daft: Xet-accelerated with `IOConfig(hf=HuggingFaceConfig(token=get_token()))`
@@ -41,6 +45,7 @@ HfFileSystem: fsspec-compatible, `hffs.open()`, `hffs.ls()`, `hffs.cp()`, `hffs.
 - Coming soon: Polars, DuckDB native, webdataset
 
 ## 4. [S3 Compatibility](https://huggingface.co/docs/hub/en/storage-buckets-s3)
+
 - Endpoint: `https://s3.hf.co/<namespace>`
 - Credentials: Generate from token dropdown at `/settings/tokens`
 - Required config: `region=us-east-1`, `addressing_style=path`, checksum `when_required`
@@ -52,6 +57,7 @@ HfFileSystem: fsspec-compatible, `hffs.open()`, `hffs.ls()`, `hffs.cp()`, `hffs.
 - Client detection: aws-cli/botocore get proxied; others get 302 redirect to CDN
 
 ## 5. [Bucket Security](https://huggingface.co/docs/hub/en/storage-buckets-security)
+
 - AES-256 at rest, TLS in transit
 - RBAC via Resource Groups
 - Audit Logs for all bucket operations
@@ -59,6 +65,7 @@ HfFileSystem: fsspec-compatible, `hffs.open()`, `hffs.ls()`, `hffs.cp()`, `hffs.
 - SOC 2 Type 2, GDPR compliant
 
 ## 6. [Python API: Buckets Guide](https://huggingface.co/docs/huggingface_hub/guides/buckets)
+
 - `create_bucket(name, private, exist_ok, region)` -> `BucketUrl` with `.bucket_id`, `.uri.to_uri()`
 - `bucket_info(name)` -> `BucketInfo(id, private, created_at, size, file_count, ...)`
 - `delete_bucket(name)` — must be empty

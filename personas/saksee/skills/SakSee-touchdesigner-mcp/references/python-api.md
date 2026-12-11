@@ -5,6 +5,7 @@
 TouchDesigner's Python environment auto-imports the `td` module. All TD-specific classes, functions, and constants live here. Scripts inside TD (Script DATs, CHOP/DAT Execute callbacks, Extensions) have full access.
 
 When using the MCP `execute_python_script` tool, these globals are pre-loaded:
+
 - `op` — shortcut for `td.op()`, finds operators by path
 - `ops` — shortcut for `td.ops()`, finds multiple operators by pattern
 - `me` — the operator running the script (via MCP this is the twozero internal executor)
@@ -433,6 +434,7 @@ for path, params in settings.items():
 ## Python Version and Packages
 
 TouchDesigner bundles Python 3.11+ with these pre-installed:
+
 - **numpy** — array operations, fast math
 - **scipy** — signal processing, FFT
 - **OpenCV** (cv2) — computer vision

@@ -12,9 +12,11 @@ low-maintenance. Keep the House of Sak identity, drop the marketing bloat.
 ## Global rules (apply to every card)
 
 1. **No hardcoded download numbers anywhere.** Use ONE dynamic badge at the top:
+
    ```html
    <img src="https://img.shields.io/badge/dynamic/json?url=https%3A//huggingface.co/api/models/Nanthasit/REPO&query=%24.downloads&label=downloads&color=blue&cacheSeconds=3600" alt="Downloads"/>
    ```
+
    Use `badge/dynamic/json` with `query=$.downloads`, **not** `endpoint`. The HF API returns
    repo metadata, not shields' `{schemaVersion,label,message}` contract, so an `endpoint`
    badge renders the literal text `invalid properties: label, message`. The `url=` value must

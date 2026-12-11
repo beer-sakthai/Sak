@@ -18,6 +18,7 @@ description: Use this agent when [conditions]. Typical triggers include [scenari
 ```
 
 Rules:
+
 - Single line of flat prose within the YAML scalar.
 - Name 2-4 trigger scenarios as noun phrases.
 - End with the pointer to the body's "When to invoke" section.
@@ -42,12 +43,14 @@ in third person and what the agent should do.]
 **Purpose:** A short noun phrase identifying the situation type.
 
 **Good names:**
+
 - *User-requested review after a feature lands.*
 - *Proactive review of newly-written code.*
 - *Pre-PR sanity check.*
 - *PR updated with new logic.*
 
 **Bad names:**
+
 - *Normal usage.* (not specific)
 - *User needs help.* (vague)
 
@@ -59,6 +62,7 @@ in third person and what the agent should do.]
 > The user has just implemented a feature (often spanning several files) and asks whether everything looks good. Run a review of the recent diff and report findings.
 
 **Bad (transcript shape — do not use):**
+>
 > ```
 > user: "Can you check if everything looks good?"
 > assistant: "I'll use the reviewer agent..."
@@ -71,19 +75,27 @@ The bad version mixes a turn-marker shape into the agent file. Keep scenarios as
 Aim for 2-4 scenarios that span these axes:
 
 ### Explicit request
+
 The user directly asks for what the agent does.
+
 - *User-requested security check.* The user explicitly asks for a security review of recent code.
 
 ### Proactive triggering
+
 The assistant invokes the agent without an explicit ask, after relevant work.
+
 - *Proactive review after writing database code.* The assistant has just authored database access code and should check for SQL injection and other database-layer risks before declaring the task done.
 
 ### Implicit request
+
 The user implies need without naming the agent.
+
 - *Code-clarity complaint.* The user describes existing code as confusing or hard to follow. Treat as a request to refactor for readability.
 
 ### Tool-usage pattern
+
 The agent should follow a particular tool-use pattern.
+
 - *Post-test-edit verification.* The assistant has just made multiple edits to test files. Verify the edited tests still meet quality and coverage standards before continuing.
 
 ## Phrasing variation
@@ -182,6 +194,7 @@ description: Use this agent when you need to validate code before commit or merg
 ### Agent not triggering
 
 Check:
+
 1. The `description:` prose names the right trigger scenarios.
 2. The scenarios in the body cover the actual phrasings the user uses.
 3. There isn't a more-specific competing agent winning the routing decision.
@@ -191,6 +204,7 @@ Fix: add or expand scenarios in the body, and tighten the prose summary in `desc
 ### Agent triggers too often
 
 Check:
+
 1. The trigger scenarios are too generic or overlap with other agents.
 2. The `description:` doesn't say when NOT to use the agent.
 
@@ -199,6 +213,7 @@ Fix: narrow the scenarios; add a "Do not invoke when..." line to `description:` 
 ### Agent triggers in the wrong scenarios
 
 Check:
+
 1. Whether the scenarios in the body match the agent's actual capabilities.
 
 Fix: rewrite scenarios to match what the agent actually does.

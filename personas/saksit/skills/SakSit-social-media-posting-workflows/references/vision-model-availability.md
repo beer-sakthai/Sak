@@ -17,11 +17,13 @@ Available through Beer's configured providers:
 | **OpenAI Codex** | GPT-4o (via OAuth) | Not tested for vision in this environment |
 
 The config has a commented-out fallback block:
+
 ```yaml
 # fallback_model:
 #   provider: openrouter
 #   model: anthropic/claude-sonnet-4
 ```
+
 Uncommenting this and switching `model.default` to a vision-capable model would enable `vision_analyze`.
 
 ## Workarounds When Vision Is Unavailable

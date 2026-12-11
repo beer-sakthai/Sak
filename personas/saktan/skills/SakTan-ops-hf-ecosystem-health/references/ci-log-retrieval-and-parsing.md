@@ -35,6 +35,7 @@ with zipfile.ZipFile('/tmp/gh_ci_logs.zip') as z:
 ### Log file naming pattern
 
 Log files follow `{job_name}/{step_number}_{step_name}.txt` format:
+
 - `0_test (3.11).txt` — consolidated stdout for the job
 - `test (3.11)/system.txt` — runner metadata
 - `test (3.11)/1_Set up job.txt` — setup step
@@ -43,6 +44,7 @@ Log files follow `{job_name}/{step_number}_{step_name}.txt` format:
 ### 3. Identify failing tests from the output
 
 Search for patterns in the extracted log:
+
 - `FAILED tests/test_*.py::test_*` — exact test that failed
 - `failed,  passed` — summary count line
 - `AssertionError` or `assert` — the specific assertion
