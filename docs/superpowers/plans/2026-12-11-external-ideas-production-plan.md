@@ -1,6 +1,15 @@
 # Production Plan: External Repo Ideas
 
-> **Status:** Proposed. Nothing is started. Depends on the owner's choices in `2026-12-11-external-ideas-brainstorm.md`.
+> **Status (2026-12-11):** Approved by owner ("process all"). Branch `feat/eval-tool-metrics`, commit `30bc03b`, not pushed.
+>
+> | Phase | Result |
+> |---|---|
+> | 0. Baseline | Full suite **did not finish** on the laptop (killed at 25 min, 14%). Targeted suite run instead: eval, agent loop, CLI eval, web API, persona parity: **all pass**. Full suite left for CI. |
+> | 1. Tool metrics | **Done.** `EvalRecord` gained `tool_error_count` and `tool_names`. Unknown-tool calls now count as errors. Targeted tests pass. Persona copies synced. |
+> | 2. MCP tool-use tasks | **Written and graded.** 12 cases, grader tests pass (7/7). Local-model smoke run **not done**: `llama3.2:1b` did not finish loading on this laptop (900 s and 950 s timeouts). Run on Colab or Kaggle instead. |
+> | 3. Stitch check | **Not connected.** No Stitch entry in `~/.claude.json` or any `.mcp.json`. Needs your Stitch API key. |
+>
+> Still pending: Phase 2 GPU run (needs your Colab or Kaggle account), Stitch key, GPU budget cap.
 
 **Goal:** Ship the two worthwhile ideas (library-usage metrics and MCP tool-use eval tasks), with the rest deferred, at $0 cash cost on this machine.
 
