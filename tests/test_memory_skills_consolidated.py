@@ -39,6 +39,6 @@ def test_discovery_finds_each_memory_skill_once(persona: str) -> None:
     for name in MEMORY_SKILLS:
         assert names.count(name) == 1, name
         (path,) = [s.path for s in skills if s.name == name]
-        assert SHARED_SKILLS in path.parents
+        assert SHARED_SKILLS.resolve() in path.resolve().parents
     assert not [n for n in names if n.startswith("sakthai-memory-")]
     assert "supply-chain-forecast" not in names

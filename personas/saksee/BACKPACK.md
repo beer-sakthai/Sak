@@ -63,7 +63,7 @@
   - **Harness Pipeline Exporter**: `sakthai platform export-harness saksee` (`harness_exporter.py`) exports declarative Harness v1 agent & pipeline specs
 - **🧰 Skill Overlay Inventory (98 Overlay Skills + 24 Shared Skills)**:
   - **Overlay Root**: [`personas/saksee/skills/`](./skills) (98 specialized `SakSee-*` skills)
-  - **Shared Root**: [`personas/shared/skills/`](../shared/skills) (19 shared `Sak-*` skills including `Sak-auto-cycle-loop`, `Sak-dogfood`, `Sak-ocr-and-documents`, `Sak-yuanbao`)
+  - **Shared Root**: [`personas/shared/skills/`](../shared/skills) (24 shared `Sak-*` skills including `Sak-auto-cycle-loop`, `Sak-dogfood`, `Sak-ocr-and-documents`, `Sak-yuanbao`)
   - **Primary Workspace Skills** ([`config/workspace.yaml`](./config/workspace.yaml)):
   - `SakSee-chrome-devtools-cli`
   - `SakSee-playwright-visual-snapshot-regression`

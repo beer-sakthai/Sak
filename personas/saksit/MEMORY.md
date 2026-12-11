@@ -84,7 +84,7 @@ Connected MCP & Platform Tools:
 - **🎨 Hugging Face Media Spaces MCP (`hf-media`)**:
   - `npx -y @llmindset/mcp-hfspace@0.5.4 black-forest-labs/FLUX.1-schnell Lightricks/LTX-Video` (pinned in `config/mcp.json`, never `@latest` — Security Rule 5)
 - **Unified Agent Platform (`sakthai.agent_platform`)**: `check_data_loss_guardrail`, `wrap_with_isolated_runner`, `render_skills_progressive_summary`, `AntigravityAgentRunner`, `harness_exporter`
-- **Skills Overlay**: 50 skills in [`personas/saksit/skills/`](file:///home/sak/Sak/personas/saksit/skills) + 19 shared skills in [`personas/shared/skills/`](file:///home/sak/Sak/personas/shared/skills)
+- **Skills Overlay**: 50 skills in [`personas/saksit/skills/`](file:///home/sak/Sak/personas/saksit/skills) + 24 shared skills in [`personas/shared/skills/`](file:///home/sak/Sak/personas/shared/skills)
 
 ---
 

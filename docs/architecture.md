@@ -87,9 +87,9 @@ There is **no root-level `skills/` directory**. Skills live in structured overla
   - `personas/saksit/skills/` — **45 skills** (Content creation, social strategy, model cards, storytelling)
   - `personas/saktan/skills/` — **26 skills** (Daily rhythm, Ollama ops, memory health, system monitoring)
 - **Shared Skills (`personas/shared/skills/`)**:
-  - **19 universal shared skills** accessible by all six family agents.
+  - **24 universal shared skills** accessible by all six family agents.
 - **Taxonomy & Standards**:
-  - Total on-disk skills: **481 skills** (462 persona overlays + 19 universal shared).
+  - Total on-disk skills: **486 skills** (462 persona overlays + 24 universal shared).
   - Searchable taxonomy: `Sak<Agent>-<domain>-<topic>`.
   - Parsed and validated by `personas/sakthai/sakthai/skills.py`.
 
