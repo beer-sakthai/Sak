@@ -18,7 +18,7 @@
 |:---|:---|
 | **Primary Engine** | `ollama:sakthai` (100% local Ollama on `http://127.0.0.1:11434`, $0.00 spend, [`config/config.yaml`](./config/config.yaml)) |
 | **Algorithmic Fallback** | `huggingface:deepseek-ai/DeepSeek-V4-Flash` (`anonymize_pii: true`) |
-| **Skill Inventory** | **26 Overlay Skills + 19 Shared Skills** (45 total skills) |
+| **Skill Inventory** | **26 Overlay Skills + 24 Shared Skills** (50 total skills) |
 | **Primary Workspace Skills** | `SakTan-daily-briefing`, `SakTan-close-the-day`, `SakTan-weekly-review` ([`config/workspace.yaml`](./config/workspace.yaml)) |
 | **Allowed Workspace Tools** | `run_command`, `view_file`, `schedule` |
 | **MCP Servers (`config/mcp.json`)** | `microsoft365` (Remote HTTP `https://microsoft365.mcp.claude.com/mcp`, read-only tool allowlist, requires `MS365_MCP_TOKEN`), `microsoft-learn` (Remote HTTP `https://learn.microsoft.com/api/mcp`, docs search/fetch only, no auth), `gemini-api-docs` (Remote HTTP `https://gemini-api-docs-mcp.dev`, docs search/fetch only, no auth) alongside the built-in memory, calendar, and mail tools |

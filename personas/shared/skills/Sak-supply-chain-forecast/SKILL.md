@@ -1,10 +1,13 @@
 ---
-name: supply-chain-forecast
+name: Sak-supply-chain-forecast
 category: business
 description: "Forecast future supply chain events (e.g., demand, lead times) based on historical data from memory."
 version: 1.0.0
 author: Sak
 platforms: [linux, macos, windows]
+tags:
+  - supply-chain
+  - shared
 metadata:
   sakthai:
     tags: [supply-chain, forecasting, business-intelligence, prediction]
