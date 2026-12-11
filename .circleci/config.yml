@@ -1,7 +1,11 @@
 version: 2.1
 
-# Mirrors the GitHub Actions gates: pytest with the 96% coverage floor,
+# Mirrors the GitHub Actions gates: pytest with the 98% coverage floor,
 # Ruff check/format, and Bandit. Python range is >=3.11,<3.13.
+#
+# The pytest suite runs through CircleCI Smarter Testing
+# (`circleci testsuite run "ci tests"`); see .circleci/test-suites.yml and
+# docs/circleci-smarter-testing.md.
 
 commands:
   install-uv:
@@ -37,18 +41,18 @@ jobs:
       - install-uv
       - run:
           name: Run tests with Smarter Testing
-          command: circleci testsuite run "tests"
+          command: circleci testsuite run "ci tests"
       - run:
           # Coverage must run on the full suite, not on per-atom reruns (which
-          # cover only 5-10% of the codebase and always fail the 96% floor).
+          # cover only 5-10% of the codebase and always fail the 98% floor).
           # when: always ensures coverage reports even when Smarter Testing reruns fail.
           name: Coverage check (full suite)
           when: always
           command: |
-            ~/.local/bin/uv run pytest tests/ --no-header -q --tb=short \
+            ~/.local/bin/uv run --locked pytest tests/ --no-header -q --tb=short \
               --cov=sakthai --cov-branch \
               --cov-report=xml --cov-report=term-missing \
-              --cov-fail-under=96
+              --cov-fail-under=98
       - store_artifacts:
           path: coverage.xml
 
