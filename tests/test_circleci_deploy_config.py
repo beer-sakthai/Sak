@@ -3,7 +3,6 @@
 Covers .circleci/config.yml, .circleci/rollback.yml, scripts/ci/*.sh and the
 Dockerfile base image the deploy builds.
 """
-"""Guards for the CircleCI deploy, rollback and release-validation setup."""
 
 from __future__ import annotations
 

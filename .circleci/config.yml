@@ -18,9 +18,6 @@ version: 2.1
 #   GHCR_USER, GHCR_TOKEN            push to ghcr.io (token: write:packages)
 #   CIRCLECI_DEPLOY_ORG_ID           org id from the deploy hook URL
 #   CIRCLECI_DEPLOY_HOOK_SECRET      Org > Deploys > Webhook secrets
-# The pytest suite runs through CircleCI Smarter Testing
-# (`circleci testsuite run "ci tests"`); see .circleci/test-suites.yml and
-# docs/circleci-smarter-testing.md.
 
 commands:
   install-uv:
@@ -48,7 +45,6 @@ commands:
     steps:
       - run:
           name: Log in to ghcr.io
-          command: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           command: |
             set -euo pipefail
             : "${GHCR_USER:?GHCR_USER is required}"
@@ -65,8 +61,6 @@ commands:
           name: Mark deploy failed
           when: on_fail
           command: |
-            FAILURE_REASON="step failed in job ${CIRCLE_JOB}"
-            if [ -f failure_reason.env ]; then source failure_reason.env; fi
             set -euo pipefail
             FAILURE_REASON="step failed in job ${CIRCLE_JOB}"
             if [ -f failure_reason.env ]; then

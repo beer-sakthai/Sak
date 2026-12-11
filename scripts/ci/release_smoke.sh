@@ -41,7 +41,6 @@ pick 4 | jq -r '.result.content[0].text // empty' | grep -q "release smoke check
 
 if [ "${#failures[@]}" -gt 0 ]; then
   reason="Release smoke failed: ${failures[*]}"
-  printf "FAILURE_REASON=%q\n" "$reason" > failure_reason.env
   printf 'FAILURE_REASON=%s\n' "$reason" > failure_reason.env
   echo "$reason" >&2
   exit 1
