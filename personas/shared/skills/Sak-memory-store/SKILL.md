@@ -1,5 +1,5 @@
 ---
-name: sakthai-memory-store
+name: Sak-memory-store
 category: memory
 description: Write durable memory through the one store seam, choosing the right shape.
 version: 1.0.0
@@ -7,17 +7,20 @@ platforms:
   - linux
   - macos
   - windows
+tags:
+  - memory
+  - shared
 metadata:
   sakthai:
     tags:
       - memory
     related_skills:
-      - sakthai-memory-recall
-      - sakthai-memory-search
+      - Sak-memory-recall
+      - Sak-memory-search
       - sakthai-learning-curation
 ---
 
-# sakthai-memory-store
+# Sak-memory-store
 
 Everything durable goes through one seam — the `learn` tool / `sakthai learn`, never a side file. Pick the shape deliberately:
 
