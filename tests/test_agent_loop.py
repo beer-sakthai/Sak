@@ -2652,3 +2652,28 @@ def test_tool_confirmation_unattended_when_none(store: MemoryStore) -> None:
 
     assert handler_called is True
     assert res.tool_calls[0]["is_error"] is False
+
+
+def test_eval_log_records_tool_error_count_and_names(
+    sakthai_home: Path, store: MemoryStore
+) -> None:
+    """Per-run tool metrics: how many tool calls failed, and which distinct tools ran."""
+    import json
+
+    client = FakeClient(
+        [
+            _Resp(
+                "tool_use",
+                [
+                    _Block(type="tool_use", id="t1", name="ghost", input={}),
+                    _Block(type="tool_use", id="t2", name="recall", input={"query": "x"}),
+                ],
+            ),
+            _Resp("end_turn", [_Block(type="text", text="done")]),
+        ]
+    )
+    run_agent("metrics", client=client, store=store, provider="anthropic")
+    record = json.loads((sakthai_home / "eval.jsonl").read_text(encoding="utf-8").strip())
+    assert record["tool_call_count"] == 2
+    assert record["tool_error_count"] == 1  # "ghost" is unknown, so it errors
+    assert record["tool_names"] == ["ghost", "recall"]
