@@ -1,5 +1,32 @@
 # Reusable Deployment Workflow
-# Creates and updates GitHub Deployment records for single or multiple environments
+#
+# Creates and updates GitHub Deployment records for single or multiple environments.
+# Designed to be called from other workflows via workflow_call.
+#
+# Engines:
+#   - multi   (default) — maxgfr/github-multi-deployments (supports JSON array of environments)
+#   - chrnorm (legacy)  — chrnorm/deployment-action (single environment only)
+#
+# Typical call pattern:
+#
+#   jobs:
+#     start:
+#       uses: ./.github/workflows/reusable-deployment.yml
+#       with:
+#         step: start
+#         environment: staging
+#         environment_url: https://staging.example.com
+#
+#     finish:
+#       needs: start
+#       uses: ./.github/workflows/reusable-deployment.yml
+#       with:
+#         step: finish
+#         environment: staging
+#         deployment_id: ${{ needs.start.outputs.deployment_id }}
+#         status: ${{ job.status }}
+#
+# See also: personas/sakjules/skills/SakJules-github-pr-workflow/references/github-multi-deployments.md
 
 name: Reusable Deployment
 
@@ -17,22 +44,22 @@ on:
         default: 'production'
         type: string
       environment_url:
-        description: 'URL(s) of the deployed environment(s)'
+        description: 'URL(s) of the deployed environment(s). Prefer an explicit value; empty string is allowed.'
         required: false
-        default: 'https://houseofsak.vercel.app'
+        default: ''
         type: string
       deployment_id:
-        description: 'Deployment ID(s) to update (required for finish step)'
+        description: 'Deployment ID(s) to update (required for finish and most update steps)'
         required: false
         default: ''
         type: string
       status:
-        description: 'Deployment status for finish step (success, failure, in_progress, etc.)'
+        description: 'Deployment status for finish step (success, failure, error, inactive, in_progress, queued, pending)'
         required: false
         default: 'success'
         type: string
       desc:
-        description: 'Optional description to set in the deployment status'
+        description: 'Optional description recorded on the deployment status'
         required: false
         default: 'Deployment via Reusable Workflow'
         type: string
@@ -43,18 +70,60 @@ on:
         type: string
     outputs:
       deployment_id:
-        description: 'The unique ID(s) of the created GitHub Deployment(s)'
+        description: 'The unique ID(s) of the created or updated GitHub Deployment(s)'
         value: ${{ jobs.deploy-record.outputs.deployment_id }}
+
+  # Manual testing entry point (mirrors the workflow_call inputs)
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'Deployment step to execute (start, finish, deactivate-env, delete-env, get-env)'
+        required: false
+        default: 'start'
+        type: string
+      environment:
+        description: "Target environment name(s): JSON array or single string"
+        required: false
+        default: 'production'
+        type: string
+      environment_url:
+        description: 'URL(s) of the deployed environment(s)'
+        required: false
+        default: ''
+        type: string
+      deployment_id:
+        description: 'Deployment ID(s) required for finish / update steps'
+        required: false
+        default: ''
+        type: string
+      status:
+        description: 'Status for finish step'
+        required: false
+        default: 'success'
+        type: string
+      desc:
+        description: 'Optional description'
+        required: false
+        default: 'Deployment via Reusable Workflow (manual)'
+        type: string
+      engine:
+        description: 'Engine: multi or chrnorm'
+        required: false
+        default: 'multi'
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
+  # Serialize updates for the same environment + ref so status records stay consistent.
+  # Do not cancel in-progress runs — a cancelled finish can leave a deployment stuck in "in_progress".
   group: deployment-${{ inputs.environment }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   deploy-record:
+    name: Manage deployment record
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -64,13 +133,52 @@ jobs:
       deployments: write
 
     steps:
+      - name: Validate inputs
+        env:
+          STEP: ${{ inputs.step }}
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+          STATUS: ${{ inputs.status }}
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          set -euo pipefail
+
+          case "${STEP}" in
+            start|finish|deactivate-env|delete-env|get-env) ;;
+            *)
+              echo "::error::Unsupported step value: '${STEP}'. Allowed: start, finish, deactivate-env, delete-env, get-env"
+              exit 1
+              ;;
+          esac
+
+          if [[ "${STEP}" == "finish" && -z "${DEPLOYMENT_ID}" ]]; then
+            echo "::error::deployment_id is required when step=finish"
+            exit 1
+          fi
+
+          case "${STATUS}" in
+            success|failure|error|inactive|in_progress|queued|pending) ;;
+            *)
+              echo "::warning::Unusual status value '${STATUS}'. GitHub accepts: success, failure, error, inactive, in_progress, queued, pending"
+              ;;
+          esac
+
+          case "${ENGINE}" in
+            multi|chrnorm) ;;
+            *)
+              echo "::error::Unsupported engine: '${ENGINE}'. Allowed: multi, chrnorm"
+              exit 1
+              ;;
+          esac
+
+          echo "Validated: step=${STEP} engine=${ENGINE} status=${STATUS}"
+
       - name: Manage Multi Deployments
         if: inputs.engine != 'chrnorm'
         id: multi-deployment
         uses: maxgfr/github-multi-deployments@ed720d528c8e44c33cca444d1b5375a866ec724c # v1.8.11
         with:
           step: ${{ inputs.step }}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ github.token }}
           env: ${{ inputs.environment }}
           env_url: ${{ inputs.environment_url }}
           deployment_id: ${{ inputs.deployment_id }}
@@ -85,3 +193,5 @@ jobs:
           token: ${{ github.token }}
           environment: ${{ inputs.environment }}
           environment-url: ${{ inputs.environment_url }}
+          # Note: the legacy action has a narrower surface; step/status handling
+          # is limited compared with the multi engine.
