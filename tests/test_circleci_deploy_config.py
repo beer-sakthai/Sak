@@ -1,4 +1,8 @@
-"""Guards for the CircleCI deploy, rollback and release-validation setup."""
+"""Guards for the CircleCI deploy, rollback and release-validation setup.
+
+Covers .circleci/config.yml, .circleci/rollback.yml, scripts/ci/*.sh and the
+Dockerfile base image the deploy builds.
+"""
 
 from __future__ import annotations
 
@@ -178,6 +182,15 @@ def test_smoke_fails_and_records_reason_when_recall_breaks(tmp_path: Path) -> No
         text=True,
     )
     assert res.returncode == 1
+    # CircleCI's mark-failed step reads this file with sed (never source); check that value.
+    extracted = subprocess.run(
+        ["bash", "-c", "sed -n 's/^FAILURE_REASON=//p' failure_reason.env | head -n 1"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert extracted == "Release smoke failed: tools/call recall did not read the fact back"
     marker = (tmp_path / "failure_reason.env").read_text().strip()
     assert (
         marker

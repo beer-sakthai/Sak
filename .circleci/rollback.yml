@@ -28,6 +28,10 @@ jobs:
           command: circleci run release update sak-mcp-rollback --status=running
       - run:
           name: Log in to ghcr.io
+          command: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+      - run:
+          name: Validate target image before switching
+          command: |
           command: |
             set -euo pipefail
             : "${GHCR_USER:?GHCR_USER is required}"
@@ -54,6 +58,7 @@ jobs:
           name: Mark rollback failed
           when: on_fail
           command: |
+            FAILURE_REASON="rollback step failed"
             set -euo pipefail
             FAILURE_REASON="rollback step failed"
             if [ -f failure_reason.env ]; then

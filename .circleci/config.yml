@@ -144,6 +144,9 @@ jobs:
       - run:
           name: Build and push image
           command: |
+            image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
+            if ! docker build -t "$image" . ; then
+              echo "FAILURE_REASON='docker build failed'" > failure_reason.env
             set -euo pipefail
             image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
             if ! docker build -t "$image" . ; then
