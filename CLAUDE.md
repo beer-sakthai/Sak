@@ -51,7 +51,6 @@ ls tests/test_*.py | wc -l                                                 # tes
 uv run pytest tests/ --cov=sakthai --cov-branch                            # test count + coverage
 ```
 
-
 ### The persona package copies
 
 `personas/sakthai/` is what `import sakthai` resolves to and what
