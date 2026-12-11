@@ -589,6 +589,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 | Plan | Location | Status |
 |---|---|---|
+| External Repo Ideas (Stitch, Stax, mcp-bench, agent-eval, ScreenEnv) | [`docs/superpowers/plans/2026-12-11-external-ideas-brainstorm.md`](./docs/superpowers/plans/2026-12-11-external-ideas-brainstorm.md) | 🟡 Brainstorm — 6 ideas, none started; owner to choose |
 | CI/CD Analytics & Optimization Deep-Dive | [`docs/superpowers/plans/2026-11-29-github-actions-analytics-and-optimization.md`](./docs/superpowers/plans/2026-11-29-github-actions-analytics-and-optimization.md) | 🟢 Complete (2026-11-29) — All 6 phases verified |
 | Unified Wiki & Knowledge Architecture | [`docs/superpowers/plans/2026-11-28-unified-wiki-and-knowledge-architecture.md`](./docs/superpowers/plans/2026-11-28-unified-wiki-and-knowledge-architecture.md) | 🟢 Complete (2026-11-28) — All 4 phases verified |
 | Dashboard Interactive Runner & Curation | [`docs/plans/2026-11-28-sak-agent-dashboard-interactive-runner.md`](./docs/plans/2026-11-28-sak-agent-dashboard-interactive-runner.md) | 🟢 Complete (2026-11-28) — All 5 phases verified |

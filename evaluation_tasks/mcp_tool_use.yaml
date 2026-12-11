@@ -1,0 +1,36 @@
+task: mcp_tool_use
+dataset_path: json
+dataset_kwargs:
+  data_files: evaluation_tasks/mcp_tool_use_dataset.jsonl
+test_split: train
+output_type: generate_until
+
+doc_to_text: |
+  You can call exactly one of these tools. Reply with only a JSON object
+  of the form {"tool": "<name>", "arguments": {...}}.
+
+  Tools:
+  - sak_health_status: health and runtime telemetry. Argument: verbose (boolean, optional).
+  - sak_family_catalog: persona domains and skill domains. Argument: persona (string, optional).
+
+  Request: {{input}}
+  Reply:
+doc_to_target: "{{expected_tool}}"
+
+generation_kwargs:
+  max_gen_toks: 128
+  until:
+    - "}\n"
+    - "}\r\n"
+  temperature: 0.0
+
+process_results: !function evaluation_tasks.utils.process_results_mcp_tool_use
+
+metric_list:
+  - metric: score
+    aggregation: mean
+    higher_is_better: true
+
+metadata:
+  version: 1.0
+  description: "Scores whether the model picks the right MCP tool and arguments. 1.0 = right tool and args, 0.5 = right tool with wrong args, 0.0 = otherwise."

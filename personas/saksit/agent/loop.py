@@ -535,6 +535,8 @@ def _process_tool_uses(
                     "is_error": True,
                 }
             )
+            # Count the hallucinated call too, so tool metrics see it as an error.
+            tool_calls.append({"name": use.name, "input": {}, "is_error": True, "elapsed": 0.0})
             notify("tool_error", {"name": use.name, "reason": "unknown"})
             continue
         args = dict(use.input or {})
@@ -725,6 +727,8 @@ def run_agent(
                 tool_call_count=len(tool_calls),
                 had_error=had_error,
                 persona=persona,
+                tool_error_count=sum(1 for c in tool_calls if c.get("is_error")),
+                tool_names=tuple(dict.fromkeys(c["name"] for c in tool_calls)),
             )
         )
 

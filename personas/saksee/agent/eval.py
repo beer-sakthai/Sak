@@ -104,6 +104,12 @@ class EvalRecord:
     #: this field existed simply lack the key and read back as ``None``. Do not
     #: infer a persona for those — the dashboard shows them as "unattributed".
     persona: str | None = None
+    #: Trailing and defaulted, like ``persona``: older records lack these keys
+    #: and read back as 0 / empty. ``tool_error_count`` counts calls whose
+    #: result was an error; ``tool_names`` lists the distinct tools called, in
+    #: first-call order.
+    tool_error_count: int = 0
+    tool_names: tuple[str, ...] = ()
 
 
 def persona_eval_log_path(persona: str) -> Path:
