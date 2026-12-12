@@ -52,9 +52,9 @@ than `2.7.0` (for example `2.7.1` or `2.8.0`), bumped in a PR.
 | GitHub Releases | 4 (`v2.5.11`, `v2.5.12`, `v2.6.0`, `v2.7.0`) |
 | Tags without a Release | 66 (`v2.0.0` … `v2.5.10`) |
 
-All four releases were created by `github-actions[bot]` through
-`semantic-tagging.yml`, after the tag-push fix in #68. `GET /releases/latest`
-therefore resolves, and the symptom described in issue #70 is gone. What
+All four releases were created by `github-actions[bot]` through the inline release step in
+`semantic-tagging.yml`, after the inline-release change in #72. The tag-push fix in #68
+addressed workflow events, but these releases do not depend on a tag-triggered workflow.
 remains is the historical changelog surface for `v2.0.0` … `v2.5.10`.
 
 The policy decision on issue #70 (2026-12-12) is *start clean*: one bridge
