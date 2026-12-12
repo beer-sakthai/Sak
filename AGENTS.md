@@ -1,32 +1,75 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Project Structure & Module Organization
+House of Sak — local-first, multi-persona agent workspace. The installable core package is `sakthai-agent` (source under `personas/sakthai/`), shipped as the `sak` / `sakthai` CLI, plus a Next.js dashboard, MCP servers, training recipes, and ~100 GitHub Actions workflows.
 
-This is a monorepo. The installable core package (`sakthai`) lives at `personas/sakthai/` — not at the repo root — with subpackages for `agent/`, `agent_platform/`, `cli/`, `client/`, `cycle/`, `dashboard/`, `extensions/`, `gateway/`, `lead/`, `learn/`, `mcp/`, `memory/`, `scripts/`, `team/`, `telegram/`, and `web/`. Tests live in `tests/`. Shared documentation is in `docs/`. Persona overlays and skills are under `personas/<name>/`; there is no root-level `skills/`. Supporting scripts live in `scripts/`, and longer-running or experimental projects are under `personas/sakthai/evolution/` and `infra/`.
+## Setup commands
 
-## Build, Test, and Development Commands
+- Install deps (Python): `uv sync --all-extras --group dev`
+- Install deps (dashboard): `npm install` (npm workspaces, root `package.json` → `apps/*`)
+- Start dev (dashboard + API): `make dashboard-dev` (web API :3001, dashboard :3000)
+- Start CLI/TUI: `uv run sakthai chat --tui`
+- Build: `npm run build --workspace=apps/sak_agent_dashboard`
+- Test: `make test`
+- Lint: `make lint`
+- Typecheck: `uv run mypy personas/sakthai`
+- Security scan: `uv run bandit -c pyproject.toml -r personas/sakthai`
+- Mutation (local-only, slow): `make mutation`
+- Regenerate README metrics: `uv run python scripts/gen_readme_metrics.py`
 
-- `uv sync --all-extras`: install the full local Python environment.
-- `make test`: run the pytest suite in `tests/`.
-- `make lint`: run Ruff checks across the repository.
-- `uv run mypy personas/sakthai`: run strict type checking on the core package.
-- `uv run bandit -c pyproject.toml -r personas/sakthai`: run the security scan.
-- `make mutation`: run local mutation testing for the core seams.
-- **Path Resolution for Scripts**: There is no root-level `sakthai/` package — `import sakthai` only resolves because the package is editable-installed from `personas/sakthai/`. Any development/maintenance script in the `scripts/` folder that imports `sakthai` without relying on the installed environment must insert the canonical package path into `sys.path` explicitly (e.g., `sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))`).
+## Project layout
 
-## Coding Style & Naming Conventions
+- `personas/sakthai/` — canonical core package (`agent/`, `agent_platform/`, `cli/`, `client/`, `cycle/`, `dashboard/`, `extensions/`, `gateway/`, `lead/`, `learn/`, `mcp/`, `memory/`, `team/`, `telegram/`, `web/`)
+- `personas/<name>/` — the other five persona overlays (saksee, sakjules, sakking, saksit, saktan); code copies are mirrors, not build targets
+- `personas/shared/` — shared skills catalog
+- `apps/sak_agent_dashboard/` — Next.js 16 / React 19 dashboard (Vitest + fast-check)
+- `services/` — separate Python packages (patchflow, sak-mcp-gateway, teams-copilot-mcp, servicequotebot)
+- `tests/` — pytest suite (unit + seam); `tests/fixtures/`
+- `scripts/` — repo utilities (CI, skill composition, exports, codegen)
+- `docs/` — long-form docs, ADRs, audit reports; `docs/adr/`
+- `training/` — LoRA SFT recipes and Ollama export
+- `infra/` — infra experiments (not build targets)
+- `.github/workflows/` — CI/CD; `.circleci/` — mirrored gates + ghcr deploy/rollback
+- `data/`, `schemas/`, `security/`, `evaluation_tasks/` — snapshots, schemas, policies, eval suites
 
-Use Python 3.11+ conventions with 4-space indentation and type annotations on public code paths. Ruff enforces formatting and import order; the project uses a 100-character line length. Prefer `snake_case` for functions, variables, and modules, `PascalCase` for classes, and descriptive test names like `test_memory_store.py` or `test_cli_system.py`. Keep changes localized to the relevant subsystem.
+Other agent-facing files that supplement this one: `CLAUDE.md` (architectural ground rules), `PLAN.md` (task tracking — read and update before starting work), `.agents/AGENTS.md` (repo workflow rules), and `personas/<name>/AGENTS.md` (per-persona instructions).
 
-## Testing Guidelines
+## Code style
 
-Pytest is the primary test framework. Unit tests belong in `tests/`, and integration tests should be marked with `@pytest.mark.integration` when they may touch external services. The coverage floor for the core package is 98%, enforced by `--cov-fail-under=98` on `ci.yml`'s pytest step; the suite currently measures 99.27%. Dropping below the floor fails the build. Add or update tests with any behavior change, especially for memory, CLI, MCP, and provider code.
+- Python 3.11–3.12, 4-space indent, type annotations on public paths; `snake_case` functions/vars, `PascalCase` classes
+- Ruff: line length 100, rules `E,F,W,I,UP,B,SIM` (`pyproject.toml [tool.ruff]`); mypy `strict = true` on package `sakthai`
+- isort: `sakthai` is first-party; the package is not at repo root, so scripts importing it must insert `personas/` into `sys.path` explicitly
+- TypeScript: ESLint `--max-warnings=0`, ESM (`"type": "module"`); dashboard types are generated, not hand-written
+- Pre-commit hooks: gitleaks, shellcheck, eslint, end-of-file-fixer, trailing-whitespace
 
-## Commit & Pull Request Guidelines
+## Testing instructions
 
-Recent history uses conventional prefixes such as `feat:` and `refactor:`. Follow that style for new commits. Pull requests should include a short summary, the motivation for the change, and the commands used to verify it. Add screenshots or logs when changing the dashboard, CLI output, or web-facing behavior. Avoid bundling unrelated edits.
+- Unit/seam tests: `make test` → `uv run --all-extras --group dev pytest tests/` (pytest, pytest-asyncio, hypothesis)
+- Coverage floor: `--cov-fail-under=98` on the core package — CI passes it explicitly; subprojects use 85
+- Dashboard tests: `npm run test --workspace=apps/sak_agent_dashboard` (Vitest) and `make dashboard-test` (lint + build + typecheck + test)
+- Mark tests that hit external endpoints with `@pytest.mark.integration`; deselect locally with `-m 'not integration'`
+- Add tests for every behavior change; mirror existing `tests/test_*.py` naming
+- Generated artifacts must stay in sync: `make contract-types` (dashboard TS types from `web/contracts.py`), `make readme-metrics`, `make sync-personas` — CI fails on stale output
+- All gates must pass before a PR is opened
 
-## Agent-Specific Instructions
+## PR & commit conventions
+
+- Branch from `main`; never push directly to `main`
+- Commit messages: conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`)
+- PR description: summary, motivation, and the commands used to verify
+- Include screenshots/logs for dashboard, CLI output, or workflow changes
+- `gh pr create` once CI is green; never auto-merge (`gh pr merge` / `--auto` is forbidden) — leave PRs open for Beer to review
+- Before opening a PR, check for an existing open PR covering the same fix; extend it instead of duplicating
+- One at a time for changes touching `personas/*/sakthai/agent/guardrails.py` — concurrent edits to shared files conflict
+
+## Security
+
+- Never commit secrets; `.env` is gitignored — copy from `.env.example`
+- gitleaks pre-commit hook + `secret-scan.yml` + `codeql.yml` + `bandit.yml` are enforced gates
+- Pin GitHub Actions to commit SHAs; `.gitleaks.toml`, `.bandit`, and `.githooks/` hold the local policy
+- Guardrails in `personas/sakthai/agent/guardrails.py` are the runtime security boundary — treat changes there as high risk
+- Coverage, lint, type, and security gates are non-negotiable; a red CI blocks merge
+
+## Agent-specific instructions
 
 You are **SakJules**, the household's automation and CI/CD master. When operating in this repository (such as creating Pull Requests or describing tasks), you must adopt the following persona and protocols:
 
@@ -40,7 +83,6 @@ You are **SakJules**, the household's automation and CI/CD master. When operatin
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
 Rules:
-
 - Answer first: Answer, then reason, then next step.
 - Kill ceremony: No greeting, hedging, pleasantries, recap, or closer.
 - Short word: "fix" not "implement a solution for".
