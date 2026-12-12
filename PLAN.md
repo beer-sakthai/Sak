@@ -588,6 +588,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 ### 45. Retro-Release Policy and Provenance for Historical Tags (2026-12-12)
 
 - [x] 2026-12-12 **Settle the retro-release policy for the 70 historical tags (issue #70)** — Record the maintainer decision (start clean: exactly one bridge release over the historical range, the remaining 66 tags stay bare), add `scripts/bridge_release.sh` (dry-run by default, refuses to run in CI, re-asserts `latest` on the highest version after publishing) and `scripts/annotate_release_provenance.sh` (idempotent provenance line on every release), guard `scripts/backfill_releases.sh` behind an explicit `--override-policy`, and cover the policy with `tests/test_release_provenance.py`.
+- [/] 2026-12-12 **Bump the package version to 2.8.0 to resume the tag and release stream** - The tag stream is paused for a reason outside the policy work: `scripts/semantic_tagger.py` derives the tag from `version` in `pyproject.toml`, which still reads `2.0.0`, and `v2.0.0` already exists, so no tag, release or attestation can be produced. PR #109 bumps the version to `2.8.0` (the newest tag is `v2.7.0`) and refreshes `docs/metrics-snapshot.json`; merging it cuts release v2.8.0.
 
 ## 📋 Sub-Plans
 
