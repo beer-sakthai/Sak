@@ -85,7 +85,6 @@ def test_runner_config_unknown_backend() -> None:
         runner.build_sdk_config()
 
 
-@requires_antigravity_sdk
 def test_runner_safe_tools(tmp_path: Path) -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(workspace_dir=tmp_path))
     safe_run, safe_read, inspect_ws = runner.create_safe_tools()
