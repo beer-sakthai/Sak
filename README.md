@@ -583,7 +583,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 | [`docs/audits/test-coverage-audit-2026-09-01.md`](docs/audits/test-coverage-audit-2026-09-01.md) | The most recent measured coverage audit: **96.21%** branch coverage, 191 uncovered statements, 156 partial branches. |
 <!--END_SECTION:activity-->
 
-> **No GitHub Release has been published for this repository yet.** The package version is `2.8.0` (root `pyproject.toml`); release notes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
+> **GitHub Releases exist from `v2.5.11` onward.** The 66 older tags (`v2.0.0`-`v2.5.10`) stay bare by the issue #70 policy. The package version is `2.8.0` (root `pyproject.toml`); release notes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
