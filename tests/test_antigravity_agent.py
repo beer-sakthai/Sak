@@ -15,12 +15,12 @@ from sakthai.agent_platform.antigravity_agent import (
 )
 from sakthai.cli import main
 
-try:
-    import google.antigravity  # noqa: F401
+import sakthai.agent_platform.antigravity_agent as _antigravity_agent
 
-    _HAS_ANTIGRAVITY_SDK = True
-except ImportError:
-    _HAS_ANTIGRAVITY_SDK = False
+requires_antigravity_sdk = pytest.mark.skipif(
+    not _antigravity_agent._HAS_ANTIGRAVITY,
+    reason="google-antigravity SDK is not installed (optional extra 'antigravity')",
+)
 
 requires_antigravity_sdk = pytest.mark.skipif(
     not _HAS_ANTIGRAVITY_SDK,
