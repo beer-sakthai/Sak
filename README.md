@@ -28,7 +28,7 @@
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml?query=branch%3Amain"><img alt="Secret Scan" src="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml/badge.svg?branch=main"></a>
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/beer-sakthai/Sak"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/beer-sakthai/Sak/badge"></a>
   <br>
-  <a href="pyproject.toml"><img alt="Package version 2.8.0 — no GitHub Release has been published yet" src="https://img.shields.io/badge/package_version-2.8.0-2563EB"></a>
+  <a href="pyproject.toml"><img alt="Package version 2.8.0" src="https://img.shields.io/badge/package_version-2.8.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
   <a href="#-the-six-personas"><img alt="484 skills" src="https://img.shields.io/badge/skills-484%20on--disk-10B981"></a>
