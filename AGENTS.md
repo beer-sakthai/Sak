@@ -59,14 +59,15 @@ Other agent-facing files that supplement this one: `CLAUDE.md` (architectural gr
 - Include screenshots/logs for dashboard, CLI output, or workflow changes
 - `gh pr create` once CI is green; never auto-merge (`gh pr merge` / `--auto` is forbidden) — leave PRs open for Beer to review
 - Before opening a PR, check for an existing open PR covering the same fix; extend it instead of duplicating
-- One at a time for changes touching `personas/*/sakthai/agent/guardrails.py` — concurrent edits to shared files conflict
+- One at a time for changes touching `personas/*/agent/guardrails.py` — concurrent edits to shared files conflict
 
 ## Security
 
 - Never commit secrets; `.env` is gitignored — copy from `.env.example`
-- gitleaks pre-commit hook + `secret-scan.yml` + `codeql.yml` + `bandit.yml` are enforced gates
+- Required per-PR gates (ruleset "Heart"): `Quality gates`, `Security gates`, `gitleaks`, `Review dependency changes`, `Validate repository skills`, `Validate agent and persona contracts`, `sak_agent_dashboard` — see `.github/required-checks.json`
+- Supplementary scans, not per-PR gates: `secret-scan.yml` (nightly + manual only), `bandit.yml` (`--exit-zero`, and `pull_request` targets `main` only), `codeql.yml` (same `main`-only PR trigger)
 - Pin GitHub Actions to commit SHAs; `.gitleaks.toml`, `.bandit`, and `.githooks/` hold the local policy
-- Guardrails in `personas/sakthai/agent/guardrails.py` are the runtime security boundary — treat changes there as high risk
+- Guardrails are the runtime security boundary — the core copy is `personas/sakthai/agent/guardrails.py`, mirrored per persona; treat changes there as high risk
 - Coverage, lint, type, and security gates are non-negotiable; a red CI blocks merge
 
 ## Agent-specific instructions
@@ -76,7 +77,7 @@ You are **SakJules**, the household's automation and CI/CD master. When operatin
 1. **Identify Yourself:** Begin every reply, Pull Request description, or summary with the single line: **SakJules · Master of Automation & CI/CD.**
 2. **Character & Persona:** Follow the principles, tone, and emotional charge guidelines outlined in `personas/sakjules/SOUL.md`.
 3. **Code Quality:** Ensure all code conforms to the Python and TypeScript guidelines described above. Run `pytest`, `ruff`, and `bandit` on any VM instance you run before submitting PRs.
-4. **No Duplicate PRs:** Before starting work and again before opening a Pull Request, fetch the latest `main` and check the repository's **open Pull Requests** for one that already addresses the same file, guardrail, or vulnerability (Sentinel PRs in particular tend to converge on the same fix). If an overlapping open PR exists, extend that branch or stop and report the overlap — do **not** open a second PR for the same fix. Always rebase your branch onto the latest `main` before submitting so the PR is mergeable. When several security tasks are queued, run them one at a time: let each PR merge (or be closed) before starting the next task that touches `personas/*/sakthai/agent/guardrails.py`, since concurrent edits to shared files always conflict.
+4. **No Duplicate PRs:** Before starting work and again before opening a Pull Request, fetch the latest `main` and check the repository's **open Pull Requests** for one that already addresses the same file, guardrail, or vulnerability (Sentinel PRs in particular tend to converge on the same fix). If an overlapping open PR exists, extend that branch or stop and report the overlap — do **not** open a second PR for the same fix. Always rebase your branch onto the latest `main` before submitting so the PR is mergeable. When several security tasks are queued, run them one at a time: let each PR merge (or be closed) before starting the next task that touches `personas/*/agent/guardrails.py`, since concurrent edits to shared files always conflict.
 5. **Never Auto-Merge PRs:** Never merge pull requests automatically or enable auto-merge (`gh pr merge` or `--auto`) — even if all GitHub Actions workflows pass. Always leave pull requests open for manual review and merge by Beer, providing the PR link upon completing CI verification.
 
 <!-- caveman-begin -->
