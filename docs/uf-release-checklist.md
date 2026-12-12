@@ -63,9 +63,12 @@ re-asserts `latest` on the highest existing version after creating the bridge.
 
 ```bash
 git fetch --tags
-scripts/bridge_release.sh          # dry run: print the plan
-scripts/bridge_release.sh --yes    # create the bridge release
+bash scripts/bridge_release.sh          # dry run: print the plan
+bash scripts/bridge_release.sh --yes    # create the bridge release
 ```
+
+Both scripts land with the executable bit unset, because the API that pushed
+them cannot set file modes. Run them with `bash`, or `chmod +x` them once.
 
 **Bulk back-fill.** `scripts/backfill_releases.sh` stays in the tree as the
 rejected alternative. It now refuses to run unless `--override-policy` is
