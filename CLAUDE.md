@@ -438,8 +438,8 @@ below are relative to `personas/sakthai/`.
   `ignore_errors`. Don't "fix" lint in other trees.
 - **Migrations are additive.** Never drop a column or table.
 - **Scripts need `sys.path`.** A script under `scripts/` that runs outside the
-  venv must run `sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))`
-  first.
+  venv must run `sys.path.insert(0, str(REPO_ROOT / "personas"))` first — the
+  parent of the package dir, not the package dir itself.
 - **Never merge or auto-merge PRs.**
 
 ## Workflow: Plan First

@@ -74,7 +74,7 @@ When editing `.github/`, also read `.github/CLAUDE.md`.
 - Lint/type scope: ruff excludes library/ and scripts/; mypy only checks personas/sakthai/ (dashboard/app.py is ignored). Keep new code strict-clean.
 - Ollama networking: prefer 127.0.0.1 (not localhost) for Ollama hosts to avoid IPv6 resolution issues.
 - API contracts: edit `personas/sakthai/web/contracts.py`, then run `make contract-types`; do not hand-edit generated dashboard types.
-- Scripts importing `sakthai` outside the editable environment must add `REPO_ROOT / "personas" / "sakthai"` to `sys.path`.
+- Scripts importing `sakthai` outside the editable environment must add `REPO_ROOT / "personas"` to `sys.path` (the parent of the package dir, not the package dir itself).
 - Plan first: update `PLAN.md` or its relevant sub-plan before starting work.
 - Pull Requests: NEVER auto-merge PRs or use `gh pr merge --auto`. All PRs must remain open for manual review and merge by Beer.
 
