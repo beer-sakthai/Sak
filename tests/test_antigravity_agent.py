@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -9,28 +11,40 @@ import pytest
 from click.testing import CliRunner
 
 from sakthai.agent_platform.antigravity_agent import (
+    _HAS_ANTIGRAVITY,
     AI_STUDIO_KEY_URL,
     AntigravityAgentRunner,
     AntigravityRunnerConfig,
 )
 from sakthai.cli import main
 
-try:
-    import google.antigravity  # noqa: F401
-
-    _HAS_ANTIGRAVITY_SDK = True
-except ImportError:
-    _HAS_ANTIGRAVITY_SDK = False
-
 requires_antigravity_sdk = pytest.mark.skipif(
-    not _HAS_ANTIGRAVITY_SDK,
-    reason="google-antigravity SDK is not installed (optional extra 'antigravity')",
+    not _HAS_ANTIGRAVITY,
+    reason="google-antigravity SDK is unavailable or incompatible (optional extra 'antigravity')",
 )
 
 
 def test_runner_config_default_model() -> None:
     config = AntigravityRunnerConfig()
     assert config.model == "gemini-4-neon"
+
+
+def test_partial_sdk_is_skipped() -> None:
+    script = """
+import runpy
+import sys
+import types
+
+sys.modules["google.antigravity"] = types.ModuleType("google.antigravity")
+namespace = runpy.run_path(sys.argv[1])
+from sakthai.agent_platform.antigravity_agent import _HAS_ANTIGRAVITY
+assert not _HAS_ANTIGRAVITY
+assert namespace["requires_antigravity_sdk"].mark.args[0]
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, __file__], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @requires_antigravity_sdk
