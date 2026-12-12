@@ -22,11 +22,6 @@ requires_antigravity_sdk = pytest.mark.skipif(
     reason="google-antigravity SDK is not installed (optional extra 'antigravity')",
 )
 
-requires_antigravity_sdk = pytest.mark.skipif(
-    not _HAS_ANTIGRAVITY_SDK,
-    reason="google-antigravity SDK is not installed (optional extra 'antigravity')",
-)
-
 
 def test_runner_config_default_model() -> None:
     config = AntigravityRunnerConfig()
