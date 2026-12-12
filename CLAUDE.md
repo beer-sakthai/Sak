@@ -158,10 +158,9 @@ the locked coverage gate when changing those workflows.
 
 - **Floor:** 98%, with branch coverage, over the `sakthai` package
   (`telegram/bot.py` omitted).
-- **Current:** 97.10% on Python 3.11 and 97.09% on 3.12 (2026-12-05), so about
-  1.09pp of headroom — roughly 315 statements or branches. CI runs both
-  versions, and the lower one decides. These historical figures are below the
-  current 98% CI floor; they do not establish that the full suite passes.
+- **CI runs both Python 3.11 and 3.12, and the lower coverage decides.**
+  Re-derive the current figure with `uv run pytest tests/ --cov=sakthai
+  --cov-branch` rather than trusting a pinned number here — they go stale.
 - **The gate is `--cov-fail-under=98` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
   the step. Keep the two in step.
@@ -439,8 +438,8 @@ below are relative to `personas/sakthai/`.
   `ignore_errors`. Don't "fix" lint in other trees.
 - **Migrations are additive.** Never drop a column or table.
 - **Scripts need `sys.path`.** A script under `scripts/` that runs outside the
-  venv must run `sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))`
-  first.
+  venv must run `sys.path.insert(0, str(REPO_ROOT / "personas"))` first — the
+  parent of the package dir, not the package dir itself.
 - **Never merge or auto-merge PRs.**
 
 ## Workflow: Plan First
@@ -533,24 +532,8 @@ list` to see what is discovered.
 ## Response style
 
 This adopts `.cursor/rules/caveman.mdc`: replies to the user are terse, with all
-technical substance kept.
-
-- **Answer first,** then the reason, then the next step. No greeting, hedging,
-  recap or sign-off.
-- **Keep sentences short:** active voice, one idea each, short words. Drop
-  articles only where the sentence still reads in one pass.
-- **Keep payloads verbatim:** code, commands, paths, numbers and error strings.
-  Never drop "not", "never", "no" or "only".
-- **Switch to plain, full prose for:**
-  - security warnings,
-  - irreversible actions,
-  - step-by-step orders,
-  - a confused user,
-  - questions you ask the user.
-- **Write code, comments, commits, PRs and docs normally.** Keep existing
-  comments unless asked.
-- **Don't announce the mode** (no "caveman mode on"). Switch back to normal
-  style when the user says "stop caveman" or "normal mode".
+technical substance kept. The full rules live in `.cursor/rules/caveman.mdc` and
+`AGENTS.md` (always loaded) — don't restate them here.
 
 ## Docs
 
