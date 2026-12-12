@@ -1821,9 +1821,14 @@ def _check_fleet_drift(args: dict[str, Any], store: MemoryStore) -> str:
 
 def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
     """Run a high-level task through the full SakThai agent loop."""
+    # The contextvar is the real signal (context-scoped, concurrency-safe). The
+    # env var is a read-only legacy fallback for external callers that mark a
+    # run explicitly; nothing in this package writes it anymore.
     import os
 
-    if os.environ.get("SAKTHAI_AGENT_ACTIVE") == "1":
+    from .runstate import agent_is_active
+
+    if agent_is_active() or os.environ.get("SAKTHAI_AGENT_ACTIVE") == "1":
         raise ValueError("Indirect recursion detected: cannot run nested SakThai agent loops.")
 
     from .loop import run_agent

@@ -508,6 +508,25 @@ def test_run_agent_loop_recursion_guard(
         )
 
 
+def test_run_agent_does_not_write_recursion_guard_to_process_env(
+    store: MemoryStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The recursion guard moved to a ContextVar; run_agent must not touch os.environ.
+
+    An env var is process-global: concurrent gateway runs on separate threads
+    would trip each other's nested-loop guard. Nothing in the package writes
+    ``SAKTHAI_AGENT_ACTIVE`` anymore (it remains a read-only legacy fallback).
+    """
+    import os
+
+    monkeypatch.delenv("SAKTHAI_AGENT_ACTIVE", raising=False)
+    client = FakeClient([_Resp("end_turn", [_Block(type="text", text="ok")])])
+
+    run_agent("hi", client=client, store=store, provider="anthropic")
+
+    assert "SAKTHAI_AGENT_ACTIVE" not in os.environ
+
+
 def test_run_agent_failed_setup_does_not_leak_active_flag(
     store: MemoryStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
