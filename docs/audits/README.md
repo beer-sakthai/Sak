@@ -42,4 +42,5 @@ testing still sees 13 modules.
 | Date | Document | Scope |
 | :--- | :--- | :--- |
 | 2026-08-08 | [repo-audit-2026-08-08.md](repo-audit-2026-08-08.md) | Whole-repository audit |
+| 2026-12-12 | [repo-audit-2026-12-12.md](repo-audit-2026-12-12.md) | Repository health: release stream, attestation, CI |
 | 2026-11-19 | [../workflow-dependency-security-audit-2026-11-19.md](../workflow-dependency-security-audit-2026-11-19.md) | Workflow dependency supply chain |
