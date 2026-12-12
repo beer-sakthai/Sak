@@ -140,7 +140,7 @@ instructions.
 
 Coverage is 99.27% (line and branch) against a 98% floor enforced by
 `--cov-fail-under=98` in `ci.yml`. `scripts/gen_readme_metrics.py --check`
-reports the snapshot as up to date, so the README metrics are not stale.
+reports `docs/metrics-snapshot.json` as up to date; the root README still contains older hand-maintained metrics.
 
 ## Recommended order
 
