@@ -587,7 +587,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 ### 45. Retro-Release Policy and Provenance for Historical Tags (2026-12-12)
 
-- [/] 2026-12-12 **Settle the retro-release policy for the 70 historical tags (issue #70)** — Record the maintainer decision (start clean: exactly one bridge release over the historical range, the remaining 66 tags stay bare), add `scripts/bridge_release.sh` (dry-run by default, refuses to run in CI, re-asserts `latest` on the highest version after publishing) and `scripts/annotate_release_provenance.sh` (idempotent provenance line on every release), guard `scripts/backfill_releases.sh` behind an explicit `--override-policy`, and cover the policy with `tests/test_release_provenance.py`.
+- [x] 2026-12-12 **Settle the retro-release policy for the 70 historical tags (issue #70)** — Record the maintainer decision (start clean: exactly one bridge release over the historical range, the remaining 66 tags stay bare), add `scripts/bridge_release.sh` (dry-run by default, refuses to run in CI, re-asserts `latest` on the highest version after publishing) and `scripts/annotate_release_provenance.sh` (idempotent provenance line on every release), guard `scripts/backfill_releases.sh` behind an explicit `--override-policy`, and cover the policy with `tests/test_release_provenance.py`.
 
 ## 📋 Sub-Plans
 
