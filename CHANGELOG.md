@@ -33,6 +33,11 @@ carried forward here.
   consumed by the Next.js 16 dashboard.
 - **Runtime Gateway.** An OpenAI-compatible `/v1` surface (`sakthai.gateway`)
   with SSE streaming, per-persona routing, and constant-time bearer auth.
+- **Release policy and provenance.** Issue #70 is settled: start clean, with one
+  bridge release covering the historical `v2.0.0`-`v2.5.10` tag range
+  (`scripts/bridge_release.sh`). The bulk back-fill now needs an explicit
+  policy override, and every release states its build-provenance status
+  (`scripts/annotate_release_provenance.sh`).
 
 ### Changed
 
