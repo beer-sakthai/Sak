@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sakthai-agent"
-version = "2.0.0"
+version = "2.8.0"
 description = "Personal learning agent — persistent SQLite memory, explicit fact capture, a Claude/Gemini agent loop, and an MCP stdio server."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
