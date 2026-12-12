@@ -1,3 +1,13 @@
+"""Destructive-command detection for shell-running tools.
+
+Defense-in-depth only. The pattern matching here is intentionally simple and is
+bypassable (quoted arguments, ``python -c``, ``find -delete``, encoded
+payloads). The real safety boundary for ``run_command`` is the opt-in
+``SAKTHAI_SHELL_ALLOW`` gate and its program allow-list in
+:mod:`sakthai.agent.tools`; this guard is a cheap last-line check layered on
+top, not a security boundary.
+"""
+
 import hashlib
 import re
 from dataclasses import dataclass
@@ -12,6 +22,8 @@ class SafetyCheckResult:
 
 
 class DataLossGuardrail:
+    """Heuristic destructive-operation detector; see module docstring for its scope."""
+
     DESTRUCTIVE_SHELL_PATTERNS = [
         (
             re.compile(r"\bgsutil\s+rm\s+((?:-[a-zA-Z-]+\s+)*)(.+)"),

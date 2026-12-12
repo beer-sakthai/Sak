@@ -15,12 +15,25 @@ from sakthai.agent_platform.antigravity_agent import (
 )
 from sakthai.cli import main
 
+try:
+    import google.antigravity  # noqa: F401
+
+    _HAS_ANTIGRAVITY_SDK = True
+except ImportError:
+    _HAS_ANTIGRAVITY_SDK = False
+
+requires_antigravity_sdk = pytest.mark.skipif(
+    not _HAS_ANTIGRAVITY_SDK,
+    reason="google-antigravity SDK is not installed (optional extra 'antigravity')",
+)
+
 
 def test_runner_config_default_model() -> None:
     config = AntigravityRunnerConfig()
     assert config.model == "gemini-4-neon"
 
 
+@requires_antigravity_sdk
 def test_runner_config_hosted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", "test-env-key")
     runner = AntigravityAgentRunner(
@@ -31,6 +44,7 @@ def test_runner_config_hosted(monkeypatch: pytest.MonkeyPatch) -> None:
     assert getattr(sdk_cfg, "api_key", None) == "test-env-key"
 
 
+@requires_antigravity_sdk
 def test_runner_config_openai() -> None:
     runner = AntigravityAgentRunner(
         AntigravityRunnerConfig(
@@ -43,6 +57,7 @@ def test_runner_config_openai() -> None:
     assert getattr(sdk_cfg, "base_url", None) == "http://localhost:11434/v1"
 
 
+@requires_antigravity_sdk
 def test_runner_config_litert(tmp_path: Path) -> None:
     model_file = tmp_path / "model.bin"
     model_file.write_text("weights")
@@ -56,18 +71,21 @@ def test_runner_config_litert(tmp_path: Path) -> None:
     assert getattr(sdk_cfg, "model_path", None) == str(model_file)
 
 
+@requires_antigravity_sdk
 def test_runner_config_litert_missing_path() -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(backend="litert"))
     with pytest.raises(ValueError, match="requires 'model_path'"):
         runner.build_sdk_config()
 
 
+@requires_antigravity_sdk
 def test_runner_config_unknown_backend() -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(backend="invalid_backend"))
     with pytest.raises(ValueError, match="Unknown backend"):
         runner.build_sdk_config()
 
 
+@requires_antigravity_sdk
 def test_runner_safe_tools(tmp_path: Path) -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(workspace_dir=tmp_path))
     safe_run, safe_read, inspect_ws = runner.create_safe_tools()
@@ -113,6 +131,7 @@ def test_runner_safe_tools(tmp_path: Path) -> None:
     assert tmp_path.name in ws_res
 
 
+@requires_antigravity_sdk
 @pytest.mark.asyncio
 async def test_stream_chat_mocked() -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(backend="hosted", api_key="dummy-key"))
@@ -154,6 +173,7 @@ def test_platform_antigravity_cli_missing_key(monkeypatch: pytest.MonkeyPatch) -
     assert AI_STUDIO_KEY_URL in result.output
 
 
+@requires_antigravity_sdk
 def test_platform_antigravity_cli_mocked() -> None:
     cli_runner = CliRunner()
 
@@ -170,6 +190,7 @@ def test_platform_antigravity_cli_mocked() -> None:
         assert "Mocked Token Stream" in result.output
 
 
+@requires_antigravity_sdk
 def test_platform_antigravity_cli_execution_error() -> None:
     cli_runner = CliRunner()
     with patch.object(
