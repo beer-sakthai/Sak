@@ -6,13 +6,14 @@
 # the gateway is a prime OOM-kill candidate (Android's low-memory killer +
 # ~1.6 GB RAM headroom), and the phone can suspend/reclaim processes freely.
 #
-# Behaviour:
+# Behavior:
 #   - If /health answers 200 AND reports auth_configured=true, do nothing
 #     (quiet, cheap).
 #   - If /health answers 200 but auth_configured=false, the gateway is
 #     fail-closed: only /health is served and every API route answers 401.
 #     Restarting cannot fix that (the token is missing, not the process), so
 #     report it and leave the process alone.
+#   - If /health answers 200 but auth_configured is unknown, report unhealthy.
 #   - If /health fails, check whether a gateway process still exists.
 #       * process alive but unhealthy -> leave it alone (it may be booting)
 #       * no process               -> restart it, detached, with the repo venv
@@ -63,31 +64,41 @@ free_mb() {
     echo "${avail:-0}"
 }
 
-health_body=""
-if health_body=$(curl -fsS --max-time 8 "$HEALTH_URL" 2>/dev/null); then
+check_auth() {
+    local auth_configured python
     # A 200 on /health is not enough: the gateway also reports whether a
     # bearer token is configured. Without one it fails closed and answers 401
     # on every API route, which a status-code-only probe cannot see.
-    # NOTE: `//` in jq treats `false` as absent, so the "unknown" default must
-    # be written as an explicit null check — otherwise a fail-closed gateway
-    # (auth_configured=false) reads as "unknown" and slips through.
-    auth_configured=$(printf '%s' "$health_body" \
-        | jq -r 'if (.auth_configured == null) then "unknown" else (.auth_configured | tostring) end' \
-        2>/dev/null || echo "unknown")
-    if [ "$auth_configured" = "unknown" ] && ! command -v jq >/dev/null 2>&1; then
-        # No jq on this box: fall back to a substring check so the guard still
-        # works rather than silently passing everything through.
-        compact=$(printf '%s' "$health_body" | tr -d ' \n\t')
-        case "$compact" in
-            *'"auth_configured":false'*) auth_configured="false" ;;
-            *'"auth_configured":true'*) auth_configured="true" ;;
-        esac
+    if command -v jq >/dev/null 2>&1; then
+        auth_configured=$(printf '%s' "$1" | jq -r \
+            'if type == "object" and .auth_configured == true then "true"
+             elif type == "object" and .auth_configured == false then "false"
+             else "unknown" end' 2>/dev/null) || auth_configured="unknown"
+    else
+        python="${REPO_ROOT}/.venv/bin/python"
+        [ -x "$python" ] || python="$(command -v python3 || true)"
+        auth_configured=$(printf '%s' "$1" | "$python" -c \
+            'import json, sys
+data = json.load(sys.stdin)
+value = data.get("auth_configured") if isinstance(data, dict) else None
+print("true" if value is True else "false" if value is False else "unknown")' \
+            2>/dev/null) || auth_configured="unknown"
     fi
     if [ "$auth_configured" = "false" ]; then
         log "healthy process but NO bearer token configured — the API is fail-closed (every route returns 401). Run 'sak web regen-token' and restart the gateway; not restarting, the token is missing, not the process."
-        exit 2
+        return 2
     fi
-    exit 0
+    if [ "$auth_configured" != "true" ]; then
+        log "unhealthy: gateway auth_configured is unknown"
+        return 1
+    fi
+    return 0
+}
+
+health_body=""
+if health_body=$(curl -fsS --max-time 8 "$HEALTH_URL" 2>/dev/null); then
+    check_auth "$health_body"
+    exit $?
 fi
 
 # Unhealthy. Is a gateway process still around?
@@ -137,9 +148,13 @@ printf '%s %s\n' "$now" "$!" >"$STATE_FILE"
 # Give it a moment, then confirm it came up.
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     sleep 2
-    if curl -fsS --max-time 8 "$HEALTH_URL" >/dev/null 2>&1; then
-        log "gateway was down; restarted (pid $(cat "$PID_FILE" 2>/dev/null)) and now healthy"
-        exit 0
+    if health_body=$(curl -fsS --max-time 8 "$HEALTH_URL" 2>/dev/null); then
+        if check_auth "$health_body"; then
+            log "gateway was down; restarted (pid $(cat "$PID_FILE" 2>/dev/null)) and now healthy"
+            exit 0
+        else
+            exit $?
+        fi
     fi
 done
 
