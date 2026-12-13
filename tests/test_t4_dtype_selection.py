@@ -87,11 +87,13 @@ def test_ampere_and_newer_run_bf16(monkeypatch, capability):
     assert module.compute_dtype() == torch_stub.bfloat16
 
 
-def test_cpu_falls_back_to_bf16(monkeypatch):
-    """The 0.5B smoke run is CPU-only; bf16 is the portable choice there."""
-    module, torch_stub = _load(monkeypatch, capability=None)
+@pytest.mark.parametrize("requested", ["", "bf16", "fp16"])
+def test_cpu_training_fails_before_loading_artifacts(monkeypatch, requested):
+    monkeypatch.setenv("SAK_DTYPE", requested)
+    module, _torch_stub = _load(monkeypatch, capability=None)
 
-    assert module.compute_dtype() == torch_stub.bfloat16
+    with pytest.raises(SystemExit, match="CUDA"):
+        module.main()
 
 
 @pytest.mark.parametrize("requested", ["bf16", "bfloat16", " BF16 "])
@@ -129,7 +131,7 @@ def test_the_trainer_passes_the_selected_dtype_to_bitsandbytes_and_sft():
     assert "fp16=dtype is torch.float16" in source
 
 
-# --- running on a host with no Hub token (Kaggle/Colab/CI) -----------------
+# --- running without Hub write access -------------------------------------
 
 
 def test_pushes_to_the_hub_by_default(monkeypatch):
