@@ -15,7 +15,7 @@ and the service's own test suite.
 
 - Request-path latency of the Sak MCP Gateway, including the Entra JWT
   validation path.
-- Concurrency behaviour of both gateways under load.
+- Concurrency behavior of both gateways under load.
 - Live configuration state of the running gateway on this host.
 - Test coverage of the latency-critical code.
 - Deployment wiring: env config, health checks, watchdogs.
