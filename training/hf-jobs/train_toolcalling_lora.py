@@ -34,6 +34,12 @@ Knobs via env (all optional):
     OUTPUT_REPO  default Nanthasit/sakthai-toolcalling-1.5b-lora
     DATASET_ID   default Nanthasit/sakthai-toolcalling-v1
     EPOCHS       default 4
+    SAK_DTYPE    default auto: bf16 on Ampere and newer, fp16 on Turing
+        (T4/sm_75) and older. Set "bf16" or "fp16" to pin it.
+    OUTPUT_DIR   default sakthai-toolcalling-output: where the adapter lands.
+    PUSH_TO_HUB  default 1: upload the adapter and tokenizer to OUTPUT_REPO.
+        Set "0" on a host with no Hub token (Kaggle/Colab/CI) to keep the
+        adapter on local disk.
     REQUIRE_CANONICAL_DATASET  default 1: refuse a dataset that teaches the
         wrong tool-calling wire format (see below). Set it to 0 only to
         reproduce a historical run - the v12 dataset ships a wire format the
@@ -74,6 +80,11 @@ EPOCHS = float(os.environ.get("EPOCHS", "4"))
 #: defective v12 dataset silently teaches the model a format the runtime
 #: never sends, and the GPU-hour is wasted baking that defect in.
 REQUIRE_CANONICAL_DATASET = os.environ.get("REQUIRE_CANONICAL_DATASET", "1") != "0"
+OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "sakthai-toolcalling-output")
+#: When "0", the adapter stays on local disk and nothing is uploaded. Set it on
+#: a host with no Hub token (Kaggle, Colab, a CI smoke run); the trainer then
+#: skips ``push_to_hub`` instead of failing after the GPU work is already done.
+PUSH_TO_HUB = os.environ.get("PUSH_TO_HUB", "1") != "0"
 
 #: Generated placeholder tools of ``scripts/dataset_prep/build_v12.py``: an
 #: indexed ``get_<stem>_<N>`` name plus a generated description. Vendored from
@@ -190,6 +201,32 @@ def assert_canonical_dataset(ds) -> None:
         )
 
 
+def compute_dtype() -> torch.dtype:
+    """The mixed-precision dtype this host can actually use.
+
+    A T4 is Turing (sm_75): it advertises ``bfloat16`` support to PyTorch but
+    has no bf16 tensor cores, so a bf16 run there produces NaN losses instead
+    of results. Only Ampere (sm_80) and newer compute bf16 natively, so the
+    dtype is chosen from the compute capability, not from
+    ``torch.cuda.is_bf16_supported()``, which reports True on a T4.
+
+    ``SAK_DTYPE`` pins the choice - the same knob the Colab notebook uses.
+    """
+    requested = os.environ.get("SAK_DTYPE", "").strip().lower()
+    if requested in {"bf16", "bfloat16"}:
+        return torch.bfloat16
+    if requested in {"fp16", "float16", "half"}:
+        return torch.float16
+    if requested:
+        raise SystemExit(f"SAK_DTYPE={requested!r} is not one of bf16, fp16")
+    if not torch.cuda.is_available():
+        # No GPU: the dtype only reaches the 4-bit compute path and Trainer's
+        # autocast, and bf16 is the portable choice on CPU.
+        return torch.bfloat16
+    major, _minor = torch.cuda.get_device_capability()
+    return torch.bfloat16 if major >= 8 else torch.float16
+
+
 def _normalize_messages(messages):
     """Coerce dataset rows back to the shape Qwen's chat template expects.
 
@@ -225,10 +262,13 @@ def main() -> None:
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    dtype = compute_dtype()
+    print(f"== Compute dtype: {dtype}")
+
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_compute_dtype=dtype,
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(
@@ -284,7 +324,7 @@ def main() -> None:
     )
 
     sft_config = SFTConfig(
-        output_dir="sakthai-toolcalling-output",
+        output_dir=OUTPUT_DIR,
         dataset_text_field="text",
         max_length=2048,  # tool defs are long; don't truncate them away
         packing=False,
@@ -295,16 +335,18 @@ def main() -> None:
         warmup_steps=0.05,  # a float below 1 is a ratio of total steps
         lr_scheduler_type="cosine",
         logging_steps=1,
-        bf16=True,
+        bf16=dtype is torch.bfloat16,
+        fp16=dtype is torch.float16,
         optim="paged_adamw_8bit",
         gradient_checkpointing=True,
         eval_strategy="epoch" if eval_ds else "no",
         save_strategy="epoch",
         save_total_limit=1,
         report_to="none",
-        push_to_hub=True,
-        hub_model_id=OUTPUT_REPO,
-        hub_private_repo=True,
+        # A host without a Hub token (Kaggle, Colab, a CI smoke run) keeps the
+        # adapter on local disk; the trainer must not try to authenticate.
+        push_to_hub=PUSH_TO_HUB,
+        **({"hub_model_id": OUTPUT_REPO, "hub_private_repo": True} if PUSH_TO_HUB else {}),
     )
 
     trainer = SFTTrainer(
@@ -319,10 +361,14 @@ def main() -> None:
     print("== Training...")
     trainer.train()
 
-    print(f"== Pushing adapter to {OUTPUT_REPO}")
     trainer.save_model(sft_config.output_dir)
-    trainer.push_to_hub()
-    tokenizer.push_to_hub(OUTPUT_REPO, private=True)
+    print(f"== Saved adapter to {sft_config.output_dir}")
+    if PUSH_TO_HUB:
+        print(f"== Pushing adapter to {OUTPUT_REPO}")
+        trainer.push_to_hub()
+        tokenizer.push_to_hub(OUTPUT_REPO, private=True)
+    else:
+        print("== PUSH_TO_HUB=0: adapter left on local disk, nothing uploaded")
     print("== Done.")
 
 
