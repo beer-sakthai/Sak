@@ -21,7 +21,7 @@
 #
 # Deliberately does NOT manage the bearer token: SAKTHAI_GATEWAY_TOKEN is read
 # from the environment by the gateway itself. This script passes the ambient
-# environment through, so whatever `sakthai web setup` persisted is honoured.
+# environment through, so whatever `sakthai web setup` persisted is honored.
 #
 # Exit codes: 0 = healthy or recovered, 1 = unhealthy and could not recover,
 #             2 = process healthy but no bearer token (API is fail-closed).
