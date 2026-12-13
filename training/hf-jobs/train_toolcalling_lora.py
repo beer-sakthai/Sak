@@ -218,7 +218,7 @@ def compute_dtype() -> torch.dtype:
     if requested in {"fp16", "float16", "half"}:
         return torch.float16
     if requested:
-        raise SystemExit(f"SAK_DTYPE={requested!r} is not one of bf16, fp16")
+        raise SystemExit(f"SAK_DTYPE={requested!r} is not one of bf16/bfloat16, fp16/float16/half")
     if not torch.cuda.is_available():
         # No GPU: the dtype only reaches the 4-bit compute path and Trainer's
         # autocast, and bf16 is the portable choice on CPU.
