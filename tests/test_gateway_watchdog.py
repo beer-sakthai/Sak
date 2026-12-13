@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import threading
+from collections.abc import Generator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -38,10 +39,11 @@ class _HealthHandler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
-def health_server() -> tuple[str, int]:
+def health_server() -> Generator[tuple[str, int], None, None]:
     server = HTTPServer(("127.0.0.1", 0), _HealthHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    host, port = server.server_address[0], server.server_address[1]
+    host = str(server.server_address[0])
+    port = int(server.server_address[1])
     yield host, port
     server.shutdown()
     server.server_close()
