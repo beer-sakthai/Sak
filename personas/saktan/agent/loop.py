@@ -43,6 +43,7 @@ from .guardrails import DEFAULT_POLICY, GuardrailAction, GuardrailPolicy
 from .prompt_builder import build_system_prompt
 from .providers import base as _providers_base
 from .registry import ToolRegistry
+from .runstate import mark_agent_active, reset_agent_active
 from .tools import BUILTIN_TOOLS, Tool
 from .usage import UsageTracker, extract_usage
 
@@ -733,12 +734,12 @@ def run_agent(
         )
 
     # Mark the loop active only once setup has succeeded, and inside the try whose
-    # finally restores it. Setting it earlier leaked "1" into the process
-    # environment whenever setup raised (bad provider, missing credentials,
-    # client build failure), permanently tripping the run_agent_loop recursion
-    # guard for the rest of the process.
-    old_active = os.environ.get("SAKTHAI_AGENT_ACTIVE")
-    os.environ["SAKTHAI_AGENT_ACTIVE"] = "1"
+    # finally restores it. Setting it earlier leaked the flag whenever setup
+    # raised (bad provider, missing credentials, client build failure),
+    # permanently tripping the run_agent_loop recursion guard. The flag is a
+    # ContextVar, not an environment variable: env vars are process-global, so
+    # concurrent gateway runs on separate threads tripped each other's guard.
+    active_token = mark_agent_active()
     try:
         for iteration in range(1, max_iterations + 1):
             if deadline is not None and time.monotonic() >= deadline:
@@ -831,10 +832,7 @@ def run_agent(
             "without producing a final response."
         )
     finally:
-        if old_active is None:
-            os.environ.pop("SAKTHAI_AGENT_ACTIVE", None)
-        else:
-            os.environ["SAKTHAI_AGENT_ACTIVE"] = old_active
+        reset_agent_active(active_token)
 
         if own_store:
             store.close()
