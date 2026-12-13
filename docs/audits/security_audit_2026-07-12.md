@@ -234,8 +234,12 @@ is otherwise accurate against `pyproject.toml` (`uv sync --all-extras`,
       the 2026-07-11 audit as a cost/credential decision).
 - [ ] **L-2 — Bare excepts.** Add `logger.debug` on the swallowed exceptions in
       `_load_tool_overrides` and config readers.
-- [ ] **L-3 — Recursion guard.** Replace the `SAKTHAI_AGENT_ACTIVE` env flag with
-      a `contextvars.ContextVar` for thread safety (`loop.py:453`).
+- [x] **L-3 — Recursion guard.** Replace the `SAKTHAI_AGENT_ACTIVE` env flag with
+      a `contextvars.ContextVar` for thread safety (`loop.py:453`) — done in
+      `agent/runstate.py`: the flag is now context-scoped, so concurrent runs on
+      separate threads no longer trip each other's guard. `SAKTHAI_AGENT_ACTIVE`
+      is kept as a read-only legacy fallback; the guard no longer spans process
+      boundaries.
 - [ ] **L-4 — Coverage badge drift.** `package.json` badge says 85%; real floor is
       97% — update it.
 - [ ] **L-5 — `.env.example` completeness.** Add the variables from §3.1.
