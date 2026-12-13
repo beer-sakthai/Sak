@@ -69,6 +69,9 @@ def test_issue_bot_keeps_one_weekly_backlog_tracker() -> None:
     workflow = (REPO_ROOT / ".github" / "workflows" / "issue-bot.yml").read_text(encoding="utf-8")
 
     assert "title: 'Weekly House of Sak Maintenance & Backlog Sync'" in workflow
-    assert "Please review PLAN.md and active milestones." in workflow
+    assert (
+        "          body: 'Automated weekly maintenance tracker for House of Sak monorepo. "
+        "Please review PLAN.md and active milestones.'\n"
+    ) in workflow
     assert "labels: 'maintenance,automation'" in workflow
     assert "close-previous: true" in workflow
