@@ -242,8 +242,11 @@ below are relative to `personas/sakthai/`.
     JSONL and HTTP), `merged` and `session_search`.
 - **`agent/tools.py`**: `BUILTIN_TOOLS` is the one tool definition, used by both
   the agent loop and the MCP server.
-  - `run_agent_loop` is MCP-only, and guarded by `SAKTHAI_AGENT_ACTIVE` against
-    recursion.
+  - `run_agent_loop` is marked `requires_confirmation`, so the HTTP MCP
+    transport hides it by default; the CLI and the stdio MCP server expose it
+    from `BUILTIN_TOOLS`. It is guarded against recursion by a context-scoped
+    flag in `agent/runstate.py` (`SAKTHAI_AGENT_ACTIVE` remains a read-only
+    legacy fallback).
   - The Microsoft Graph mail and calendar tools exchange a refresh token for an
     access token on every call. The token comes from env or from
     `~/.sakthai/graph_token.json`, seeded by `scripts/graph_device_login.py`.
