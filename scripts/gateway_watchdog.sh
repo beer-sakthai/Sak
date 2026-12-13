@@ -7,7 +7,12 @@
 # ~1.6 GB RAM headroom), and the phone can suspend/reclaim processes freely.
 #
 # Behaviour:
-#   - If /health answers 200, do nothing (quiet, cheap).
+#   - If /health answers 200 AND reports auth_configured=true, do nothing
+#     (quiet, cheap).
+#   - If /health answers 200 but auth_configured=false, the gateway is
+#     fail-closed: only /health is served and every API route answers 401.
+#     Restarting cannot fix that (the token is missing, not the process), so
+#     report it and leave the process alone.
 #   - If /health fails, check whether a gateway process still exists.
 #       * process alive but unhealthy -> leave it alone (it may be booting)
 #       * no process               -> restart it, detached, with the repo venv
@@ -18,7 +23,8 @@
 # from the environment by the gateway itself. This script passes the ambient
 # environment through, so whatever `sakthai web setup` persisted is honoured.
 #
-# Exit codes: 0 = healthy or recovered, 1 = unhealthy and could not recover.
+# Exit codes: 0 = healthy or recovered, 1 = unhealthy and could not recover,
+#             2 = process healthy but no bearer token (API is fail-closed).
 
 set -uo pipefail
 
@@ -57,7 +63,30 @@ free_mb() {
     echo "${avail:-0}"
 }
 
-if curl -fsS --max-time 8 "$HEALTH_URL" >/dev/null 2>&1; then
+health_body=""
+if health_body=$(curl -fsS --max-time 8 "$HEALTH_URL" 2>/dev/null); then
+    # A 200 on /health is not enough: the gateway also reports whether a
+    # bearer token is configured. Without one it fails closed and answers 401
+    # on every API route, which a status-code-only probe cannot see.
+    # NOTE: `//` in jq treats `false` as absent, so the "unknown" default must
+    # be written as an explicit null check — otherwise a fail-closed gateway
+    # (auth_configured=false) reads as "unknown" and slips through.
+    auth_configured=$(printf '%s' "$health_body" \
+        | jq -r 'if (.auth_configured == null) then "unknown" else (.auth_configured | tostring) end' \
+        2>/dev/null || echo "unknown")
+    if [ "$auth_configured" = "unknown" ] && ! command -v jq >/dev/null 2>&1; then
+        # No jq on this box: fall back to a substring check so the guard still
+        # works rather than silently passing everything through.
+        compact=$(printf '%s' "$health_body" | tr -d ' \n\t')
+        case "$compact" in
+            *'"auth_configured":false'*) auth_configured="false" ;;
+            *'"auth_configured":true'*) auth_configured="true" ;;
+        esac
+    fi
+    if [ "$auth_configured" = "false" ]; then
+        log "healthy process but NO bearer token configured — the API is fail-closed (every route returns 401). Run 'sak web regen-token' and restart the gateway; not restarting, the token is missing, not the process."
+        exit 2
+    fi
     exit 0
 fi
 
