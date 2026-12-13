@@ -69,7 +69,7 @@ Amplifiers:
   first request pays the full round trip and blocks the loop.
 - A cold container has an empty cache: the first M365 request pays it too.
 - `PyJWKClient` also holds a `threading.Lock` during the fetch, so even with
-  multiple workers the fetch serialises.
+  multiple workers the fetch serializes.
 
 **Fix (in order of value):**
 
@@ -241,7 +241,7 @@ nothing stops a 3.12–3.15 regression from shipping.
 
 - The M365 Copilot plugin path end-to-end (needs a real tenant, Entra app and
   the `YOUR_DOMAIN.example` host replaced).
-- Work IQ live behaviour — the client is not wired into the request path
+- Work IQ live behavior — the client is not wired into the request path
   (finding 5), so there is nothing to measure.
 - The `:8080` authenticated endpoints — unreachable while the gateway is
   fail-closed (finding 2), so their latency is unmeasured.
