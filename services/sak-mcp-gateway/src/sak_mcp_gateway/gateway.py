@@ -16,9 +16,14 @@ from sak_mcp_gateway.tools import TOOL_DEFINITIONS, execute_tool
 
 logger = logging.getLogger(__name__)
 
-#: Value the config falls back to when no real Entra audience is supplied.
-PLACEHOLDER_AUDIENCE = "api://YOUR_DOMAIN.example"
-PLACEHOLDER_PUBLIC_HOST = "YOUR_DOMAIN.example"
+#: Placeholder values documented in .env.example and the uppercase defaults.
+PLACEHOLDER_AUDIENCES = {
+    "api://your_domain.example",
+    "api://your-domain.example",
+}
+PLACEHOLDER_TENANT_IDS = {
+    "your-entra-tenant-id-or-common",
+}
 
 
 def create_app(config: GatewayConfig | None = None) -> FastAPI:
@@ -52,12 +57,11 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             "service": "sak-mcp-gateway",
             "public_host": cfg.public_host,
             "version": "1.0.0",
-            # False when the gateway still carries placeholder Entra config:
-            # it boots and answers /health, but every real token is rejected
-            # by the audience check.
-            "auth_configured": not (
-                cfg.entra_audience == PLACEHOLDER_AUDIENCE
-                or cfg.public_host == PLACEHOLDER_PUBLIC_HOST
+            # Based only on Entra authentication inputs. Public host names are
+            # routing metadata and do not affect JWT validation.
+            "auth_configured": (
+                cfg.entra_tenant_id.strip().lower() not in PLACEHOLDER_TENANT_IDS
+                and cfg.entra_audience.strip().lower() not in PLACEHOLDER_AUDIENCES
             ),
         }
 

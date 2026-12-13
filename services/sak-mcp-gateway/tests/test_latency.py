@@ -68,6 +68,32 @@ def test_health_reports_real_config_as_authenticated() -> None:
     assert data["auth_configured"] is True
 
 
+def test_health_ignores_public_host_and_lowercase_placeholder_audience() -> None:
+    app = create_app(
+        _cfg(
+            entra_audience="api://your-domain.example",
+            public_host="mcp.your-domain.example",
+        )
+    )
+    with TestClient(app) as client:
+        data = client.get("/health").json()
+    assert data["auth_configured"] is False
+
+
+def test_health_reports_real_auth_with_placeholder_public_host() -> None:
+    app = create_app(_cfg(public_host="YOUR_DOMAIN.example"))
+    with TestClient(app) as client:
+        data = client.get("/health").json()
+    assert data["auth_configured"] is True
+
+
+def test_health_reports_placeholder_tenant_as_unauthenticated() -> None:
+    app = create_app(_cfg(entra_tenant_id="your-entra-tenant-id-or-common"))
+    with TestClient(app) as client:
+        data = client.get("/health").json()
+    assert data["auth_configured"] is False
+
+
 def test_slow_token_validation_does_not_block_the_event_loop(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
