@@ -99,7 +99,6 @@ def test_runner_config_unknown_backend() -> None:
         runner.build_sdk_config()
 
 
-@requires_antigravity_sdk
 def test_runner_safe_tools(tmp_path: Path) -> None:
     runner = AntigravityAgentRunner(AntigravityRunnerConfig(workspace_dir=tmp_path))
     safe_run, safe_read, inspect_ws = runner.create_safe_tools()
@@ -187,7 +186,6 @@ def test_platform_antigravity_cli_missing_key(monkeypatch: pytest.MonkeyPatch) -
     assert AI_STUDIO_KEY_URL in result.output
 
 
-@requires_antigravity_sdk
 def test_platform_antigravity_cli_mocked() -> None:
     cli_runner = CliRunner()
 
@@ -204,7 +202,6 @@ def test_platform_antigravity_cli_mocked() -> None:
         assert "Mocked Token Stream" in result.output
 
 
-@requires_antigravity_sdk
 def test_platform_antigravity_cli_execution_error() -> None:
     cli_runner = CliRunner()
     with patch.object(
