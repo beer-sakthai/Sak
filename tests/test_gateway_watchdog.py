@@ -65,7 +65,7 @@ def _run_watchdog(
         # A PATH without jq forces the substring fallback in the script.
         env["PATH"] = str(tmp_path / "bin")
         (tmp_path / "bin").mkdir(exist_ok=True)
-        for tool in ("bash", "curl", "awk", "cat", "date", "printf", "pgrep", "sleep", "tr"):
+        for tool in ("bash", "curl", "awk", "cat", "date", "mkdir", "printf", "pgrep", "sleep", "tr"):
             found = subprocess.run(["which", tool], capture_output=True, text=True, check=False)
             if found.returncode == 0 and found.stdout.strip():
                 target = tmp_path / "bin" / tool
