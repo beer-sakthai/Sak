@@ -166,3 +166,137 @@ def test_the_trainer_never_hardcodes_the_hub_push():
 
     assert "push_to_hub=True" not in source
     assert "push_to_hub=PUSH_TO_HUB" in source
+
+
+# --- main() end to end, with the heavy collaborators stubbed ---------------
+
+
+class _Split:
+    """A dataset split carrying just what ``main()`` touches."""
+
+    column_names = ["messages", "tools"]
+
+    def __init__(self) -> None:
+        self.mapped: list[str] = []
+
+    def map(self, function, remove_columns=None):  # noqa: ANN001, ANN201, ARG002
+        self.mapped.append(function.__name__)
+        return self
+
+    def __len__(self) -> int:
+        return 2
+
+    def __getitem__(self, index: int) -> dict[str, str]:
+        return {"text": "rendered example"}
+
+
+class _RecordingTrainer:
+    """SFTTrainer stand-in that records how it was constructed and used."""
+
+    instances: list["_RecordingTrainer"] = []
+
+    def __init__(self, **kwargs) -> None:  # noqa: ANN003
+        self.kwargs = kwargs
+        self.pushed = 0
+        self.trained = False
+        _RecordingTrainer.instances.append(self)
+
+    def train(self) -> None:
+        self.trained = True
+
+    def save_model(self, output_dir: str) -> None:
+        self.saved_to = output_dir
+
+    def push_to_hub(self) -> None:
+        self.pushed += 1
+
+
+def _run_main(monkeypatch, *, capability=(8, 0), push_to_hub: bool = True):
+    """Load the script and run ``main()`` against stubbed collaborators."""
+    if push_to_hub:
+        monkeypatch.setenv("PUSH_TO_HUB", "1")
+    else:
+        monkeypatch.setenv("PUSH_TO_HUB", "0")
+    monkeypatch.setenv("REQUIRE_CANONICAL_DATASET", "0")
+    module, torch_stub = _load(monkeypatch, capability=capability)
+    _RecordingTrainer.instances = []
+
+    class _Tokenizer:
+        pad_token = None
+        eos_token = "<eos>"
+
+        def __init__(self) -> None:
+            self.pushed: list[tuple[str, bool]] = []
+
+        def apply_chat_template(self, messages, tools=None, **kwargs):  # noqa: ANN001, ANN003, ARG002
+            return "rendered"
+
+        def push_to_hub(self, repo: str, private: bool = False) -> None:
+            self.pushed.append((repo, private))
+
+    tokenizer = _Tokenizer()
+
+    class _Model:
+        class config:  # noqa: N801
+            use_cache = True
+
+    captured: dict[str, object] = {}
+
+    def fake_sft_config(**kwargs):  # noqa: ANN003, ANN202
+        captured.update(kwargs)
+        return types.SimpleNamespace(**kwargs)
+
+    module.AutoTokenizer = types.SimpleNamespace(
+        from_pretrained=lambda *a, **k: tokenizer  # noqa: ARG005
+    )
+    module.AutoModelForCausalLM = types.SimpleNamespace(
+        from_pretrained=lambda *a, **k: _Model()  # noqa: ARG005
+    )
+    module.BitsAndBytesConfig = lambda **kwargs: captured.setdefault("bnb", kwargs)  # noqa: ARG005, E731
+    module.load_dataset = lambda *a, **k: {"train": _Split(), "test": _Split()}  # noqa: ARG005
+    module.SFTConfig = fake_sft_config
+    module.SFTTrainer = _RecordingTrainer
+    module.REQUIRE_CANONICAL_DATASET = False
+    module.assert_canonical_dataset = lambda ds: None  # noqa: ARG005
+    module.LoraConfig = lambda **kwargs: captured.setdefault("lora", kwargs)  # noqa: ARG005
+
+    module.main()
+    return captured, tokenizer, torch_stub
+
+
+def test_main_passes_the_turing_dtype_to_bitsandbytes_and_sft(monkeypatch):
+    captured, _tokenizer, torch_stub = _run_main(monkeypatch, capability=(7, 5))
+
+    assert captured["bnb"]["bnb_4bit_compute_dtype"] == torch_stub.float16
+    assert captured["fp16"] is True
+    assert captured["bf16"] is False
+    assert captured["optim"] == "paged_adamw_8bit"
+
+
+def test_main_passes_the_ampere_dtype_to_bitsandbytes_and_sft(monkeypatch):
+    captured, _tokenizer, torch_stub = _run_main(monkeypatch, capability=(8, 0))
+
+    assert captured["bnb"]["bnb_4bit_compute_dtype"] == torch_stub.bfloat16
+    assert captured["bf16"] is True
+    assert captured["fp16"] is False
+
+
+def test_main_uploads_both_artifacts_when_push_to_hub_is_enabled(monkeypatch):
+    captured, tokenizer, _torch_stub = _run_main(monkeypatch, push_to_hub=True)
+    trainer = _RecordingTrainer.instances[-1]
+
+    assert captured["push_to_hub"] is True
+    assert trainer.trained is True
+    assert trainer.saved_to == captured["output_dir"]
+    assert trainer.pushed == 1
+    assert tokenizer.pushed and tokenizer.pushed[0][1] is True
+
+
+def test_main_keeps_the_adapter_local_when_push_to_hub_is_disabled(monkeypatch):
+    captured, tokenizer, _torch_stub = _run_main(monkeypatch, push_to_hub=False)
+    trainer = _RecordingTrainer.instances[-1]
+
+    assert captured["push_to_hub"] is False
+    assert "hub_model_id" not in captured
+    assert trainer.pushed == 0
+    assert tokenizer.pushed == []
