@@ -10,7 +10,27 @@ carried forward here.
 
 ## [Unreleased]
 
-> Nothing has landed after 2.8.0 yet.
+### Fixed
+
+- **Portfolio analysis CLI.** `scripts/portfolio/analyze_portfolio.py` could not
+  run at all: `analyze_portfolio()` was called with an `output_csv` argument it
+  never accepted (`TypeError`), and the body read an `output_csv` name that was
+  never a parameter (`NameError`, which any direct call hit once the arity was
+  fixed). The `--output-csv` handler also called
+  `os.makedirs(os.path.dirname(...))` without the empty-string guard its siblings
+  carry, so a bare filename crashed it. The function now accepts
+  `output_csv=None`, the CLI requires `--output-plot` (the plot path is not
+  optional work in this script, unlike `optimize_portfolio.py`), output
+  directories are created only when a path has one, weight totals that are
+  non-finite or non-positive are rejected (previously `nan` slipped past the
+  comparison and `0` divided by zero), and `zip()` runs `strict=True`. Covered by `tests/test_analyze_portfolio.py`.
+- **Skills benchmark default report path.** `scripts/eval_skills_10x.py` fell back
+  to a hardcoded `/home/antigravity/.gemini/jetski/...` artifact directory when
+  `--output` was omitted, so a default run lost the whole benchmark to
+  `PermissionError` while writing the report. The default is now
+  `REPO_ROOT/skills_eval_<trials>x_report.html`, matching the fallback its twin
+  `scripts/eval_soul_100x.py` already uses, and the resolution is a testable
+  `resolve_output_path()` helper covered in `tests/test_eval_skills_10x.py`.
 
 ## [2.8.0] - 2026-12-12
 
