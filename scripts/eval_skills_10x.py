@@ -354,6 +354,13 @@ def generate_html_report(benchmark_data: dict[str, object], output_file: Path) -
     print(f"Report generated successfully at: {output_file}")
 
 
+def resolve_output_path(requested: str | None, trials: int) -> Path:
+    """Return the HTML report path, defaulting to the repository root."""
+    if requested:
+        return Path(requested)
+    return REPO_ROOT / f"skills_eval_{trials}x_report.html"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="10x Skills Evaluation Benchmark Runner")
     parser.add_argument(
@@ -367,12 +374,7 @@ def main() -> None:
 
     results = run_benchmark(trials=args.trials, persona=args.persona)
 
-    artifact_dir = Path(
-        "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p/d19e309d-ca4c-4847-bfff-54f23d0b65ed"
-    )
-    target_output = (
-        Path(args.output) if args.output else artifact_dir / "skills_eval_10x_report.html"
-    )
+    target_output = resolve_output_path(args.output, args.trials)
 
     generate_html_report(results, target_output)
 
