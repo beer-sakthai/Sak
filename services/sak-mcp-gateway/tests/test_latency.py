@@ -94,6 +94,32 @@ def test_health_reports_placeholder_tenant_as_unauthenticated() -> None:
     assert data["auth_configured"] is False
 
 
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"entra_audience": ""},
+        {"entra_audience": "   "},
+        {"entra_tenant_id": ""},
+        {"entra_tenant_id": "\t"},
+    ],
+)
+def test_health_reports_blank_entra_inputs_as_unauthenticated(
+    overrides: dict[str, object],
+) -> None:
+    """A blank Entra value is not a configured one, even though it is not a placeholder."""
+    app = create_app(_cfg(**overrides))
+    with TestClient(app) as client:
+        data = client.get("/health").json()
+    assert data["auth_configured"] is False
+
+
+def test_health_reports_configured_entra_inputs_as_authenticated() -> None:
+    app = create_app(_cfg(entra_audience=" api://prod-audience "))
+    with TestClient(app) as client:
+        data = client.get("/health").json()
+    assert data["auth_configured"] is True
+
+
 def test_slow_token_validation_does_not_block_the_event_loop(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
