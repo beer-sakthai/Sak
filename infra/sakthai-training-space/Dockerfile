@@ -14,7 +14,7 @@
 # checkov:skip=CKV_DOCKER_3: HF Spaces/Jobs manage the runtime user; training needs root for CUDA tooling
 # Pinned by digest (Scorecard Pinned-Dependencies). The tag is kept alongside
 # the digest so Dependabot's docker ecosystem can bump both together.
-FROM nvidia/cuda:13.5.0-cudnn-devel-ubuntu22.04@sha256:b778b5662161b019399ba132c0c83ae80f868d1702c554a7b352f95573705b24
+FROM nvidia/cuda:13.5.1-cudnn-devel-ubuntu22.04@sha256:5f2ffab7f1b694a708d35fbb6c967e9b54dc9c3e150a53ffbc9caf0a68afcb30
 
 # Build-time args / env
 ENV DEBIAN_FRONTEND=noninteractive
