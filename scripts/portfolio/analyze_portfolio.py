@@ -1,11 +1,31 @@
-import argparse
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import sys
-import os
+"""Analyze the performance of a stock portfolio built from per-ticker CSV files."""
 
-def analyze_portfolio(files: list[str], tickers: list[str], weights: list[float], output_plot: str):
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from collections.abc import Sequence
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+
+def ensure_parent_dir(path: str) -> None:
+    """Create the parent directory of ``path`` when the path actually has one."""
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
+def analyze_portfolio(
+    files: list[str],
+    tickers: list[str],
+    weights: list[float],
+    output_plot: str,
+    output_csv: str | None = None,
+) -> None:
     """
     Analyzes the performance of a portfolio constructed from multiple stock CSVs.
 
@@ -21,9 +41,13 @@ def analyze_portfolio(files: list[str], tickers: list[str], weights: list[float]
         print("Error: The number of files, tickers, and weights must be the same.", file=sys.stderr)
         sys.exit(1)
 
-    if not np.isclose(sum(weights), 1.0):
-        print(f"Warning: Portfolio weights sum to {sum(weights):.2f}, not 1.0. Normalizing weights.", file=sys.stderr)
-        total_weight = sum(weights)
+    total_weight = sum(weights)
+    if total_weight <= 0:
+        print("Error: Portfolio weights must sum to a positive value.", file=sys.stderr)
+        sys.exit(1)
+
+    if not np.isclose(total_weight, 1.0):
+        print(f"Warning: Portfolio weights sum to {total_weight:.2f}, not 1.0. Normalizing weights.", file=sys.stderr)
         weights = [w / total_weight for w in weights]
 
     try:
@@ -71,11 +95,13 @@ def analyze_portfolio(files: list[str], tickers: list[str], weights: list[float]
         ax.legend()
         ax.grid(True)
 
+        ensure_parent_dir(output_plot)
         plt.savefig(output_plot)
         print(f"Portfolio performance plot saved to: {output_plot}")
 
         if output_csv:
             # Save the portfolio value to a CSV for further analysis (e.g., benchmarking)
+            ensure_parent_dir(output_csv)
             portfolio_df[['Portfolio_Value']].to_csv(output_csv)
             print(f"Portfolio historical value saved to: {output_csv}")
 
@@ -83,7 +109,7 @@ def analyze_portfolio(files: list[str], tickers: list[str], weights: list[float]
         print("\n--- Portfolio Performance Analysis Report ---")
         print(f"Period: {portfolio_df.index.min().date()} to {portfolio_df.index.max().date()}")
         print("\nPortfolio Composition:")
-        for ticker, weight in zip(tickers, weights):
+        for ticker, weight in zip(tickers, weights, strict=True):
             print(f"- {ticker}: {weight:.2%}")
         print("-" * 45)
         print("Key Performance Metrics:")
@@ -99,20 +125,28 @@ def analyze_portfolio(files: list[str], tickers: list[str], weights: list[float]
         print(f"An error occurred: {e}", file=sys.stderr)
         sys.exit(1)
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Analyze the performance of a stock portfolio from CSV files.")
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser for the portfolio analysis command."""
+    parser = argparse.ArgumentParser(
+        description="Analyze the performance of a stock portfolio from CSV files."
+    )
     parser.add_argument("--files", type=str, nargs='+', required=True, help="Paths to the stock CSV files.")
     parser.add_argument("--tickers", type=str, nargs='+', required=True, help="Ticker symbols for each stock.")
     parser.add_argument("--weights", type=float, nargs='+', required=True, help="Weight for each stock in the portfolio (e.g., 0.6 0.4).")
-    parser.add_argument("--output-plot", type=str, help="Path to save the output plot image (e.g., 'portfolio.png').")
+    parser.add_argument("--output-plot", type=str, required=True, help="Path to save the output plot image (e.g., 'portfolio.png').")
     parser.add_argument("--output-csv", type=str, help="Optional. Path to save the portfolio's historical value to a CSV (e.g., 'portfolio_value.csv').")
+    return parser
 
-    args = parser.parse_args()
 
-    output_dir = os.path.dirname(args.output_plot)
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-    if args.output_csv:
-        os.makedirs(os.path.dirname(args.output_csv), exist_ok=True)
+def main(argv: Sequence[str] | None = None) -> None:
+    """Parse CLI arguments and run the portfolio analysis."""
+    args = build_parser().parse_args(argv)
 
+    # analyze_portfolio() creates the output directories itself, so the CLI only
+    # has to hand it the resolved paths.
     analyze_portfolio(args.files, args.tickers, args.weights, args.output_plot, args.output_csv)
+
+
+if __name__ == "__main__":
+    main()
