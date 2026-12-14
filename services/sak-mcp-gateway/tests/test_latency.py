@@ -101,6 +101,10 @@ def test_health_reports_placeholder_tenant_as_unauthenticated() -> None:
         {"entra_audience": "   "},
         {"entra_tenant_id": ""},
         {"entra_tenant_id": "\t"},
+        # A blank scope makes _verify_scopes() return early, i.e. no permission
+        # check at all, so it must not look like a configured deployment.
+        {"entra_required_scope": ""},
+        {"entra_required_scope": "   "},
     ],
 )
 def test_health_reports_blank_entra_inputs_as_unauthenticated(

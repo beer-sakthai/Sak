@@ -58,13 +58,17 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             "public_host": cfg.public_host,
             "version": "1.0.0",
             # Based only on Entra authentication inputs. Public host names are
-            # routing metadata and do not affect JWT validation. A blank value is
-            # not a configured value: an empty string is not in either placeholder
-            # set, so it would otherwise report a gateway as authenticated while
-            # JWT validation cannot possibly succeed.
+            # routing metadata and do not affect JWT validation.
+            #
+            # Every blank value is "not configured" rather than merely
+            # non-placeholder: a blank audience/tenant makes JWT validation
+            # impossible, and a blank required scope makes _verify_scopes() return
+            # early, so the deployment would accept any otherwise-valid token while
+            # reporting itself as fully configured.
             "auth_configured": bool(
                 cfg.entra_tenant_id.strip()
                 and cfg.entra_audience.strip()
+                and cfg.entra_required_scope.strip()
                 and cfg.entra_tenant_id.strip().lower() not in PLACEHOLDER_TENANT_IDS
                 and cfg.entra_audience.strip().lower() not in PLACEHOLDER_AUDIENCES
             ),
