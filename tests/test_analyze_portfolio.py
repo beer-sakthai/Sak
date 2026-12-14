@@ -174,6 +174,19 @@ def test_analyze_rejects_non_positive_weight_total(
     assert "positive value" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("bad_total", [float("nan"), float("inf"), -1.0])
+def test_analyze_rejects_non_finite_or_negative_weight_totals(
+    ap: ModuleType,
+    capsys: pytest.CaptureFixture[str],
+    bad_total: float,
+) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        ap.analyze_portfolio(["a.csv"], ["AAA"], [bad_total], "out.png")
+
+    assert excinfo.value.code == 1
+    assert "finite, positive value" in capsys.readouterr().err
+
+
 def test_ensure_parent_dir_accepts_a_bare_filename(
     ap: ModuleType,
     tmp_path: Path,

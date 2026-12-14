@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 from collections.abc import Sequence
@@ -42,8 +43,11 @@ def analyze_portfolio(
         sys.exit(1)
 
     total_weight = sum(weights)
-    if total_weight <= 0:
-        print("Error: Portfolio weights must sum to a positive value.", file=sys.stderr)
+    if not math.isfinite(total_weight) or total_weight <= 0:
+        print(
+            "Error: Portfolio weights must sum to a finite, positive value.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     if not np.isclose(total_weight, 1.0):

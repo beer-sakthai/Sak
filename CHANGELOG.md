@@ -21,9 +21,9 @@ carried forward here.
   carry, so a bare filename crashed it. The function now accepts
   `output_csv=None`, the CLI requires `--output-plot` (the plot path is not
   optional work in this script, unlike `optimize_portfolio.py`), output
-  directories are created only when a path has one, weights summing to a
-  non-positive value are rejected instead of dividing by zero, and `zip()` runs
-  `strict=True`. Covered by `tests/test_analyze_portfolio.py`.
+  directories are created only when a path has one, weight totals that are
+  non-finite or non-positive are rejected (previously `nan` slipped past the
+  comparison and `0` divided by zero), and `zip()` runs `strict=True`. Covered by `tests/test_analyze_portfolio.py`.
 - **Skills benchmark default report path.** `scripts/eval_skills_10x.py` fell back
   to a hardcoded `/home/antigravity/.gemini/jetski/...` artifact directory when
   `--output` was omitted, so a default run lost the whole benchmark to

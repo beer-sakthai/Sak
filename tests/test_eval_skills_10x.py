@@ -53,7 +53,7 @@ def test_resolve_output_path_defaults_into_the_repository(tmp_path: Path) -> Non
     assert not str(resolved).startswith(("/home/antigravity", "/home/kasiaht"))
 
 
-def test_resolve_output_path_honours_an_explicit_path(tmp_path: Path) -> None:
+def test_resolve_output_path_honors_an_explicit_path(tmp_path: Path) -> None:
     script = _load_script()
     requested = tmp_path / "custom_report.html"
 
