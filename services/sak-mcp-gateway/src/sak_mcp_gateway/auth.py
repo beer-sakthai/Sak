@@ -25,7 +25,18 @@ class EntraJWTValidator:
     @property
     def jwks_client(self) -> PyJWKClient:
         if self._jwks_client is None:
-            self._jwks_client = PyJWKClient(self._jwks_url)
+            # The timeouts matter: this client performs a network fetch, and the
+            # gateway calls it from a worker thread. A short timeout keeps a
+            # hung identity provider from occupying a request slot for the
+            # PyJWT default of 30 seconds, and `cooldown_duration` (PyJWT
+            # >= 2.10) stops an unknown-`kid` token from forcing a refresh on
+            # every single request.
+            self._jwks_client = PyJWKClient(
+                self._jwks_url,
+                timeout=self.config.jwks_timeout,
+                lifespan=self.config.jwks_lifespan,
+                cooldown_duration=30,
+            )
         return self._jwks_client
 
     def validate_token(self, token: str) -> dict:
