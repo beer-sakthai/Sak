@@ -59,7 +59,7 @@ if [ "$avail_mb" -lt "$CRIT_MB" ]; then
 fi
 
 if [ "$avail_mb" -lt "$LOW_MB" ]; then
-    msg="RAM low: ${avail_mb} MB available of ${total_mb} MB (swap used: ${swap_used}, ${trainers} training proc(s)). The gateway watchdog will not restart the gateway below 200 MB free."
+    msg="RAM low: ${avail_mb} MB available of ${total_mb} MB (swap used: ${swap_used}, ${trainers} training proc(s)). The gateway watchdog will not restart the gateway below its own MIN_FREE_MB floor (200 MB by default)."
     log "$msg"
     echo "$msg"
     exit 1
