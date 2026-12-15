@@ -208,3 +208,38 @@ def test_signal_skips_without_secret(tmp_path: Path) -> None:
     )
     assert res.returncode == 0
     assert "skipping" in res.stderr
+
+
+def _run_commands(workflow: dict) -> list[tuple[str, str]]:
+    """Every shell snippet a workflow would execute, labelled for the failure message."""
+    commands: list[tuple[str, str]] = []
+    for job_name, job in (workflow.get("jobs") or {}).items():
+        for step in job.get("steps") or []:
+            if not isinstance(step, dict) or "run" not in step:
+                continue
+            run = step["run"]
+            if isinstance(run, str):
+                commands.append((job_name, run))
+            elif isinstance(run, dict) and run.get("command"):
+                commands.append((f"{job_name}:{run.get('name', 'run')}", run["command"]))
+    return commands
+
+
+@pytest.mark.parametrize("config_path", [CONFIG, ROLLBACK], ids=["config", "rollback"])
+def test_every_run_step_is_valid_bash(config_path: Path) -> None:
+    """A truncated or duplicated shell block fails its job at parse time, not at run time.
+
+    ``deploy-image`` failed on every push to main because a botched merge left an
+    unterminated ``if`` in "Build and push image": CircleCI reports a fast job
+    failure, so the deploy never got as far as ``ghcr-login``.
+    """
+    commands = _run_commands(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+    assert commands, f"no run steps found in {config_path}"
+
+    broken = []
+    for label, command in commands:
+        proc = subprocess.run(["bash", "-n"], input=command, text=True, capture_output=True)
+        if proc.returncode != 0:
+            broken.append(f"{label}: {proc.stderr.strip()}")
+
+    assert not broken, "shell syntax errors in CircleCI run steps:\n" + "\n".join(broken)
