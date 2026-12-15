@@ -211,7 +211,7 @@ def test_signal_skips_without_secret(tmp_path: Path) -> None:
 
 
 def _run_commands(workflow: dict) -> list[tuple[str, str]]:
-    """Every shell snippet a workflow would execute, labelled for the failure message."""
+    """Every shell snippet a workflow would execute, labeled for the failure message."""
     commands: list[tuple[str, str]] = []
     for job_name, job in (workflow.get("jobs") or {}).items():
         for step in job.get("steps") or []:
