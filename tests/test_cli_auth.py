@@ -191,7 +191,19 @@ def test_codex_and_opencode_provider_detection_and_run_dispatch(
     client_oc = build_client("opencode-go", None)
     assert isinstance(client_oc, httpx.Client)
     assert client_oc.headers["Authorization"] == "Bearer tok-oc"
+    # OpenCode Go needs a stable per-conversation session ID and a client identity.
+    session_id = client_oc.headers["x-opencode-session"]
+    assert session_id
+    assert client_oc.headers["User-Agent"] == "sakthai-agent/2.0"
     client_oc.close()
+    other = build_client("opencode-go", None)
+    assert other.headers["x-opencode-session"] != session_id  # one ID per conversation
+    other.close()
+    monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", "fixed-session")
+    pinned = build_client("opencode-go", None)
+    assert pinned.headers["x-opencode-session"] == "fixed-session"
+    pinned.close()
+    monkeypatch.delenv("SAKTHAI_OPENCODE_SESSION")
 
     # Dry-run preflight works with aliases
     res_dry = CliRunner().invoke(
