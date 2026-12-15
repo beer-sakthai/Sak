@@ -133,3 +133,33 @@ def test_get_under_personas_path_with_extra_segments_returns_404() -> None:
         assert status == 404
     finally:
         server.shutdown()
+
+
+def test_health_reports_auth_configured_and_api_fails_closed_without_token() -> None:
+    """Without a bearer token only /health is served — /health must say so."""
+    cfg = GatewayConfig(host="127.0.0.1", port=0, bearer_token=None)
+    server = RuntimeGatewayServer(config=cfg)
+    server.start(background=True)
+    try:
+        base = f"http://127.0.0.1:{server.port}"
+
+        status, data, _headers = _http_request(f"{base}/health")
+        assert status == 200
+        assert data["auth_configured"] is False
+
+        # The API is fail-closed: every authenticated route answers 401.
+        status, _data, _headers = _http_request(f"{base}/v1/personas")
+        assert status == 401
+    finally:
+        server.shutdown()
+
+
+def test_health_reports_auth_configured_true_with_token() -> None:
+    server = _start()
+    try:
+        url = f"http://127.0.0.1:{server.port}/health"
+        status, data, _headers = _http_request(url)
+        assert status == 200
+        assert data["auth_configured"] is True
+    finally:
+        server.shutdown()

@@ -30,6 +30,10 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [x] 2026-12-13 **Fix MCP gateway auth health flags** — Address PR 114 review comments:
+  base `auth_configured` on Entra tenant/audience/scope inputs, and recognize the
+  uppercase and `.env.example` lowercase placeholder audience forms.
+
 All completed historical tasks (`✅ Done` / `[x]`) have been removed from the active plan files and consolidated here so only uncompleted work remains in one place.
 
 ### 0. Test Coverage Gap Closure (2026-12-07)

@@ -444,6 +444,11 @@ class GatewayRouter:
             "personas": list(PERSONA_METADATA.keys()),
             "models_count": len(self.handle_models()["data"]),
             "tools_count": len(self.handle_tools()["tools"]),
+            # False means no bearer token is configured, so the gateway fails
+            # closed: only /health is served and every other endpoint answers
+            # 401. A watchdog that only checks the status code would call
+            # that healthy.
+            "auth_configured": bool(self.config.bearer_token),
         }
 
     def handle_status(self) -> dict[str, Any]:

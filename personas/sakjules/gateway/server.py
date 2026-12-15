@@ -478,6 +478,16 @@ class RuntimeGatewayServer:
 
         logger.info("Runtime Gateway listening on http://%s:%d", self.host, self.port)
 
+        if not self.config.bearer_token:
+            # Fail-closed, but say so loudly: without a token only /health is
+            # served and every other endpoint answers 401, which looks like a
+            # broken or hung gateway to any client.
+            logger.warning(
+                "Runtime Gateway has NO bearer token configured — only /health is served "
+                "and every other endpoint returns 401. Run `sak web regen-token` and "
+                "restart the gateway."
+            )
+
         if background:
             self._thread = threading.Thread(
                 target=httpd.serve_forever,
