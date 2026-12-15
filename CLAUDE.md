@@ -143,7 +143,7 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm tes
 
 ## CI
 
-About 180 workflows live in `.github/workflows/`. `ci.yml` produces all seven
+Over a hundred workflows live in `.github/workflows/` (`ls .github/workflows/*.yml | wc -l`). `ci.yml` produces all seven
 status checks that ruleset "Heart" requires (`.github/required-checks.json`;
 `tests/test_ci_consolidation_guards.py` keeps the two in step).
 
