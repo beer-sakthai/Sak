@@ -221,6 +221,17 @@ def test_router_handle_health_and_status() -> None:
     assert "[SakSee]" in chat_out["response"]
 
 
+def test_router_health_reports_missing_bearer_token() -> None:
+    """No token means the gateway fails closed: only /health is served."""
+    from sakthai.gateway.config import GatewayConfig
+
+    without = GatewayRouter(config=GatewayConfig(bearer_token=None))
+    assert without.handle_health()["auth_configured"] is False
+
+    with_token = GatewayRouter(config=GatewayConfig(bearer_token="s3cret-token"))
+    assert with_token.handle_health()["auth_configured"] is True
+
+
 def test_router_handle_tools_execute_success(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

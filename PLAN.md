@@ -30,6 +30,10 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [x] 2026-12-13 **Fix MCP gateway auth health flags** — Address PR 114 review comments:
+  base `auth_configured` on Entra tenant/audience/scope inputs, and recognize the
+  uppercase and `.env.example` lowercase placeholder audience forms.
+
 All completed historical tasks (`✅ Done` / `[x]`) have been removed from the active plan files and consolidated here so only uncompleted work remains in one place.
 
 ### 0. Test Coverage Gap Closure (2026-12-07)
@@ -50,10 +54,16 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [/] 2026-12-09 **Fix the tool-calling wire format the 0.5B model is trained on** ([`docs/superpowers/plans/2026-12-09-sakthai-model-improvement-v13.md`](./docs/superpowers/plans/2026-12-09-sakthai-model-improvement-v13.md)) — Measured `Nanthasit/sakthai-combined-v12` @ `a3c6d937`: 1,210 rows used a flat tool schema the runtime never sends, 6,361 of 6,743 calls stored `arguments` as a JSON string (rendered double-encoded by `| tojson`), 1,200 rows were generated placeholders, 400 rows taught prose instead of a tool call, 20 tool responses carried list/dict content that rendered as a Python repr, and 10 calls named undeclared tools. Added `scripts/dataset_prep/normalize.py` + `scripts/dataset_prep/build_v13.py` (canonicalizer + fail-closed quality gate + benchmark-leak guard), `evaluation_tasks/sakthai_eval/benchmarks_v13.py` (66-case held-out suite scoring schema/tool-name/argument/route), `evaluation_tasks/sakthai_eval/run_v13_benchmark.py`, `training/serving/eval_v13_suite.py`, the `sakthai eval bench --suite v13` CLI branch, and `REQUIRE_CANONICAL_DATASET=1` training guard. 143 new tests. `Nanthasit/sakthai-combined-v13` is published (6,237 rows, 0 defects). Remaining: retrain v4, then record the v3→v4 delta on the v13 suite.
 
 ### 0d. Agents Unify — Skills, MCP & Instruction Files (2026-12-11)
+
 - [x] 2026-12-11 **Refresh `.github/copilot-instructions.md`** — Reconcile Copilot guidance with current repository commands, architecture, persona parity rules, generated contracts, and `.github/CLAUDE.md` workflow invariants.
 - [/] 2026-12-11 **Phase 1.1 skills inventory** — `scripts/skills_inventory.py` inventories SKILL.md files per agent root and reports duplicates and drift; plan: `~/.claude/plans/with-all-that-you-fizzy-salamander-of-8e34a4a9-e33e-42c1-88f5-f914bc4ad656.md`.
 - [/] 2026-12-11 **Phase 1.2a memory skill consolidation** — moved the four `sakthai-memory-*` skills (renamed `Sak-memory-{store,search,recall,consolidate}`) and the misplaced `supply-chain-forecast` (renamed `Sak-supply-chain-forecast`) out of the six `personas/<p>/memory/` package dirs into `personas/shared/skills/`; `memory/DESCRIPTION.md` kept (`test_persona_structure_parity` requires it); guard: `tests/test_memory_skills_consolidated.py`.
 - [x] 2026-12-11 **Code-scanning fixes (Scorecard, visible alerts only)** — `claude.yml` and `claude-code-review.yml` get top-level `permissions: contents: read`; `install.sh` downloads the versioned uv installer and verifies its sha256 before running it. Verified via a temporary SARIF artifact on the PR run: CodeQL reports 0 findings (python, actions, javascript-typescript); MSDO/Trivy 0. Left on purpose: job-level `write` scopes, Branch-Protection, Code-Review (settings). CodeQL/MSDO alerts not readable (alerts API 403).
+
+### 0e. Helper Script Hygiene (2026-12-14)
+
+- [x] 2026-12-14 **Make `scripts/portfolio/analyze_portfolio.py` and `scripts/eval_skills_10x.py` runnable out of the box** — The portfolio CLI called `analyze_portfolio()` with an `output_csv` argument its signature never took (a `TypeError` on every run), then read an `output_csv` name that was never a parameter, and created `--output-csv` parents without the empty-string guard its sibling scripts carry. The skills benchmark fell back to a hardcoded `/home/antigravity/.gemini/...` artifact directory, so a default run lost the entire benchmark to `PermissionError` while writing the report. Fixed with `tests/test_analyze_portfolio.py` (9 tests) and two `resolve_output_path` tests in `tests/test_eval_skills_10x.py`; `docs/metrics-snapshot.json` `pytest_files` 341 → 342.
+- [ ] 2026-12-14 **Fix the remaining helper scripts that cannot run out of the box** — `scripts/run_eval_loop.py:565` writes the review viewer to a hardcoded `/home/kasiaht/...` path and accepts no arguments at all; `scripts/check_hf_assets.py:5` and `scripts/vision_card_update.py:5` read `~/.cache/huggingface/token` at import time, so even `--help` dies with `FileNotFoundError`; `scripts/serve_api.py:353` chdirs into `dashboard/dist` while its existence guard lives in `do_GET` (line 334), so a fresh checkout fails with a bare `FileNotFoundError` instead of the intended "build the dashboard" message. Found in the 2026-12-14 review; no production change yet.
 
 ### 1. Security & Repository Settings (Needs Beer / Maintainer Action)
 
@@ -590,6 +600,10 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 - [x] 2026-12-12 **Settle the retro-release policy for the 70 historical tags (issue #70)** — Record the maintainer decision (start clean: exactly one bridge release over the historical range, the remaining 66 tags stay bare), add `scripts/bridge_release.sh` (dry-run by default, refuses to run in CI, re-asserts `latest` on the highest version after publishing) and `scripts/annotate_release_provenance.sh` (idempotent provenance line on every release), guard `scripts/backfill_releases.sh` behind an explicit `--override-policy`, and cover the policy with `tests/test_release_provenance.py`.
 - [/] 2026-12-12 **Bump the package version to 2.8.0 to resume the tag and release stream** — The tag stream is paused for a reason outside the policy work: `scripts/semantic_tagger.py` derives the tag from `version` in `pyproject.toml`, which still reads `2.0.0`, and `v2.0.0` already exists, so no tag, release or attestation can be produced. PR #109 bumps the version to `2.8.0` (the newest tag is `v2.7.0`) and refreshes `docs/metrics-snapshot.json`; merging it cuts release v2.8.0.
+
+### 46. Weekly Maintenance Issue Lifecycle (2026-12-13)
+
+- [x] 2026-12-13 **Verify and cover the weekly backlog tracker** — Keep the scheduled issue exact title and body, close the previous tracker issue, and validate PLAN.md plus open GitHub milestones in the weekly maintenance workflow.
 
 ## 📋 Sub-Plans
 

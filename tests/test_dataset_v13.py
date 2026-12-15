@@ -771,7 +771,8 @@ def _load_training_script(monkeypatch):
     import types
 
     stubs = {
-        "torch": (),
+        # ``dtype`` is real torch's type for the ``compute_dtype()`` return value.
+        "torch": ("dtype",),
         "datasets": ("load_dataset",),
         "peft": ("LoraConfig",),
         "transformers": ("AutoModelForCausalLM", "AutoTokenizer", "BitsAndBytesConfig"),

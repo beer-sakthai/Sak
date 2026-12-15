@@ -34,6 +34,11 @@ dataset and `push_to_hub`. The token is **never** baked into the image or
 committed — it lives only as a job secret. Monitor with
 `hf jobs logs -f <id>` / `hf jobs inspect <id>`.
 
+For `train_toolcalling_lora.py`, `PUSH_TO_HUB=0` saves the adapter locally
+without requiring a Hub write token. Private model or dataset inputs still
+require read access unless they are cached. Tokenless runs require public or
+cached inputs.
+
 Suggested GPU flavor per base model (QLoRA 4-bit, seq 2048):
 
 | Base model | Flavor | Notes |
@@ -41,6 +46,13 @@ Suggested GPU flavor per base model (QLoRA 4-bit, seq 2048):
 | Qwen2.5-0.5B | `t4-small` | persona run |
 | Qwen2.5-1.5B | `l4x1` | default tool-calling run |
 | Qwen2.5-3B | `a10g-large` / `a100-large` | set `BASE_MODEL` + `OUTPUT_REPO` env |
+
+`train_toolcalling_lora.py` chooses its mixed-precision dtype from the GPU's
+compute capability: fp16 on Turing (T4, sm_75) and older, bf16 on Ampere
+(sm_80) and newer. A T4 advertises `bfloat16` support but has no bf16 tensor
+cores, so a bf16 run there yields NaNs. Pin the choice with `SAK_DTYPE=fp16` or
+`SAK_DTYPE=bf16` when a host reports the wrong capability. This trainer requires
+a CUDA GPU and does not support CPU training.
 
 ## Build the tool-calling dataset
 

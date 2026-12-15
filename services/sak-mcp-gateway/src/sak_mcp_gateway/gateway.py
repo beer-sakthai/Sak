@@ -8,12 +8,22 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from sak_mcp_gateway.auth import AuthenticationError, EntraJWTValidator
 from sak_mcp_gateway.config import GatewayConfig
 from sak_mcp_gateway.tools import TOOL_DEFINITIONS, execute_tool
 
 logger = logging.getLogger(__name__)
+
+#: Placeholder values documented in .env.example and the uppercase defaults.
+PLACEHOLDER_AUDIENCES = {
+    "api://your_domain.example",
+    "api://your-domain.example",
+}
+PLACEHOLDER_TENANT_IDS = {
+    "your-entra-tenant-id-or-common",
+}
 
 
 def create_app(config: GatewayConfig | None = None) -> FastAPI:
@@ -32,7 +42,11 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             )
         token = parts[1]
         try:
-            return validator.validate_token(token)
+            # Token validation can hit the network (the Entra JWKS endpoint).
+            # Run it in a worker thread so a slow identity provider never
+            # blocks the event loop — otherwise every other in-flight request
+            # waits for it. See docs/audits/gateway-latency-audit-2026-12-13.md.
+            return await run_in_threadpool(validator.validate_token, token)
         except AuthenticationError as err:
             raise HTTPException(status_code=401, detail=str(err)) from err
 
@@ -43,6 +57,21 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             "service": "sak-mcp-gateway",
             "public_host": cfg.public_host,
             "version": "1.0.0",
+            # Based only on Entra authentication inputs. Public host names are
+            # routing metadata and do not affect JWT validation.
+            #
+            # Every blank value is "not configured" rather than merely
+            # non-placeholder: a blank audience/tenant makes JWT validation
+            # impossible, and a blank required scope makes _verify_scopes() return
+            # early, so the deployment would accept any otherwise-valid token while
+            # reporting itself as fully configured.
+            "auth_configured": bool(
+                cfg.entra_tenant_id.strip()
+                and cfg.entra_audience.strip()
+                and cfg.entra_required_scope.strip()
+                and cfg.entra_tenant_id.strip().lower() not in PLACEHOLDER_TENANT_IDS
+                and cfg.entra_audience.strip().lower() not in PLACEHOLDER_AUDIENCES
+            ),
         }
 
     @app.post("/mcp")

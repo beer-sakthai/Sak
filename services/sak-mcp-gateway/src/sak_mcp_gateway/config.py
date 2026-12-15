@@ -16,6 +16,12 @@ class GatewayConfig:
     public_host: str
     port: int = 8000
     host: str = "127.0.0.1"
+    #: Timeout (seconds) for the Entra JWKS fetch. Kept short on purpose: the
+    #: fetch runs off the event loop, but a hung IdP must not hold a request
+    #: slot for long.
+    jwks_timeout: float = 2.0
+    #: How long (seconds) a fetched JWK set stays usable before a refresh.
+    jwks_lifespan: int = 300
     work_iq_endpoint: str = "https://api.workiq.microsoft.com/mcp"
     mock_auth: bool = False
     runtime_environment: str = "production"
@@ -34,6 +40,8 @@ class GatewayConfig:
             public_host=os.environ.get("SAK_MCP_PUBLIC_HOST", "YOUR_DOMAIN.example"),
             port=int(os.environ.get("PORT", "8000")),
             host=os.environ.get("HOST", "127.0.0.1"),
+            jwks_timeout=float(os.environ.get("JWKS_TIMEOUT", "2.0")),
+            jwks_lifespan=int(os.environ.get("JWKS_LIFESPAN", "300")),
             work_iq_endpoint=os.environ.get(
                 "WORK_IQ_ENDPOINT", "https://api.workiq.microsoft.com/mcp"
             ),
