@@ -7,6 +7,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, MessageHandler, filters
@@ -49,7 +50,6 @@ class TelegramSession:
     """Per-chat persistent state for the Telegram bot."""
 
     db_path: Path
-    store: MemoryStore
     model: str | None = None
     persona: str | None = None
 
@@ -80,7 +80,7 @@ def _get_chat_session(context: ContextTypes.DEFAULT_TYPE, chat_id: int) -> Teleg
     session = sessions.get(chat_id)
     if session is None:
         db_path = telegram_session_db_path(chat_id)
-        session = TelegramSession(db_path=db_path, store=MemoryStore(db_path))
+        session = TelegramSession(db_path=db_path)
         sessions[chat_id] = session
     return session
 
@@ -117,22 +117,29 @@ async def _reply_with_agent_result(
         )
 
     combined_skills = tuple(skills) + tuple(sakthai_with_skills())
+
+    def _run_in_worker() -> Any:
+        # sqlite3 connections are bound to the thread that opened them, so the
+        # chat's store is opened here, inside the worker thread, not on the
+        # event-loop thread that dispatched the update.
+        with MemoryStore(session.db_path) as store:
+            return run_agent(
+                task,
+                store=store,
+                skills=list(combined_skills),
+                provider=provider,
+                model=model,
+                fast=sakthai_fast_mode(),
+                stateless=_env_bool("SAKTHAI_STATELESS", False),
+                system_prompt_prefix=system_prompt_prefix,
+                # Nobody watches a Telegram run; bound it so a stuck one frees the worker.
+                max_seconds=DEFAULT_UNATTENDED_MAX_SECONDS,
+            )
+
     # run_agent is a long, synchronous LLM round-trip; run it in a worker
     # thread so the polling loop keeps serving other chats meanwhile.
     try:
-        result = await asyncio.to_thread(
-            run_agent,
-            task,
-            store=session.store,
-            skills=list(combined_skills),
-            provider=provider,
-            model=model,
-            fast=sakthai_fast_mode(),
-            stateless=_env_bool("SAKTHAI_STATELESS", False),
-            system_prompt_prefix=system_prompt_prefix,
-            # Nobody watches a Telegram run; bound it so a stuck one frees the worker.
-            max_seconds=DEFAULT_UNATTENDED_MAX_SECONDS,
-        )
+        result = await asyncio.to_thread(_run_in_worker)
     except AgentError as exc:
         await update.message.reply_text(f"Sorry, that request could not finish: {exc}")
         return

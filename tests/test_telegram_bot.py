@@ -45,6 +45,12 @@ class _FakeStore:
     def close(self) -> None:
         pass
 
+    def __enter__(self) -> _FakeStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
 
 def test_session_store_is_persistent_per_chat(
     sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
@@ -159,6 +165,27 @@ def test_agent_run_is_time_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert seen["max_seconds"] == bot.DEFAULT_UNATTENDED_MAX_SECONDS
     assert update.message.replies == ["agent ran"]
+
+
+def test_agent_run_uses_store_from_worker_thread(
+    sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: a real sqlite store must not cross from the event loop to the worker thread."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "777")
+    context = _Context()
+    # Open the chat session on this (event-loop) thread first, as the bot does.
+    bot._get_chat_session(context, 777)
+
+    def fake_run_agent(task: str, **kwargs: object) -> object:
+        store = kwargs["store"]
+        store.list_facts()  # type: ignore[attr-defined]  # raises ProgrammingError if cross-thread
+        return type("Result", (), {"text": "memory ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    update = _Update(777, text="hello")
+    asyncio.run(bot._reply_with_agent_result(update, context, "hello"))
+
+    assert update.message.replies == ["memory ok"]
 
 
 def test_agent_error_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
