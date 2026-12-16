@@ -187,3 +187,28 @@ def test_consolidate_skills_script_uses_portable_links() -> None:
     src = (REPO_ROOT / "scripts" / "consolidate_skills_to_480.py").read_text(encoding="utf-8")
     assert "file:///home" not in src
     assert "(./skills)" in src
+
+
+def test_shell_scripts_do_not_require_jq() -> None:
+    """cleanup_pr_caches.sh / ci release scripts must use python3, not jq (not on every box)."""
+    for rel in (
+        "scripts/cleanup_pr_caches.sh",
+        "scripts/ci/release_smoke.sh",
+        "scripts/ci/release_signal.sh",
+    ):
+        src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        body = "\n".join(line for line in src.splitlines() if not line.lstrip().startswith("#"))
+        assert "jq " not in body and "jq\n" not in body and " jq" not in body, rel
+
+
+def test_shell_scripts_have_no_hardcoded_home_paths() -> None:
+    """scripts/*.sh must derive paths from their own location, not /home/<user>."""
+    for sh in list((REPO_ROOT / "scripts").glob("*.sh")) + list(
+        (REPO_ROOT / "scripts" / "ci").glob("*.sh")
+    ):
+        body = "\n".join(
+            line
+            for line in sh.read_text(encoding="utf-8").splitlines()
+            if not line.lstrip().startswith("#")
+        )
+        assert "/home/sak" not in body and "file:///home" not in body, sh.name
