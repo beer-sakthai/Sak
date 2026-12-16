@@ -1,5 +1,5 @@
 {
-  "_comment": "SakJules — Master of Automation & CI/CD. Load with SAKTHAI_MCP_CONFIG=personas/sakjules/config/mcp.json.",
+  "_comment": "SakJules — Master of Automation & CI/CD. Load with SAKTHAI_MCP_CONFIG=personas/sakjules/config/mcp.json. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json.",
   "mcpServers": {
     "github": {
       "command": "npx",
@@ -7,21 +7,6 @@
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
       }
-    },
-    "microsoft-learn": {
-      "url": "https://learn.microsoft.com/api/mcp",
-      "tools": [
-        "microsoft_docs_search",
-        "microsoft_code_sample_search",
-        "microsoft_docs_fetch"
-      ]
-    },
-    "gemini-api-docs": {
-      "url": "https://gemini-api-docs-mcp.dev",
-      "tools": [
-        "gemini_search_docs",
-        "gemini_get_doc"
-      ]
     }
   }
 }

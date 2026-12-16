@@ -34,7 +34,7 @@ from urllib.parse import urlparse
 import pytest
 import yaml
 
-from sakthai.config import PERSONA_NAMES
+from sakthai.config import PERSONA_NAMES, shared_mcp_config_path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PERSONAS_DIR = REPO_ROOT / "personas"
@@ -104,21 +104,43 @@ def _builtin_servers(persona: str) -> list[tuple[str, dict[str, Any]]]:
     return out
 
 
+def _shared_mcp_servers() -> dict[str, dict[str, Any]]:
+    """The servers in `personas/shared/config/mcp.json`, which every persona inherits."""
+    manifest = json.loads(shared_mcp_config_path().read_text(encoding="utf-8"))
+    return dict(manifest["mcpServers"])
+
+
 def _mcp_servers(persona: str) -> list[tuple[str, dict[str, Any]]]:
     """Every MCP server this repository ships for `persona`.
 
-    Three sources, all repository content: the built-in factories, the
-    persona's `config/mcp.json`, and `config.yaml`'s `mcp_servers` key.
+    Four sources, all repository content: the built-in factories, the shared
+    base every persona inherits, the persona's `config/mcp.json`, and
+    `config.yaml`'s `mcp_servers` key.
     Deliberately NOT `~/.sakthai/mcp.json` — that is the developer's own file,
     not something this repository can make promises about.
     """
     config_dir = PERSONAS_DIR / persona / "config"
     manifest = json.loads((config_dir / "mcp.json").read_text(encoding="utf-8"))
     servers = _builtin_servers(persona)
+    servers += [(f"shared mcp.json:{name}", spec) for name, spec in _shared_mcp_servers().items()]
     servers += [(f"mcp.json:{name}", spec) for name, spec in manifest["mcpServers"].items()]
     yaml_servers = _load_yaml(persona).get("mcp_servers") or {}
     servers += [(f"config.yaml:{name}", spec) for name, spec in yaml_servers.items()]
     return servers
+
+
+def test_shared_mcp_base_declares_the_common_servers() -> None:
+    assert set(_shared_mcp_servers()) == {"microsoft-learn", "gemini-api-docs"}
+
+
+@pytest.mark.parametrize("persona", PERSONA_NAMES)
+def test_persona_manifests_do_not_repeat_shared_servers(persona: str) -> None:
+    manifest = json.loads((PERSONAS_DIR / persona / "config" / "mcp.json").read_text("utf-8"))
+    repeated = set(manifest["mcpServers"]) & set(_shared_mcp_servers())
+    assert not repeated, (
+        f"personas/{persona}/config/mcp.json repeats {sorted(repeated)}; those come from "
+        "personas/shared/config/mcp.json. Personas add to the shared base, they do not copy it"
+    )
 
 
 def _npx_package(args: list[str]) -> str:
