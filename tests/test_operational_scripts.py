@@ -212,3 +212,4 @@ def test_shell_scripts_have_no_hardcoded_home_paths() -> None:
             if not line.lstrip().startswith("#")
         )
         assert "/home/sak" not in body and "file:///home" not in body, sh.name
+        assert "/opt/data/Sak" not in body, sh.name
