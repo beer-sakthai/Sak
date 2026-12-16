@@ -46,6 +46,13 @@ updates:
       # google-genai lifts that upper bound so Dependabot uv resolution succeeds.
       - dependency-name: "tenacity"
         versions: [">= 9.2.0"]
+      # python-telegram-bot==22.8 caps httpx at <0.29 (the latest PTB release
+      # still does), so proposing httpx 0.29.x makes uv resolution
+      # unsatisfiable and the whole version-update job dies with
+      # dependency_file_not_resolvable. pyproject.toml caps httpx at <0.29 too;
+      # ignore >=0.29.0 here until PTB lifts its cap.
+      - dependency-name: "httpx"
+        versions: [">= 0.29.0"]
       # launchdarkly-ai-claude-messages caps anthropic at <2; ignore >= 2.0.0 until
       # launchdarkly updates its anthropic SDK support.
       - dependency-name: "anthropic"
