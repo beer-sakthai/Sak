@@ -180,3 +180,10 @@ def test_serve_api_starts_without_dashboard_build(
 
     assert mod.serve() is server
     assert Path.cwd() == tmp_path
+
+
+def test_consolidate_skills_script_uses_portable_links() -> None:
+    """BACKPACK.md rewriter must not bake machine-local absolute paths into docs."""
+    src = (REPO_ROOT / "scripts" / "consolidate_skills_to_480.py").read_text(encoding="utf-8")
+    assert "file:///home" not in src
+    assert "(./skills)" in src
