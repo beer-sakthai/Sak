@@ -292,6 +292,21 @@ def test_marketplace_workflow_permissions_remain_strict_mappings() -> None:
     assert findings == [], f"Found scalar permissions: {findings}"
 
 
+def test_sbom_attestation_skips_read_only_pull_requests() -> None:
+    data = yaml.safe_load((WORKFLOWS_DIR / "anchore-sbom.yml").read_text(encoding="utf-8"))
+    job = data["jobs"]["generate-sbom"]
+    steps = {step["name"]: step for step in job["steps"]}
+    assert "if" not in steps["Anchore SBOM Action"]
+    assert steps["Anchore SBOM Action"]["with"]["upload-artifact"] == "true"
+    assert job["permissions"]["id-token"] == "write"
+    assert job["permissions"]["attestations"] == "write"
+    assert " ".join(steps["Attest SBOM"]["if"].split()) == (
+        "github.event_name != 'pull_request' || "
+        "(github.event.pull_request.head.repo.full_name == github.repository && "
+        "github.event.pull_request.user.login != 'dependabot[bot]')"
+    )
+
+
 def test_github_multi_deployments_integration() -> None:
     """Ensure maxgfr/github-multi-deployments is properly integrated and documented."""
     target_sha = PINNED_ACTIONS["maxgfr/github-multi-deployments"]
