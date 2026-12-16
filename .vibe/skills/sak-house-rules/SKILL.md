@@ -31,7 +31,7 @@ Full details: `AGENTS.md` (root), `CLAUDE.md`, `PLAN.md`. This file is the quick
 ## PR & commit rules
 
 - Branch from `main`; conventional-commit messages (`feat:`, `fix:`, `docs:`, ...); PR titles must pass Conventional Commits lint
-- Never push directly to `main`; no auto-merge unless the user explicitly instructs it in-session (user instruction overrides this repo rule)
+- Never push directly to `main`; never merge PRs or enable auto-merge (`gh pr merge` / `--auto`); leave PRs open for Beer to review
 - One PR at a time for `personas/*/agent/guardrails.py`; check for overlapping open PRs before opening a new one
 - Required gates (ruleset "Heart"): Quality gates, Security gates, gitleaks, Review dependency changes, Validate repository skills, Validate agent and persona contracts, sak_agent_dashboard
 
