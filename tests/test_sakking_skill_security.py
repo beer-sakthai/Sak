@@ -95,6 +95,12 @@ def test_maps_output_redacts_location_aliases_and_links(capsys) -> None:
             "maps_url": "https://maps.example/?query=13.7563,100.5018",
             "directions_url": "https://maps.example/dir?origin=13.75,100.5",
             "tags": {"addr:street": "Private Lane"},
+            "steps": [
+                {
+                    "instruction": "Turn right onto Private Lane",
+                    "road_name": "Private Lane",
+                }
+            ],
         }
     )
 
@@ -114,6 +120,12 @@ def test_maps_output_redacts_location_aliases_and_links(capsys) -> None:
         "maps_url": "[REDACTED]",
         "directions_url": "[REDACTED]",
         "tags": {"addr:street": "[REDACTED]"},
+        "steps": [
+            {
+                "instruction": "[REDACTED]",
+                "road_name": "[REDACTED]",
+            }
+        ],
     }
 
 
