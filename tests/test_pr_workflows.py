@@ -150,7 +150,13 @@ def test_labeler_runs_on_pull_request_and_skips_forks() -> None:
         "github.event_name == 'workflow_dispatch' || "
         "github.event.pull_request.head.repo.full_name == github.repository"
     )
-    assert job["permissions"] == {"contents": "read", "pull-requests": "write"}
+    # issues: write lets actions/labeler create a label the repository lacks
+    # (ready-for-beer did not exist); without it every labelling run fails.
+    assert job["permissions"] == {
+        "contents": "read",
+        "pull-requests": "write",
+        "issues": "write",
+    }
 
 
 def test_labeler_and_conflict_resolver_configs() -> None:

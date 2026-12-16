@@ -17,6 +17,16 @@ WORKFLOWS_DIR = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
 UPDATE_GATE_SUBSTRINGS = ["/update", "/autoupdate", "@sakjules update"]
 SCRIPT_UPDATE_TOKENS = ["/update", "/update-branch", "/autoupdate", "@sakjules update"]
+GEMINI_GATE = (
+    "github.event.issue.pull_request && "
+    "contains(github.event.comment.body, '/gemini-review') && "
+    'contains(fromJSON(\'["OWNER", "MEMBER", "COLLABORATOR"]\'), '
+    "github.event.comment.author_association)"
+)
+GEMINI_GROUP = (
+    "gemini-code-review-${{ github.event.issue.number }}-"
+    "${{ (" + GEMINI_GATE + ") && 'run' || github.event.comment.id }}"
+)
 
 
 def _load(name: str) -> dict[str, Any]:
@@ -53,8 +63,11 @@ def test_router_concurrency_is_per_comment() -> None:
         "group": "comment-router-${{ github.event.comment.id || github.event.issue.number }}",
         "cancel-in-progress": False,
     }
+    # Only a comment that passes the review gate shares the per-PR group, so a
+    # plain comment cannot cancel a running review even if a skipped job still
+    # enters its concurrency group.
     assert router["jobs"]["gemini-review"]["concurrency"] == {
-        "group": "gemini-code-review-${{ github.event.issue.number }}",
+        "group": GEMINI_GROUP,
         "cancel-in-progress": True,
     }
 

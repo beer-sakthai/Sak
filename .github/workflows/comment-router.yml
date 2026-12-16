@@ -64,9 +64,11 @@ jobs:
       github.event.issue.pull_request &&
       contains(github.event.comment.body, '/gemini-review') &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
-    # A newer /gemini-review on the same PR supersedes the running one.
+    # A newer /gemini-review on the same PR supersedes the running one. Any other
+    # comment gets a group of its own, so it cannot cancel a running review even
+    # if a skipped job still enters its concurrency group.
     concurrency:
-      group: gemini-code-review-${{ github.event.issue.number }}
+      group: gemini-code-review-${{ github.event.issue.number }}-${{ (github.event.issue.pull_request && contains(github.event.comment.body, '/gemini-review') && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) && 'run' || github.event.comment.id }}
       cancel-in-progress: true
     permissions:
       contents: read
