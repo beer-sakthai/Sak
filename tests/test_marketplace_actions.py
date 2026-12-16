@@ -18,7 +18,6 @@ PINNED_ACTIONS = {
     "Andrew-Chen-Wang/github-wiki-action": "1bbb4280446f9630e8e21a18012cbacf3b0f992e",
     "connor-baer/action-sync-branch": "f5d20b6a6944c70909c187b558313dfc1d8daa48",
     "dineshsonachalam/markdown-autodocs": "6596b4a049f087c7abe84cc7457e2c53652df810",
-    "Khan/pull-request-comment-trigger": "edab8d9ba7759221187ef7120592a6fbfada0d18",
     "chrnorm/deployment-action": "55729fcebec3d284f60f5bcabbd8376437d696b1",
     "bakunyo/git-pr-release-action": "035b7151a53745c03b85c6274ab1ae4bc734eccd",
     "hngprojects/pr-deploy": "2f8b3e0dce07f0c6f7e6e80018dc52081a61b63b",
@@ -159,7 +158,6 @@ def test_marketplace_workflows_exist_and_pinned() -> None:
 
 MARKETPLACE_WORKFLOW_FILES = [
     "wiki-sync.yml",
-    "pr-comment-trigger.yml",
     "autodocs.yml",
     "reusable-deployment.yml",
     "branch-sync.yml",
@@ -228,7 +226,6 @@ MARKETPLACE_WORKFLOW_FILES = [
     "no-free-usage.yml",
     "setup-github-actions-bot.yml",
     "set-bot-github-user.yml",
-    "github-ci-bot.yml",
     "google-chat-notification.yml",
     "codeowners-bot.yml",
     "git-as-github-actions-bot.yml",
@@ -253,7 +250,7 @@ MARKETPLACE_WORKFLOW_FILES = [
     "dependabot-lockfile-fixer.yml",
     "build.yml",
     "docker-sync-repos.yml",
-    "ai-moderator.yml",
+    "comment-router.yml",
     "microsoft-security-devops.yml",
     "awesome-lint.yml",
     "contrast-ai-smartfix.yml",

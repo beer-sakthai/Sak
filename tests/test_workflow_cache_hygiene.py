@@ -522,8 +522,8 @@ def test_core_workflows_exclude_harden_runner_and_have_timeouts() -> None:
         "scripts/ci_changes.py must pass --no-renames to git diff so file moves out of watched dirs run tests"
     )
 
-    cr_data = yaml.safe_load((WORKFLOWS_DIR / "code-review.yml").read_text(encoding="utf-8"))
-    assert cr_data["jobs"]["gemini-code-review"].get("timeout-minutes") == 10
+    cr_data = yaml.safe_load((WORKFLOWS_DIR / "comment-router.yml").read_text(encoding="utf-8"))
+    assert cr_data["jobs"]["gemini-review"].get("timeout-minutes") == 10
 
     nfu_data = yaml.safe_load((WORKFLOWS_DIR / "no-free-usage.yml").read_text(encoding="utf-8"))
     assert nfu_data["jobs"]["check-engagement"].get("timeout-minutes") == 5
