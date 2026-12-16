@@ -7,7 +7,8 @@
   only if every upstream dependency succeeded.
 - T4: a ratchet on the number of workflows every pull request starts.
 - T5: no automatically triggered workflow pushes to pull request branches.
-- T6: no workflow triggers on ``pull_request_target``.
+- T6: only allowlisted workflows trigger on ``pull_request_target``, and none
+  of them checks out code.
 - T7: a register of the jobs that upload results to code scanning.
 - T8: person-typed comment commands go through one router workflow.
 """
@@ -394,16 +395,48 @@ def test_branch_write_allowlist_is_current() -> None:
 
 
 # ---------------------------------------------------------------------------
-# T6: no pull_request_target
+# T6: pull_request_target only where allowlisted
 # ---------------------------------------------------------------------------
 
 
+# Workflows allowed to trigger on `pull_request_target`, each with its reason.
+# Every entry must also never check out code (test below): the event runs with a
+# write-scoped token, so it is safe only while no PR-controlled code runs.
+PULL_REQUEST_TARGET_ALLOWLIST = {
+    "labeler.yml": (
+        'GitHub refuses to start it on pull_request in this repository ("Event '
+        "'pull_request' is not allowed to trigger Actions workflows\"); it runs "
+        "actions/labeler only, which reads its config from the base ref."
+    ),
+}
+
+
+def _pull_request_target_workflows() -> set[str]:
+    return {n for n, wf in _workflows().items() if "pull_request_target" in triggers(wf)}
+
+
 def test_no_pull_request_target() -> None:
-    offenders = sorted(n for n, wf in _workflows().items() if "pull_request_target" in triggers(wf))
+    offenders = sorted(_pull_request_target_workflows() - set(PULL_REQUEST_TARGET_ALLOWLIST))
     assert not offenders, (
         "pull_request_target runs with a write token on PR events; use pull_request "
         f"and job-level permissions instead (PLAN.md §39 T6): {offenders}"
     )
+
+
+def test_pull_request_target_allowlist_is_current() -> None:
+    stale = sorted(set(PULL_REQUEST_TARGET_ALLOWLIST) - _pull_request_target_workflows())
+    assert not stale, f"Remove from PULL_REQUEST_TARGET_ALLOWLIST: {stale}"
+
+
+def test_pull_request_target_workflows_never_check_out_code() -> None:
+    workflows = _workflows()
+    for name in sorted(_pull_request_target_workflows()):
+        for job_id, job in workflows[name].get("jobs", {}).items():
+            uses = [str(step.get("uses", "")) for step in job.get("steps", []) or []]
+            assert not any(u.startswith("actions/checkout@") for u in uses), (
+                f"{name}:{job_id} checks out code on pull_request_target"
+            )
+            assert "uses" not in job, f"{name}:{job_id} calls another workflow"
 
 
 # ---------------------------------------------------------------------------

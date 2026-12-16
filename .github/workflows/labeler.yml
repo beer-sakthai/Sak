@@ -1,8 +1,13 @@
 ---
 name: Labeler
 
+# pull_request_target, not pull_request: GitHub refuses to start this workflow on
+# pull_request in this repository ("Event 'pull_request' is not allowed to trigger
+# Actions workflows"). It is safe here because nothing checks out PR code:
+# actions/labeler reads .github/labeler.yml from the base ref. The T6 guard in
+# tests/test_ci_consolidation_guards.py keeps it that way.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
@@ -21,9 +26,6 @@ concurrency:
 
 jobs:
   labeler:
-    # A fork PR's token is read-only on pull_request, so labeling would fail;
-    # skip forks instead. Dependabot PRs are same-repo and get the write scope below.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

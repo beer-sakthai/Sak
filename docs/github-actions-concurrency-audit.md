@@ -586,7 +586,7 @@ The most important cross-workflow risks are therefore: two different workflows m
 **Concurrency group(s):** `labeler-${{ github.event.pull_request.number || inputs.pr-number }}`
 **Cancel-in-progress:** `true`
 **Risk:** LOW: explicit concurrency present
-**Write-capability markers:** `31:pull-requests: write`; `34:issues: write`
+**Write-capability markers:** `33:pull-requests: write`; `36:issues: write`
 
 ### `licensed-audit.yml` (source)
 

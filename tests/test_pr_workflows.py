@@ -139,17 +139,15 @@ def test_skipped_workflows_unblocked() -> None:
     )
 
 
-def test_labeler_runs_on_pull_request_and_skips_forks() -> None:
-    """labeler.yml labels every same-repo PR (Dependabot's included) without
-    pull_request_target; fork PRs, whose token is read-only, are skipped."""
+def test_labeler_runs_on_pull_request_target_for_every_pr() -> None:
+    """labeler.yml labels every PR, forks and Dependabot's included. GitHub refuses
+    to start it on pull_request here, so it uses pull_request_target, which is
+    safe only because it never checks out PR code (see the T6 guard)."""
     data = yaml.safe_load((WORKFLOWS_DIR / "labeler.yml").read_text(encoding="utf-8"))
     on = data.get("on", data.get(True))
-    assert set(on) == {"pull_request", "workflow_dispatch"}
+    assert set(on) == {"pull_request_target", "workflow_dispatch"}
     job = data["jobs"]["labeler"]
-    assert job["if"] == (
-        "github.event_name == 'workflow_dispatch' || "
-        "github.event.pull_request.head.repo.full_name == github.repository"
-    )
+    assert "if" not in job
     # issues: write lets actions/labeler create a label the repository lacks
     # (ready-for-beer did not exist); without it every labeling run fails.
     assert job["permissions"] == {
