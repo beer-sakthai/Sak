@@ -188,7 +188,7 @@ We automate safe dependency updates through specialized workflows:
 
 1. **Review label**:
    - Workflow: [`.github/workflows/labeler.yml`](../.github/workflows/labeler.yml).
-   - `labeler.yml` labels every same-repo PR, Dependabot's included, `ready-for-beer`.
+   - `labeler.yml` labels every PR, Dependabot's and forks' included, `ready-for-beer`.
    - Nothing merges a Dependabot PR automatically: Beer reviews and merges each one.
 
 2. **Configuration check**:
