@@ -374,7 +374,7 @@ def test_every_registered_handler_except_help_enforces_authorization(
         assert ran == []
 
 
-def test_same_chat_runs_are_serialised(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_same_chat_runs_are_serialized(monkeypatch: pytest.MonkeyPatch) -> None:
     """Two quick messages from one chat must not run (and open the DB) concurrently."""
     import threading
     import time

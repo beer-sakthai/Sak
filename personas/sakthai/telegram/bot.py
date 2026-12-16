@@ -53,7 +53,7 @@ class TelegramSession:
     db_path: Path
     model: str | None = None
     persona: str | None = None
-    # Serialises runs per chat: two quick messages must not open the same DB at once.
+    # Serializes runs per chat: two quick messages must not open the same DB at once.
     run_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
