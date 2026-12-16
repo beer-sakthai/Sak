@@ -2,7 +2,7 @@
 name: Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
@@ -21,6 +21,9 @@ concurrency:
 
 jobs:
   labeler:
+    # A fork PR's token is read-only on pull_request, so labelling would fail;
+    # skip forks instead. Dependabot PRs are same-repo and get the write scope below.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

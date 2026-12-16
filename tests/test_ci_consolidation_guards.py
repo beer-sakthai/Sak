@@ -7,6 +7,7 @@
   only if every upstream dependency succeeded.
 - T4: a ratchet on the number of workflows every pull request starts.
 - T5: no automatically triggered workflow pushes to pull request branches.
+- T6: no workflow triggers on ``pull_request_target``.
 - T7: a register of the jobs that upload results to code scanning.
 """
 
@@ -298,7 +299,9 @@ def test_all_required_checks_live_in_ci_yml_with_tested_change_detector() -> Non
 # secret-scan.yml's per-PR gitleaks job into ci.yml).
 # Raised 22 -> 24 for the Claude Code workflows (claude.yml,
 # claude-code-review.yml); see PLAN.md §39.
-PR_FANOUT_BUDGET = 24
+# Lowered 24 -> 18 in §39 Phase 4 (ready-for-beer folded into labeler.yml; five
+# label-only workflows and github-ci-bot's PR trigger removed).
+PR_FANOUT_BUDGET = 18
 
 
 def _pr_fanout() -> list[str]:
@@ -387,6 +390,19 @@ def test_no_automatic_pushes_to_pr_branches() -> None:
 def test_branch_write_allowlist_is_current() -> None:
     stale = sorted(set(BRANCH_WRITE_ALLOWLIST) - set(_automatic_branch_writers()))
     assert not stale, f"Remove from BRANCH_WRITE_ALLOWLIST, no longer needed: {stale}"
+
+
+# ---------------------------------------------------------------------------
+# T6: no pull_request_target
+# ---------------------------------------------------------------------------
+
+
+def test_no_pull_request_target() -> None:
+    offenders = sorted(n for n, wf in _workflows().items() if "pull_request_target" in triggers(wf))
+    assert not offenders, (
+        "pull_request_target runs with a write token on PR events; use pull_request "
+        f"and job-level permissions instead (PLAN.md §39 T6): {offenders}"
+    )
 
 
 # ---------------------------------------------------------------------------
