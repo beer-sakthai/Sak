@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import threading
 import time
+import uuid
 from typing import Any
 
 from rich.console import RenderableType
@@ -26,6 +27,7 @@ from ..memory.store import MemoryStore
 from . import chat as chat_agent
 from .loop import AgentResult, run_agent
 from .persona_match import match_persona
+from .providers import opencode_session
 from .theme import GLYPH_PROMPT, PERSONA_COLORS
 from .tools import Tool
 from .ui import SLASH_COMMANDS, status_bar, welcome_panel
@@ -264,6 +266,7 @@ class SakThaiApp(App[None]):
         self.store = store
         self.goal: str | None = None
         self.prior_messages: list[dict[str, Any]] = []
+        self._opencode_session_id = str(uuid.uuid4())  # one OpenCode session per TUI
         self._active_reply: ReplyView | None = None
         self._turn_started = 0.0
         self._history_path = config.sakthai_home() / "chat_history"
@@ -489,21 +492,22 @@ class SakThaiApp(App[None]):
             return choice[0] == "y"
 
         try:
-            result = run_agent(
-                text,
-                history=history,
-                system_prompt_prefix=chat_agent.goal_prompt_prefix(self.soul_text, self.goal),
-                model=self.model,
-                provider=self.provider,
-                tools=self.tools,
-                caveman=self.caveman,
-                skills=list(self.with_skills),
-                store=self.store,
-                on_event=on_event,
-                on_token=on_token,
-                on_confirm=on_confirm,
-                persona=self.persona,
-            )
+            with opencode_session(self._opencode_session_id):
+                result = run_agent(
+                    text,
+                    history=history,
+                    system_prompt_prefix=chat_agent.goal_prompt_prefix(self.soul_text, self.goal),
+                    model=self.model,
+                    provider=self.provider,
+                    tools=self.tools,
+                    caveman=self.caveman,
+                    skills=list(self.with_skills),
+                    store=self.store,
+                    on_event=on_event,
+                    on_token=on_token,
+                    on_confirm=on_confirm,
+                    persona=self.persona,
+                )
         except Exception as exc:  # noqa: BLE001 - any failure must reach the
             # reply panel via the identity-guarded UI callback rather than
             # tear down the whole app through the worker's exit_on_error.

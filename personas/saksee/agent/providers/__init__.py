@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import os
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from ...auth import (
@@ -329,6 +331,25 @@ def _build_codex_client() -> Any:
     return client
 
 
+_OPENCODE_SESSION: ContextVar[str | None] = ContextVar("opencode_session", default=None)
+
+
+@contextmanager
+def opencode_session(session_id: str) -> Iterator[None]:
+    """Pin ``x-opencode-session`` for clients built inside the block.
+
+    ``run_agent()`` builds a new client per call, so a multi-turn caller (the
+    chat REPL, a Telegram chat) wraps its turns in this to keep one ID per
+    conversation. Outside it, each client gets a fresh ID (one run = one
+    conversation).
+    """
+    token = _OPENCODE_SESSION.set(session_id)
+    try:
+        yield
+    finally:
+        _OPENCODE_SESSION.reset(token)
+
+
 def _build_opencode_client() -> Any:
     """Build an httpx client for OpenCode Zen/Go endpoints."""
     try:
@@ -338,11 +359,11 @@ def _build_opencode_client() -> Any:
 
     client = _openai_compat_client(api_base, api_key)
     # OpenCode Go rejects requests without a stable per-conversation session ID
-    # and asks third-party agents to identify themselves. One client serves one
-    # run_agent() call, i.e. one conversation, so a fresh ID per client is stable
-    # for every request of that conversation.
-    client.headers["x-opencode-session"] = os.environ.get("SAKTHAI_OPENCODE_SESSION") or str(
-        uuid.uuid4()
+    # and asks third-party agents to identify themselves. Precedence: explicit
+    # env override, then the conversation pinned by opencode_session(), then a
+    # fresh ID (a standalone run_agent() call is one conversation).
+    client.headers["x-opencode-session"] = (
+        os.environ.get("SAKTHAI_OPENCODE_SESSION") or _OPENCODE_SESSION.get() or str(uuid.uuid4())
     )
     client.headers["User-Agent"] = "sakthai-agent/2.0"
     return client
