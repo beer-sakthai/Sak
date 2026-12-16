@@ -151,7 +151,7 @@ def test_labeler_runs_on_pull_request_and_skips_forks() -> None:
         "github.event.pull_request.head.repo.full_name == github.repository"
     )
     # issues: write lets actions/labeler create a label the repository lacks
-    # (ready-for-beer did not exist); without it every labelling run fails.
+    # (ready-for-beer did not exist); without it every labeling run fails.
     assert job["permissions"] == {
         "contents": "read",
         "pull-requests": "write",
