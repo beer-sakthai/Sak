@@ -19,6 +19,7 @@ import shlex
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -31,6 +32,7 @@ from rich.text import Text
 from .. import __version__, config
 from ..memory.store import MemoryStore
 from .loop import AgentError, run_agent
+from .providers import opencode_session
 from .theme import (
     GLYPH_CANCEL,
     GLYPH_ERROR,
@@ -179,6 +181,7 @@ def run_chat(
     - Graceful cancellation with Ctrl+C and clean termination with Ctrl+D / /exit.
     """
     prior_messages: list[dict[str, Any]] = []
+    chat_session_id = str(uuid.uuid4())  # one OpenCode session per REPL
     tool_renderer = make_tool_renderer(console)
     goal: str | None = None
     active_store = store
@@ -326,21 +329,22 @@ def run_chat(
             token_renderer = make_token_renderer(console, active_persona)
             try:
                 prefix = goal_prompt_prefix(active_soul, goal)
-                result = run_agent(
-                    stripped,
-                    history=prior_messages,
-                    system_prompt_prefix=prefix,
-                    model=active_model,
-                    provider=active_provider,
-                    tools=tools,
-                    caveman=caveman,
-                    skills=list(with_skills),
-                    store=active_store,
-                    on_event=tool_renderer,
-                    on_token=token_renderer,
-                    on_confirm=confirm_tool,
-                    persona=active_persona,
-                )
+                with opencode_session(chat_session_id):
+                    result = run_agent(
+                        stripped,
+                        history=prior_messages,
+                        system_prompt_prefix=prefix,
+                        model=active_model,
+                        provider=active_provider,
+                        tools=tools,
+                        caveman=caveman,
+                        skills=list(with_skills),
+                        store=active_store,
+                        on_event=tool_renderer,
+                        on_token=token_renderer,
+                        on_confirm=confirm_tool,
+                        persona=active_persona,
+                    )
             except AgentError as exc:
                 render_error(console, exc)
                 continue

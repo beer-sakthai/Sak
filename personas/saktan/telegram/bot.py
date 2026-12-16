@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from dataclasses import dataclass
+import sqlite3
+import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,7 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes, MessageHandler, filters
 
 from ..agent.loop import DEFAULT_UNATTENDED_MAX_SECONDS, AgentError, run_agent
+from ..agent.providers import opencode_session
 from ..config import (
     sakthai_default_model,
     sakthai_default_provider,
@@ -52,6 +55,10 @@ class TelegramSession:
     db_path: Path
     model: str | None = None
     persona: str | None = None
+    # Serializes runs per chat: two quick messages must not open the same DB at once.
+    run_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # One OpenCode server-side session per chat, so chats never share history.
+    opencode_session_id: str = field(default_factory=lambda: str(uuid.uuid4()))
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -122,7 +129,10 @@ async def _reply_with_agent_result(
         # sqlite3 connections are bound to the thread that opened them, so the
         # chat's store is opened here, inside the worker thread, not on the
         # event-loop thread that dispatched the update.
-        with MemoryStore(session.db_path) as store:
+        with (
+            MemoryStore(session.db_path) as store,
+            opencode_session(session.opencode_session_id),
+        ):
             return run_agent(
                 task,
                 store=store,
@@ -139,8 +149,9 @@ async def _reply_with_agent_result(
     # run_agent is a long, synchronous LLM round-trip; run it in a worker
     # thread so the polling loop keeps serving other chats meanwhile.
     try:
-        result = await asyncio.to_thread(_run_in_worker)
-    except AgentError as exc:
+        async with session.run_lock:
+            result = await asyncio.to_thread(_run_in_worker)
+    except (AgentError, sqlite3.OperationalError) as exc:
         await update.message.reply_text(f"Sorry, that request could not finish: {exc}")
         return
     await update.message.reply_text(result.text)
