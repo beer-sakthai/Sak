@@ -435,6 +435,15 @@ def test_every_builtin_tool_advertises_annotations(store: MemoryStore) -> None:
                 "openWorldHint": True,
             },
         ),
+        (
+            "send_telegram_message",
+            {
+                "readOnlyHint": False,
+                "destructiveHint": True,
+                "idempotentHint": False,
+                "openWorldHint": True,
+            },
+        ),
     ],
 )
 def test_tool_annotations_describe_real_behaviour(
