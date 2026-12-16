@@ -220,3 +220,16 @@ def test_dependabot_automerge_gates_on_event_actor() -> None:
         if "ready-for-beer" in step.get("run", "")
     )
     assert label_step.get("if") == "steps.check.outputs.is_dependabot == 'true'"
+
+
+def test_pr_comment_trigger_steps_never_red_the_run() -> None:
+    """Reaction POSTs can 4xx (fork PR comments, duplicate reactions) — the
+    Khan trigger steps must be continue-on-error so issue_comment runs stay green."""
+    data = yaml.safe_load((WORKFLOWS_DIR / "pr-comment-trigger.yml").read_text(encoding="utf-8"))
+    steps = data["jobs"]["check-comment"]["steps"]
+    khan_steps = [
+        s for s in steps if str(s.get("uses", "")).startswith("Khan/pull-request-comment-trigger")
+    ]
+    assert len(khan_steps) == 5
+    for step in khan_steps:
+        assert step.get("continue-on-error") is True, step.get("name", step.get("id"))

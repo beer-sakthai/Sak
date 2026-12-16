@@ -28,6 +28,7 @@ jobs:
     steps:
       - name: Check for deploy trigger
         uses: Khan/pull-request-comment-trigger@edab8d9ba7759221187ef7120592a6fbfada0d18 # v1.1.0
+        continue-on-error: true  # reaction POSTs can 4xx (fork PRs, duplicate reaction); never red the run
         id: check-deploy
         with:
           trigger: '@deploy'
@@ -37,6 +38,7 @@ jobs:
 
       - name: Check for benchmark trigger
         uses: Khan/pull-request-comment-trigger@edab8d9ba7759221187ef7120592a6fbfada0d18 # v1.1.0
+        continue-on-error: true  # reaction POSTs can 4xx (fork PRs, duplicate reaction); never red the run
         id: check-benchmark
         with:
           trigger: '/benchmark'
@@ -46,6 +48,7 @@ jobs:
 
       - name: Check for preview trigger
         uses: Khan/pull-request-comment-trigger@edab8d9ba7759221187ef7120592a6fbfada0d18 # v1.1.0
+        continue-on-error: true  # reaction POSTs can 4xx (fork PRs, duplicate reaction); never red the run
         id: check-preview
         with:
           trigger: '/preview'
@@ -55,6 +58,7 @@ jobs:
 
       - name: Check for test trigger
         uses: Khan/pull-request-comment-trigger@edab8d9ba7759221187ef7120592a6fbfada0d18 # v1.1.0
+        continue-on-error: true  # reaction POSTs can 4xx (fork PRs, duplicate reaction); never red the run
         id: check-test
         with:
           trigger: '/test'
@@ -64,6 +68,7 @@ jobs:
 
       - name: Check for plan trigger
         uses: Khan/pull-request-comment-trigger@edab8d9ba7759221187ef7120592a6fbfada0d18 # v1.1.0
+        continue-on-error: true  # reaction POSTs can 4xx (fork PRs, duplicate reaction); never red the run
         id: check-plan
         with:
           trigger: '/plan'
