@@ -1665,6 +1665,12 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
         timeout=timeout,
         allow_private=_allow_private_urls(store),
     )
+    # The page text is attacker-controlled: wrap it in the same boundary tags
+    # read_url_content uses, so an injected instruction stays marked as data.
+    if isinstance(result.get("content"), str):
+        from .web_distill import wrap_untrusted_web_content
+
+        result = {**result, "content": wrap_untrusted_web_content(result["content"], url)}
     return json.dumps(result, indent=2)
 
 
