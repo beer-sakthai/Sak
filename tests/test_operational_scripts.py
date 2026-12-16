@@ -145,8 +145,9 @@ def test_hf_scripts_import_and_help_work_without_token(
 
     for script in ("scripts/check_hf_assets.py", "scripts/vision_card_update.py"):
         mod = _load_script(monkeypatch, script, f"_test_notoken_{Path(script).stem}")
-        with pytest.raises(SystemExit):
-            mod.main()  # no args needed; argparse prints help only with --help
+        monkeypatch.setattr(sys, "argv", [script])
+        with pytest.raises(SystemExit, match="No Hugging Face token"):
+            mod.main()
         # Without a token the scripts must fail with a clear message, not FileNotFoundError.
         # (--help exits 0 before token resolution; assert that path too.)
         with pytest.raises(SystemExit) as help_info:
