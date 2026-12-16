@@ -168,10 +168,15 @@ def test_check_hf_assets_token_resolution_prefers_env(
         mod._hf_token()
 
 
-def test_serve_api_missing_dashboard_build_fails_clearly(
+def test_serve_api_starts_without_dashboard_build(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     mod = _load_script(monkeypatch, "scripts/serve_api.py", "_test_serve_api_missing")
-    monkeypatch.setattr(mod, "WEB_DIR", tmp_path / "dashboard" / "dist")  # does not exist
-    with pytest.raises(FileNotFoundError, match="Dashboard build not found"):
-        mod.serve()
+    monkeypatch.setattr(mod, "WEB_DIR", tmp_path / "dashboard" / "dist")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mod, "_get_or_create_bearer_token", lambda: "token")
+    server = object()
+    monkeypatch.setattr(mod, "HTTPServer", lambda address, handler: server)
+
+    assert mod.serve() is server
+    assert Path.cwd() == tmp_path

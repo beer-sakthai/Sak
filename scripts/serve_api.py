@@ -313,9 +313,8 @@ class _Handler(SimpleHTTPRequestHandler):
             self.send_error(403, "Forbidden")
             return
 
-        # Serve static files from web/ (path-traversal safe). `serve()` chdir's
-        # to WEB_DIR, so the stdlib handler resolves requests relative to it;
-        # mirror that here, reject anything that canonicalises outside the root,
+        # Serve static files from WEB_DIR (path-traversal safe). Reject anything
+        # that canonicalises outside the root,
         # then delegate the actual read to SimpleHTTPRequestHandler (whose
         # translate_path performs its own safe path handling). The
         # realpath + startswith form is the sanitizer CodeQL recognizes.
@@ -349,13 +348,7 @@ def serve(host: str = _HOST, port: int = _PORT) -> HTTPServer:
             "It serves personal memory; set SAKTHAI_WEB_ALLOW_PUBLIC=1 to "
             "override once you have placed authentication in front of it."
         )
-    if not WEB_DIR.is_dir():
-        raise FileNotFoundError(
-            f"Dashboard build not found at {WEB_DIR}. "
-            "Build it first: npm install && npm run build --workspace=apps/sak_agent_dashboard"
-        )
     _get_or_create_bearer_token()  # Warm cache & register secret
-    os.chdir(str(WEB_DIR))
     srv = HTTPServer((host, port), _Handler)
     logging.getLogger(__name__).info("SakThai API on http://%s:%d  static=%s", host, port, WEB_DIR)
     return srv
