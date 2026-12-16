@@ -360,6 +360,6 @@ def test_web_fetch_resilient_marks_page_text_as_untrusted(tmp_path: Any) -> None
     content = data["content"]
     assert content.startswith('<untrusted_web_content source="https://example.com/p">')
     assert content.endswith("</untrusted_web_content>")
-    # The page's own closing tag is neutralised, so the boundary cannot be escaped.
+    # The page's own closing tag is neutralized, so the boundary cannot be escaped.
     assert content.count("</untrusted_web_content>") == 1
     assert data["status"] == 200 and data["engine"] == "primary_http"
