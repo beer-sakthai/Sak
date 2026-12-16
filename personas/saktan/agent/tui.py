@@ -378,6 +378,9 @@ class SakThaiApp(App[None]):
             if handled:
                 if text.split()[0] == "/clear":
                     self.query_one("#conversation", VerticalScroll).remove_children()
+                if text.split()[0] in ("/reset", "/new"):
+                    self.prior_messages = []
+                    self._opencode_session_id = str(uuid.uuid4())  # a new conversation
                 for renderable in renderables:
                     self.mount_renderable(renderable)
                 self.refresh_status()

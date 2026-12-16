@@ -253,3 +253,23 @@ def test_aggregate_persona_results() -> None:
     assert agg["failed_tasks"] == 1
     assert "Subtask 1" in agg["summary_text"]
     assert "Subtask 2" in agg["summary_text"]
+
+
+def test_delegated_persona_does_not_inherit_the_parents_opencode_session() -> None:
+    """A delegate is its own conversation: it must not join the parent's OpenCode session."""
+    from sakthai.agent.providers import _OPENCODE_SESSION, opencode_session
+
+    seen: list[str | None] = []
+
+    def fake_run_agent(**_: object) -> AgentResult:
+        seen.append(_OPENCODE_SESSION.get())
+        return AgentResult(text="ok", iterations=1, stop_reason="end_turn", usage={})
+
+    with (
+        patch("sakthai.agent.coordinator.run_agent", fake_run_agent),
+        opencode_session("parent-conversation"),
+    ):
+        run_persona_task("sakjules", "task", store=MemoryStore(":memory:"), no_mcp=True)
+        assert _OPENCODE_SESSION.get() == "parent-conversation"  # parent scope restored
+
+    assert seen == [None]
