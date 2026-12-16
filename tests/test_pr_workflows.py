@@ -16,7 +16,6 @@ PR_SETUP_WORKFLOW_FILES = [
     "pr-lint.yml",
     "pr-label-checker.yml",
     "pr-codename.yml",
-    "pr-comment-trigger.yml",
     "pr-automation.yml",
     "update-pr-reminder.yml",
     "update-pr-branches-from-main.yml",
@@ -183,16 +182,3 @@ def test_labeler_and_conflict_resolver_configs() -> None:
     )
     assert "apps/sak_agent_dashboard" in conflict_text
     assert "tests/" in conflict_text
-
-
-def test_pr_comment_trigger_steps_never_red_the_run() -> None:
-    """Reaction POSTs can 4xx (fork PR comments, duplicate reactions) — the
-    Khan trigger steps must be continue-on-error so issue_comment runs stay green."""
-    data = yaml.safe_load((WORKFLOWS_DIR / "pr-comment-trigger.yml").read_text(encoding="utf-8"))
-    steps = data["jobs"]["check-comment"]["steps"]
-    khan_steps = [
-        s for s in steps if str(s.get("uses", "")).startswith("Khan/pull-request-comment-trigger")
-    ]
-    assert len(khan_steps) == 5
-    for step in khan_steps:
-        assert step.get("continue-on-error") is True, step.get("name", step.get("id"))
