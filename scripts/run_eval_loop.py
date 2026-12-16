@@ -2,7 +2,6 @@
 """Run evaluation loop comparing Old vs New Skills and generate a beautiful Review Viewer.
 """
 
-import json
 from pathlib import Path
 
 # Define the old skill (verbose, non-convention references)
@@ -561,6 +560,14 @@ def generate_html_viewer(results, output_path):
     print(f"Viewer generated at: {output_path}")
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the eval loop and write an HTML review viewer.")
+    parser.add_argument(
+        "--output",
+        default="review_viewer.html",
+        help="Where to write the HTML viewer (default: ./review_viewer.html).",
+    )
+    args = parser.parse_args()
     results = run_evaluation()
-    output_file = "/home/kasiaht/.gemini/antigravity-cli/brain/c1ff854d-96b2-4f93-bbb3-85ba8a0945df/review_viewer.html"
-    generate_html_viewer(results, output_file)
+    generate_html_viewer(results, args.output)

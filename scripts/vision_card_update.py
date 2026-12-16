@@ -1,10 +1,24 @@
 #!/usr/bin/env python3
 """Push an enriched README.md to Nanthasit/sakthai-vision-7b."""
 import os
+
 from huggingface_hub import HfApi
 
-TOKEN = open(os.path.expanduser("~/.cache/huggingface/token")).read().strip()
 REPO = "Nanthasit/sakthai-vision-7b"
+
+
+def _hf_token() -> str:
+    """Resolve the HF token lazily so importing/--help works without a token file."""
+    token = os.environ.get("HF_TOKEN", "").strip()
+    if token:
+        return token
+    token_file = os.path.expanduser("~/.cache/huggingface/token")
+    if os.path.exists(token_file):
+        with open(token_file) as f:
+            return f.read().strip()
+    raise SystemExit(
+        "No Hugging Face token found. Set HF_TOKEN or create ~/.cache/huggingface/token."
+    )
 
 README = """---
 license: other
@@ -301,30 +315,42 @@ Based on LLaVA-1.5-7B (LLaMA 2 Community License) with a CLIP vision encoder; GG
 *Built from a shelter in Cork, Ireland. Every download supports a family building AI for the edge.*
 """
 
-api = HfApi(token=TOKEN)
+def main():
+    import argparse
 
-# Upload README.md
-print("Uploading README.md...")
-api.upload_file(
-    path_or_fileobj=README.encode(),
-    path_in_repo="README.md",
-    repo_id=REPO,
-    repo_type="model",
-    commit_message="Cron #009: enriched vision-7b model card — pipeline integration, benchmarks, Python example, tags, cross-links",
-)
-print("✅ README.md uploaded successfully!")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default=REPO, help="HF model repo to update (default: %(default)s).")
+    args = parser.parse_args()
 
-# Verify
-print("\nVerifying uploaded card...")
-info = api.model_info(REPO)
-cd = info.cardData or {}
-tags = cd.get("tags", [])
-has_index = "model-index" in cd
-print(f"Tags: {len(tags)} ({', '.join(tags[:8])}...)")
-print(f"Has model-index: {has_index}")
-# Fetch README content to confirm
-r = api.hf_hub_download(repo_id=REPO, filename="README.md", repo_type="model")
-with open(r) as f:
-    content = f.read()
-print(f"README.md: {len(content)} chars, {len(content.splitlines())} lines")
-print(f"\n✅ Card enriched and verified on HF!")
+    api = HfApi(token=_hf_token())
+    repo = args.repo
+
+    # Upload README.md
+    print("Uploading README.md...")
+    api.upload_file(
+        path_or_fileobj=README.encode(),
+        path_in_repo="README.md",
+        repo_id=repo,
+        repo_type="model",
+        commit_message="Cron #009: enriched vision-7b model card — pipeline integration, benchmarks, Python example, tags, cross-links",
+    )
+    print("✅ README.md uploaded successfully!")
+
+    # Verify
+    print("\nVerifying uploaded card...")
+    info = api.model_info(repo)
+    cd = info.cardData or {}
+    tags = cd.get("tags", [])
+    has_index = "model-index" in cd
+    print(f"Tags: {len(tags)} ({', '.join(tags[:8])}...)")
+    print(f"Has model-index: {has_index}")
+    # Fetch README content to confirm
+    r = api.hf_hub_download(repo_id=repo, filename="README.md", repo_type="model")
+    with open(r) as f:
+        content = f.read()
+    print(f"README.md: {len(content)} chars, {len(content.splitlines())} lines")
+    print("\n✅ Card enriched and verified on HF!")
+
+
+if __name__ == "__main__":
+    main()

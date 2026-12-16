@@ -110,6 +110,10 @@ def test_vision_card_update_uploads_readme_hermetically(
 
     mod = _load_script(monkeypatch, "scripts/vision_card_update.py", "_test_vision_card_update")
     assert mod.REPO == "Nanthasit/sakthai-vision-7b"
+    # Import must not touch the network or token file; main() does the upload.
+    assert not uploaded
+    monkeypatch.setattr(sys, "argv", ["vision_card_update.py"])
+    mod.main()
     assert len(uploaded) == 1
     assert uploaded[0]["repo_id"] == "Nanthasit/sakthai-vision-7b"
     assert uploaded[0]["path_in_repo"] == "README.md"
@@ -126,3 +130,53 @@ def test_eval_soul_100x_benchmark_and_html_report(
     mod.generate_html_report(data, out_file)
     assert out_file.is_file()
     assert "sakthai" in out_file.read_text(encoding="utf-8").lower()
+
+
+def test_hf_scripts_import_and_help_work_without_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """--help must not die on a missing ~/.cache/huggingface/token (PLAN.md 2026-12-14 item)."""
+    monkeypatch.setenv("HOME", str(tmp_path))  # no token file here
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    # vision_card_update imports huggingface_hub at module level; stub it.
+    fake_hf = ModuleType("huggingface_hub")
+    fake_hf.HfApi = object  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hf)
+
+    for script in ("scripts/check_hf_assets.py", "scripts/vision_card_update.py"):
+        mod = _load_script(monkeypatch, script, f"_test_notoken_{Path(script).stem}")
+        monkeypatch.setattr(sys, "argv", [script])
+        with pytest.raises(SystemExit, match="No Hugging Face token"):
+            mod.main()
+        # Without a token the scripts must fail with a clear message, not FileNotFoundError.
+        # (--help exits 0 before token resolution; assert that path too.)
+        with pytest.raises(SystemExit) as help_info:
+            monkeypatch.setattr(sys, "argv", ["prog", "--help"])
+            mod.main()
+        assert help_info.value.code == 0
+
+
+def test_check_hf_assets_token_resolution_prefers_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("HF_TOKEN", "hf_env_tok")
+    mod = _load_script(monkeypatch, "scripts/check_hf_assets.py", "_test_token_env")
+    assert mod._hf_token() == "hf_env_tok"
+    monkeypatch.delenv("HF_TOKEN")
+    with pytest.raises(SystemExit, match="No Hugging Face token"):
+        mod._hf_token()
+
+
+def test_serve_api_starts_without_dashboard_build(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    mod = _load_script(monkeypatch, "scripts/serve_api.py", "_test_serve_api_missing")
+    monkeypatch.setattr(mod, "WEB_DIR", tmp_path / "dashboard" / "dist")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mod, "_get_or_create_bearer_token", lambda: "token")
+    server = object()
+    monkeypatch.setattr(mod, "HTTPServer", lambda address, handler: server)
+
+    assert mod.serve() is server
+    assert Path.cwd() == tmp_path

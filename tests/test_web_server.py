@@ -616,7 +616,7 @@ class TestHandlerEdgePaths:
         missing_dir = tmp_path / "does-not-exist"
         monkeypatch.setattr(standalone_mod, "WEB_DIR", missing_dir)
 
-        srv = HTTPServer(("127.0.0.1", 0), standalone_mod._Handler)
+        srv = standalone_mod.serve(port=0)
         _, port = srv.server_address
         t = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         t.start()
@@ -644,6 +644,7 @@ class TestHandlerEdgePaths:
             assert "generated_at" in api_body
         finally:
             srv.shutdown()
+            srv.server_close()
 
     def test_standalone_server_refuses_non_loopback_without_ack(
         self, monkeypatch: pytest.MonkeyPatch
