@@ -15,7 +15,7 @@ import sakthai.cli.onboard as onboard
 from sakthai import oauth, user_config
 from sakthai.agent.chat import slash_result
 from sakthai.agent.loop import preflight, resolve_run_model, run_agent
-from sakthai.agent.providers import AgentError, build_client, detect_provider
+from sakthai.agent.providers import AgentError, build_client, detect_provider, opencode_session
 from sakthai.cli import main
 
 
@@ -197,8 +197,20 @@ def test_codex_and_opencode_provider_detection_and_run_dispatch(
     assert client_oc.headers["User-Agent"] == "sakthai-agent/2.0"
     client_oc.close()
     other = build_client("opencode-go", None)
-    assert other.headers["x-opencode-session"] == session_id  # stable across clients/turns
+    assert other.headers["x-opencode-session"] != session_id  # standalone run = new conversation
     other.close()
+    with opencode_session("conv-a"):
+        first = build_client("opencode-go", None)
+        second = build_client("opencode-go", None)
+    assert first.headers["x-opencode-session"] == "conv-a"  # stable across turns
+    assert second.headers["x-opencode-session"] == "conv-a"
+    with opencode_session("conv-b"):
+        third = build_client("opencode-go", None)
+    assert third.headers["x-opencode-session"] == "conv-b"  # chats never share
+    after = build_client("opencode-go", None)
+    assert after.headers["x-opencode-session"] not in {"conv-a", "conv-b"}  # scope restored
+    for c in (first, second, third, after):
+        c.close()
     monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", "fixed-session")
     pinned = build_client("opencode-go", None)
     assert pinned.headers["x-opencode-session"] == "fixed-session"

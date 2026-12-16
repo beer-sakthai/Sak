@@ -425,3 +425,28 @@ def test_database_lock_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) 
 
     assert len(update.message.replies) == 1
     assert "database is locked" in update.message.replies[0]
+
+
+def test_each_chat_gets_its_own_opencode_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two chats must not share an OpenCode session; one chat keeps its ID across messages."""
+    from sakthai.agent.providers import _OPENCODE_SESSION
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1,2")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    seen: dict[int, list[str | None]] = {1: [], 2: []}
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        seen[int(task)].append(_OPENCODE_SESSION.get())
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    context = _Context()
+
+    async def go() -> None:
+        for chat in (1, 2, 1):
+            await bot._reply_with_agent_result(_Update(chat, text=str(chat)), context, str(chat))
+
+    asyncio.run(go())
+
+    assert seen[1][0] == seen[1][1] and seen[1][0] is not None
+    assert seen[2][0] is not None and seen[2][0] != seen[1][0]
