@@ -50,7 +50,7 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 
 | File | Workflow | Trigger | Main responsibility |
 |---|---|---|---|
-| `code-review.yml` | Gemini AI Code Reviewer | New issue comments containing `/gemini-review` | Review pull-request changes with Gemini using `GEMINI_API_KEY` |
+| `comment-router.yml` | Comment Router | New issue comments and newly opened issues | Person-typed commands (`/update`, `/gemini-review`, gh-ci-bot commands) and moderation |
 | `daily-pr-review.yml` | Daily PR review and branch cleanup | Daily schedule and manual | Review pull requests and optionally delete safe stale branches |
 | `daily-workspace-status.yml` | Daily workspace status and PR conflict monitor | Daily schedule and manual | Report workspace and PR conflict status |
 | `branch-cleanup.yml` | Branch cleanup | Manual | Dry-run or apply deletion of eligible branches |
@@ -76,7 +76,6 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `auto-contrib-pr.yml`
 - `auto-issue-bot.yml`
 - `auto-label-merge-conflicts.yml`
-- `auto-merge-bot.yml`
 - `auto-request-review.yml`
 - `auto-reviewer-assign.yml`
 - `autodocs.yml`
@@ -94,28 +93,21 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `checkbox-trigger.yml`
 - `ci-dokumentor.yml`
 - `ci.yml`
-- `code-review.yml`
 - `code-scanning-cleanup.yml`
 - `codeowners-bot.yml`
 - `codeql.yml`
+- `comment-router.yml`
 - `config-git-actions-bot.yml`
 - `continuous-benchmark.yml`
 - `continuous-security.yml`
 - `copilot-setup-steps.yml`
 - `daily-pr-review.yml`
 - `daily-workspace-status.yml`
-- `dependabot-auto-merge-cli.yml`
-- `dependabot-auto-merge.yml`
-- `dependabot-automerge.yml`
-- `dependabot-fetch-metadata.yml`
-- `dependabot-helper.yml`
-- `dependabot-issue.yml`
 - `dependabot-workflow.yml`
 - `dependafix-ai-remediation.yml`
 - `dependency-audit.yml`
 - `dependency-review.yml`
 - `dependfix-security-auto-fix.yml`
-- `enable-automerge-dependabot.yml`
 - `fixed-issues-labeler.yml`
 - `gemini-actions.yml`
 - `gemini-code-review-action.yml`
@@ -132,7 +124,6 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `git-pr-release.yml`
 - `gitflow-lifecycle.yml`
 - `github-bot-auto-answer.yml`
-- `github-ci-bot.yml`
 - `github-workflow-sync.yml`
 - `google-chat-notification.yml`
 - `huggingface-integration.yml`
@@ -150,7 +141,6 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `playwright-test-failure-triage-bot.yml`
 - `pr-automation.yml`
 - `pr-codename.yml`
-- `pr-comment-trigger.yml`
 - `pr-label-checker.yml`
 - `pr-lint.yml`
 - `pr-preview.yml`
