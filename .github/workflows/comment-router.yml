@@ -100,8 +100,7 @@ jobs:
           echo "head_sha=$(echo "$PR_JSON" | jq -r .head.sha)" >> "$GITHUB_OUTPUT"
           echo "base_sha=$(echo "$PR_JSON" | jq -r .base.sha)" >> "$GITHUB_OUTPUT"
           REVIEWABLE_COUNT=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
-            | grep -vE '(\.md$|\.txt$|(^|/)package-lock\.json$|\.lock$|\.lock\.yml$)' \
-            | wc -l | tr -d ' ')
+            | grep -cvE '(\.md$|\.txt$|(^|/)package-lock\.json$|\.lock$|\.lock\.yml$)' || true)
           if [ "${REVIEWABLE_COUNT}" -gt 0 ]; then
             echo "has_reviewable_files=true" >> "$GITHUB_OUTPUT"
           else
@@ -130,6 +129,8 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+    # issue_comment is a low-trust trigger; the callee uses no cache, so deny it.
+    cache-mode: none
     uses: ./.github/workflows/auto-update-branch.yml # zizmor: ignore[self-repository]
     secrets:
       APP_ID: ${{ secrets.APP_ID }}
