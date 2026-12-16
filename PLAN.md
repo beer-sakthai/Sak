@@ -31,6 +31,7 @@ never duplicate content across files.
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
 - [x] 2026-12-16 **Fix SBOM attestation on restricted pull requests** — Preserve SBOM uploads and skip attestation when pull-request permissions are read-only.
+- [x] 2026-12-16 **Redact URL credentials from ComfyUI logs** — Fix CodeQL alert #2; the current message sanitizer missed URL userinfo.
 
 - [x] 2026-12-13 **Fix MCP gateway auth health flags** — Address PR 114 review comments:
   base `auth_configured` on Entra tenant/audience/scope inputs, and recognize the
