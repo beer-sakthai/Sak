@@ -2561,7 +2561,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["message"],
         },
         handler=_send_telegram_message,
-        annotations=_annotations(open_world=True),
+        annotations=_annotations(destructive=True, open_world=True),
         requires_confirmation=True,
     ),
     Tool(
