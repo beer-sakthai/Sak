@@ -148,11 +148,23 @@ async def _reply_with_agent_result(
 
     # run_agent is a long, synchronous LLM round-trip; run it in a worker
     # thread so the polling loop keeps serving other chats meanwhile.
+    if session.run_lock.locked():
+        await update.message.reply_text(
+            "Still working on your previous message; I'll get to this one next."
+        )
     try:
         async with session.run_lock:
             result = await asyncio.to_thread(_run_in_worker)
-    except (AgentError, sqlite3.OperationalError) as exc:
+    except AgentError as exc:
         await update.message.reply_text(f"Sorry, that request could not finish: {exc}")
+        return
+    except sqlite3.OperationalError:
+        # Lock contention, an unwritable shard or a failed migration: the user
+        # gets a generic reply, the operator gets the traceback.
+        logger.exception("Memory database error for chat %s", session_id)
+        await update.message.reply_text(
+            "Sorry, the memory database is unavailable right now. Please try again."
+        )
         return
     await update.message.reply_text(result.text)
 

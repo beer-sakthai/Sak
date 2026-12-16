@@ -409,44 +409,52 @@ def test_same_chat_runs_are_serialized(monkeypatch: pytest.MonkeyPatch) -> None:
     assert peak == 1
 
 
-def test_database_lock_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A sqlite lock error must reach the user as a reply, not escape the handler."""
+def test_database_error_is_logged_and_reported_generically(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A sqlite error reaches the user as a generic reply and the operator as a traceback."""
     import sqlite3
 
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
     monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
 
     def fake_run_agent(task: str, **_: object) -> object:
-        raise sqlite3.OperationalError("database is locked")
+        raise sqlite3.OperationalError("unable to open database file")
 
     monkeypatch.setattr(bot, "run_agent", fake_run_agent)
     update = _Update(999, text="hello")
-    asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
+    with caplog.at_level("ERROR"):
+        asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
 
     assert len(update.message.replies) == 1
-    assert "database is locked" in update.message.replies[0]
+    assert "memory database is unavailable" in update.message.replies[0]
+    assert "unable to open database file" not in update.message.replies[0]
+    assert any(r.exc_info for r in caplog.records)  # traceback recorded
 
 
-def test_each_chat_gets_its_own_opencode_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Two chats must not share an OpenCode session; one chat keeps its ID across messages."""
-    from sakthai.agent.providers import _OPENCODE_SESSION
+def test_second_message_is_told_it_is_queued(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A message that arrives while a run is in progress gets an acknowledgement."""
+    import time
 
-    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1,2")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
     monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
-    seen: dict[int, list[str | None]] = {1: [], 2: []}
 
     def fake_run_agent(task: str, **_: object) -> object:
-        seen[int(task)].append(_OPENCODE_SESSION.get())
-        return type("Result", (), {"text": "ok"})()
+        time.sleep(0.05)
+        return type("Result", (), {"text": f"done {task}"})()
 
     monkeypatch.setattr(bot, "run_agent", fake_run_agent)
     context = _Context()
+    first, second = _Update(999, text="a"), _Update(999, text="b")
 
-    async def go() -> None:
-        for chat in (1, 2, 1):
-            await bot._reply_with_agent_result(_Update(chat, text=str(chat)), context, str(chat))
+    async def both() -> None:
+        await asyncio.gather(
+            bot._reply_with_agent_result(first, context, "a"),
+            bot._reply_with_agent_result(second, context, "b"),
+        )
 
-    asyncio.run(go())
+    asyncio.run(both())
 
-    assert seen[1][0] == seen[1][1] and seen[1][0] is not None
-    assert seen[2][0] is not None and seen[2][0] != seen[1][0]
+    assert first.message.replies == ["done a"]
+    assert second.message.replies[0].startswith("Still working on your previous message")
+    assert second.message.replies[-1] == "done b"

@@ -12,7 +12,7 @@ import pytest
 from click.testing import CliRunner
 
 import sakthai.cli.onboard as onboard
-from sakthai import oauth, user_config
+from sakthai import __version__, oauth, user_config
 from sakthai.agent.chat import slash_result
 from sakthai.agent.loop import preflight, resolve_run_model, run_agent
 from sakthai.agent.providers import AgentError, build_client, detect_provider, opencode_session
@@ -194,7 +194,7 @@ def test_codex_and_opencode_provider_detection_and_run_dispatch(
     # OpenCode Go needs a stable per-conversation session ID and a client identity.
     session_id = client_oc.headers["x-opencode-session"]
     assert session_id
-    assert client_oc.headers["User-Agent"] == "sakthai-agent/2.0"
+    assert client_oc.headers["User-Agent"] == f"sakthai-agent/{__version__}"
     client_oc.close()
     other = build_client("opencode-go", None)
     assert other.headers["x-opencode-session"] != session_id  # standalone run = new conversation
