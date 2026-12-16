@@ -18,12 +18,12 @@ never duplicate content across files.
 | **Beer's profile & core values** | [`docs/USER.md`](./docs/USER.md) |
 | **Agent operating rules** | [`docs/OPERATING_CONTRACT.md`](./docs/OPERATING_CONTRACT.md) |
 | **Architecture & capabilities** | [`docs/architecture.md`](./docs/architecture.md) · [`docs/capabilities.md`](./docs/capabilities.md) |
-| **Python source** | [`personas/sakthai/sakthai/`](./personas/sakthai/sakthai/) — the installed package |
+| **Python source** | [`personas/sakthai/`](./personas/sakthai/) — the installed package |
 | **Agent personas** | [`personas/`](./personas/) |
-| **Skills** | [`personas/*/skills/`](./personas/) (per-persona overlays) · [`personas/shared/skills/`](./personas/shared/skills/) · [`library/`](./library/) (31 curated) |
+| **Skills** | [`personas/*/skills/`](./personas/) (per-persona overlays) · [`personas/shared/skills/`](./personas/shared/skills/) |
 | **Helper scripts** | [`scripts/`](./scripts/) |
 | **Tests** | [`tests/`](./tests/) |
-| **Web dashboard** | [`apps/sak_agent_dashboard/`](./apps/sak_agent_dashboard/) — Next.js frontend; HTTP API in [`personas/sakthai/sakthai/web/`](./personas/sakthai/sakthai/web/) |
+| **Web dashboard** | [`apps/sak_agent_dashboard/`](./apps/sak_agent_dashboard/) — Next.js frontend; HTTP API in [`personas/sakthai/web/`](./personas/sakthai/web/) |
 | **Assets / images** | `assets/` — on disk but untracked; see [`docs/audits/repo-audit-2026-08-08.md`](./docs/audits/repo-audit-2026-08-08.md) |
 
 ---
@@ -244,7 +244,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-23 **MCP overhaul — security, protocol, registry, Apps, docs** — Closed a guardrail bypass where external tools namespaced `<server>__<tool>` escaped the `SAKTHAI_SHELL_ALLOW` gate and the destructive-command scan entirely (`effective_tool_name()`); made `MCPServerValidator` scan the whole argv rather than only `command` (`{"command": "sh", "args": ["-c", "rm -rf /"]}` validated clean); stopped `get_sandbox_wrapper` shell-injecting and killing the servers it sandboxed; made `SecurityLevel.STRICT` reachable (`SAKTHAI_MCP_SECURITY_LEVEL`, `SAKTHAI_APPROVED_MCP`); routed `tools/call` through `Tool.safe_call`. Replaced the `initialize` echo with real negotiation across `2024-11-05` → `2025-11-25` (`mcp/protocol.py`); `2026-07-28` deliberately excluded. Outbound client now follows `tools/list` pagination (only page one was visible) and surfaces non-text content. Added inbound Streamable HTTP at `POST /v1/mcp`, a feature lifecycle registry with a 12-month window, `ui://` MCP App views behind `SAKTHAI_EXPERIMENTAL`, and an MCP Registry client whose `check` reports configured servers withdrawn upstream. Five new docs: `mcp-support-matrix`, `mcp-threat-model`, `mcp-registry`, `mcp-roadmap`, `mcp-deprecations` (generated).
 - [x] 2026-11-24 **Coverage gate is off by a rounding margin** — Restored genuine ≥ 96% coverage (PR #2075) with hermetic test suites in `tests/test_eval_extensions_health.py` and `tests/test_team_gateway_coverage.py`, bringing unrounded coverage to 96.12%.
 
-### 4. Agent Self-Evolution Pipeline ([`personas/shared/agent-self-evolution/PLAN.md`](./personas/shared/agent-self-evolution/PLAN.md))
+### 4. Agent Self-Evolution Pipeline ([`personas/sakthai/evolution/`](./personas/sakthai/evolution/))
 
 *(Phases 1 & 2 — Skill Evolution and Tool Description Optimization — are `[x]` complete)*
 
@@ -636,7 +636,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 | Product & Monetization | [`product/PLAN.md`](./product/PLAN.md) | 🟢 Complete (2026-11-18) — Outreach & revenue tracking completed |
 | Security Fixes | [`security/SECURITY_FIXES_PLAN.md`](./security/SECURITY_FIXES_PLAN.md) | 🟢 Complete (2026-11-18) — Fix #1 and Fix #2 verified & complete |
 | Personas (×6) | [`personas/*/PLAN.md`](./personas/) | 🟢 Complete (2026-11-21) — All 6 personas operational & verified |
-| Agent Self-Evolution | [`personas/shared/agent-self-evolution/PLAN.md`](./personas/shared/agent-self-evolution/PLAN.md) | 🟢 Complete (2026-11-18) — All 5 phases verified |
+| Agent Self-Evolution | [`personas/sakthai/evolution/`](./personas/sakthai/evolution/) | 🟢 Complete (2026-11-18) — All 5 phases verified |
 | HF Ecosystem Improvement | [`docs/hf-cards-improvement-plan.md`](./docs/hf-cards-improvement-plan.md) | 🟢 Complete (2026-11-18) — Private repo decision & card-promotion guard verified |
 | Workflow Framework Backlog | [`apps/sak_agent_dashboard/workflow_engine/docs/superpowers/plans/2026-09-22-framework-improvement-plan.md`](./apps/sak_agent_dashboard/workflow_engine/docs/superpowers/plans/2026-09-22-framework-improvement-plan.md) | 🟢 Complete (2026-11-18) — P1–P3 verified |
 

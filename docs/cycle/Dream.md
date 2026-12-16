@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering with clear intent restores energy.
 - **Spend charge** — almost none; thinking and recalling are nearly free.

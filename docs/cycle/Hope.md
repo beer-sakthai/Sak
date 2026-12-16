@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering with a clear Dream restores energy.
 - **Spend charge** — designing, prototyping, and writing code drain energy.

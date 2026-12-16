@@ -1,9 +1,9 @@
 # Pull Request Preview Deployment Guide
 
-**Status:** Adopted  
-**Action:** [`rossjrw/pr-preview-action`](https://github.com/rossjrw/pr-preview-action)  
-**Pinned Commit SHA:** `873417d2df72380da1f3978378fb58560bcde976` (`# v1.8.2`)  
-**Workflow:** [`.github/workflows/pr-preview.yml`](../.github/workflows/pr-preview.yml)  
+**Status:** Adopted
+**Action:** [`rossjrw/pr-preview-action`](https://github.com/rossjrw/pr-preview-action)
+**Pinned Commit SHA:** `873417d2df72380da1f3978378fb58560bcde976` (`# v1.8.2`)
+**Workflow:** `.github/workflows/pr-preview.yml` (retired)
 **Scope:** Pull request previews for documentation and static dashboard assets
 
 ---

@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering Joy after a clean Care audit restores energy quickly.
 - **Spend charge** — committing, pushing, opening PRs, and watching CI drain energy.

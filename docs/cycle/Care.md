@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering with a defensible Hope plan restores energy.
 - **Spend charge** — review, profiling, and concurrency analysis drain energy.

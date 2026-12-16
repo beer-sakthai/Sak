@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering Trust with a green Joy ship restores energy.
 - **Spend charge** — security review, idempotency checks, and verification drain energy.

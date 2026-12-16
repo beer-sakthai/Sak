@@ -23,8 +23,8 @@ The deployment shape is intentionally simple:
 
 ## Files
 
-- Systemd unit template: [`infra/servicequotebot/systemd/servicequotebot.service`](/home/beerthai/Sak/infra/servicequotebot/systemd/servicequotebot.service)
-- Bootstrap script: [`scripts/setup_servicequotebot.py`](/home/beerthai/Sak/scripts/setup_servicequotebot.py)
+- Systemd unit template: [`infra/servicequotebot/systemd/servicequotebot.service`](../../infra/servicequotebot/systemd/servicequotebot.service)
+- Bootstrap script: [`scripts/setup_servicequotebot.py`](../../scripts/setup_servicequotebot.py)
 
 ## Setup flow
 

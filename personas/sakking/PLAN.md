@@ -376,7 +376,7 @@ If a phase doesn't produce meaningful improvements (evolved variants aren't bett
 
 ### Detailed Phase Breakdown
 
-*(Phases 1 & 2 — Skill Evolution via DSPy+GEPA in `evolution/skills/` and Tool Description Optimization in `evolution/tools/` — are complete and tested. Master backlog is consolidated in [`/PLAN.md`](../../../PLAN.md).)*
+*(Phases 1 & 2 — Skill Evolution via DSPy+GEPA in `evolution/skills/` and Tool Description Optimization in `evolution/tools/` — are complete and tested. Master backlog is consolidated in [`/PLAN.md`](../../PLAN.md).)*
 
 ---
 

@@ -24,8 +24,8 @@ scripts/     bootstrap.sh, setup-extensions.sh
 data/        memory snapshot format + a sample export
 ```
 
-See [`docs/architecture.md`](docs/architecture.md) for the full data-flow
-diagram and [`CLAUDE.md`](CLAUDE.md) for the architectural ground rules.
+See [`docs/architecture.md`](./architecture.md) for the full data-flow
+diagram and [`CLAUDE.md`](../CLAUDE.md) for the architectural ground rules.
 
 ## Development setup
 
