@@ -1,4 +1,4 @@
-# Telegram bot behaviour
+# Telegram bot behavior
 
 How the Telegram bot (`personas/sakthai/telegram/bot.py`) turns a chat message
 into an agent run. For setup and the launch environment, see
@@ -82,4 +82,4 @@ shares that one ID.
 ## Related
 
 - [`human-reach-runbook.md`](human-reach-runbook.md): what the agents do when Beer may not be okay, including the outbound `send_telegram_message` tool (separate from this bot).
-- `tests/test_telegram_bot.py`: the behaviour above is pinned by these tests.
+- `tests/test_telegram_bot.py`: the behavior above is pinned by these tests.
