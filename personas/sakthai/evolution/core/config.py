@@ -7,9 +7,6 @@ from pathlib import Path
 # Default model used for every role when no per-role override is set. Local
 # Ollama or free Hugging Face router by default so a run is free ($0.00 spend).
 _DEFAULT_LOCAL_MODEL = os.getenv("EVO_MODEL", "ollama_chat/qwen2.5-coder:1.5b")
-_DEFAULT_HF_ROUTER_MODEL = os.getenv(
-    "HF_ROUTER_MODEL", "huggingface/meta-llama/Llama-3.3-70B-Instruct"
-)
 
 
 @dataclass
@@ -84,9 +81,6 @@ def _discover_agent_repo_path() -> Path | None:
         return get_agent_repo_path()
     except FileNotFoundError:
         return None
-
-
-_discover_hermes_agent_path = _discover_agent_repo_path
 
 
 def get_agent_repo_path() -> Path:
