@@ -349,6 +349,11 @@ def serve(host: str = _HOST, port: int = _PORT) -> HTTPServer:
             "It serves personal memory; set SAKTHAI_WEB_ALLOW_PUBLIC=1 to "
             "override once you have placed authentication in front of it."
         )
+    if not WEB_DIR.is_dir():
+        raise FileNotFoundError(
+            f"Dashboard build not found at {WEB_DIR}. "
+            "Build it first: npm install && npm run build --workspace=apps/sak_agent_dashboard"
+        )
     _get_or_create_bearer_token()  # Warm cache & register secret
     os.chdir(str(WEB_DIR))
     srv = HTTPServer((host, port), _Handler)
