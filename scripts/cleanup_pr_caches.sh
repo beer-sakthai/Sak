@@ -21,12 +21,51 @@ case "${DRY_RUN}" in
   *) echo "::error::DRY_RUN must be true or false" >&2; exit 2 ;;
 esac
 
-for command in gh jq; do
+for command in gh python3; do
   command -v "${command}" >/dev/null 2>&1 || {
     echo "::error::Required command not found: ${command}" >&2
     exit 2
   }
 done
+
+# Minimal jq replacement backed by python3 (jq is not installed on every
+# runner or dev box). Supports exactly the filters this script uses.
+j() {
+  python3 -c '
+import json, sys, urllib.parse
+filt = sys.argv[1]
+arg = sys.argv[2] if len(sys.argv) > 2 else None
+if filt == "uri":
+    print(urllib.parse.quote(arg, safe=""))
+else:
+    d = json.loads(sys.stdin.read())
+    if filt == "type":
+        ok = isinstance(d, dict) if arg == "object" else isinstance(d, list)
+        sys.exit(0 if ok else 1)
+    if filt == "actions_caches_type":
+        sys.exit(0 if isinstance(d.get("actions_caches"), list) else 1)
+    if filt == "caches":
+        for c in d["actions_caches"]:
+            print(json.dumps({"id": c["id"], "ref": c["ref"]}, separators=(",", ":")))
+    elif filt == "caches_len":
+        print(len(d["actions_caches"]))
+    elif filt == "pr_numbers":
+        for p in d:
+            print(p["number"])
+    elif filt == "len":
+        print(len(d))
+    elif filt == "id":
+        v = d["id"]
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            sys.exit(1)
+        print(v)
+    elif filt == "ref":
+        v = d["ref"]
+        if not isinstance(v, str):
+            sys.exit(1)
+        print(v)
+' "$@"
+}
 
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "${tmp_dir}"' EXIT
@@ -39,7 +78,7 @@ api_get() {
     echo "::error::GitHub API read failed: ${endpoint}" >&2
     return 1
   fi
-  if ! jq -e --arg expected_type "${expected_type}" 'type == $expected_type' >/dev/null <<<"${output}"; then
+  if ! j type "${expected_type}" >/dev/null <<<"${output}"; then
     echo "::error::GitHub API returned invalid JSON for: ${endpoint}" >&2
     return 1
   fi
@@ -56,12 +95,12 @@ list_cache_records() {
   while :; do
     endpoint="repos/${REPOSITORY}/actions/caches?per_page=${PAGE_SIZE}&page=${page}${ref_query}"
     response="$(api_get "${endpoint}" object)"
-    if ! jq -e '.actions_caches | type == "array"' >/dev/null <<<"${response}"; then
+    if ! j actions_caches_type >/dev/null <<<"${response}"; then
       echo "::error::Invalid cache-list response for page ${page}" >&2
       return 1
     fi
-    jq -c '.actions_caches[] | {id, ref}' <<<"${response}" >>"${tmp_dir}/caches"
-    count="$(jq '.actions_caches | length' <<<"${response}")"
+    j caches <<<"${response}" >>"${tmp_dir}/caches"
+    count="$(j caches_len <<<"${response}")"
     (( count < PAGE_SIZE )) && break
     page=$((page + 1))
   done
@@ -75,12 +114,12 @@ list_open_prs() {
   while :; do
     endpoint="repos/${REPOSITORY}/pulls?state=open&per_page=${PAGE_SIZE}&page=${page}"
     response="$(api_get "${endpoint}" array)"
-    if ! jq -e 'type == "array"' >/dev/null <<<"${response}"; then
+    if ! j type array >/dev/null <<<"${response}"; then
       echo "::error::Invalid open-PR response for page ${page}" >&2
       return 1
     fi
-    jq -r '.[].number' <<<"${response}" >>"${tmp_dir}/open_prs"
-    count="$(jq 'length' <<<"${response}")"
+    j pr_numbers <<<"${response}" >>"${tmp_dir}/open_prs"
+    count="$(j len <<<"${response}")"
     (( count < PAGE_SIZE )) && break
     page=$((page + 1))
   done
@@ -113,12 +152,12 @@ if [[ -n "${PR_NUMBER}" ]]; then
     exit 2
   }
   ref="refs/pull/${PR_NUMBER}/merge"
-  encoded_ref="$(jq -rn --arg ref "${ref}" '$ref|@uri')"
+  encoded_ref="$(j uri "${ref}")"
   echo "Searching caches for closed PR #${PR_NUMBER} (${ref})..."
   list_cache_records "${encoded_ref}"
   while IFS= read -r record; do
-    cache_id="$(jq -er '.id | numbers' <<<"${record}")"
-    cache_ref="$(jq -er '.ref | strings' <<<"${record}")"
+    cache_id="$(j id <<<"${record}")"
+    cache_ref="$(j ref <<<"${record}")"
     [[ "${cache_ref}" == "${ref}" ]] || {
       echo "::warning::Skipping cache ${cache_id} with unexpected ref ${cache_ref}" >&2
       continue
@@ -132,8 +171,8 @@ else
   list_cache_records
 
   while IFS= read -r record; do
-    cache_id="$(jq -er '.id | numbers' <<<"${record}")"
-    cache_ref="$(jq -er '.ref | strings' <<<"${record}")"
+    cache_id="$(j id <<<"${record}")"
+    cache_ref="$(j ref <<<"${record}")"
     if [[ "${cache_ref}" =~ ^refs/pull/([0-9]+)/merge$ ]]; then
       pr_num="${BASH_REMATCH[1]}"
       if ! grep -Fqx "${pr_num}" "${tmp_dir}/open_prs"; then
