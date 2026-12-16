@@ -11,7 +11,9 @@ tags:
 - hf
 - hub
 - huggingface
----# HF Hub Collections API
+---
+
+# HF Hub Collections API
 
 Trigger when: user asks about curating HF resources into lists, creating collections, managing collection items, or organizing models/datasets/Spaces/papers by theme.
 
