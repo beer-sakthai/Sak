@@ -267,3 +267,41 @@ class TestSnapshotRollback:
         assert snap is not None
         assert snap.session_data == {"session": "data"}
         assert "fs-snap-1" in store.list_checkpoints()
+
+
+class TestEvolutionConfigDefaults:
+    """Lock in the dead-code cleanup in evolution/core/config.py.
+
+    ``_DEFAULT_HF_ROUTER_MODEL`` (reading the ``HF_ROUTER_MODEL`` env var) and
+    the ``_discover_hermes_agent_path`` alias were defined but referenced
+    nowhere in the repo. The ``HF_ROUTER_MODEL`` knob must not leak into any
+    model default, the remaining ``EVO_*`` knobs keep working, and the dead
+    module attributes stay removed.
+    """
+
+    def test_hf_router_env_does_not_leak_into_model_defaults(self, monkeypatch, tmp_path):
+        import evolution.core.config as evo_config
+
+        monkeypatch.setenv("HF_ROUTER_MODEL", "huggingface/dead-router-model")
+        for var in ("EVO_MODEL", "EVO_OPTIMIZER_MODEL", "EVO_EVAL_MODEL", "EVO_JUDGE_MODEL"):
+            monkeypatch.delenv(var, raising=False)
+        cfg = EvolutionConfig(agent_repo_path=tmp_path)
+        models = (cfg.optimizer_model, cfg.eval_model, cfg.judge_model)
+        assert all("dead-router-model" not in model for model in models)
+        # With no per-role override, every role shares one default.
+        assert len(set(models)) == 1
+        assert not hasattr(evo_config, "_DEFAULT_HF_ROUTER_MODEL")
+
+    def test_per_role_env_overrides_apply(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("EVO_OPTIMIZER_MODEL", "ollama_chat/optimizer-x")
+        monkeypatch.setenv("EVO_EVAL_MODEL", "ollama_chat/eval-x")
+        monkeypatch.setenv("EVO_JUDGE_MODEL", "ollama_chat/judge-x")
+        cfg = EvolutionConfig(agent_repo_path=tmp_path)
+        assert cfg.optimizer_model == "ollama_chat/optimizer-x"
+        assert cfg.eval_model == "ollama_chat/eval-x"
+        assert cfg.judge_model == "ollama_chat/judge-x"
+
+    def test_unused_hermes_discovery_alias_is_gone(self):
+        import evolution.core.config as evo_config
+
+        assert not hasattr(evo_config, "_discover_hermes_agent_path")
