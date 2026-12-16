@@ -587,7 +587,7 @@ def sync_persona_documentation(counts: dict[str, int]) -> None:
         )
         bp_text = re.sub(
             r"Overlay Root\*\*: \[.*\]\(.*\) \(\d+ specialized `Sak[A-Za-z]+-\*` skills\)",
-            f"Overlay Root**: [`personas/{p}/skills/`](file:///home/sak/Sak/personas/{p}/skills) ({counts[p]} specialized `Sak{p.capitalize()}-*` skills)",
+            f"Overlay Root**: [`personas/{p}/skills/`](./skills) ({counts[p]} specialized `Sak{p.capitalize()}-*` skills)",
             bp_text,
         )
         bp_text = re.sub(
