@@ -9,6 +9,7 @@ all provider-specific concerns out of the orchestration loop.
 from __future__ import annotations
 
 import os
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -335,7 +336,16 @@ def _build_opencode_client() -> Any:
     except AuthError as exc:
         raise AgentError(str(exc)) from exc
 
-    return _openai_compat_client(api_base, api_key)
+    client = _openai_compat_client(api_base, api_key)
+    # OpenCode Go rejects requests without a stable per-conversation session ID
+    # and asks third-party agents to identify themselves. One client serves one
+    # run_agent() call, i.e. one conversation, so a fresh ID per client is stable
+    # for every request of that conversation.
+    client.headers["x-opencode-session"] = os.environ.get("SAKTHAI_OPENCODE_SESSION") or str(
+        uuid.uuid4()
+    )
+    client.headers["User-Agent"] = "sakthai-agent/2.0"
+    return client
 
 
 def build_client(provider: str, client: Any | None) -> Any:

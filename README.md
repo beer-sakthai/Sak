@@ -21,7 +21,7 @@
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/subprojects.yml?query=branch%3Amain"><img alt="Sub-project tests" src="https://github.com/beer-sakthai/Sak/actions/workflows/subprojects.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/pylint.yml?query=branch%3Amain"><img alt="Pylint" src="https://github.com/beer-sakthai/Sak/actions/workflows/pylint.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/multi-lint-action.yml?query=branch%3Amain"><img alt="Multi-Linter" src="https://github.com/beer-sakthai/Sak/actions/workflows/multi-lint-action.yml/badge.svg?branch=main"></a>
-  <a href=".github/workflows/ci.yml"><img alt="Coverage: at least 96%, enforced in CI" src="https://img.shields.io/badge/coverage-%E2%89%A596%25%20enforced-16A34A"></a>
+  <a href=".github/workflows/ci.yml"><img alt="Coverage: at least 98%, enforced in CI" src="https://img.shields.io/badge/coverage-%E2%89%A598%25%20enforced-16A34A"></a>
   <br>
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/bandit.yml?query=branch%3Amain"><img alt="Bandit" src="https://github.com/beer-sakthai/Sak/actions/workflows/bandit.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml?query=branch%3Amain"><img alt="CodeQL" src="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
@@ -50,7 +50,7 @@
 | **Interactive TUI** | Live Textual terminal (`sak chat --tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| **Test Quality** | 344 pytest files (`tests/`, 6,296 tests collected) + 29 dashboard suites | `🟢 PASS (≥96%)` | Enforced strict coverage floor (`--cov-fail-under=96`) |
+| **Test Quality** | 344 pytest files (`tests/`, 6,297 tests collected) + 29 dashboard suites | `🟢 PASS (≥98%)` | Enforced strict coverage floor (`--cov-fail-under=98`) |
 | **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
@@ -110,7 +110,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (344 pytest files, 6,296 tests collected + 29 dashboard suites, coverage floor ≥ 96%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (344 pytest files, 6,297 tests collected + 29 dashboard suites, coverage floor ≥ 98%).
 
 ---
 
@@ -498,7 +498,7 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (344 files, 6,296 tests collected; coverage floor ≥ 96% across Python 3.11 & 3.12)
+tests/                         Pytest suite (344 files, 6,297 tests collected; coverage floor ≥ 98% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
 .github/workflows/             150 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
@@ -513,7 +513,7 @@ Install dependencies and run validation checks:
 
 ```bash
 uv sync --all-extras --dev
-make test                                      # run full pytest suite (enforces >=96% coverage)
+make test                                      # run full pytest suite (enforces >=98% coverage)
 cd apps/sak_agent_dashboard && npm test        # run dashboard Vitest suite (29 suites, Vitest 5)
 make lint                                      # run Ruff linter & formatter checks
 uv run mypy personas/sakthai                   # run strict type checker
