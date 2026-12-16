@@ -21,6 +21,10 @@ jobs:
   cleanup-cache:
     name: Purge closed PR caches
     runs-on: ubuntu-latest
+    # pull_request events from forks run with a read-only token, so cache
+    # deletion 403s there no matter what permissions are declared. Only
+    # same-repo PRs (and manual dispatch) can actually purge caches.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       actions: write
       contents: read
