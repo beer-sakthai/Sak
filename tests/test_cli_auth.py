@@ -197,7 +197,7 @@ def test_codex_and_opencode_provider_detection_and_run_dispatch(
     assert client_oc.headers["User-Agent"] == "sakthai-agent/2.0"
     client_oc.close()
     other = build_client("opencode-go", None)
-    assert other.headers["x-opencode-session"] != session_id  # one ID per conversation
+    assert other.headers["x-opencode-session"] == session_id  # stable across clients/turns
     other.close()
     monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", "fixed-session")
     pinned = build_client("opencode-go", None)

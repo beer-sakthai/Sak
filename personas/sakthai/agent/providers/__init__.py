@@ -329,6 +329,9 @@ def _build_codex_client() -> Any:
     return client
 
 
+_OPENCODE_SESSION_ID = str(uuid.uuid4())
+
+
 def _build_opencode_client() -> Any:
     """Build an httpx client for OpenCode Zen/Go endpoints."""
     try:
@@ -338,11 +341,11 @@ def _build_opencode_client() -> Any:
 
     client = _openai_compat_client(api_base, api_key)
     # OpenCode Go rejects requests without a stable per-conversation session ID
-    # and asks third-party agents to identify themselves. One client serves one
-    # run_agent() call, i.e. one conversation, so a fresh ID per client is stable
-    # for every request of that conversation.
-    client.headers["x-opencode-session"] = os.environ.get("SAKTHAI_OPENCODE_SESSION") or str(
-        uuid.uuid4()
+    # and asks third-party agents to identify themselves. run_agent() builds a
+    # fresh client every call, so the ID lives at process level: every turn of a
+    # chat REPL (and every request within a run) shares it.
+    client.headers["x-opencode-session"] = (
+        os.environ.get("SAKTHAI_OPENCODE_SESSION") or _OPENCODE_SESSION_ID
     )
     client.headers["User-Agent"] = "sakthai-agent/2.0"
     return client
