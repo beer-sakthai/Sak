@@ -54,6 +54,22 @@ def test_comfyui_output_redacts_credentials(capsys) -> None:
     assert "***REDACTED***" in captured.err
 
 
+def test_comfyui_log_redacts_url_userinfo(capsys) -> None:
+    common = runpy.run_path(
+        str(SAKSEE_SKILLS_ROOT / "SakSee-comfyui" / "scripts" / "_common.py"),
+        run_name="saksee_comfyui_common",
+    )
+
+    userinfo = ":".join(("sample-user", "sample-pass"))
+    common["log"](f"request failed for https://{userinfo}@example.com/path")
+
+    captured = capsys.readouterr()
+    assert "sample-user" not in captured.err
+    assert "sample-pass" not in captured.err
+    assert "example.com/path" in captured.err
+    assert "***REDACTED***" in captured.err
+
+
 def test_maps_output_redacts_precise_location(capsys) -> None:
     maps = runpy.run_path(
         str(SKILLS_ROOT / "SakKing-maps" / "scripts" / "maps_client.py"),
