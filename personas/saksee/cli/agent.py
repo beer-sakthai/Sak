@@ -650,7 +650,7 @@ def mcp_registry_check(persona: str | None, out: OutputContext) -> None:
         else contextlib.nullcontext()
     )
     with ctx_mgr:
-        specs = load_server_specs()
+        specs = load_server_specs(persona=persona)
 
     problems = check_configured_servers([s.name for s in specs], servers=cached)
     payload = [

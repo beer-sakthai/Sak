@@ -1,0 +1,20 @@
+{
+  "_comment": "Shared baseline MCP servers: every persona inherits these (personas/<name>/config/mcp.json adds to them, never repeats or removes them). Merged below each persona's own manifest by mcp/servers.py:load_server_specs when a persona is active. Remote docs servers only; keep persona-specific servers in the persona's own file.",
+  "mcpServers": {
+    "microsoft-learn": {
+      "url": "https://learn.microsoft.com/api/mcp",
+      "tools": [
+        "microsoft_docs_search",
+        "microsoft_code_sample_search",
+        "microsoft_docs_fetch"
+      ]
+    },
+    "gemini-api-docs": {
+      "url": "https://gemini-api-docs-mcp.dev",
+      "tools": [
+        "gemini_search_docs",
+        "gemini_get_doc"
+      ]
+    }
+  }
+}

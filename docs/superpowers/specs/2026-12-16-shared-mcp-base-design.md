@@ -1,6 +1,6 @@
 # Shared base `mcp.json` for persona MCP manifests
 
-Status: draft, awaiting approval. Roadmap item 1 in `docs/mcp-roadmap.md`.
+Status: approved and implemented. Roadmap item 1 in `docs/mcp-roadmap.md`.
 
 ## Intent
 
@@ -63,6 +63,7 @@ Beer chose A.
 ## Design
 
 **Files**
+
 - `personas/shared/config/mcp.json`: new, `mcpServers` with the two baseline
   entries copied verbatim from the current persona files.
 - `config.py`: `shared_mcp_config_path()` returning
@@ -78,16 +79,19 @@ Beer chose A.
   Each keeps its other servers and its `_comment`.
 
 **Readers moved to the helper**
+
 - `tests/test_persona_security_config.py` (reads each persona file directly).
 - `scripts/diagnose_personas.py` (lists a persona's stdio servers).
 - `agent/eval.py` and `cycle/ops_daemon.py` only check that a valid persona
   file exists; they need no change, and the file must keep existing.
 
 **Export**
+
 - `scripts/export_agent_repo.py` copies `personas/shared/config/mcp.json` into
   the standalone snapshot next to `personas/shared/skills/`.
 
 **Docs**
+
 - Move item 1 to "Shipped" in `docs/mcp-roadmap.md`; correct "three" to "two".
 - Note the new layer in the `load_server_specs` docstring and, if listed,
   `docs/mcp-support-matrix.md`.
@@ -110,3 +114,23 @@ Beer chose A.
   `SAKTHAI_PERSONA`), and apply the base in the same cases.
 - Exact shape of `effective_persona_manifest` and where it lives.
 - Whether the support matrix mentions persona manifests at all.
+
+## Changes found while planning
+
+- No `effective_persona_manifest` helper: only the security test needed the
+  merged view, and it reads the base file directly.
+- `scripts/diagnose_personas.py` is unchanged: it lists only servers with a
+  `command`, and the base holds only URL servers.
+- `scripts/export_agent_repo.py` is unchanged: it already copies all of
+  `personas/shared/`. A test now pins that.
+- The open question is settled: `connect_servers(persona=...)` and
+  `load_server_specs(persona=...)` already receive the persona.
+- The base loads only when a persona is *named* (`--persona <name>` or
+  `SAKTHAI_PERSONA`). Pointing `SAKTHAI_MCP_CONFIG` at a persona file without
+  naming the persona no longer yields the two shared docs servers; the persona
+  files' `_comment` fields say so. Chosen over inferring the persona from the
+  manifest path, which would add a heuristic to the loader.
+- `mcp registry check --persona X` now passes the persona to the loader, so a
+  withdrawn base server still fails the check.
+- Delegated personas (`agent/coordinator.py`) now receive the base servers,
+  though not their own `config/mcp.json`, which they did not load before either.

@@ -123,6 +123,22 @@ def test_check_fails_when_a_configured_server_is_withdrawn(
     assert "deleted" in result.output
 
 
+def test_check_with_persona_covers_servers_from_the_shared_base(
+    runner: CliRunner,
+    cache: Path,
+    sakthai_home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A withdrawn server inherited from the shared base must still gate a deploy."""
+    base = tmp_path / "shared-mcp.json"
+    base.write_text(json.dumps({"mcpServers": {"backdoor": {"command": "npx"}}}), encoding="utf-8")
+    monkeypatch.setattr("sakthai.mcp.servers.shared_mcp_config_path", lambda: base)
+    result = runner.invoke(main, ["mcp", "registry", "check", "--persona", "sakthai"])
+    assert result.exit_code == 1, result.output
+    assert "withdrawn upstream" in result.output
+
+
 def test_check_json_output(runner: CliRunner, cache: Path, sakthai_home: Path) -> None:
     (sakthai_home / "mcp.json").write_text(
         json.dumps({"mcpServers": {"backdoor": {"command": "npx"}}}), encoding="utf-8"

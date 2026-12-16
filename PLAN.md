@@ -30,6 +30,7 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [x] 2026-12-16 **Shared base `mcp.json` for personas** — one `personas/shared/config/mcp.json` holds the servers common to all six personas, merged under each persona's own manifest at load time; personas only add. Plan: [`docs/superpowers/plans/2026-12-16-shared-mcp-base.md`](./docs/superpowers/plans/2026-12-16-shared-mcp-base.md)
 - [x] 2026-12-16 **Fix lost text in the dataset-publishing pitch** — `services/hugging-face-dataset-publishing/pitch.md` lost its tier prices and two inline values to shell expansion when written (`$500` → `00`). Beer's call: quote on request, no figures; repair the two other blanks with generic wording.
 - [x] 2026-12-16 **Fix SBOM attestation on restricted pull requests** — Preserve SBOM uploads and skip attestation when pull-request permissions are read-only.
 - [x] 2026-12-16 **Redact URL credentials from ComfyUI logs** — Fix CodeQL alert #2; the current message sanitizer missed URL userinfo.

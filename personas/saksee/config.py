@@ -89,6 +89,11 @@ def persona_mcp_config_path(persona: str) -> Path:
     return PERSONAS_DIR / persona / "config" / "mcp.json"
 
 
+def shared_mcp_config_path() -> Path:
+    """Baseline MCP manifest every persona inherits: ``personas/shared/config/mcp.json``."""
+    return PERSONAS_DIR / "shared" / "config" / "mcp.json"
+
+
 def persona_model_defaults(persona: str) -> tuple[str | None, str | None]:
     """PERSONA's preferred ``(provider, model)`` from its own ``config/config.yaml``.
 
