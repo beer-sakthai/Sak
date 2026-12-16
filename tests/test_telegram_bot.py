@@ -372,3 +372,81 @@ def test_every_registered_handler_except_help_enforces_authorization(
             f"Registered Telegram handler {callback!r} did not refuse unauthorized user"
         )
         assert ran == []
+
+
+def test_same_chat_runs_are_serialized(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two quick messages from one chat must not run (and open the DB) concurrently."""
+    import threading
+    import time
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    active = 0
+    peak = 0
+    guard = threading.Lock()
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with guard:
+            active -= 1
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    context = _Context()
+
+    async def both() -> None:
+        await asyncio.gather(
+            bot._reply_with_agent_result(_Update(999, text="a"), context, "a"),
+            bot._reply_with_agent_result(_Update(999, text="b"), context, "b"),
+        )
+
+    asyncio.run(both())
+
+    assert peak == 1
+
+
+def test_database_lock_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sqlite lock error must reach the user as a reply, not escape the handler."""
+    import sqlite3
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    update = _Update(999, text="hello")
+    asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
+
+    assert len(update.message.replies) == 1
+    assert "database is locked" in update.message.replies[0]
+
+
+def test_each_chat_gets_its_own_opencode_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two chats must not share an OpenCode session; one chat keeps its ID across messages."""
+    from sakthai.agent.providers import _OPENCODE_SESSION
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1,2")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    seen: dict[int, list[str | None]] = {1: [], 2: []}
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        seen[int(task)].append(_OPENCODE_SESSION.get())
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    context = _Context()
+
+    async def go() -> None:
+        for chat in (1, 2, 1):
+            await bot._reply_with_agent_result(_Update(chat, text=str(chat)), context, str(chat))
+
+    asyncio.run(go())
+
+    assert seen[1][0] == seen[1][1] and seen[1][0] is not None
+    assert seen[2][0] is not None and seen[2][0] != seen[1][0]

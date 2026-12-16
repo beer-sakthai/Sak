@@ -408,6 +408,30 @@ async def test_agent_call_non_tool_call_event(monkeypatch: pytest.MonkeyPatch) -
 
 
 @pytest.mark.asyncio
+async def test_tui_turns_share_one_opencode_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every turn of one TUI session must send the same OpenCode session ID."""
+    from sakthai.agent.providers import _OPENCODE_SESSION
+
+    seen: list[str | None] = []
+
+    def _fake(task: str, **kwargs: Any) -> AgentResult:
+        seen.append(_OPENCODE_SESSION.get())
+        return AgentResult(text=task, iterations=1, stop_reason="end")
+
+    monkeypatch.setattr(tui_mod, "run_agent", _fake)
+    app = _app()
+    async with app.run_test() as pilot:
+        for turn in ("one", "two"):
+            done = _patch_completion_probe(app)
+            app._submit(turn)
+            await _wait_for_completion(pilot, done)
+    app.store.close()
+
+    assert len(seen) == 2
+    assert seen[0] is not None and seen[0] == seen[1]
+
+
+@pytest.mark.asyncio
 async def test_tool_call_widget_lifecycle() -> None:
     app = _app()
     async with app.run_test() as pilot:
