@@ -43,6 +43,9 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "@launchdarkly/js-server-sdk-common": {
+      "semver": "^7.8.6"
+    },
     "minimatch": "^11.0.1",
     "postcss": "$postcss",
     "sharp": "^0.35.5"

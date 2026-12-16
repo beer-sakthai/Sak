@@ -2551,7 +2551,7 @@ requires-dist = [
     { name = "click", specifier = ">=8.4.2,<9.0" },
     { name = "google-antigravity", marker = "extra == 'antigravity'", specifier = ">=0.1.23" },
     { name = "google-genai", specifier = ">=3.2.0" },
-    { name = "httpx", specifier = ">=0.20.0" },
+    { name = "httpx", specifier = ">=0.20.0,<0.29" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.165.10" },
     { name = "launchdarkly-ai-claude-messages", marker = "python_full_version >= '3.12'", specifier = ">=1.1.0" },
     { name = "launchdarkly-ai-server", extras = ["otel"], marker = "python_full_version >= '3.12'", specifier = ">=1.1.0" },
