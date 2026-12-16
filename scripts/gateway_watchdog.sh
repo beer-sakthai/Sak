@@ -29,7 +29,7 @@
 
 set -uo pipefail
 
-REPO_ROOT="${REPO_ROOT:-/home/sak/Sak}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 GATEWAY_HOST="${GATEWAY_HOST:-127.0.0.1}"
 GATEWAY_PORT="${GATEWAY_PORT:-8080}"
 HEALTH_URL="http://${GATEWAY_HOST}:${GATEWAY_PORT}/health"
