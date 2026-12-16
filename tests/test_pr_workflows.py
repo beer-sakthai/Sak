@@ -25,19 +25,12 @@ PR_SETUP_WORKFLOW_FILES = [
     "git-pr-release.yml",
     "reusable-comment-pr.yml",
     "reusable-manual-approval-gate.yml",
-    "auto-merge-bot.yml",
     "merge-pr-action.yml",
     "merge-pr.yml",
     "automerge-pr.yml",
     "auto-label-merge-conflicts.yml",
     "self-approve.yml",
     "automated-pr-maintenance.yml",
-    "dependabot-auto-merge.yml",
-    "dependabot-auto-merge-cli.yml",
-    "dependabot-automerge.yml",
-    "dependabot-fetch-metadata.yml",
-    "dependabot-helper.yml",
-    "dependabot-issue.yml",
     "safe-dependabot.yml",
     "auto-reviewer-assign.yml",
 ]
@@ -146,22 +139,19 @@ def test_skipped_workflows_unblocked() -> None:
         "dependabot-lockfile-fixer.yml must be restricted to Dependabot PRs"
     )
 
-    # 4. dependabot workflows have repo-scoped job if without blocking non-dependabot PRs
-    dependabot_files = [
-        "dependabot-fetch-metadata.yml",
-        "dependabot-issue.yml",
-        "dependabot-automerge.yml",
-        "dependabot-auto-merge.yml",
-        "enable-automerge-dependabot.yml",
-    ]
-    for filename in dependabot_files:
-        data = yaml.safe_load((WORKFLOWS_DIR / filename).read_text(encoding="utf-8"))
-        for job_def in data["jobs"].values():
-            if isinstance(job_def, dict) and "if" in job_def:
-                job_if = job_def["if"]
-                assert not job_if.strip().startswith(
-                    "github.event.pull_request.user.login == 'dependabot[bot]'"
-                ), f"{filename} job if must allow repository PRs to execute verification"
+
+def test_labeler_runs_on_pull_request_and_skips_forks() -> None:
+    """labeler.yml labels every same-repo PR (Dependabot's included) without
+    pull_request_target; fork PRs, whose token is read-only, are skipped."""
+    data = yaml.safe_load((WORKFLOWS_DIR / "labeler.yml").read_text(encoding="utf-8"))
+    on = data.get("on", data.get(True))
+    assert set(on) == {"pull_request", "workflow_dispatch"}
+    job = data["jobs"]["labeler"]
+    assert job["if"] == (
+        "github.event_name == 'workflow_dispatch' || "
+        "github.event.pull_request.head.repo.full_name == github.repository"
+    )
+    assert job["permissions"] == {"contents": "read", "pull-requests": "write"}
 
 
 def test_labeler_and_conflict_resolver_configs() -> None:
@@ -179,9 +169,11 @@ def test_labeler_and_conflict_resolver_configs() -> None:
         "tests",
         "security",
         "dependencies",
+        "ready-for-beer",
     }
     for label in expected_labels:
         assert label in labeler_data, f"Missing expected label '{label}' in .github/labeler.yml"
+    assert labeler_data["ready-for-beer"] == [{"changed-files": [{"any-glob-to-any-file": ["**"]}]}]
 
     conflict_path = REPO_ROOT / ".github" / "conflict-resolver.yml"
     assert conflict_path.is_file()
@@ -191,35 +183,6 @@ def test_labeler_and_conflict_resolver_configs() -> None:
     )
     assert "apps/sak_agent_dashboard" in conflict_text
     assert "tests/" in conflict_text
-
-
-def test_dependabot_automerge_gates_on_event_actor() -> None:
-    """dependabot-automerge.yml must not process Dependabot PR actions
-    unless github.actor is dependabot[bot].
-
-    A dependabot PR's later synchronize events are frequently triggered by other
-    automation (branch auto-update bots re-pushing a base-branch merge), so gating
-    only on the PR author invokes the action in a context it is unintended to run in.
-    """
-    data = yaml.safe_load((WORKFLOWS_DIR / "dependabot-automerge.yml").read_text(encoding="utf-8"))
-    check_step = next(
-        step for step in data["jobs"]["automerge"]["steps"] if step.get("id") == "check"
-    )
-    env_values = " ".join(check_step.get("env", {}).values())
-    assert "github.actor" in env_values, (
-        "dependabot-automerge.yml's eligibility check must read github.actor"
-    )
-    run_script = check_step["run"]
-    assert "EVENT_ACTOR" in run_script and "dependabot[bot]" in run_script, (
-        "dependabot-automerge.yml's eligibility check must require the event "
-        "actor, not just the PR author, to be dependabot[bot]"
-    )
-    label_step = next(
-        step
-        for step in data["jobs"]["automerge"]["steps"]
-        if "ready-for-beer" in step.get("run", "")
-    )
-    assert label_step.get("if") == "steps.check.outputs.is_dependabot == 'true'"
 
 
 def test_pr_comment_trigger_steps_never_red_the_run() -> None:

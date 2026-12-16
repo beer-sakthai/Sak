@@ -14,17 +14,6 @@
 rules:
   dangerous-triggers:
     ignore:
-      # labeler.yml is the *safe* shape of pull_request_target, not the unsafe
-      # one this audit is aimed at. The danger in pull_request_target is that it
-      # runs with a write-scoped token against a ref the PR author controls —
-      # which requires checking out the PR head. labeler.yml has no checkout
-      # step at all: it runs actions/labeler, which reads .github/labeler.yml
-      # from the *base* ref. Attacker-controlled code is never executed.
-      #
-      # It has to be pull_request_target rather than pull_request so that PRs
-      # from forks can be labelled; a plain pull_request trigger gets a
-      # read-only token there and the labelling silently no-ops.
-      - labeler.yml
       # github-ci-bot.yml acts as a chat command bot on issues and pull requests
       # without checking out untrusted code or executing attacker scripts.
       - github-ci-bot.yml
