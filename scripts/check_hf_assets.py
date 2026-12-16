@@ -13,7 +13,8 @@ def _hf_token() -> str:
         return token
     token_file = os.path.expanduser("~/.cache/huggingface/token")
     if os.path.exists(token_file):
-        return open(token_file).read().strip()
+        with open(token_file) as f:
+            return f.read().strip()
     raise SystemExit(
         "No Hugging Face token found. Set HF_TOKEN or create ~/.cache/huggingface/token."
     )
