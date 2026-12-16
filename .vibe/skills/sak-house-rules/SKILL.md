@@ -1,6 +1,6 @@
 ---
 name: sak-house-rules
-description: Load when operating in the beer-sakthai/Sak repository (House of Sak). Summarizes the repo's binding conventions — setup, layout, code style, tests, PR rules, security — so Vibe follows them without re-reading AGENTS.md every time. AGENTS.md remains the source of truth on conflict.
+description: Use when working in the beer-sakthai/Sak repository and needing House of Sak setup, layout, testing, pull-request, or security conventions.
 ---
 
 # House of Sak — Vibe working rules
