@@ -199,3 +199,16 @@ def test_shell_scripts_do_not_require_jq() -> None:
         src = (REPO_ROOT / rel).read_text(encoding="utf-8")
         body = "\n".join(line for line in src.splitlines() if not line.lstrip().startswith("#"))
         assert "jq " not in body and "jq\n" not in body and " jq" not in body, rel
+
+
+def test_shell_scripts_have_no_hardcoded_home_paths() -> None:
+    """scripts/*.sh must derive paths from their own location, not /home/<user>."""
+    for sh in list((REPO_ROOT / "scripts").glob("*.sh")) + list(
+        (REPO_ROOT / "scripts" / "ci").glob("*.sh")
+    ):
+        body = "\n".join(
+            line
+            for line in sh.read_text(encoding="utf-8").splitlines()
+            if not line.lstrip().startswith("#")
+        )
+        assert "/home/sak" not in body and "file:///home" not in body, sh.name
