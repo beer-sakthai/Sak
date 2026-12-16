@@ -129,18 +129,15 @@ class ResilientWebFetcher:
         }
 
     def _fetch_fallback(self, url: str, timeout: float = 15.0) -> dict[str, Any]:
-        # Fallback engine: alternate sanitized reader / markdown converter mode
-        parsed = urllib.parse.urlparse(url)
-        clean_target = f"{parsed.netloc}{parsed.path}"
-        fallback_content = (
-            f"# Reader Fallback Mode ({parsed.netloc})\n"
-            f"Source URL: {url}\n\n"
-            f"Extracted sanitized content summary for {clean_target}."
-        )
+        # No alternate reader backend is configured, so there is nothing to fetch.
+        # Say so: an invented "extracted content" with status 200 made a failed
+        # fetch look like a success. The engine name stays for existing callers.
         return {
-            "status": 200,
+            "status": 503,
             "engine": "reader_fallback",
-            "content": fallback_content,
+            "content": "",
+            "degraded": True,
+            "note": "No alternate reader is configured; nothing was fetched.",
         }
 
     def fetch(
@@ -158,6 +155,13 @@ class ResilientWebFetcher:
             res = self._fetch_fallback(url, timeout=timeout)
             res["url"] = url
             res["domain_state"] = state
+            if res.get("degraded"):
+                res["note"] = (
+                    f"Circuit breaker is OPEN for {domain}; the request was not attempted."
+                    if state == "OPEN"
+                    else "force_fallback was set but no alternate reader is configured; "
+                    "retry without it."
+                )
             return res
 
         try:
@@ -183,6 +187,8 @@ class ResilientWebFetcher:
             fallback_res["url"] = url
             fallback_res["domain_state"] = self.cb.get_state(domain)
             fallback_res["primary_error"] = str(exc)
+            if fallback_res.get("degraded"):
+                fallback_res["status"] = status_code  # the real failure, not a made-up 200
             return fallback_res
 
 

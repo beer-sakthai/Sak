@@ -1665,6 +1665,13 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
         timeout=timeout,
         allow_private=_allow_private_urls(store),
     )
+    if result.get("degraded"):
+        # Nothing was fetched. Raise so the call is reported as an error, not as a
+        # JSON "success" the model could mistake for page content.
+        detail = f"status {result.get('status')}, circuit {result.get('domain_state')}"
+        if result.get("primary_error"):
+            detail += f": {result['primary_error']}"
+        raise RuntimeError(f"Could not fetch {url} ({detail}). {result.get('note', '')}".strip())
     # The page text is attacker-controlled: wrap it in the same boundary tags
     # read_url_content uses, so an injected instruction stays marked as data.
     if isinstance(result.get("content"), str):
@@ -2988,8 +2995,9 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="web_fetch_resilient",
         description=(
-            "Fetch web content with automatic domain rate-limit circuit breaking, retry backoff, "
-            "and dual-engine fallback (primary HTTP engine + reader/markdown fallback)."
+            "Fetch web content over HTTP with per-domain rate-limit circuit breaking. If the "
+            "fetch fails or the domain's circuit is open, the call returns an error; no "
+            "alternate reader is configured, so there is no substitute page text."
         ),
         input_schema={
             "type": "object",
@@ -3000,7 +3008,10 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "force_fallback": {
                     "type": "boolean",
-                    "description": "Bypass primary engine and use reader fallback engine directly.",
+                    "description": (
+                        "Skip the primary engine. No alternate reader is configured, so this "
+                        "always returns an error; leave it unset."
+                    ),
                     "default": False,
                 },
                 "timeout": {
