@@ -1,5 +1,5 @@
 {
-  "_comment": "SakJules — Master of Automation & CI/CD. Load with SAKTHAI_MCP_CONFIG=personas/sakjules/config/mcp.json. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json.",
+  "_comment": "SakJules — Master of Automation & CI/CD. Load with SAKTHAI_MCP_CONFIG=personas/sakjules/config/mcp.json. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
   "mcpServers": {
     "github": {
       "command": "npx",

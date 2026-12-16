@@ -1,5 +1,5 @@
 {
-  "_comment": "SakSit — Master of Social Media. Image/video generation via Hugging Face Spaces (mcp-hfspace). Swap the Space ids for your preferred models. Spawned servers do not inherit HF_TOKEN or any other host secret (docs/security-hardening.md, finding 2). Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json.",
+  "_comment": "SakSit — Master of Social Media. Image/video generation via Hugging Face Spaces (mcp-hfspace). Swap the Space ids for your preferred models. Spawned servers do not inherit HF_TOKEN or any other host secret (docs/security-hardening.md, finding 2). Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
   "mcpServers": {
     "hf-media": {
       "command": "npx",

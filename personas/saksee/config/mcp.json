@@ -1,5 +1,5 @@
 {
-  "_comment": "SakSee — Master of Web. Load with SAKTHAI_MCP_CONFIG=personas/saksee/config/mcp.json. Tools surface namespaced as <server>__<tool>. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json.",
+  "_comment": "SakSee — Master of Web. Load with SAKTHAI_MCP_CONFIG=personas/saksee/config/mcp.json. Tools surface namespaced as <server>__<tool>. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
   "mcpServers": {
     "playwright": {
       "command": "npx",

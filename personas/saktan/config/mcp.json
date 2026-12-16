@@ -1,5 +1,5 @@
 {
-  "_comment": "SakTan — Keeper of Operations & Daily Flow. Load with SAKTHAI_MCP_CONFIG=personas/saktan/config/mcp.json. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json.",
+  "_comment": "SakTan — Keeper of Operations & Daily Flow. Load with SAKTHAI_MCP_CONFIG=personas/saktan/config/mcp.json. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
   "mcpServers": {
     "microsoft365": {
       "url": "https://microsoft365.mcp.claude.com/mcp",

@@ -125,3 +125,12 @@ Beer chose A.
   `personas/shared/`. A test now pins that.
 - The open question is settled: `connect_servers(persona=...)` and
   `load_server_specs(persona=...)` already receive the persona.
+- The base loads only when a persona is *named* (`--persona <name>` or
+  `SAKTHAI_PERSONA`). Pointing `SAKTHAI_MCP_CONFIG` at a persona file without
+  naming the persona no longer yields the two shared docs servers; the persona
+  files' `_comment` fields say so. Chosen over inferring the persona from the
+  manifest path, which would add a heuristic to the loader.
+- `mcp registry check --persona X` now passes the persona to the loader, so a
+  withdrawn base server still fails the check.
+- Delegated personas (`agent/coordinator.py`) now receive the base servers,
+  though not their own `config/mcp.json`, which they did not load before either.
