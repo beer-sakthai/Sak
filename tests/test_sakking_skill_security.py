@@ -73,6 +73,62 @@ def test_maps_output_redacts_precise_location(capsys) -> None:
     }
 
 
+def test_maps_output_redacts_location_aliases_and_links(capsys) -> None:
+    maps = runpy.run_path(
+        str(SKILLS_ROOT / "SakKing-maps" / "scripts" / "maps_client.py"),
+        run_name="sakking_maps_client",
+    )
+
+    maps["print_json"](
+        {
+            "query": "123 Private Lane",
+            "center_lat": 13.7563,
+            "center_lon": 100.5018,
+            "bounding_box": {
+                "south": 13.75,
+                "west": 100.5,
+                "north": 13.76,
+                "east": 100.51,
+                "min_lat": 13.75,
+                "max_lat": 13.76,
+            },
+            "maps_url": "https://maps.example/?query=13.7563,100.5018",
+            "directions_url": "https://maps.example/dir?origin=13.75,100.5",
+            "tags": {"addr:street": "Private Lane"},
+            "steps": [
+                {
+                    "instruction": "Turn right onto Private Lane",
+                    "road_name": "Private Lane",
+                }
+            ],
+        }
+    )
+
+    output = json.loads(capsys.readouterr().out)
+    assert output == {
+        "query": "[REDACTED]",
+        "center_lat": "[REDACTED]",
+        "center_lon": "[REDACTED]",
+        "bounding_box": {
+            "south": "[REDACTED]",
+            "west": "[REDACTED]",
+            "north": "[REDACTED]",
+            "east": "[REDACTED]",
+            "min_lat": "[REDACTED]",
+            "max_lat": "[REDACTED]",
+        },
+        "maps_url": "[REDACTED]",
+        "directions_url": "[REDACTED]",
+        "tags": {"addr:street": "[REDACTED]"},
+        "steps": [
+            {
+                "instruction": "[REDACTED]",
+                "road_name": "[REDACTED]",
+            }
+        ],
+    }
+
+
 def test_p5js_dependency_has_subresource_integrity() -> None:
     viewer = (SAKSEE_SKILLS_ROOT / "SakSee-p5js" / "templates" / "viewer.html").read_text()
 
