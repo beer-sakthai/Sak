@@ -18,6 +18,7 @@ Commands:
 import argparse
 import json
 import math
+import re
 import sys
 import time
 import urllib.error
@@ -144,11 +145,22 @@ OSRM_PROFILES = {
 
 SENSITIVE_OUTPUT_KEYS = {
     "address",
+    "bbox",
+    "boundingbox",
+    "coordinates",
+    "directions_url",
     "display_name",
+    "east",
+    "location",
     "lat",
     "latitude",
     "lon",
     "longitude",
+    "maps_url",
+    "north",
+    "query",
+    "south",
+    "west",
     "house_number",
     "road",
     "neighbourhood",
@@ -167,12 +179,24 @@ SENSITIVE_OUTPUT_KEYS = {
 # Output helpers
 # ---------------------------------------------------------------------------
 
+def _is_sensitive_output_key(key):
+    """Return whether a field name can contain a precise location."""
+    if not isinstance(key, str):
+        return False
+    normalized_key = key.lower()
+    return (
+        normalized_key in SENSITIVE_OUTPUT_KEYS
+        or normalized_key.startswith("addr:")
+        or re.search(r"(?:^|[^a-z])(?:lat|lon)(?:[^a-z]|$)", normalized_key) is not None
+    )
+
+
 def _redact_sensitive_data(value):
     """Return a copy with precise location and address fields removed."""
     if isinstance(value, dict):
         return {
             key: "[REDACTED]"
-            if isinstance(key, str) and key.lower() in SENSITIVE_OUTPUT_KEYS
+            if _is_sensitive_output_key(key)
             else _redact_sensitive_data(item)
             for key, item in value.items()
         }
