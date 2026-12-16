@@ -46,3 +46,10 @@ dependencies:
           - "**/package.json"
           - "**/package-lock.json"
           - ".github/dependabot.yml"
+
+# Every PR, Dependabot's included, is waiting on Beer's review. This replaced
+# five workflows that only added this label (PLAN.md §39 Phase 4).
+ready-for-beer:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**"
