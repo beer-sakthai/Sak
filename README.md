@@ -16,23 +16,23 @@
 ## ⚡ System Status Bar
 
 <p align="center">
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/beer-sakthai/Sak/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/dependency-audit.yml?query=branch%3Amain"><img alt="Dependency audit" src="https://github.com/beer-sakthai/Sak/actions/workflows/dependency-audit.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/subprojects.yml?query=branch%3Amain"><img alt="Sub-project tests" src="https://github.com/beer-sakthai/Sak/actions/workflows/subprojects.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/pylint.yml?query=branch%3Amain"><img alt="Pylint" src="https://github.com/beer-sakthai/Sak/actions/workflows/pylint.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/multi-lint-action.yml?query=branch%3Amain"><img alt="Multi-Linter" src="https://github.com/beer-sakthai/Sak/actions/workflows/multi-lint-action.yml/badge.svg?branch=main"></a>
-  <a href=".github/workflows/ci.yml"><img alt="Coverage: at least 96%, enforced in CI" src="https://img.shields.io/badge/coverage-%E2%89%A596%25%20enforced-16A34A"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/sakthai-ai/Sak/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/dependency-audit.yml?query=branch%3Amain"><img alt="Dependency audit" src="https://github.com/sakthai-ai/Sak/actions/workflows/dependency-audit.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/subprojects.yml?query=branch%3Amain"><img alt="Sub-project tests" src="https://github.com/sakthai-ai/Sak/actions/workflows/subprojects.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/pylint.yml?query=branch%3Amain"><img alt="Pylint" src="https://github.com/sakthai-ai/Sak/actions/workflows/pylint.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/multi-lint-action.yml?query=branch%3Amain"><img alt="Multi-Linter" src="https://github.com/sakthai-ai/Sak/actions/workflows/multi-lint-action.yml/badge.svg?branch=main"></a>
+  <a href=".github/workflows/ci.yml"><img alt="Coverage: at least 98%, enforced in CI" src="https://img.shields.io/badge/coverage-%E2%89%A598%25%20enforced-16A34A"></a>
   <br>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/bandit.yml?query=branch%3Amain"><img alt="Bandit" src="https://github.com/beer-sakthai/Sak/actions/workflows/bandit.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml?query=branch%3Amain"><img alt="CodeQL" src="https://github.com/beer-sakthai/Sak/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml?query=branch%3Amain"><img alt="Secret Scan" src="https://github.com/beer-sakthai/Sak/actions/workflows/secret-scan.yml/badge.svg?branch=main"></a>
-  <a href="https://securityscorecards.dev/viewer/?uri=github.com/beer-sakthai/Sak"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/beer-sakthai/Sak/badge"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/bandit.yml?query=branch%3Amain"><img alt="Bandit" src="https://github.com/sakthai-ai/Sak/actions/workflows/bandit.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/codeql.yml?query=branch%3Amain"><img alt="CodeQL" src="https://github.com/sakthai-ai/Sak/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sakthai-ai/Sak/actions/workflows/secret-scan.yml?query=branch%3Amain"><img alt="Secret Scan" src="https://github.com/sakthai-ai/Sak/actions/workflows/secret-scan.yml/badge.svg?branch=main"></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/sakthai-ai/Sak"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/sakthai-ai/Sak/badge"></a>
   <br>
   <a href="pyproject.toml"><img alt="Package version 2.8.0" src="https://img.shields.io/badge/package_version-2.8.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
   <a href="#-the-six-personas"><img alt="484 skills" src="https://img.shields.io/badge/skills-484%20on--disk-10B981"></a>
-  <a href="#-development--verification"><img alt="322 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-322%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
+  <a href="#-development--verification"><img alt="344 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-344%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
 
@@ -50,7 +50,7 @@
 | **Interactive TUI** | Live Textual terminal (`sak chat --tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| **Test Quality** | 322 pytest files (`tests/`, 5,773 tests collected) + 29 dashboard suites | `🟢 PASS (≥96%)` | Enforced strict coverage floor (`--cov-fail-under=96`) |
+| **Test Quality** | 344 pytest files (`tests/`) + 29 dashboard suites | `🟢 PASS (≥98%)` | Enforced strict coverage floor (`--cov-fail-under=98`) |
 | **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
@@ -110,7 +110,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (322 pytest files, 5,773 tests collected + 29 dashboard suites, coverage floor ≥ 96%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (344 pytest files + 29 dashboard suites, coverage floor ≥ 98%).
 
 ---
 
@@ -330,7 +330,7 @@ sakthai gateway chat "Audit PR" --model sakjules --stream  # interactive complet
 ### Quick install (new machine)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/beer-sakthai/Sak/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sakthai-ai/Sak/main/install.sh | bash
 ```
 
 `install.sh` installs [`uv`](https://docs.astral.sh/uv/) if it is missing, clones
@@ -351,13 +351,13 @@ Options: `install.sh --skip-setup`; `SAK_INSTALL_DIR`, `SAK_BRANCH` and
 # Sync the environment. The root pyproject.toml maps the installable package
 # directory to personas/sakthai/ ([tool.setuptools] package-dir), so this one
 # command provides both the `sakthai` and `sak` console scripts:
-uv sync --all-extras --dev
+uv sync --all-extras --group dev
 
 # Choose a provider, key and model (saved under ~/.sakthai/):
 uv run sak setup
 ```
 
-> **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --dev` (recommended) or `pip install -e .`.
+> **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --group dev` (recommended) or `pip install -e .`.
 
 ### Modern Agent CLI Experience (AGY, Claude Code & Gemini CLI Parity)
 
@@ -390,7 +390,7 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
 
 ### CLI Output Contract & Vibrant Rainbow UI (`sak.cli/v1`)
 
-The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 80 JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
+The `sak` / `sakthai` CLI adheres to a deterministic output contract across JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
 - **JSON Output Envelope (`--json`)**: Emits a `sak.cli/v1` envelope validated against `schemas/cli-envelope.schema.json` (including root Click usage/runtime errors when `--json` appears before `--`), with `--legacy-json` or `SAK_JSON_LEGACY=1` available to unwrap raw `data`:
 
@@ -428,7 +428,7 @@ sakthai chat --persona sakthai                             # start interactive c
 sak chat --tui --persona sakthai                           # start full-screen Textual TUI with live tool timers & risk modal
 sakthai quota status                                       # inspect Free-Tier Quota Sentinel limits & Pacific Time resets
 sakthai quota status --json                                # dump quota telemetry and remaining model tokens in JSON
-sakthai repo map                                           # repository coverage map across all 9 areas
+sakthai repo map                                           # repository coverage map across all 10 areas
 sakthai repo list --area eval                              # list registered tasks for scripts/training/eval
 sakthai repo run diagnose-personas --dry-run               # run safe registered script or task
 sakthai dashboard dev                                      # start Next.js agent dashboard dev server
@@ -479,7 +479,7 @@ cd apps/sak_agent_dashboard && npm ci && npm run dev
 ```text
 personas/sakthai/              Canonical installable Python package (agent, cli, cycle, memory, mcp, team, web)
 personas/<name>/               Persona overlays, skills (460 on-disk overlays), evolution, and configurations
-personas/shared/               Shared skills (3), shared config, and the canonical model roster
+personas/shared/               Shared skills (24), shared config, and the canonical model roster
 apps/sak_agent_dashboard/      Next.js 16 dashboard with embedded workflow engine (workflow_engine/)
 training/                      LoRA fine-tuning recipes, synthetic dataset generators, and Ollama serving
 evaluation_tasks/              Evaluation benchmarks, soul-following datasets, and scoring harnesses
@@ -498,12 +498,12 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (322 files, 5,773 tests collected; coverage floor ≥ 96% across Python 3.11 & 3.12)
+tests/                         Pytest suite (344 files; coverage floor ≥ 98% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
-.github/workflows/             175 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
+.github/workflows/             150 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
 
-> **The `library/` directory no longer exists.** It was superseded by `personas/shared/skills/` (the universal shared skill set).
+> Shared skills live in `personas/shared/skills/`; the old `library/` skill directory has been removed.
 
 ---
 
@@ -512,8 +512,8 @@ docs/                          Architecture, capabilities, operations, marketpla
 Install dependencies and run validation checks:
 
 ```bash
-uv sync --all-extras --dev
-make test                                      # run full pytest suite (enforces >=96% coverage)
+uv sync --all-extras --group dev
+make test                                      # run full pytest suite (enforces >=98% coverage)
 cd apps/sak_agent_dashboard && npm test        # run dashboard Vitest suite (29 suites, Vitest 5)
 make lint                                      # run Ruff linter & formatter checks
 uv run mypy personas/sakthai                   # run strict type checker
@@ -549,7 +549,7 @@ package-dir = {"sakthai" = "personas/sakthai"}
 ```
 
 The other five persona directories (`sakking`, `saksee`, `sakjules`, `saksit`,
-`saktan`) each carry a **full copy of the same package tree** — the same 163
+`saktan`) each carry a **full copy of the same package tree** — matching
 Python modules under `agent/`, `cli/`, `memory/`, `mcp/`, `gateway/`,
 `agent_platform/`, and so on. Only three files are content-pinned by CI
 (`agent/guardrails.py`, `web/server.py`, `agent/eval.py`), so a change to any
@@ -580,7 +580,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) | 20 design specifications that the plans above implement. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records — currently ADR-0001 on the six-persona package duplication. |
 | [`PLAN.md`](PLAN.md) | The repository-wide status table and milestone tracker. |
-| [`docs/audits/test-coverage-audit-2026-09-01.md`](docs/audits/test-coverage-audit-2026-09-01.md) | The most recent measured coverage audit: **96.21%** branch coverage, 191 uncovered statements, 156 partial branches. |
+| [`docs/audits/test-coverage-audit-2026-12-07.md`](docs/audits/test-coverage-audit-2026-12-07.md) | Latest coverage audit: re-measured branch coverage and remaining coverage work at the audited commit. |
 <!--END_SECTION:activity-->
 
 > **GitHub Releases exist from `v2.5.11` onward.** The 66 older tags (`v2.0.0`-`v2.5.10`) stay bare by the issue #70 policy. The package version is `2.8.0` (root `pyproject.toml`); release notes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
@@ -605,7 +605,7 @@ To maintain rock-solid reliability, security, and human-in-the-loop oversight ac
 
 1. **Maintainer Review & Manual Merge Only**: Automated agent merges via `gh pr merge`, auto-merge bots, or fast-forward triggers are strictly prohibited. Every Pull Request must be left open for maintainer review and manual merge by Beer (`beer-sakthai`).
 2. **Quality Gates & Preflight Checklist**:
-   - Pytest test suite with strict coverage floor ($\ge 96\%$).
+   - Pytest test suite with strict coverage floor ($\ge 98\%$).
    - Ruff linting, formatting, and import sorting (`make lint`).
    - Mypy static type verification on core (`uv run mypy personas/sakthai`).
    - Bandit security vulnerability scanning (`uv run bandit -c pyproject.toml -r personas/sakthai`).
