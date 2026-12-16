@@ -338,7 +338,7 @@ The most important cross-workflow risks are therefore: two different workflows m
 **Concurrency group(s):** `comment-router-${{ github.event.comment.id || github.event.issue.number }}`; `gemini-code-review-${{ github.event.issue.number }}-${{ (github.event.issue.pull_request && contains(github.event.comment.body, '/gemini-review') && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) && 'run' || github.event.comment.id }}`
 **Cancel-in-progress:** `false`; `true`
 **Risk:** LOW: queued writes are serialized rather than canceled
-**Write-capability markers:** `29:issues: write`; `30:pull-requests: write`; `44:pull-requests: write`; `45:issues: write`; `75:pull-requests: write`; `76:issues: write`; `99:PR_JSON=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")`; `102:REVIEWABLE_COUNT=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \`; `130:contents: write`; `131:pull-requests: write`; `132:issues: write`
+**Write-capability markers:** `29:issues: write`; `30:pull-requests: write`; `44:pull-requests: write`; `45:issues: write`; `75:pull-requests: write`; `76:issues: write`; `99:PR_JSON=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")`; `102:REVIEWABLE_COUNT=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \`; `129:contents: write`; `130:pull-requests: write`; `131:issues: write`
 
 ### `config-git-actions-bot.yml` (source)
 
