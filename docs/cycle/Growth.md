@@ -6,7 +6,7 @@
 
 ## Charge
 
-See [SOUL.md](./SOUL.md) for the charge system.
+See [SOUL.md](../../personas/sakthai/SOUL.md) for the charge system.
 
 - **Gain charge** — entering Growth with a trusted system restores energy.
 - **Spend charge** — curating memory and skills takes cognitive effort.

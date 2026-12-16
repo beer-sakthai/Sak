@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-26
 **Status:** Design
-**Plan:** [`docs/superpowers/plans/2026-08-26-sak-agent-dashboard-unified.md`](../plans/2026-08-26-sak-agent-dashboard-unified.md)
+**Plan:** [`docs/superpowers/plans/`](../plans/)
 **Supersedes nothing.** Builds on
 [`2026-08-03-sakthai-web-auth-design.md`](./2026-08-03-sakthai-web-auth-design.md),
 which established the bearer-token model this design extends.
