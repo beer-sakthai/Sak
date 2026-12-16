@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from dataclasses import dataclass
+import sqlite3
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,8 @@ class TelegramSession:
     db_path: Path
     model: str | None = None
     persona: str | None = None
+    # Serialises runs per chat: two quick messages must not open the same DB at once.
+    run_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -139,8 +142,9 @@ async def _reply_with_agent_result(
     # run_agent is a long, synchronous LLM round-trip; run it in a worker
     # thread so the polling loop keeps serving other chats meanwhile.
     try:
-        result = await asyncio.to_thread(_run_in_worker)
-    except AgentError as exc:
+        async with session.run_lock:
+            result = await asyncio.to_thread(_run_in_worker)
+    except (AgentError, sqlite3.OperationalError) as exc:
         await update.message.reply_text(f"Sorry, that request could not finish: {exc}")
         return
     await update.message.reply_text(result.text)

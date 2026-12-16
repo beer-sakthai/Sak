@@ -372,3 +372,56 @@ def test_every_registered_handler_except_help_enforces_authorization(
             f"Registered Telegram handler {callback!r} did not refuse unauthorized user"
         )
         assert ran == []
+
+
+def test_same_chat_runs_are_serialised(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two quick messages from one chat must not run (and open the DB) concurrently."""
+    import threading
+    import time
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    active = 0
+    peak = 0
+    guard = threading.Lock()
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with guard:
+            active -= 1
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    context = _Context()
+
+    async def both() -> None:
+        await asyncio.gather(
+            bot._reply_with_agent_result(_Update(999, text="a"), context, "a"),
+            bot._reply_with_agent_result(_Update(999, text="b"), context, "b"),
+        )
+
+    asyncio.run(both())
+
+    assert peak == 1
+
+
+def test_database_lock_is_reported_to_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sqlite lock error must reach the user as a reply, not escape the handler."""
+    import sqlite3
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    update = _Update(999, text="hello")
+    asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
+
+    assert len(update.message.replies) == 1
+    assert "database is locked" in update.message.replies[0]
