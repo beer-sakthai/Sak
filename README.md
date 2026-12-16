@@ -351,13 +351,13 @@ Options: `install.sh --skip-setup`; `SAK_INSTALL_DIR`, `SAK_BRANCH` and
 # Sync the environment. The root pyproject.toml maps the installable package
 # directory to personas/sakthai/ ([tool.setuptools] package-dir), so this one
 # command provides both the `sakthai` and `sak` console scripts:
-uv sync --all-extras --dev
+uv sync --all-extras --group dev
 
 # Choose a provider, key and model (saved under ~/.sakthai/):
 uv run sak setup
 ```
 
-> **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --dev` (recommended) or `pip install -e .`.
+> **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --group dev` (recommended) or `pip install -e .`.
 
 ### Modern Agent CLI Experience (AGY, Claude Code & Gemini CLI Parity)
 
@@ -390,7 +390,7 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
 
 ### CLI Output Contract & Vibrant Rainbow UI (`sak.cli/v1`)
 
-The `sak` / `sakthai` CLI adheres to a deterministic output contract across all 80 JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
+The `sak` / `sakthai` CLI adheres to a deterministic output contract across JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
 - **JSON Output Envelope (`--json`)**: Emits a `sak.cli/v1` envelope validated against `schemas/cli-envelope.schema.json` (including root Click usage/runtime errors when `--json` appears before `--`), with `--legacy-json` or `SAK_JSON_LEGACY=1` available to unwrap raw `data`:
 
@@ -503,7 +503,7 @@ docs/                          Architecture, capabilities, operations, marketpla
 .github/workflows/             150 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
 
-> **The `library/` directory no longer exists.** It was superseded by `personas/shared/skills/` (the universal shared skill set).
+> Shared skills live in `personas/shared/skills/`; the old `library/` skill directory has been removed.
 
 ---
 
@@ -512,7 +512,7 @@ docs/                          Architecture, capabilities, operations, marketpla
 Install dependencies and run validation checks:
 
 ```bash
-uv sync --all-extras --dev
+uv sync --all-extras --group dev
 make test                                      # run full pytest suite (enforces >=98% coverage)
 cd apps/sak_agent_dashboard && npm test        # run dashboard Vitest suite (29 suites, Vitest 5)
 make lint                                      # run Ruff linter & formatter checks
@@ -549,7 +549,7 @@ package-dir = {"sakthai" = "personas/sakthai"}
 ```
 
 The other five persona directories (`sakking`, `saksee`, `sakjules`, `saksit`,
-`saktan`) each carry a **full copy of the same package tree** — the same 223
+`saktan`) each carry a **full copy of the same package tree** — matching
 Python modules under `agent/`, `cli/`, `memory/`, `mcp/`, `gateway/`,
 `agent_platform/`, and so on. Only three files are content-pinned by CI
 (`agent/guardrails.py`, `web/server.py`, `agent/eval.py`), so a change to any
@@ -580,7 +580,7 @@ migration is tracked in ADR-0001 and the improvement plan under
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) | 21 design specifications that the plans above implement. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records — currently ADR-0001 on the six-persona package duplication. |
 | [`PLAN.md`](PLAN.md) | The repository-wide status table and milestone tracker. |
-| [`docs/audits/test-coverage-audit-2026-09-01.md`](docs/audits/test-coverage-audit-2026-09-01.md) | The most recent measured coverage audit: **96.21%** branch coverage, 191 uncovered statements, 156 partial branches. |
+| [`docs/audits/test-coverage-audit-2026-12-07.md`](docs/audits/test-coverage-audit-2026-12-07.md) | Latest coverage audit: re-measured branch coverage and remaining coverage work at the audited commit. |
 <!--END_SECTION:activity-->
 
 > **GitHub Releases exist from `v2.5.11` onward.** The 66 older tags (`v2.0.0`-`v2.5.10`) stay bare by the issue #70 policy. The package version is `2.8.0` (root `pyproject.toml`); release notes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
@@ -605,7 +605,7 @@ To maintain rock-solid reliability, security, and human-in-the-loop oversight ac
 
 1. **Maintainer Review & Manual Merge Only**: Automated agent merges via `gh pr merge`, auto-merge bots, or fast-forward triggers are strictly prohibited. Every Pull Request must be left open for maintainer review and manual merge by Beer (`beer-sakthai`).
 2. **Quality Gates & Preflight Checklist**:
-   - Pytest test suite with strict coverage floor ($\ge 96\%$).
+   - Pytest test suite with strict coverage floor ($\ge 98\%$).
    - Ruff linting, formatting, and import sorting (`make lint`).
    - Mypy static type verification on core (`uv run mypy personas/sakthai`).
    - Bandit security vulnerability scanning (`uv run bandit -c pyproject.toml -r personas/sakthai`).
