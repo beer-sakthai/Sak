@@ -203,3 +203,14 @@ def test_export_wipes_stale_output(source_tree: Path, tmp_path: Path) -> None:
 def test_export_rejects_unknown_persona(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         export_agent_repo.export_agent_repo("not-a-persona", tmp_path / "out")
+
+
+def test_export_includes_shared_mcp_base(source_tree: Path, tmp_path: Path) -> None:
+    base = source_tree / "personas" / "shared" / "config" / "mcp.json"
+    base.parent.mkdir(parents=True)
+    base.write_text('{"mcpServers": {"microsoft-learn": {}}}', encoding="utf-8")
+
+    assert export_agent_repo.main(["sakjules", "--out", str(tmp_path / "out")]) == 0
+
+    exported = tmp_path / "out" / "personas" / "shared" / "config" / "mcp.json"
+    assert exported.read_text(encoding="utf-8") == base.read_text(encoding="utf-8")

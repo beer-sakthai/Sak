@@ -33,20 +33,15 @@ the rest as decided rather than pending.
 - A feature lifecycle registry with a twelve-month deprecation window.
 - `ui://` MCP App views behind `SAKTHAI_EXPERIMENTAL`.
 - A registry client, and the supply-chain check it enables.
+- A shared base manifest, `personas/shared/config/mcp.json`, holding the two
+  remote docs servers common to all six personas (`microsoft-learn`,
+  `gemini-api-docs`). `load_server_specs` merges it under each persona's own
+  manifest when a persona is active; personas add to it and cannot remove from
+  it.
 
 ## Next, in order of what it buys
 
-### 1. A shared base for persona MCP manifests
-
-The three remote docs servers are copy-pasted verbatim into all six persona
-`mcp.json` files. `personas/shared/config/` has no `mcp.json`, so there is no
-inheritance to use. Six copies of one fact is six places to forget.
-
-A `personas/shared/config/mcp.json` base merged under each persona's overlay,
-following the precedence chain `mcp/servers.py` already implements. Small, and
-removes a whole class of drift.
-
-### 2. Outbound resources and prompts
+### 1. Outbound resources and prompts
 
 `StdioMCPClient` and `RemoteMCPClient` fetch `tools/list` and nothing else. An
 external server's resources and prompts are invisible to the agent.
@@ -56,7 +51,7 @@ concept of a resource, so there is nowhere to put one. The work is in
 `agent/loop.py` and the system-prompt builder first; the client change is the
 easy half.
 
-### 3. OAuth for remote servers
+### 2. OAuth for remote servers
 
 Today a remote server is reached with a static `Authorization` header expanded
 from an environment variable. That covers every server the family configures,
@@ -67,7 +62,7 @@ Worth doing when a server the family actually wants requires it — which is the
 honest trigger, since the alternative is building a flow against no concrete
 consumer.
 
-### 4. `outputSchema` and structured results
+### 3. `outputSchema` and structured results
 
 Every tool handler returns `str`. Declaring an `outputSchema` first requires
 changing that contract, which touches all 23 tools and the agent loop's result
