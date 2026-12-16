@@ -755,3 +755,32 @@ def test_chat_helpers_goal_prompt_matched_chip_and_slash_result(store: MemorySto
         "g",
         [],
     )
+
+
+def test_run_chat_reset_starts_a_new_opencode_session(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """/reset starts a new conversation, so the OpenCode session ID must change too."""
+    from sakthai.agent.providers import _OPENCODE_SESSION
+
+    seen: list[str | None] = []
+
+    def fake_run_agent(task: str, **kwargs: Any) -> AgentResult:
+        seen.append(_OPENCODE_SESSION.get())
+        return AgentResult(text="ok", iterations=1, stop_reason="end_turn", messages=[])
+
+    monkeypatch.setattr(chat_agent, "run_agent", fake_run_agent)
+    chat_agent.run_chat(
+        persona="sakthai",
+        soul_text="",
+        tools=(),
+        model="m",
+        provider=None,
+        caveman=None,
+        with_skills=(),
+        store=store,
+        console=_console(),
+        read_input=_make_scripted_input(["one", "two", "/reset", "three", None]),
+    )
+    assert seen[0] is not None and seen[0] == seen[1]  # stable within a conversation
+    assert seen[2] is not None and seen[2] != seen[0]  # new after /reset

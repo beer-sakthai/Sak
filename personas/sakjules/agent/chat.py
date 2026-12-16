@@ -256,6 +256,7 @@ def run_chat(
 
                 if verb in ("/reset", "/new"):
                     prior_messages.clear()
+                    chat_session_id = str(uuid.uuid4())  # a new conversation
                     console.print(
                         "[dim]Conversation history reset. Persistent memory retained.[/dim]"
                     )

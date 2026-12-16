@@ -18,6 +18,7 @@ from ..config import (
 )
 from ..memory.store import MemoryStore
 from .loop import DEFAULT_UNATTENDED_MAX_SECONDS, AgentError, AgentResult, run_agent
+from .providers import opencode_session
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,9 @@ def run_persona_task(
                 new_chain = (*current_chain, persona)
                 token = _DELEGATION_CHAIN.set(new_chain)
                 try:
-                    return run_agent(**kwargs)
+                    # A delegate is its own conversation, not the parent's.
+                    with opencode_session(None):
+                        return run_agent(**kwargs)
                 finally:
                     _DELEGATION_CHAIN.reset(token)
         except (ConnectionError, TimeoutError, ImportError) as mcp_exc:
@@ -189,7 +192,8 @@ def run_persona_task(
     new_chain = (*current_chain, persona)
     token = _DELEGATION_CHAIN.set(new_chain)
     try:
-        return run_agent(**kwargs)
+        with opencode_session(None):
+            return run_agent(**kwargs)
     finally:
         _DELEGATION_CHAIN.reset(token)
 

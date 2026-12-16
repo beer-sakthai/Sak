@@ -432,6 +432,41 @@ async def test_tui_turns_share_one_opencode_session(monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.asyncio
+async def test_tui_new_clears_history_and_starts_a_new_opencode_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """/new must really reset the TUI conversation: history gone, new OpenCode session."""
+    from sakthai.agent.providers import _OPENCODE_SESSION
+
+    seen: list[str | None] = []
+
+    def _fake(task: str, **kwargs: Any) -> AgentResult:
+        seen.append(_OPENCODE_SESSION.get())
+        return AgentResult(
+            text=task,
+            iterations=1,
+            stop_reason="end",
+            messages=[{"role": "user", "content": task}],
+        )
+
+    monkeypatch.setattr(tui_mod, "run_agent", _fake)
+    app = _app()
+    async with app.run_test() as pilot:
+        done = _patch_completion_probe(app)
+        app._submit("one")
+        await _wait_for_completion(pilot, done)
+        assert app.prior_messages
+        app._submit("/new")
+        assert app.prior_messages == []
+        done = _patch_completion_probe(app)
+        app._submit("two")
+        await _wait_for_completion(pilot, done)
+    app.store.close()
+
+    assert seen[0] is not None and seen[1] is not None and seen[0] != seen[1]
+
+
+@pytest.mark.asyncio
 async def test_tool_call_widget_lifecycle() -> None:
     app = _app()
     async with app.run_test() as pilot:

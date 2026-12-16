@@ -335,13 +335,14 @@ _OPENCODE_SESSION: ContextVar[str | None] = ContextVar("opencode_session", defau
 
 
 @contextmanager
-def opencode_session(session_id: str) -> Iterator[None]:
+def opencode_session(session_id: str | None) -> Iterator[None]:
     """Pin ``x-opencode-session`` for clients built inside the block.
 
     ``run_agent()`` builds a new client per call, so a multi-turn caller (the
-    chat REPL, a Telegram chat) wraps its turns in this to keep one ID per
-    conversation. Outside it, each client gets a fresh ID (one run = one
-    conversation).
+    chat REPL, the TUI, a Telegram chat) wraps its turns in this to keep one ID
+    per conversation. Outside it, each client gets a fresh ID (one run = one
+    conversation). ``None`` clears an enclosing pin, so a delegated run starts
+    its own conversation instead of joining its parent's.
     """
     token = _OPENCODE_SESSION.set(session_id)
     try:
@@ -361,7 +362,9 @@ def _build_opencode_client() -> Any:
     # OpenCode Go rejects requests without a stable per-conversation session ID
     # and asks third-party agents to identify themselves. Precedence: explicit
     # env override, then the conversation pinned by opencode_session(), then a
-    # fresh ID (a standalone run_agent() call is one conversation).
+    # fresh ID (a standalone run_agent() call is one conversation). The env
+    # override is a deliberate global opt-in: while set, every conversation in
+    # the process shares that one ID, including separate Telegram chats.
     client.headers["x-opencode-session"] = (
         os.environ.get("SAKTHAI_OPENCODE_SESSION") or _OPENCODE_SESSION.get() or str(uuid.uuid4())
     )
