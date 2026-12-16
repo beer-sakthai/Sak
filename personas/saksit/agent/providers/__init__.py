@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from ... import __version__
 from ...auth import (
     AuthError,
     anthropic_credential_source,
@@ -33,6 +34,7 @@ from ...auth import (
     resolve_ollama_credentials,
     resolve_opencode_credentials,
 )
+from ...config import opencode_session_override
 from .anthropic_provider import call_anthropic
 from .base import (
     AgentError,
@@ -366,9 +368,9 @@ def _build_opencode_client() -> Any:
     # override is a deliberate global opt-in: while set, every conversation in
     # the process shares that one ID, including separate Telegram chats.
     client.headers["x-opencode-session"] = (
-        os.environ.get("SAKTHAI_OPENCODE_SESSION") or _OPENCODE_SESSION.get() or str(uuid.uuid4())
+        opencode_session_override() or _OPENCODE_SESSION.get() or str(uuid.uuid4())
     )
-    client.headers["User-Agent"] = "sakthai-agent/2.0"
+    client.headers["User-Agent"] = f"sakthai-agent/{__version__}"
     return client
 
 

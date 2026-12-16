@@ -136,6 +136,7 @@ OPTIONAL_ENV_VARS: dict[str, str] = {
     "CODEX_HOME": "Override Codex CLI home directory (default: ~/.codex)",
     "OPENCODE_API_KEY": "OpenCode Zen/Go API key — alternative provider",  # nosec B105 — description text
     "SAKTHAI_OPENCODE_API_BASE": "OpenCode Zen/Go OpenAI-compatible base URL (default: https://opencode.ai/zen/go/v1)",
+    "SAKTHAI_OPENCODE_SESSION": "Pin one OpenCode x-opencode-session ID for every conversation in the process (overrides per-chat IDs)",
     "SAKTHAI_FAST": "Enable fast-track mode for Telegram/systemd launches",
     "SAKTHAI_MODEL": "Default model for Telegram/systemd launches",
     "SAKTHAI_NO_MCP": "Skip external MCP servers for Telegram/systemd launches",
@@ -431,6 +432,15 @@ def huggingface_api_base() -> str:
     is OpenAI-compatible and fronts every model with a hosted Inference Provider.
     """
     return os.environ.get("SAKTHAI_HF_API_BASE", "https://router.huggingface.co/v1").rstrip("/")
+
+
+def opencode_session_override() -> str | None:
+    """Return ``SAKTHAI_OPENCODE_SESSION`` (blank means unset).
+
+    A global opt-in: while set, every conversation in the process sends this one
+    ``x-opencode-session`` value, including separate Telegram chats.
+    """
+    return os.environ.get("SAKTHAI_OPENCODE_SESSION", "").strip() or None
 
 
 def opencode_api_base() -> str:

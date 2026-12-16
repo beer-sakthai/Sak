@@ -62,6 +62,26 @@ class TestDefaultModel:
         assert config.sakthai_default_model() == "Qwen/Qwen2.5-7B-Instruct"
 
 
+class TestOpencodeSessionOverride:
+    """opencode_session_override() — SAKTHAI_OPENCODE_SESSION env var."""
+
+    def test_unset_is_none(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("SAKTHAI_OPENCODE_SESSION", raising=False)
+        assert config.opencode_session_override() is None
+
+    @pytest.mark.parametrize("value", ["", "   "])
+    def test_blank_means_unset(self, monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", value)
+        assert config.opencode_session_override() is None
+
+    def test_value_is_stripped(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", "  fixed-session ")
+        assert config.opencode_session_override() == "fixed-session"
+
+    def test_is_listed_in_env_diagnostics(self) -> None:
+        assert "SAKTHAI_OPENCODE_SESSION" in config.OPTIONAL_ENV_VARS
+
+
 class TestFastMode:
     """sakthai_fast_mode() — SAKTHAI_FAST env var."""
 
