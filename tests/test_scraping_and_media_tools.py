@@ -363,3 +363,64 @@ def test_web_fetch_resilient_marks_page_text_as_untrusted(tmp_path: Any) -> None
     # The page's own closing tag is neutralized, so the boundary cannot be escaped.
     assert content.count("</untrusted_web_content>") == 1
     assert data["status"] == 200 and data["engine"] == "primary_http"
+
+
+def test_fallback_does_not_invent_a_successful_page() -> None:
+    """The reader fallback has no backend: it must say so, not report status 200 with made-up text."""
+    res = ResilientWebFetcher()._fetch_fallback("https://example.com/a/b")
+    assert res["engine"] == "reader_fallback"
+    assert res["status"] != 200
+    assert res["content"] == ""
+    assert res["degraded"] is True
+    assert "example.com" not in res["content"]
+
+
+def test_transport_failure_reports_the_real_status_not_200() -> None:
+    from urllib.error import HTTPError
+
+    fetcher = ResilientWebFetcher()
+    url = "https://rate-limited.example.org/page"
+    with patch.object(
+        fetcher, "_fetch_primary", side_effect=HTTPError(url, 429, "Too Many", {}, None)
+    ):
+        res = fetcher.fetch(url)
+    assert res["engine"] == "reader_fallback"
+    assert res["status"] == 429  # the real failure, not a fake 200
+    assert res["degraded"] is True and res["content"] == ""
+    assert "429" in res["primary_error"]
+
+
+def test_open_circuit_and_force_fallback_explain_why_nothing_was_fetched() -> None:
+    fetcher = ResilientWebFetcher()
+    for _ in range(3):
+        fetcher.cb.record_failure("down.example.org", status_code=429)
+    with patch.object(fetcher, "_fetch_primary") as primary:
+        opened = fetcher.fetch("https://down.example.org/x")
+        forced = fetcher.fetch("https://fresh.example.org/x", force_fallback=True)
+    primary.assert_not_called()
+    assert opened["degraded"] is True and "circuit" in opened["note"].lower()
+    assert forced["degraded"] is True and "force_fallback" in forced["note"]
+
+
+def test_web_fetch_resilient_tool_reports_degraded_fetch_as_an_error() -> None:
+    """A fetch that produced no page must reach the model as isError, not as a JSON success."""
+    store = MemoryStore(":memory:")
+    tool = tool_by_name("web_fetch_resilient")
+    assert tool is not None
+
+    with patch("sakthai.agent.scraping.ResilientWebFetcher.fetch") as mock_fetch:
+        mock_fetch.return_value = {
+            "url": "https://example.com/p",
+            "status": 429,
+            "engine": "reader_fallback",
+            "content": "",
+            "degraded": True,
+            "note": "No alternate reader is configured; nothing was fetched.",
+            "domain_state": "CLOSED",
+            "primary_error": "HTTP Error 429: Too Many",
+        }
+        out, is_error = tool.safe_call({"url": "https://example.com/p"}, store)
+
+    assert is_error
+    assert "Could not fetch https://example.com/p" in out
+    assert "429" in out and "nothing was fetched" in out
