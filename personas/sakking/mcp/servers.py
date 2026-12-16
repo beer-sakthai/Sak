@@ -24,6 +24,7 @@ from ..config import (
     mcp_config_override,
     persona_extensions_dir,
     sakthai_home,
+    shared_mcp_config_path,
 )
 from ..extensions.install import extensions_dir
 from .lifecycle import warn_deprecated
@@ -355,7 +356,8 @@ def load_server_specs(
     """All configured MCP servers, lowest precedence first.
 
     Sources, each overriding the previous by server name: built-in servers
-    (if requested or SAKTHAI_ENABLE_BUILTIN_MCP=1) → gemini extensions →
+    (if requested or SAKTHAI_ENABLE_BUILTIN_MCP=1) → the shared persona base
+    (``personas/shared/config/mcp.json``, only when a persona is active) → gemini extensions →
     sakthai extensions → persona extensions → ``~/.sakthai/mcp.json`` → the per-persona override from
     ``SAKTHAI_MCP_CONFIG`` (highest). So a persona's ``mcp.json`` wins over the
     shared config, which wins over an extension of the same name.
@@ -370,6 +372,15 @@ def load_server_specs(
         active_persona = persona or os.environ.get("SAKTHAI_PERSONA")
         for spec in get_builtin_mcp_servers(active_persona):
             by_name[spec.name] = spec
+
+    # 0b. Shared persona base: servers every persona inherits. Personas only add to it, so it
+    # sits below everything else and any same-named entry above replaces it.
+    active_persona = persona or os.environ.get("SAKTHAI_PERSONA")
+    if active_persona in PERSONA_NAMES:
+        shared_base = shared_mcp_config_path()
+        if shared_base.is_file():
+            for spec in _load_manifest(shared_base):
+                by_name[spec.name] = spec
 
     # 1. Load from gemini extensions
     gemini_base = gemini_extensions_dir()
@@ -386,7 +397,6 @@ def load_server_specs(
                 by_name[spec.name] = spec
 
     # 2b. Load from persona extensions (if persona provided or detected)
-    active_persona = persona or os.environ.get("SAKTHAI_PERSONA")
     if active_persona and active_persona in PERSONA_NAMES:
         p_base = persona_extensions_dir(active_persona)
         if p_base.is_dir():
