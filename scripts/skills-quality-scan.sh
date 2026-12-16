@@ -6,7 +6,7 @@
 # Usage: skills-quality-scan.sh [--fix]
 #   --fix  Auto-add missing version: 1.0.0 to affected skill SKILL.md files
 
-SFA="/opt/data/Sak/personas"
+SFA="${SFA:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/personas}"
 FIX_MODE=false
 [[ "$1" == "--fix" ]] && FIX_MODE=true
 ISSUES=0
