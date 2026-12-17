@@ -6,10 +6,13 @@ name: Auto Update Out-of-Date Branches
 # commit to every open PR, and each such commit left its runs waiting for
 # approval (PLAN.md §39 Phase 1).
 on:
-  # zizmor: ignore[dangerous-triggers]
-  issue_comment:
-    types:
-      - created
+  # comment-router.yml calls this for the `/update` comment command.
+  workflow_call:
+    secrets:
+      APP_ID:
+        required: false
+      PRIVATE_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       base_branch:

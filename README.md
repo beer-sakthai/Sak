@@ -500,7 +500,7 @@ bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
 tests/                         Pytest suite (344 files, 6,305 tests collected; coverage floor ≥ 98% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
-.github/workflows/             150 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
+.github/workflows/             140 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
 
 > Shared skills live in `personas/shared/skills/`; the old `library/` skill directory has been removed.

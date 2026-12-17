@@ -347,7 +347,10 @@ below are relative to `personas/sakthai/`.
   - `client.py` speaks stdio and remote HTTP/SSE, and namespaces tools.
   - `manager.py`'s `connect_servers()` fails soft.
   - `servers.py`'s `load_server_specs()` reads `~/.sakthai/mcp.json`,
-    `SAKTHAI_MCP_CONFIG`, the persona's `config/mcp.json` and extensions.
+    `SAKTHAI_MCP_CONFIG`, the persona's `config/mcp.json` and extensions. When a
+    persona is active it also loads `personas/shared/config/mcp.json` as the
+    lowest layer: servers every persona inherits, so persona manifests list
+    only their extras.
 
 ```json
 {

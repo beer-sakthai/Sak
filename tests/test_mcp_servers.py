@@ -409,3 +409,77 @@ def test_an_unknown_transport_passes_through_lowercased() -> None:
     """Rejecting it here would be a behavior change; the manager decides."""
     specs = parse_mcp_servers({"mcpServers": {"x": {"command": "node", "transport": "WebSocket"}}})
     assert specs[0].transport == "websocket"
+
+
+# -- shared base manifest (personas/shared/config/mcp.json) --------------
+
+
+@pytest.fixture
+def shared_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A throwaway shared base declaring ``base-srv``, isolated from the real one."""
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("SAKTHAI_MCP_CONFIG", raising=False)
+    monkeypatch.delenv("SAKTHAI_PERSONA", raising=False)
+    base = tmp_path / "shared" / "mcp.json"
+    _write_manifest(base, "base-srv", "bcmd")
+    monkeypatch.setattr("sakthai.mcp.servers.shared_mcp_config_path", lambda: base)
+    return base
+
+
+def test_shared_base_loads_for_persona(shared_base: Path) -> None:
+    by_name = {s.name: s for s in load_server_specs(persona="sakthai")}
+    assert by_name["base-srv"].command == "bcmd"
+
+
+def test_shared_base_loads_for_env_persona(
+    shared_base: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAKTHAI_PERSONA", "saksee")
+    assert "base-srv" in {s.name for s in load_server_specs()}
+
+
+@pytest.mark.parametrize("persona", [None, "nope"])
+def test_shared_base_skipped_without_known_persona(shared_base: Path, persona: str | None) -> None:
+    assert "base-srv" not in {s.name for s in load_server_specs(persona=persona)}
+
+
+def test_persona_manifest_adds_to_and_overrides_base(
+    shared_base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "persona.json"
+    override.write_text(
+        json.dumps(
+            {"mcpServers": {"own-srv": {"command": "ocmd"}, "base-srv": {"command": "pcmd"}}}
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SAKTHAI_MCP_CONFIG", str(override))
+    by_name = {s.name: s for s in load_server_specs(persona="sakthai")}
+    assert set(by_name) == {"base-srv", "own-srv"}
+    assert by_name["base-srv"].command == "pcmd"
+
+
+def test_home_config_overrides_shared_base(shared_base: Path, tmp_path: Path) -> None:
+    _write_manifest(tmp_path / "home" / "mcp.json", "base-srv", "hcmd")
+    by_name = {s.name: s for s in load_server_specs(persona="sakthai")}
+    assert by_name["base-srv"].command == "hcmd"
+
+
+def test_shared_base_missing_is_silent(
+    shared_base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared_base.unlink()
+    override = tmp_path / "persona.json"
+    _write_manifest(override, "own-srv", "ocmd")
+    monkeypatch.setenv("SAKTHAI_MCP_CONFIG", str(override))
+    assert {s.name for s in load_server_specs(persona="sakthai")} == {"own-srv"}
+
+
+def test_shared_base_malformed_is_skipped(
+    shared_base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared_base.write_text("{not json", encoding="utf-8")
+    override = tmp_path / "persona.json"
+    _write_manifest(override, "own-srv", "ocmd")
+    monkeypatch.setenv("SAKTHAI_MCP_CONFIG", str(override))
+    assert {s.name for s in load_server_specs(persona="sakthai")} == {"own-srv"}
