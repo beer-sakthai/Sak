@@ -10,6 +10,9 @@ current implementation's output.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pytest
 
 from sakthai.agent.guardrails import (
@@ -375,3 +378,124 @@ def test_transparent_wrapper_forwards_make_directory_to_make_check() -> None:
     )
     assert denied.action is GuardrailAction.DENY
     assert "'make' command in sensitive directory '/etc'" in (denied.reason or "")
+
+
+@pytest.mark.parametrize(
+    ("text", "spans"),
+    [
+        ("a|b;c", [(0, 3), (4, 5)]),
+        ("a||b;c", [(0, 1), (3, 4), (5, 6)]),
+        ("a\\", [(0, 2)]),
+        ("\\", [(0, 1)]),
+        ("(;)", [(0, 3)]),
+        ("a(b)c;d", [(0, 5), (6, 7)]),
+        ("()", [(0, 2)]),
+        ("{a}", [(0, 3)]),
+        ("{ }", [(0, 3)]),
+        ("{}", [(0, 2)]),
+        ("a{ b; }c;d", [(0, 4), (5, 8), (9, 10)]),
+        ("!a; b", [(0, 2), (3, 5)]),
+        ("a ! b; c", [(0, 5), (6, 8)]),
+        ("! ! x; y", [(0, 5), (6, 8)]),
+        ("a'b;c'd;e", [(0, 7), (8, 9)]),
+        ('a"b;c"d;e', [(0, 7), (8, 9)]),
+        ("echo $(a; b); c", [(0, 12), (13, 15)]),
+        ("a\n;b", [(0, 2), (3, 4)]),
+        ("x={ a; }; y", [(0, 5), (6, 8), (9, 11)]),
+        ("(a){ b; }; c", [(0, 6), (7, 9), (10, 12)]),
+        ("if true; then a; fi", [(0, 7), (8, 15), (16, 19)]),
+    ],
+)
+def test_split_top_level_statements_more_quoting_and_group_cases(
+    text: str, spans: list[tuple[int, int]]
+) -> None:
+    assert _split_top_level_statements(text) == spans
+
+
+_MAKE_DENY_RECIPE = "all:\n\trm /etc\n"
+_MAKE_PLACEHOLDER_RECIPE = "all:\n\trm {}\n"
+
+
+def _make_proj(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recipe: str) -> str:
+    """chdir into an empty tmp dir and create ``proj/Makefile``; return its abs path."""
+    monkeypatch.chdir(tmp_path)
+    sub = tmp_path / "proj"
+    sub.mkdir()
+    (sub / "Makefile").write_text(recipe, encoding="utf-8")
+    return os.path.abspath(sub / "Makefile")
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["make", "-C", "proj"],
+        ["bash", "-c", "make -C proj"],
+        ["sh", "-xc", "make -C proj"],
+        ["eval", "make -C proj"],
+        ["exec", "make -C proj"],
+    ],
+)
+def test_nested_wrappers_skip_already_checked_makefiles(
+    parts: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    abs_mk = _make_proj(tmp_path, monkeypatch, _MAKE_DENY_RECIPE)
+    # A makefile already in the checked set is skipped wholesale...
+    checked = {**_CTX, "checked_makefiles": {abs_mk}}
+    assert _check_nested_wrapper_commands(parts, **checked).action is GuardrailAction.ALLOW
+    # ...while the same invocation without the seed scans the recipe and denies.
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [["bash", "-c", "make x"], ["sh", "-xc", "make x"], ["eval", "make x"]],
+)
+def test_nested_wrappers_forward_current_make_dir(
+    parts: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The 'make' runs inside the wrapper script, so only the forwarded
+    # current_make_dir can put it in a sensitive directory.  cwd has no
+    # Makefile, so a forwarded "." would be allowed instead.
+    monkeypatch.chdir(tmp_path)
+    ctx = {**_CTX, "current_make_dir": "/etc"}
+    res = _check_nested_wrapper_commands(parts, **ctx)
+    assert res.action is GuardrailAction.DENY
+    assert "'make' command in sensitive directory '/etc'" in (res.reason or "")
+
+
+def test_make_branch_forwards_context_sensitive_to_recipes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _make_proj(tmp_path, monkeypatch, _MAKE_PLACEHOLDER_RECIPE)
+    parts = ["make", "-C", "proj"]
+    # With context_sensitive the '{}' placeholder in the recipe is a sensitive target.
+    assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
+    off = {**_CTX, "context_sensitive": False}
+    assert _check_nested_wrapper_commands(parts, **off).action is GuardrailAction.ALLOW
+
+
+def test_transparent_wrapper_skips_already_checked_makefiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    abs_mk = _make_proj(tmp_path, monkeypatch, _MAKE_DENY_RECIPE)
+    parts = ["sudo", "make", "-C", "proj"]
+    checked = {**_TW_CTX, "checked_makefiles": {abs_mk}}
+    assert _check_transparent_wrapper(parts, 0, **checked).action is GuardrailAction.ALLOW
+    assert _check_transparent_wrapper(parts, 0, **_TW_CTX).action is GuardrailAction.DENY
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["npm"],  # subcommand wrapper with no tokens after it
+        ["npm", "cat", ".env", "-u"],  # trailing flag: still no run/eval/exec/node
+        ["timeout", "--", "cat", ".env"],  # '--' ends flag parsing; 'cat' is the duration
+        ["env", "A=>/etc", "ls"],  # assignment-looking token is skipped, not a redirect
+        ["timeout", "cat", ".env"],  # first non-flag token is the duration
+        ["timeout", "-s", "9", "cat", ".env"],  # flag value consumed, 'cat' is the duration
+        ["chroot", "-x", "cat", ".env"],  # flag, then the NEWROOT token is 'cat'
+        ["chroot", ".", "ls"],  # local NEWROOT is allowed
+    ],
+)
+def test_transparent_wrappers_allow_wrapper_edge_arguments(parts: list[str]) -> None:
+    assert _check_transparent_wrapper(parts, 0, **_TW_CTX).action is GuardrailAction.ALLOW

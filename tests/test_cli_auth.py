@@ -271,6 +271,50 @@ def test_codex_and_opencode_provider_detection_and_run_dispatch(
         build_client("opencode", None)
 
 
+def test_opencode_session_rotation_and_env_override_precedence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """/reset and /new re-pin a fresh OpenCode session ID; the env var beats any pin.
+
+    The chat REPL and the TUI rotate the pinned ``x-opencode-session`` by calling
+    ``opencode_session()`` with a new ID on /reset and /new. While
+    ``SAKTHAI_OPENCODE_SESSION`` is set, that one value overrides every
+    per-conversation ID in the process (documented opt-in).
+    """
+    oauth.save_oauth_credential("opencode", "tok-oc")
+
+    # Re-pinning a new conversation ID (what /reset and /new do) rotates the header.
+    with opencode_session("conv-1"):
+        first = build_client("opencode-go", None)
+    with opencode_session("conv-2"):
+        second = build_client("opencode-go", None)
+    assert first.headers["x-opencode-session"] == "conv-1"
+    assert second.headers["x-opencode-session"] == "conv-2"
+    assert first.headers["User-Agent"] == f"sakthai-agent/{__version__}"
+    first.close()
+    second.close()
+
+    # The env override wins over a pinned per-conversation ID.
+    monkeypatch.setenv("SAKTHAI_OPENCODE_SESSION", "fixed-session")
+    with opencode_session("conv-pinned"):
+        pinned = build_client("opencode-go", None)
+    assert pinned.headers["x-opencode-session"] == "fixed-session"
+    pinned.close()
+    unpinned = build_client("opencode-go", None)
+    assert unpinned.headers["x-opencode-session"] == "fixed-session"
+    unpinned.close()
+
+    # Once unset, a pinned conversation uses its own ID again.
+    monkeypatch.delenv("SAKTHAI_OPENCODE_SESSION")
+    with opencode_session("conv-pinned"):
+        repinned = build_client("opencode-go", None)
+    assert repinned.headers["x-opencode-session"] == "conv-pinned"
+    repinned.close()
+    fresh = build_client("opencode-go", None)
+    assert fresh.headers["x-opencode-session"] not in {"fixed-session", "conv-pinned"}
+    fresh.close()
+
+
 def test_cli_auth_human_output_and_error_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     runner = CliRunner()
 
