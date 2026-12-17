@@ -70,3 +70,132 @@ def test_rejects_remote_helper_transports(url: str) -> None:
 def test_rejects_unknown_schemes(url: str) -> None:
     with pytest.raises(ValueError, match="unsupported git URL scheme"):
         validate_git_url(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com/repo.git",
+        "https://example.com/repo.git",
+        "ssh://git@example.com/repo.git",
+        "git://example.com/repo.git",
+        "file:///srv/git/repo.git",
+    ],
+)
+def test_accepts_each_allowed_scheme(url: str) -> None:
+    # The scheme allowlist is exactly {http, https, ssh, git, file}: every
+    # member is accepted verbatim.
+    assert validate_git_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "HTTP://example.com/repo.git",
+        "HTTPS://example.com/repo.git",
+        "SSH://git@example.com/repo.git",
+        "GIT://example.com/repo.git",
+        "FILE:///srv/git/repo.git",
+    ],
+)
+def test_scheme_allowlist_is_case_insensitive(url: str) -> None:
+    # The scheme is lowercased before the allowlist check, so uppercase
+    # spellings of allowed schemes pass and are returned unmodified.
+    assert validate_git_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url, scheme",
+    [
+        ("FTP://example.com/repo.git", "ftp"),
+        ("Gopher://example.com/repo", "gopher"),
+        ("JAVASCRIPT://example.com/x", "javascript"),
+    ],
+)
+def test_rejects_disallowed_scheme_case_insensitively(url: str, scheme: str) -> None:
+    # An uppercase disallowed scheme must still be rejected, and the error
+    # names the lowercased scheme (proving the .lower() normalization ran).
+    with pytest.raises(ValueError, match="unsupported git URL scheme") as exc:
+        validate_git_url(url)
+    assert f"unsupported git URL scheme {scheme!r}: {url!r}" == str(exc.value)
+
+
+def test_scheme_is_taken_from_first_separator_on_reject_too() -> None:
+    # First "://" decides the scheme in both directions: an allowed scheme
+    # anywhere later must not rescue a disallowed leading scheme, and a
+    # disallowed scheme later must not sink an allowed leading one.
+    with pytest.raises(ValueError, match="unsupported git URL scheme 'ftp'"):
+        validate_git_url("ftp://example.com/a://https://b")
+    assert validate_git_url("https://example.com/a://ftp://b") == "https://example.com/a://ftp://b"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "git@github.com:user/repo.git",
+        "user@host.example:path/to/repo.git",
+        "host.example:repo.git",  # scp-style single colon is not a helper transport
+        "a:b",
+    ],
+)
+def test_scp_style_single_colon_addresses_pass_through(url: str) -> None:
+    # No "://" and no consecutive "::": these are scp-style addresses or local
+    # paths, not remote-helper transports.
+    assert validate_git_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "a::b",  # shortest possible helper transport
+        "EXT::sh -c 'touch /tmp/pwned'",  # helper names are case-insensitive letters
+        "git+ssh::example.com/repo",  # + . - are valid helper-name characters
+        "fd::17",
+    ],
+)
+def test_rejects_helper_transport_boundaries(url: str) -> None:
+    with pytest.raises(ValueError, match="remote-helper"):
+        validate_git_url(url)
+
+
+@pytest.mark.parametrize("ws", ["", " ", "\t", "\n", "\r\n ", "   \t\r\n  "])
+def test_rejects_whitespace_only(ws: str) -> None:
+    with pytest.raises(ValueError, match="git URL must be a non-empty string") as exc:
+        validate_git_url(ws)
+    assert str(exc.value) == "git URL must be a non-empty string"
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("  https://example.com/repo.git  ", "https://example.com/repo.git"),
+        ("\t\n\rhttps://example.com/repo.git\r\n", "https://example.com/repo.git"),
+        ("\t git@github.com:user/repo.git \n", "git@github.com:user/repo.git"),
+    ],
+)
+def test_strips_all_surrounding_whitespace(raw: str, expected: str) -> None:
+    assert validate_git_url(raw) == expected
+
+
+def test_dash_check_runs_after_stripping() -> None:
+    # Leading whitespace must not hide an option-smuggling dash.
+    with pytest.raises(ValueError, match="start with '-'") as exc:
+        validate_git_url("   --upload-pack=touch /tmp/pwned")
+    assert str(exc.value) == "git URL must not start with '-': '--upload-pack=touch /tmp/pwned'"
+
+
+def test_error_messages_are_exact() -> None:
+    # Pin the exact message text of every rejection so message mutations die.
+    cases = [
+        ("", "git URL must be a non-empty string"),
+        ("-x", "git URL must not start with '-': '-x'"),
+        ("ext::sh -c x", "git remote-helper transport URLs are not allowed: 'ext::sh -c x'"),
+        (
+            "ftp://example.com/repo.git",
+            "unsupported git URL scheme 'ftp': 'ftp://example.com/repo.git'",
+        ),
+    ]
+    for url, message in cases:
+        with pytest.raises(ValueError) as exc:
+            validate_git_url(url)
+        assert str(exc.value) == message
