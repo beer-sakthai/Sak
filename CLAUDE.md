@@ -119,9 +119,8 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm tes
 - `pyproject.toml` already sets `addopts = "-q"`. Adding another `-q` makes it
   `-qq`, which hides the pass/fail summary line.
 - `sakthai` is only on `PATH` inside the venv; use `uv run sakthai …`.
-- The driver currently fails one check, `run --dry-run --with-skills`, because
-  it asks for a skill (`sakthai-security-red-teaming`) that doesn't exist. No
-  workflow runs it.
+- `ci.yml`'s `test` job runs the smoke driver on the Python 3.12 leg, so a
+  failing driver check fails CI.
 - Other `make` targets:
   - `compose-personas` — full skill trees into `build/personas/`.
   - `export-agent-repo PERSONA=<name>` / `export-agent-repos` — standalone
