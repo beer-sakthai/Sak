@@ -52,7 +52,7 @@ jobs:
       - name: Run verification script
         run: |
           uv run --locked python3 -m sakthai.scripts.verify_hf_upload \
-            https://huggingface.co/datasets/Nanthasit/sakthai-combined-v6 \
+            https://huggingface.co/datasets/Nanthasit/sakthai-combined-v13 \
             https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools \
             https://huggingface.co/Nanthasit/sakthai-context-0.5b-merged
         # The script will exit with a non-zero status code if any URL fails,
