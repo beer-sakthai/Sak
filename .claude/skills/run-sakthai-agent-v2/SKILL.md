@@ -154,4 +154,4 @@ self-skip when no credential/endpoint is set.
   credential). `--dry-run` reports the same problem as `runnable: no` and also
   exits 1; it never calls the API, so a placeholder key is enough to preflight.
 - **pytest interrupted with dozens of collection errors**: you ran it from
-  the repo root without scoping. Use `uv run pytest tests/ -q`.
+  the repo root without scoping. Use `uv run pytest tests/`.
