@@ -1,5 +1,5 @@
 {
-  "_comment": "SakThai — Master of Hugging Face. Load with SAKTHAI_MCP_CONFIG=personas/sakthai/config/mcp.json. Active streamable HTTP MCP servers: huggingface, gemini-api-docs, microsoft-learn. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
+  "_comment": "SakThai — Master of Hugging Face. Load with SAKTHAI_MCP_CONFIG=personas/sakthai/config/mcp.json. Own streamable HTTP MCP server: huggingface. Shared servers (microsoft-learn, gemini-api-docs) come from personas/shared/config/mcp.json, and load only when the persona is named (--persona <name> or SAKTHAI_PERSONA=<name>), not from SAKTHAI_MCP_CONFIG alone.",
   "mcpServers": {
     "huggingface": {
       "url": "https://huggingface.co/api/mcp",

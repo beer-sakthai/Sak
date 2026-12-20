@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -203,6 +205,43 @@ def test_run_persona_task_with_allow_mcp() -> None:
         )
         assert result.text == "mcp ok"
         mock_run.assert_called_once()
+
+
+def test_delegate_loads_shared_base_but_not_its_own_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A delegate gets the shared base servers; SAKTHAI_MCP_CONFIG is dropped, so not its own file.
+
+    Loading a delegate's own ``config/mcp.json`` would hand it extra servers and
+    tokens, so that is a decision for a person, not something to change quietly.
+    """
+    import json
+    import os
+
+    from sakthai.mcp import manager
+
+    base = tmp_path / "base.json"
+    base.write_text(json.dumps({"mcpServers": {"base-srv": {"command": "bcmd"}}}), encoding="utf-8")
+    own = tmp_path / "own.json"
+    own.write_text(json.dumps({"mcpServers": {"own-srv": {"command": "ocmd"}}}), encoding="utf-8")
+    monkeypatch.setattr("sakthai.mcp.servers.shared_mcp_config_path", lambda: base)
+    monkeypatch.setenv("SAKTHAI_MCP_CONFIG", str(own))
+
+    loaded: list[str] = []
+    real_load = manager.load_server_specs
+
+    def spy(*args: Any, **kwargs: Any) -> list[Any]:
+        loaded.extend(spec.name for spec in real_load(*args, **kwargs))
+        return []  # connect nothing
+
+    monkeypatch.setattr("sakthai.mcp.manager.load_server_specs", spy)
+    mock_result = AgentResult(text="ok", iterations=1, stop_reason="end_turn", usage={})
+    with patch("sakthai.agent.coordinator.run_agent", return_value=mock_result):
+        run_persona_task("saksee", "task", store=MemoryStore(":memory:"), allow_mcp=True)
+
+    assert "base-srv" in loaded
+    assert "own-srv" not in loaded
+    assert os.environ["SAKTHAI_MCP_CONFIG"] == str(own)  # the caller's setting is restored
 
 
 def test_run_parallel_persona_tasks_error_isolation() -> None:

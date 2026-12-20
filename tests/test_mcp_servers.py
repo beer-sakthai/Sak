@@ -438,6 +438,14 @@ def test_shared_base_loads_for_env_persona(
     assert "base-srv" in {s.name for s in load_server_specs()}
 
 
+def test_env_persona_alone_loads_only_the_shared_base(
+    shared_base: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SAKTHAI_PERSONA names the persona but does not point at its manifest."""
+    monkeypatch.setenv("SAKTHAI_PERSONA", "saksee")
+    assert {s.name for s in load_server_specs()} == {"base-srv"}
+
+
 @pytest.mark.parametrize("persona", [None, "nope"])
 def test_shared_base_skipped_without_known_persona(shared_base: Path, persona: str | None) -> None:
     assert "base-srv" not in {s.name for s in load_server_specs(persona=persona)}
