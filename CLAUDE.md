@@ -258,8 +258,10 @@ below are relative to `personas/sakthai/`.
   - Defaults (model, max tokens, iterations, opt-in wall-clock budget) are at
     the top of the file.
 - **`agent/coordinator.py`**: `run_persona_task()` delegates in-process to
-  another persona, using that persona's shard, skills, MCP config and model
-  defaults.
+  another persona, using that persona's shard, skills and model defaults. Its
+  MCP servers are the persona's built-ins plus the shared base;
+  `SAKTHAI_MCP_CONFIG` is dropped for the delegate, so its own `config/mcp.json`
+  does not load (`test_delegate_loads_shared_base_but_not_its_own_manifest`).
   - A `ContextVar` chain caps depth at 2 and raises `DelegationDepthError` or
     `DelegationCycleError`.
   - It backs `delegate_to_persona`, `team/engine.py` and `client/verifier.py`.
@@ -473,7 +475,7 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 |---|---|
 | `SAKTHAI_HOME` | Moves `~/.sakthai` (memory, sessions, extensions, eval log), but not `--persona` shards, which follow `HOME` |
 | `~/.sakthai/.env` · `~/.sakthai/config.toml` | Written by `sak setup` (`user_config.py`). Every `sak` run loads `.env` with `setdefault`, so exported vars win. `config.toml [defaults]` gives `run`/`chat` their provider/model: `flag > SAKTHAI_PROVIDER/SAKTHAI_MODEL > config.toml > persona config.yaml > built-in`. Bare `sak` opens `setup` until `config.toml` exists |
-| `SAKTHAI_PERSONA` | Persona identity for systemd/Telegram launches; scopes skill discovery |
+| `SAKTHAI_PERSONA` | Persona identity for systemd/Telegram launches; scopes skill discovery. Also loads the shared MCP base (`personas/shared/config/mcp.json`), but not the persona's own `config/mcp.json`: that needs `--persona` or `SAKTHAI_MCP_CONFIG` |
 | `SAKTHAI_FAST` / `SAKTHAI_STATELESS` / `SAKTHAI_NO_MCP` | Truthy only for exactly `1`, `true`, `yes`, `on` (case-insensitive); `enabled` is false |
 | `SAKTHAI_MODEL` / `SAKTHAI_PROVIDER` | Defaults for non-interactive launches; blank means unset |
 | `SAKTHAI_WITH_SKILLS` | Comma- or space-separated |
