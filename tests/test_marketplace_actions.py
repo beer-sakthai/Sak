@@ -23,7 +23,7 @@ PINNED_ACTIONS = {
     "hngprojects/pr-deploy": "2f8b3e0dce07f0c6f7e6e80018dc52081a61b63b",
     "ghalactic/github-release-from-tag": "30770b91acccc8e1e2f14562d813cb30af08f1c6",
     "wearerequired/lint-action": "124229c6e2974984ba137c67a499ba28bfc33e33",
-    "actions/create-github-app-token": "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+    "actions/create-github-app-token": "acaece7d8da19e4b5d04e168913c70a76932682e",
     "seferov/pr-lint-action": "cbef81c153f36262fbcd92fe97d6c6b8736d891d",
     "Optimal-AI/PR-Label-Checker": "48d46fe6336aedcbb836ca580e86f195f9d14b01",
     "trstringer/manual-approval": "fa642940caf8412403569b28b2db4a1df08a83a3",
