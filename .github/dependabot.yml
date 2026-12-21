@@ -128,6 +128,14 @@ updates:
       # Lift both together once eslint-config-next ships TS 7 support.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # fast-check 5 dropped the default export and replaced `property` with
+      # `asyncProperty`. src/tests/url-state.fuzz.test.ts imports the default
+      # (`import fc from "fast-check"`) and calls `fc.property(...)`, so a v5
+      # major fails the dashboard test job. PR #210 also landed a malformed
+      # manifest (duplicate package.json keys) and was closed. Hold the major
+      # until the fuzz test is migrated to the v5 API in a dedicated PR.
+      - dependency-name: "fast-check"
+        update-types: ["version-update:semver-major"]
     groups:
       dashboard-minor-patch:
         update-types: ["minor", "patch"]
