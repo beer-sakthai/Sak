@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Outfit, Space_Mono, Orbitron, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { BotIdClient } from "botid/client";
 import MyStatsig from "./my-statsig";
 import "./globals.css";
@@ -10,14 +10,16 @@ import { THEME_BOOTSTRAP } from "@/lib/theme";
 const SpeedInsights = () => null;
 const Analytics = () => null;
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 });
 
-const outfit = Outfit({
-  subsets: ["latin"],
+const outfit = localFont({
+  src: "./fonts/outfit-latin.woff2",
+  weight: "100 900",
   variable: "--font-outfit",
   display: "swap",
 });
@@ -27,8 +29,9 @@ const outfit = Outfit({
  * system mono stack varies enough between platforms that columns stopped
  * lining up. One webfont fixes the alignment everywhere `font-mono` is used.
  */
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains",
   display: "swap",
 });
@@ -36,23 +39,35 @@ const jetbrainsMono = JetBrains_Mono({
 /**
  * Cyberpunk redesign fonts: bold, geometric, futuristic
  */
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
+const spaceMono = localFont({
+  src: "./fonts/space-mono-latin-700.woff2",
   weight: "700",
   variable: "--font-space-mono",
   display: "swap",
 });
 
-const orbitron = Orbitron({
-  subsets: ["latin"],
+const orbitron = localFont({
+  src: "./fonts/orbitron-latin-900.woff2",
   weight: "900",
   variable: "--font-orbitron",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const ibmPlexMono = localFont({
+  src: [
+    {
+      path: "./fonts/ibm-plex-mono-latin-400.woff2",
+      weight: "400",
+    },
+    {
+      path: "./fonts/ibm-plex-mono-latin-500.woff2",
+      weight: "500",
+    },
+    {
+      path: "./fonts/ibm-plex-mono-latin-600.woff2",
+      weight: "600",
+    },
+  ],
   variable: "--font-ibm-plex-mono",
   display: "swap",
 });
