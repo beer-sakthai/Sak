@@ -22,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "wiki-reverse-sync.yml"
 
 PR_STEP = "Create Pull Request for Wiki Edits"
-APP_TOKEN_ACTION = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+APP_TOKEN_ACTION = "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
 APP_TOKEN_EXPR = "${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}"
 
 

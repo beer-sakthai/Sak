@@ -7,7 +7,7 @@
  * tests in url-state.test.ts pin specific cases; these throw arbitrary strings
  * and arbitrary valid views at it and check the promises hold for all of them.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { PERSONA_NAMES } from "@/lib/contracts.generated";
