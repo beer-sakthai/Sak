@@ -8,7 +8,12 @@ from typing import Any
 
 from ..agent_platform.safety import DataLossGuardrail
 from ..config import persona_memory_db_path, redact_secrets
-from ..memory.store import DEFAULT_FACT_LIMIT, DEFAULT_OBS_LIMIT, MemoryStore
+from ..memory.store import (
+    DEFAULT_FACT_LIMIT,
+    DEFAULT_OBS_LIMIT,
+    PRIVATE_FACT_KIND,
+    MemoryStore,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -281,6 +286,9 @@ class GatewayMemoryManager:
                 "error": "Fact value must be a non-empty string",
             }
 
+        if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
+            return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
+
         guardrail = DataLossGuardrail()
         check = guardrail.verify_or_halt(value, approval_token=approval_token)
         if check.blocked:
@@ -388,6 +396,9 @@ class GatewayMemoryManager:
                 "error": "Fact value must be a non-empty string",
             }
 
+        if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
+            return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
+
         guardrail = DataLossGuardrail()
         check = guardrail.verify_or_halt(value, approval_token=approval_token)
         if check.blocked:
@@ -403,7 +414,7 @@ class GatewayMemoryManager:
         try:
             with self.store_factory(actual_target) as store:
                 existing = store.get_fact(fact_id)
-                if existing is None:
+                if existing is None or existing.kind == PRIVATE_FACT_KIND:
                     return {
                         "ok": False,
                         "status": "not_found",
