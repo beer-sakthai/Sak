@@ -171,6 +171,7 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 return
             # This branch claims the path, so the chain's final 404 never runs.
             self._send_error(404, f"Endpoint '{path}' not found")
+            return
         elif path.startswith("/v1/personas/") or path.startswith("/v1/agents/"):
             name = path.rsplit("/", 1)[-1]
             detail = self.gateway_router.handle_persona_detail(name)
