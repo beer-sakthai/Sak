@@ -16,12 +16,14 @@ Non-`opened` events and malformed payloads are acknowledged with HTTP `202` and 
 2. Set the following environment variables in the n8n runtime:
    - `OPENAI_API_KEY`: API key allowed to call the OpenAI-compatible chat completions endpoint.
    - `GITHUB_TOKEN`: fine-grained GitHub token with **Issues: Read and write** permission for the target repository.
+   - `GITHUB_WEBHOOK_SECRET`: the GitHub webhook's secret. Without it every event is refused.
+   - `NODE_FUNCTION_ALLOW_BUILTIN=crypto`: lets the Code node compute the signature.
    - `OPENAI_TRIAGE_MODEL` (optional): model name; defaults to `gpt-4o-mini`.
 3. Configure a GitHub repository webhook:
    - Payload URL: the n8n production webhook URL for `/webhook/github-issue-triage`.
    - Content type: `application/json`.
    - Event: **Issues**; the workflow itself filters to `opened` events.
-   - Secret/signature verification: configure GitHub and add signature verification before production use. The portable export validates payload shape but does not verify `X-Hub-Signature-256`.
+   - Secret: the same value as `GITHUB_WEBHOOK_SECRET`. The workflow verifies `X-Hub-Signature-256` over the raw body and refuses unsigned events and any repository other than `beer-sakthai/Sak` (`ALLOWED_REPOSITORY` in the "Validate GitHub Event" node).
 4. Ensure the repository already has the labels used by the workflow, or allow GitHub to create them as needed: `bug`, `feature`, `documentation`, `question`, `security`, `priority:high`, `priority:critical`, and `needs-triage`.
 5. Review the AI prompt and comment text, then activate the workflow only after testing with a test repository or a safe issue.
 
