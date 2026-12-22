@@ -34,19 +34,21 @@ class GatewayClient:
         timeout: float = 60.0,
         httpx_client: httpx.Client | None = None,
     ) -> None:
+        explicit_base_url = base_url is not None
         self.base_url = (
             base_url
             or os.environ.get("SAKTHAI_GATEWAY_URL")
             or os.environ.get("NEXT_PUBLIC_GATEWAY_URL")
             or DEFAULT_GATEWAY_URL
         ).rstrip("/")
-        self.api_token = (
-            api_token
-            or os.environ.get("SAKTHAI_GATEWAY_TOKEN")
-            or os.environ.get("SAKTHAI_GATEWAY_API_KEY")
-            or os.environ.get("SAKTHAI_GATEWAY_BEARER_TOKEN")
-            or os.environ.get("SAKTHAI_API_TOKEN")
-        )
+        self.api_token = api_token
+        if self.api_token is None and not explicit_base_url:
+            self.api_token = (
+                os.environ.get("SAKTHAI_GATEWAY_TOKEN")
+                or os.environ.get("SAKTHAI_GATEWAY_API_KEY")
+                or os.environ.get("SAKTHAI_GATEWAY_BEARER_TOKEN")
+                or os.environ.get("SAKTHAI_API_TOKEN")
+            )
         self.timeout = timeout
         self._headers: dict[str, str] = {
             "Content-Type": "application/json",

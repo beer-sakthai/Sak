@@ -86,21 +86,40 @@ def _node(name: str) -> dict[str, Any]:
     return next(n for n in nodes if n["name"] == name)
 
 
-def _run_validate_node(body: bytes, signature: str | None, secret: str) -> dict[str, Any]:
+def _run_validate_node(
+    body: bytes,
+    signature: str | None,
+    secret: str,
+    *,
+    repository: str = "beer-sakthai/Sak",
+    delivery_id: str = "delivery-1",
+) -> dict[str, Any]:
     """Run the export's own validation code the way an n8n Code node would."""
-    headers = {} if signature is None else {"x-hub-signature-256": signature}
+    headers = {"x-github-delivery": delivery_id}
+    if signature is not None:
+        headers["x-hub-signature-256"] = signature
     harness = """
 const [code, input] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = (async () => {}).constructor;
 const self = { helpers: { getBinaryDataBuffer: async () => Buffer.from(input.body, 'utf8') } };
 new AsyncFunction('$json', '$env', 'require', code)
-  .call(self, { headers: input.headers }, { GITHUB_WEBHOOK_SECRET: input.secret }, require)
+  .call(
+    self,
+    { headers: input.headers },
+    { GITHUB_WEBHOOK_SECRET: input.secret, GITHUB_REPOSITORY: input.repository },
+    require,
+  )
   .then((out) => console.log(JSON.stringify({ ok: out[0].json })))
   .catch((err) => console.log(JSON.stringify({ error: err.message })));
 """
     payload = [
         _node("Validate GitHub Event")["parameters"]["jsCode"],
-        {"body": body.decode(), "headers": headers, "secret": secret},
+        {
+            "body": body.decode(),
+            "headers": headers,
+            "secret": secret,
+            "repository": repository,
+        },
     ]
     done = subprocess.run(
         ["node", "-e", harness], input=json.dumps(payload), capture_output=True, text=True
@@ -132,6 +151,99 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 def test_n8n_webhook_accepts_a_signed_event() -> None:
     result = _run_validate_node(_event(), _sign(_event()), "hook-secret")
     assert result["ok"]["shouldTriage"] is True
+    assert result["ok"]["webhookFingerprint"].startswith("sha256=")
+
+
+def test_n8n_webhook_uses_atomic_redis_claims_and_completion_markers() -> None:
+    claims = [_node("Claim Payload")]
+    assert all(node["type"] == "n8n-nodes-base.redis" for node in claims)
+    assert all(node["parameters"]["operation"] == "incr" for node in claims)
+    assert all(node["parameters"]["expire"] is True for node in claims)
+    assert all(node["parameters"]["ttl"] >= 300 for node in claims)
+    assert "webhookFingerprint" in claims[0]["parameters"]["key"]
+
+    lock = _node("Lock Acquired?")
+    expression = lock["parameters"]["conditions"]["conditions"][0]["leftValue"]
+    assert "Claim Payload" in expression
+    assert "=== 1" in expression
+    completed_replay = _node("Completed Replay?")
+    replay_expression = completed_replay["parameters"]["conditions"]["conditions"][0]["leftValue"]
+    assert ">= 1000000" in replay_expression
+
+    completed = [_node("Mark Payload Complete"), _node("Refresh Payload Complete")]
+    assert all(node["parameters"]["operation"] == "set" for node in completed)
+    assert all(node["parameters"]["value"] == "1000000" for node in completed)
+    assert all(node["parameters"]["ttl"] == 604800 for node in completed)
+    assert _node("Request Webhook Retry")["parameters"]["options"]["responseCode"] == 503
+    assert completed[0]["position"][0] > _node("Post Triage Comment")["position"][0]
+    assert "sak-triage:${" in _node("Post Triage Comment")["parameters"]["jsonBody"]
+    assert "Validate GitHub Event" in _node("Classify Issue with AI")["parameters"]["jsonBody"]
+
+
+def test_n8n_new_issue_without_comments_still_gets_one() -> None:
+    """n8n drops an empty list, so without this the flow would stop at the lookup."""
+    assert _node("Load Recent Triage Comments")["alwaysOutputData"] is True
+
+
+def test_n8n_claim_outlives_a_run_but_not_by_hours() -> None:
+    """A failed run keeps its claim, so the expiry decides when a redelivery works."""
+    nodes = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))["nodes"]
+    requests = [n for n in nodes if n["type"] == "n8n-nodes-base.httpRequest"]
+    slowest_run = sum(n["parameters"]["options"]["timeout"] for n in requests) / 1000
+    assert 2 * slowest_run < _node("Claim Payload")["parameters"]["ttl"] <= 900
+
+
+@needs_node
+def test_n8n_classifier_reads_the_issue_not_the_redis_reply() -> None:
+    """The node before it is Redis, so ``$json`` holds only the claim counter."""
+    expression = _node("Classify Issue with AI")["parameters"]["jsonBody"]
+    harness = """
+const [code, event] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const node = (name) => ({ first: () => ({ json: name === 'Validate GitHub Event' ? event : {} }) });
+const body = new Function('$json', '$env', '$', 'return (' + code + ')')({ claim: 1 }, {}, node);
+console.log(JSON.parse(body).messages[1].content);
+"""
+    event = {
+        "issue": {"title": "Crash", "body": "It broke", "user": {"login": "ann"}},
+        "repository": {"full_name": "beer-sakthai/Sak"},
+    }
+    code = expression.removeprefix("={{").removesuffix("}}")
+    done = subprocess.run(
+        ["node", "-e", harness], input=json.dumps([code, event]), capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {
+        "title": "Crash",
+        "body": "It broke",
+        "author": "ann",
+        "repository": "beer-sakthai/Sak",
+    }
+
+
+@needs_node
+def test_n8n_webhook_reconciles_an_existing_triage_comment() -> None:
+    harness = """
+const [code, input] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const AsyncFunction = (async () => {}).constructor;
+const source = { webhookFingerprint: input.fingerprint };
+const sourceSelector = () => ({ first: () => ({ json: source }) });
+const items = input.comments.map((body) => ({ json: { body } }));
+new AsyncFunction('$', '$input', code)
+  .call({}, sourceSelector, { all: () => items })
+  .then((out) => console.log(JSON.stringify(out[0].json)))
+  .catch((err) => { console.error(err); process.exit(1); });
+"""
+    fingerprint = "sha256=abc123"
+    marker = f"<!-- sak-triage:{fingerprint} -->"
+    code = _node("Find Existing Triage Comment")["parameters"]["jsCode"]
+    done = subprocess.run(
+        ["node", "-e", harness],
+        input=json.dumps([code, {"fingerprint": fingerprint, "comments": [marker]}]),
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["triageCommentExists"] is True
 
 
 @needs_node
