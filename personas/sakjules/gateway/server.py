@@ -168,6 +168,8 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 mem_data = self.gateway_router.handle_persona_memory(persona_name)
                 self._send_json(200 if mem_data.get("ok") else 404, mem_data)
                 return
+            # This branch claims the path, so the chain's final 404 never runs.
+            self._send_error(404, f"Endpoint '{path}' not found")
         elif path.startswith("/v1/personas/") or path.startswith("/v1/agents/"):
             name = path.rsplit("/", 1)[-1]
             detail = self.gateway_router.handle_persona_detail(name)
