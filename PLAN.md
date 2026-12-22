@@ -30,6 +30,7 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [/] 2026-12-22 **Fix the High and Medium findings of the 2026-12-22 security audit** — gateway confirmation gate and SSRF, egress allowlist, Telegram token logging, delegate double-run, A2A bus and n8n auth, service, CI and dashboard gates. Plan: [`docs/superpowers/plans/2026-12-22-security-audit-remediation.md`](./docs/superpowers/plans/2026-12-22-security-audit-remediation.md)
 - [x] 2026-12-21 **Make dashboard fonts build offline** — replaced build-time Google font downloads with licensed, bundled font assets loaded through `next/font/local`; dashboard build now succeeds without Google Fonts access.
 - [x] 2026-12-20 **Close the three deferred minors from the shared-base `mcp.json` review** — fix SakThai's self-contradicting `_comment`; pin with a test that a delegated persona loads the shared base but not its own `config/mcp.json`; document that `SAKTHAI_PERSONA` alone loads the base but not the persona manifest. Follow-up to the shared-base plan: [`docs/superpowers/plans/2026-12-16-shared-mcp-base.md`](./docs/superpowers/plans/2026-12-16-shared-mcp-base.md)
 - [x] 2026-12-18 **Drop the last extra `-q` from the run-sakthai-agent-v2 skill** — Follow-up to #198: the skill's Troubleshooting entry still says `uv run pytest tests/ -q`, which with `addopts = "-q"` runs as `-qq` and hides the pass/fail line. Docs only.
