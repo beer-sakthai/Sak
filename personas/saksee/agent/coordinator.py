@@ -5,7 +5,9 @@ Provides depth-bounded, cycle-safe in-process delegation between Sak Family pers
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import threading
 from collections.abc import Sequence
 from contextvars import ContextVar
 from typing import Any
@@ -37,6 +39,9 @@ class DelegationDepthError(DelegationError):
 
 class DelegationCycleError(DelegationError):
     """Raised when a circular delegation loop is detected (e.g. A -> B -> A)."""
+
+
+_MCP_ENV_LOCK = threading.Lock()
 
 
 def get_delegation_chain() -> tuple[str, ...]:
@@ -166,33 +171,31 @@ def run_persona_task(
         from ..mcp.manager import connect_servers
         from .tools import BUILTIN_TOOLS
 
-        mcp_config_backup = os.environ.get("SAKTHAI_MCP_CONFIG")
-        try:
-            os.environ.pop("SAKTHAI_MCP_CONFIG", None)
-            with connect_servers(persona=persona, include_builtins=True) as mcp_tools:
+        stack = contextlib.ExitStack()
+        # The override is process-global: hide it only while the servers connect.
+        with _MCP_ENV_LOCK:
+            backup = os.environ.pop("SAKTHAI_MCP_CONFIG", None)
+            try:
+                mcp_tools = stack.enter_context(
+                    connect_servers(persona=persona, include_builtins=True)
+                )
                 kwargs["tools"] = (*BUILTIN_TOOLS, *mcp_tools)
-                new_chain = (*current_chain, persona)
-                token = _DELEGATION_CHAIN.set(new_chain)
-                try:
-                    # A delegate is its own conversation, not the parent's.
-                    with opencode_session(None):
-                        return run_agent(**kwargs)
-                finally:
-                    _DELEGATION_CHAIN.reset(token)
-        except (ConnectionError, TimeoutError, ImportError) as mcp_exc:
-            logger.warning(
-                "Could not connect MCP servers for delegated persona %s: %s. Continuing without MCP.",
-                persona,
-                mcp_exc,
-            )
-        finally:
-            if mcp_config_backup is not None:
-                os.environ["SAKTHAI_MCP_CONFIG"] = mcp_config_backup
+            except (ConnectionError, TimeoutError, ImportError) as mcp_exc:
+                logger.warning(
+                    "Could not connect MCP servers for delegated persona %s: %s. Continuing without MCP.",
+                    persona,
+                    mcp_exc,
+                )
+            finally:
+                if backup is not None:
+                    os.environ["SAKTHAI_MCP_CONFIG"] = backup
+    else:
+        stack = contextlib.ExitStack()
 
     new_chain = (*current_chain, persona)
     token = _DELEGATION_CHAIN.set(new_chain)
     try:
-        with opencode_session(None):
+        with stack, opencode_session(None):
             return run_agent(**kwargs)
     finally:
         _DELEGATION_CHAIN.reset(token)
