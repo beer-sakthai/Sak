@@ -44,6 +44,7 @@ def test_build_vm_bundle_writes_common_and_agent_env_files(tmp_path: Path) -> No
     assert "TELEGRAM_BOT_TOKEN=sakking-token" in sakking_env
     assert "TELEGRAM_ALLOWED_USER_IDS=123,456" in sakking_env
     assert "SAKTHAI_SYSTEM_PROMPT_FILE=" in sakking_env
+    assert f"SAKTHAI_HOME={tmp_path}/state/sakthai/sakking\n" in sakking_env
     assert bundle.service_file.exists()
 
 

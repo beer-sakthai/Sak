@@ -12,7 +12,9 @@ Telegram and runs `run_agent()` in-process; there is no separate worker.
 Every handler checks the sender against `TELEGRAM_ALLOWED_USER_IDS` (comma,
 space or newline separated; entries that are not integers are ignored). A user
 who is not on the list gets one refusal and the agent never runs. **An empty or
-unset list refuses everyone.** Messages that are not plain text (photos, stickers)
+unset list refuses everyone.** The bot answers in private chats only: messages in
+groups and channels are ignored without a reply, even from an allowed user, because
+everyone there would read the answer. Messages that are not plain text (photos, stickers)
 are ignored.
 
 ## Commands

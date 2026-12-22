@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import importlib
 import logging
+from unittest.mock import MagicMock
 
 import pytest
+from telegram import Update, User
+from telegram.ext import ApplicationBuilder
 
 from sakthai.telegram import dispatcher
 from sakthai.telegram.dispatcher import (
@@ -62,3 +65,38 @@ def test_approval_expires_and_its_expiry_is_signed(monkeypatch: pytest.MonkeyPat
 @pytest.mark.parametrize("token", ["garbage", "abc.def", "9999999999.é", "."])
 def test_malformed_approval_tokens_are_refused(token: str) -> None:
     assert not verify_approval_token("d1", "text", token, SECRET)
+
+
+@pytest.mark.parametrize(
+    ("chat_type", "answered"),
+    [("private", True), ("group", False), ("supergroup", False), ("channel", False)],
+)
+@pytest.mark.parametrize("text", ["/status", "/workflow x", "hello"])
+def test_only_private_chats_reach_the_handlers(
+    monkeypatch: pytest.MonkeyPatch, chat_type: str, answered: bool, text: str
+) -> None:
+    """In a group, everyone would read an allowed user's private answer."""
+    import sakthai.telegram.bot as bot
+
+    app = ApplicationBuilder().token("1:x").build()
+    monkeypatch.setattr(app, "run_polling", lambda: None)
+    builder = MagicMock()
+    builder.token.return_value.concurrent_updates.return_value.build.return_value = app
+    monkeypatch.setattr(bot, "ApplicationBuilder", lambda: builder)
+    monkeypatch.setattr(bot, "telegram_bot_token", lambda: "1:x")
+    bot.main()
+
+    entities = [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}]
+    message = {
+        "message_id": 1,
+        "date": 0,
+        "chat": {"id": 5, "type": chat_type, "title": "t"},
+        "from": {"id": 7, "is_bot": False, "first_name": "Beer"},
+        "text": text,
+        "entities": entities if text.startswith("/") else [],
+    }
+    kind = "channel_post" if chat_type == "channel" else "message"
+    app.bot._bot_user = User(id=1, is_bot=True, first_name="b", username="b")
+    update = Update.de_json({"update_id": 1, kind: message}, app.bot)
+    first = next(h for h in app.handlers[0] if h.check_update(update) not in (None, False))
+    assert (first.callback is not bot.ignore_non_private) is answered

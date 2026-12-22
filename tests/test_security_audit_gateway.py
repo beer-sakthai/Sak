@@ -13,8 +13,9 @@ from typing import Any
 
 import pytest
 
+from sakthai.agent.tools import Tool
 from sakthai.client.gateway import GatewayClient
-from sakthai.gateway.config import resolve_gateway_config
+from sakthai.gateway.config import GatewayConfig, resolve_gateway_config
 from sakthai.gateway.router import GatewayRouter
 from sakthai.gateway.server import RuntimeGatewayServer
 from sakthai.mcp.http import http_tools
@@ -183,3 +184,59 @@ def test_rate_limit_counts_gets_that_do_work(
 
 def test_client_does_not_offer_a_gateway_url_the_server_ignores() -> None:
     assert "gateway_url" not in inspect.signature(GatewayClient.run_team_pipeline).parameters
+
+
+def test_tools_execute_checks_arguments_against_the_schema(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    called: list[object] = []
+    tool = Tool(
+        name="typed_tool",
+        description="",
+        input_schema={
+            "type": "object",
+            "properties": {"n": {"type": "integer"}},
+            "required": ["n"],
+        },
+        handler=lambda args, _store: called.append(args) or "ran",  # type: ignore[func-returns-value]
+    )
+    monkeypatch.setattr("sakthai.gateway.router.BUILTIN_TOOLS", (tool,))
+    router = GatewayRouter()
+    for arguments in ({}, {"n": "x"}, {"n": None}):
+        res = router.handle_tools_execute({"tool": "typed_tool", "arguments": arguments})
+        assert res["status"] == "error"
+        assert "Invalid arguments" in res["error"]
+    assert called == []
+    assert (
+        router.handle_tools_execute({"tool": "typed_tool", "arguments": {"n": 1}})["status"]
+        == "success"
+    )
+
+
+def _post_webhook(port: int, secret: str | None, content_length: int) -> int:
+    """Send headers only: an answer proves the server did not wait for the body."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    conn.putrequest("POST", "/v1/webhooks/huggingface")
+    conn.putheader("Content-Length", str(content_length))
+    if secret is not None:
+        conn.putheader("X-Webhook-Secret", secret)
+    conn.endheaders()
+    status = conn.getresponse().status
+    conn.close()
+    return status
+
+
+def test_hf_webhook_checks_the_secret_before_reading_the_body() -> None:
+    cfg = GatewayConfig(host="127.0.0.1", port=0, hf_webhook_secret="s", rate_limit_per_minute=1)
+    with RuntimeGatewayServer(config=cfg) as server:
+        assert _post_webhook(server.port, None, 1000) == 401
+        assert _post_webhook(server.port, "wrong", 1000) == 401
+        # Refused calls did not use up the one allowed request.
+        assert _post_webhook(server.port, "s", 0) == 400
+        assert _post_webhook(server.port, "s", 0) == 429
+
+
+def test_hf_webhook_without_a_configured_secret_refuses_everyone() -> None:
+    cfg = GatewayConfig(host="127.0.0.1", port=0, hf_webhook_secret=None)
+    with RuntimeGatewayServer(config=cfg) as server:
+        assert _post_webhook(server.port, "", 0) == 401
