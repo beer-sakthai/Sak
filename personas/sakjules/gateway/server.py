@@ -49,6 +49,15 @@ class _GatewayHTTPServer(ThreadingHTTPServer):
         self.gateway_instance = gateway_instance
 
 
+#: GETs that run agents or scans. Plain reads stay free, so polling cannot use up the budget.
+_RATE_LIMITED_GETS = (
+    "/v1/team/pipelines/stream",
+    "/team/pipelines/stream",
+    "/v1/team/github-subagents/",
+    "/team/github-subagents/",
+)
+
+
 class GatewayRequestHandler(BaseHTTPRequestHandler):
     """Handles incoming HTTP requests for the Runtime Gateway."""
 
@@ -137,6 +146,10 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
 
         if not self._check_auth():
             self._send_error(401, "Unauthorized: Invalid or missing bearer token")
+            return
+
+        if path.startswith(_RATE_LIMITED_GETS) and not self.gateway.allow_request():
+            self._send_error(429, "Too many requests: raise SAKTHAI_GATEWAY_RATE_LIMIT")
             return
 
         if path in ("/v1/models", "/models"):
@@ -469,7 +482,7 @@ class RuntimeGatewayServer:
         self.mcp_sessions = MCPSessionStore()
 
     def allow_request(self) -> bool:
-        """Count one authenticated POST; False once the last minute is full (0 = no limit)."""
+        """Count one POST or working GET; False once the last minute is full (0 = no limit)."""
         limit = self.config.rate_limit_per_minute
         if limit <= 0:
             return True

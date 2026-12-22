@@ -514,7 +514,17 @@ _TRUSTED_TOOL_OUTPUTS = frozenset(
 )
 
 
-_UNTRUSTED_MARKER_RE = re.compile(r"(BEGIN|END)\s+UNTRUSTED\s+DATA", re.IGNORECASE)
+#: Characters that render as nothing, so a marker split by them still reads as one.
+_INVISIBLE = (
+    r"\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f"
+    r"\ufe00-\ufe0f\ufeff\U000e0000-\U000e01ef"
+)
+_BEGIN, _END, _UNTRUSTED, _DATA = (
+    f"[{_INVISIBLE}]*".join(word) for word in ("BEGIN", "END", "UNTRUSTED", "DATA")
+)
+_UNTRUSTED_MARKER_RE = re.compile(
+    rf"(?:{_BEGIN}|{_END})[\s{_INVISIBLE}]+{_UNTRUSTED}[\s{_INVISIBLE}]+{_DATA}", re.IGNORECASE
+)
 
 
 def _wrap_untrusted_output(tool_name: str, output: str) -> str:

@@ -8,7 +8,7 @@ The workflow follows the webhook and HTTP API integration pattern:
 
 `GitHub webhook → validate event → classify with AI → normalize result → apply labels → post comment → acknowledge`
 
-Non-`opened` events and malformed payloads are acknowledged with HTTP `202` and do not create side effects.
+Correctly signed events from the allowed repository that are not newly opened issues (GitHub's `ping` included) are acknowledged with HTTP `202` and do not create side effects. Anything unsigned, wrongly signed, from another repository or not valid JSON stops the workflow with an error instead, so GitHub records a failed delivery.
 
 ## Import and configure
 

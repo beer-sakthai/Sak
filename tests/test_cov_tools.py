@@ -225,7 +225,10 @@ def test_huggingface_inference_validation_and_error_branches(
         tools._huggingface_inference({"prompt": "hi"}, _dummy_store())
 
 
-def test_hf_scaffold_card_languages_tags_and_output_path(tmp_path: Path) -> None:
+def test_hf_scaffold_card_languages_tags_and_output_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", str(tmp_path))
     out_file = tmp_path / "README.md"
     res = tools._hf_scaffold_card(
         {

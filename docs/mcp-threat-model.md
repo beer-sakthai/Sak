@@ -210,7 +210,10 @@ threat model in three ways, each addressed:
   host does the confirming — that is what `destructiveHint` is advertised for.
   Over HTTP there is no such parent, so every tool marked
   `requires_confirmation` (`run_command`, `write_file`, `edit_file`, `forget`,
-  `send_telegram_message`, `run_agent_loop`) is **not exposed at all** unless
+  `send_telegram_message`, `send_outlook_mail`, `create_calendar_event`,
+  `run_agent_loop`, `delegate_to_persona`, `decompose_and_dispatch`,
+  `resolve_family_conflict`, `vacuum_family_databases`, `hf_scaffold_card`,
+  `generate_model_card_assets`) is **not exposed at all** unless
   `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`. It is removed from `tools/list` and
   from dispatch, so a caller cannot name it directly either.
 

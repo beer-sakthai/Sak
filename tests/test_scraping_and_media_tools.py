@@ -28,7 +28,8 @@ def test_generate_model_card_assets_metadata() -> None:
     assert "benchmarks" in schema["input_schema"]["properties"]
 
 
-def test_generate_model_card_assets_handler(tmp_path: Any) -> None:
+def test_generate_model_card_assets_handler(tmp_path: Any, monkeypatch: Any) -> None:
+    monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", str(tmp_path))
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("generate_model_card_assets")
     assert tool is not None
@@ -189,7 +190,8 @@ def test_resilient_web_fetcher_primary_and_open_fallback() -> None:
         mock_prim.assert_not_called()
 
 
-def test_generate_model_card_assets_default_benchmarks(tmp_path: Any) -> None:
+def test_generate_model_card_assets_default_benchmarks(tmp_path: Any, monkeypatch: Any) -> None:
+    monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", str(tmp_path))
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("generate_model_card_assets")
     assert tool is not None

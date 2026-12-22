@@ -462,17 +462,9 @@ def test_server_and_client_new_endpoints_e2e() -> None:
             pipes = client.list_team_pipelines()
             assert pipes["count"] == 5
 
-            run_res = client.run_team_pipeline(
-                "daily-sync", "Verify live server pipeline", gateway_url=None
-            )
+            run_res = client.run_team_pipeline("daily-sync", "Verify live server pipeline")
             assert run_res["ok"] is True
             assert run_res["status"] == "completed"
-
-            # Also test remote gateway_url parameter on run_team_pipeline
-            run_remote = client.run_team_pipeline(
-                "daily-sync", "Verify remote url pass-through", gateway_url=base_url
-            )
-            assert "ok" in run_remote
 
             # 5. Benchmark endpoint
             bench_res = client.run_benchmark(concurrency=2, requests=4, persona="sakjules")

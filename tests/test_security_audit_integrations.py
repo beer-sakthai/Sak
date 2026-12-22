@@ -15,7 +15,10 @@ from http.server import HTTPServer
 from pathlib import Path
 from typing import Any
 
+import click
 import pytest
+
+from sakthai.cli.telegram import telegram_cmd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 N8N_EXPORT = REPO_ROOT / "automation" / "n8n" / "issue-triage.json"
@@ -155,3 +158,12 @@ def test_telegram_unit_runs_the_promoted_image_without_shell_access() -> None:
     assert ":latest" not in unit
     # The image sets SAKTHAI_SHELL_ALLOW=1 for `run --sandbox`; a bot must not inherit it.
     assert "-e SAKTHAI_SHELL_ALLOW= " in unit
+
+
+def test_telegram_unit_starts_the_bot() -> None:
+    """The image's entrypoint is bare `sakthai`, so the unit has to name the command."""
+    unit = TELEGRAM_UNIT.read_text(encoding="utf-8").replace("\\\n", " ")
+    start = next(line for line in unit.splitlines() if line.startswith("ExecStart="))
+    argv = start.split("${IMAGE_NAME}")[1].split()
+    assert argv == ["telegram", "serve"]
+    assert telegram_cmd.get_command(click.Context(telegram_cmd), argv[1]) is not None
