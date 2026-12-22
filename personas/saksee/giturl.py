@@ -16,17 +16,24 @@ _ALLOWED_SCHEMES = frozenset({"http", "https", "ssh", "git", "file"})
 
 # A remote-helper transport prefix: ``<helper>::<address>`` (e.g. ``ext::``,
 # ``fd::``). The two colons must be consecutive, so ``ssh://host`` and
-# scp-style ``user@host:path`` addresses do not match.
-_HELPER_TRANSPORT_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*::")
+# scp-style ``user@host:path`` addresses do not match. The first character may
+# be a digit as well as a letter, which is the looser check git itself applies
+# to URL schemes, so a digit-led helper name cannot slip past.
+_HELPER_TRANSPORT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+.-]*::")
+
+# ASCII control characters (C0 range and DEL). Surrounding whitespace is
+# stripped first, so this only matches characters embedded in the value.
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def validate_git_url(url: str) -> str:
     """Return ``url`` stripped, or raise :class:`ValueError` if it is unsafe.
 
     Rejects empty values, values starting with ``-`` (option smuggling),
-    remote-helper transports (``ext::…`` runs arbitrary commands), and URL
-    schemes outside http(s)/ssh/git/file. scp-style ``user@host:path``
-    addresses and local filesystem paths are allowed.
+    remote-helper transports (``ext::…`` runs arbitrary commands), embedded
+    control characters, and URL schemes outside http(s)/ssh/git/file.
+    scp-style ``user@host:path`` addresses and local filesystem paths are
+    allowed.
     """
     candidate = url.strip()
     if not candidate:
@@ -35,6 +42,8 @@ def validate_git_url(url: str) -> str:
         raise ValueError(f"git URL must not start with '-': {candidate!r}")
     if _HELPER_TRANSPORT_RE.match(candidate):
         raise ValueError(f"git remote-helper transport URLs are not allowed: {candidate!r}")
+    if _CONTROL_CHAR_RE.search(candidate):
+        raise ValueError(f"git URL must not contain control characters: {candidate!r}")
     if "://" in candidate:
         scheme = candidate.split("://", 1)[0].lower()
         if scheme not in _ALLOWED_SCHEMES:
