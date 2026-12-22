@@ -11,6 +11,9 @@ The goal is a clean, repeatable, and robust deployment.
 - **Per-Agent Configuration**: The templated service loads a common environment file (`common.env`) for shared settings (like the model API base URL) and an agent-specific file (`<agent_name>.env`) for unique settings like the Telegram bot token. This keeps secrets and configurations cleanly separated.
 - **Bootstrap Script**: The `scripts/setup_vm_telegram_agents.py` script is a command-line helper that gathers all necessary credentials and generates the complete set of `.env` files and a copy of the `systemd` unit, creating a self-contained deployment bundle.
 
+- **Memory**: Each container mounts only its own agent's directory, `~/.sakthai/<agent>`, and the unit sets `SAKTHAI_HOME` to it. Bundles made before 2026-12-22 pointed all six agents at `~/.sakthai`. To keep chat memory from one of those, stop the services and copy it before you install the new unit: `mkdir -p ~/.sakthai/<agent> && cp -a ~/.sakthai/telegram ~/.sakthai/<agent>/`.
+- **Key Vault launcher**: `sakthai-agent-run.sh` runs an agent without Docker and reads its secrets from Azure Key Vault. It needs `~/.config/sak-family-agents/vm.env` (see `env-templates/vm.env.example`) and stops with an error without it.
+
 ## Deployment Flow
 
 Follow these steps on the target VM to deploy the agents.

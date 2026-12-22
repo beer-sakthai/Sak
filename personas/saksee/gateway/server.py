@@ -24,6 +24,7 @@ from ..memory.store import MemoryStore
 from ..web.server import _is_loopback_host
 from .config import GatewayConfig
 from .router import GatewayRouter
+from .webhooks import verify_webhook_secret
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,9 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 mem_data = self.gateway_router.handle_persona_memory(persona_name)
                 self._send_json(200 if mem_data.get("ok") else 404, mem_data)
                 return
+            # This branch claims the path, so the chain's final 404 never runs.
+            self._send_error(404, f"Endpoint '{path}' not found")
+            return
         elif path.startswith("/v1/personas/") or path.startswith("/v1/agents/"):
             name = path.rsplit("/", 1)[-1]
             detail = self.gateway_router.handle_persona_detail(name)
@@ -278,6 +282,15 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
 
         # Webhook endpoints authenticate via X-Webhook-Secret rather than the Gateway bearer token
         if path in ("/v1/webhooks/huggingface", "/webhooks/huggingface"):
+            # Checked before the body is read, so a stranger costs one header comparison.
+            if not verify_webhook_secret(
+                self.headers.get("X-Webhook-Secret"), self.gateway_config.hf_webhook_secret
+            ):
+                self._send_error(401, "Unauthorized: Invalid or missing X-Webhook-Secret")
+                return
+            if not self.gateway.allow_request():
+                self._send_error(429, "Too many requests: raise SAKTHAI_GATEWAY_RATE_LIMIT")
+                return
             try:
                 content_length = int(self.headers.get("Content-Length", 0))
                 if content_length > self.gateway_config.max_request_body_bytes:

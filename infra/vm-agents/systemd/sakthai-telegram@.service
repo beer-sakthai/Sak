@@ -21,12 +21,15 @@ ExecStartPre=-/usr/bin/docker rm ${CONTAINER_NAME}
 
 # Run the agent inside a Docker container. The empty SAKTHAI_SHELL_ALLOW keeps
 # run_command off for a chat bot, on older images that default it to 1 too.
+# Only this agent's own memory is mounted, and SAKTHAI_HOME is set here so that it
+# always points inside that mount, whatever the env files say.
 ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   --env-file %h/.config/sak-family-agents/common.env \
   --env-file %h/.config/sak-family-agents/%i.env \
   -e SAKTHAI_SHELL_ALLOW= \
+  -e SAKTHAI_HOME=%h/.sakthai/%i \
   -v %h/Sak:%h/Sak:ro \
-  -v %h/.sakthai:%h/.sakthai \
+  -v %h/.sakthai/%i:%h/.sakthai/%i \
   ${IMAGE_NAME} telegram serve
 
 # When stopping the service, also stop the container.

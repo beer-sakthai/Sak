@@ -349,6 +349,10 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     )
 
 
+async def ignore_non_private(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Drop updates from groups and channels, where everyone would read the reply."""
+
+
 def main() -> None:
     """Start the bot."""
     token = telegram_bot_token()
@@ -358,6 +362,8 @@ def main() -> None:
     _ensure_main_thread_event_loop()
     application = ApplicationBuilder().token(token).concurrent_updates(True).build()
 
+    # First match wins, so this keeps every handler below private-chat only.
+    application.add_handler(MessageHandler(~filters.ChatType.PRIVATE, ignore_non_private))
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("model", set_model))
     application.add_handler(CommandHandler("m", set_model))
