@@ -8,6 +8,7 @@ see catalog.py for what's curated vs. reachable only via the raw passthrough.
 from __future__ import annotations
 
 import os
+import sys
 from typing import Any
 from urllib.parse import quote
 
@@ -201,7 +202,22 @@ def copilot_retrieval_query(
     )
 
 
+def _check_permissions() -> int:
+    """Print what the app registration was granted; 1 if no action needs some of it."""
+    granted = get_client().granted_permissions()
+    unneeded = False
+    for name in sorted(granted):
+        used_by = [spec.id for spec in catalog.CATALOG if spec.permission == name]
+        unneeded = unneeded or not used_by
+        print(f"{name}: {', '.join(used_by) or 'NOT NEEDED by any catalog action'}")
+    if not granted:
+        print("No application permissions granted.")
+    return int(unneeded)
+
+
 def main() -> None:
+    if "--check-permissions" in sys.argv[1:]:
+        sys.exit(_check_permissions())
     mcp.run()
 
 

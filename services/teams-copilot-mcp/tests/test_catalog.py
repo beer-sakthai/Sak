@@ -36,3 +36,13 @@ def test_copilot_retrieval_query_requires_delegated_auth():
 def test_most_actions_do_not_require_delegated_auth():
     spec = catalog.find("list_channels")
     assert spec.requires_delegated_auth is False
+
+
+def test_every_action_names_its_permission_or_cannot_run_app_only():
+    without = {spec.id for spec in catalog.CATALOG if spec.permission is None}
+    assert without == {
+        "list_joined_teams",
+        "send_channel_message",
+        "send_chat_message",
+        "copilot_retrieval_query",
+    }

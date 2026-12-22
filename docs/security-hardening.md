@@ -778,6 +778,26 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_security_audit_gateway.py`,
   `tests/test_security_audit_integrations.py`.
 
+### 29. Trust that rested on something this repository cannot see
+
+- **What was found and fixed:**
+  - `claude.yml` and the `ci-bot` job of `comment-router.yml` started for any
+    commenter and left the role check to third-party actions. Both now check
+    `author_association` first.
+  - The Teams service documented Graph permissions broader than its tools need,
+    and nothing showed what the app was really granted.
+    `teams-copilot-mcp --check-permissions` lists each grant and exits 1 when no
+    catalog action needs it.
+  - `Dockerfile.sandbox` ran Python 3.15, outside `requires-python`. It uses the
+    main image's 3.12 base.
+- **Prevention pattern:** put the gate in our own workflow, even when an action
+  has one; make a permission that lives in another system readable from here.
+- **Regression tests:** `tests/test_comment_router.py::test_ci_bot_requires_a_trusted_commenter`,
+  `::test_claude_requires_a_trusted_author_on_every_event`,
+  `tests/test_dockerfile_pinning.py::test_images_that_install_the_package_use_a_supported_python`,
+  and `test_server.py::test_check_permissions_flags_a_grant_no_action_needs` in
+  the Teams service.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |

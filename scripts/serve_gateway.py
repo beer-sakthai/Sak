@@ -15,7 +15,7 @@ from pathlib import Path
 
 # Explicit canonical package path insertion as required by monorepo guidelines
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))
+sys.path.insert(0, str(REPO_ROOT / "personas"))
 
 from sakthai.gateway.config import resolve_gateway_config  # noqa: E402
 from sakthai.gateway.server import RuntimeGatewayServer  # noqa: E402

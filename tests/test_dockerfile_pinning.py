@@ -10,10 +10,12 @@ Security tab a day later.
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
 import yaml
+from packaging.specifiers import SpecifierSet
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_DOCKERFILE = REPO_ROOT / "services" / "sak-mcp-gateway" / "Dockerfile"
@@ -143,3 +145,14 @@ def test_published_image_leaves_run_command_off() -> None:
     """CircleCI publishes ``Dockerfile`` as ``sak:stable``; the sandbox image is separate."""
     text = "\n".join(_logical_lines(REPO_ROOT / "Dockerfile"))
     assert "SAKTHAI_SHELL_ALLOW" not in text
+
+
+@pytest.mark.parametrize(
+    "path", ["Dockerfile", "Dockerfile.sandbox", "infra/servicequotebot/docker/Dockerfile"]
+)
+def test_images_that_install_the_package_use_a_supported_python(path: str) -> None:
+    """The ServiceQuoteBot image was on 3.15, where pip refuses to install the package."""
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    supported = SpecifierSet(pyproject["project"]["requires-python"])
+    versions = re.findall(r"^FROM python:(\d+\.\d+)", (REPO_ROOT / path).read_text("utf-8"), re.M)
+    assert versions and all(v in supported for v in versions)

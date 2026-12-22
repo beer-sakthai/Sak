@@ -7,6 +7,8 @@ the same Azure AD app registration can back both.
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import time
 import urllib.parse
@@ -75,6 +77,20 @@ class GraphClient:
         # Refresh a minute early to avoid edge-of-expiry failures mid-call.
         self._token_expires_at = time.monotonic() + int(result.get("expires_in", 3600)) - 60
         return self._token
+
+    def granted_permissions(self) -> set[str]:
+        """Application permissions admins granted this app: the token's `roles` claim.
+
+        The signature is not checked: the token came straight from Entra ID over
+        TLS, and the result is only shown to the operator.
+        """
+        token = self._get_token()
+        try:
+            payload = token.split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        except (IndexError, ValueError):
+            raise GraphAuthError("The access token is not a readable JWT") from None
+        return set(claims.get("roles", []))
 
     def request(
         self,

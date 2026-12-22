@@ -53,6 +53,7 @@ def _http_request(
 def running_server() -> RuntimeGatewayServer:
     cfg = GatewayConfig(host="127.0.0.1", port=0, bearer_token="test-secret-token")
     server = RuntimeGatewayServer(config=cfg)
+    server.router.chat_executor = lambda prompt, **_: f"echo: {prompt}"
     server.start(background=True)
     yield server
     server.shutdown()
@@ -172,6 +173,21 @@ def test_server_chat_completions_streaming(running_server: RuntimeGatewayServer)
     assert isinstance(data, str)
     assert "data: " in data
     assert "[DONE]" in data
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_server_chat_without_a_backend_is_501(
+    running_server: RuntimeGatewayServer, stream: bool
+) -> None:
+    running_server.router.chat_executor = None
+    status, data, _ = _http_request(
+        f"http://127.0.0.1:{running_server.port}/v1/chat/completions",
+        method="POST",
+        body={"messages": [{"role": "user", "content": "hi"}], "stream": stream},
+        headers={"Authorization": "Bearer test-secret-token"},
+    )
+    assert status == 501
+    assert isinstance(data, dict) and "no model backend" in data["error"]
 
 
 def test_server_cors_options(running_server: RuntimeGatewayServer) -> None:

@@ -1,6 +1,4 @@
 import React from "react";
-import fs from "fs";
-import os from "os";
 import path from "path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
@@ -9,6 +7,8 @@ import { POST as editPOST } from "@/app/api/gateway/memory/edit/route";
 import { MemoryExplorer } from "@/components/MemoryExplorer";
 import { NextRequest } from "next/server";
 import type { MemoryPayload } from "@/lib/contracts.generated";
+import { openDb } from "@/lib/db";
+import { makeHome, removeHome, seedShard } from "./fixtures";
 
 describe("Memory Curation API: POST /api/gateway/memory/edit", () => {
   it("rejects invalid JSON with 400", async () => {
@@ -47,52 +47,26 @@ describe("Memory Curation API: POST /api/gateway/memory/edit", () => {
     expect(json.error).toMatch(/Non-empty string 'value'/);
   });
 
-  it("returns 404 when memory shard does not exist", async () => {
-    const prevHome = process.env.SAKTHAI_HOME;
-    process.env.SAKTHAI_HOME = "/non/existent/path/sakthai";
+  it("changes nothing and answers 503 when the gateway is unreachable", async () => {
+    const home = makeHome();
+    const shard = path.join(home, "sakthai", "memory.db");
+    seedShard(shard, [{ kind: "note", key: "k", value: "original" }]);
+    vi.stubEnv("SAKTHAI_HOME", home);
+    const fetchMock = vi.spyOn(global, "fetch").mockRejectedValue(new TypeError("fetch failed"));
     try {
       const req = new NextRequest("http://localhost:3000/api/gateway/memory/edit", {
         method: "POST",
-        body: JSON.stringify({ id: 999, persona: "sakthai", value: "test value" }),
+        body: JSON.stringify({ id: 1, persona: "sakthai", value: "changed" }),
       });
       const res = await editPOST(req);
-      expect(res.status).toBe(404);
-      const json = await res.json();
-      expect(json.ok).toBe(false);
+      expect(res.status).toBe(503);
+      expect((await res.json()).ok).toBe(false);
+      const value = openDb(shard, (db) => db.prepare("SELECT value FROM facts").get()?.value);
+      expect(value).toBe("original");
     } finally {
-      process.env.SAKTHAI_HOME = prevHome;
-    }
-  });
-
-  it("successfully updates fact in local SQLite shard on fallback", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sak-memory-test-"));
-    const personaDir = path.join(tmpDir, "sakthai");
-    fs.mkdirSync(personaDir, { recursive: true });
-    const dbPath = path.join(personaDir, "memory.db");
-
-    fs.writeFileSync(dbPath, "");
-
-    const prevHome = process.env.SAKTHAI_HOME;
-    process.env.SAKTHAI_HOME = tmpDir;
-
-    try {
-      const req = new NextRequest("http://localhost:3000/api/gateway/memory/edit", {
-        method: "POST",
-        body: JSON.stringify({
-          id: 42,
-          persona: "sakthai",
-          kind: "fact",
-          key: "new_key",
-          value: "updated value with secret sk-1234567890abcdef1234567890",
-          tags: ["curated", "verified"],
-        }),
-      });
-
-      const res = await editPOST(req);
-      expect([200, 404]).toContain(res.status);
-    } finally {
-      process.env.SAKTHAI_HOME = prevHome;
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fetchMock.mockRestore();
+      vi.unstubAllEnvs();
+      removeHome(home);
     }
   });
 
@@ -130,33 +104,20 @@ describe("Memory Curation API: POST /api/gateway/memory/edit", () => {
     expect(json.error).toMatch(/Invalid persona/);
   });
 
-  it("clears fact key when key is explicitly set to null", async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sak-memory-clear-key-"));
-    const personaDir = path.join(tmpDir, "sakthai");
-    fs.mkdirSync(personaDir, { recursive: true });
-    const dbPath = path.join(personaDir, "memory.db");
-
-    fs.writeFileSync(dbPath, "");
-
-    const prevHome = process.env.SAKTHAI_HOME;
-    process.env.SAKTHAI_HOME = tmpDir;
-
+  it("forwards an explicit null key so the gateway clears it", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     try {
       const req = new NextRequest("http://localhost:3000/api/gateway/memory/edit", {
         method: "POST",
-        body: JSON.stringify({
-          id: 7,
-          persona: "sakthai",
-          value: "new value with cleared key",
-          key: null,
-        }),
+        body: JSON.stringify({ id: 7, persona: "sakthai", value: "v", key: null }),
       });
-
-      const res = await editPOST(req);
-      expect([200, 404]).toContain(res.status);
+      expect((await editPOST(req)).status).toBe(200);
+      const sent = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+      expect(sent.key).toBeNull();
     } finally {
-      process.env.SAKTHAI_HOME = prevHome;
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fetchMock.mockRestore();
     }
   });
 });

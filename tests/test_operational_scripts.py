@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -213,3 +214,40 @@ def test_shell_scripts_have_no_hardcoded_home_paths() -> None:
         )
         assert "/home/sak" not in body and "file:///home" not in body, sh.name
         assert "/opt/data/Sak" not in body, sh.name
+
+
+def test_serve_api_refuses_a_non_ascii_token_without_crashing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mod = _load_script(monkeypatch, "scripts/serve_api.py", "_test_serve_api_token")
+    monkeypatch.setattr(mod, "_get_or_create_bearer_token", lambda: "secret")
+    handler = mod._Handler.__new__(mod._Handler)
+    for path, headers in (
+        ("/", {"Authorization": "Bearer t\u00f6ken"}),
+        ("/?token=t%C3%B6ken", {}),
+        ("/", {"Cookie": "token=t%C3%B6ken"}),
+    ):
+        handler.path, handler.headers = path, headers
+        assert handler._is_authenticated() is False
+    handler.path, handler.headers = "/", {"Authorization": "Bearer secret"}
+    assert handler._is_authenticated() is True
+
+
+@pytest.mark.parametrize("script", ["serve_api", "serve_gateway"])
+def test_serve_scripts_do_not_shadow_the_telegram_library(script: str) -> None:
+    """With the package dir itself on sys.path, `import telegram` finds sakthai/telegram."""
+    code = (
+        "import runpy, sys\n"
+        f"mod = runpy.run_path('scripts/{script}.py')\n"
+        "mod.get('_get_or_create_bearer_token', lambda: None)()\n"
+        "mod.get('_dashboard_data', lambda: None)()\n"
+        "import sakthai\n"
+        "print('\\n'.join(sys.path))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    paths = done.stdout.splitlines()
+    assert str(REPO_ROOT / "personas") in paths
+    assert str(REPO_ROOT / "personas" / "sakthai") not in paths

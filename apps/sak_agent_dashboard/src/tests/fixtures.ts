@@ -2,7 +2,7 @@
  * Builds a real `~/.sakthai`-shaped tree on disk for tests to read.
  *
  * Deliberately writes actual files — including a **real SQLite database** via
- * better-sqlite3 — rather than mocking `fs`. The previous suite mocked nothing
+ * node:sqlite — rather than mocking `fs`. The previous suite mocked nothing
  * and asserted against inline literals when an import failed, which meant the
  * SQLite read path had never executed under test even once. A fixture on a
  * temp directory costs milliseconds and exercises the code that ships.
@@ -11,6 +11,8 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+
+const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
 
 export const NOW = 1_787_000_000;
 
@@ -73,7 +75,7 @@ export function removeHome(home: string): void {
   fs.rmSync(home, { recursive: true, force: true });
 }
 
-/** Write a stub memory shard file (better-sqlite3 stripped for container compatibility). */
+/** Write a real SQLite shard with the columns `memory/store.py` creates. */
 export function seedShard(
   file: string,
   facts: { kind: string; key: string | null; value: string; tags?: string[] }[] = [],
@@ -81,27 +83,34 @@ export function seedShard(
 ): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const now = Math.floor(Date.now() / 1000);
-  fs.writeFileSync(
-    file,
-    JSON.stringify({
-      facts: facts.map((fact, index) => ({
-        id: index + 1,
-        kind: fact.kind,
-        key: fact.key,
-        value: fact.value,
-        created_at: now,
-        updated_at: now,
-        tags: JSON.stringify(fact.tags ?? []),
-      })),
-      observations: observations.map((obs, index) => ({
-        id: index + 1,
-        summary: obs.summary,
-        weight: obs.weight,
-        confidence: obs.confidence,
-        created_at: now,
-      })),
-    }),
-  );
+  const db = new DatabaseSync(file);
+  try {
+    db.exec(`
+      PRAGMA journal_mode=WAL;
+      CREATE TABLE facts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'note', key TEXT,
+        value TEXT NOT NULL, source_session TEXT, created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL, tags TEXT
+      );
+      CREATE TABLE observations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, summary TEXT NOT NULL, evidence_session_id TEXT,
+        weight REAL NOT NULL DEFAULT 1.0, confidence REAL NOT NULL DEFAULT 0.5,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    const addFact = db.prepare(
+      "INSERT INTO facts (kind, key, value, created_at, updated_at, tags) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    for (const f of facts) {
+      addFact.run(f.kind, f.key, f.value, now, now, JSON.stringify(f.tags ?? []));
+    }
+    const addObservation = db.prepare(
+      "INSERT INTO observations (summary, weight, confidence, created_at) VALUES (?, ?, ?, ?)",
+    );
+    for (const o of observations) addObservation.run(o.summary, o.weight, o.confidence, now);
+  } finally {
+    db.close();
+  }
 }
 
 /**

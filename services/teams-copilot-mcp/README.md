@@ -18,7 +18,7 @@ flowchart LR
     GraphAuth --> GraphAPI["Microsoft Graph REST API"]
 
     subgraph M365Operations ["Teams & Copilot Operations"]
-        Channels["Teams & Channels (ChannelMessage.Send)"]
+        Channels["Teams & Channels (Channel.ReadBasic.All)"]
         Meetings["Online Meetings (OnlineMeetings.Read)"]
         Calendars["Calendars & Events (Calendars.ReadWrite)"]
         Copilot["Copilot Interactions"]
@@ -52,9 +52,36 @@ launch, so an unset var won't be obvious until something actually tries to
 use it) and for `sakthai run` or family agents the same way. If you
 already have an app registration for the Teams meeting pipeline, reuse it —
 just make sure it has the Graph **application permissions** the tools you
-plan to use need (e.g. `Team.ReadBasic.All`, `Channel.ReadWrite.All`,
-`ChannelMessage.Send`, `OnlineMeetings.Read.All`, `Calendars.ReadWrite`,
-`User.Read.All`), with admin consent granted.
+plan to use need, with admin consent granted, and nothing more.
+
+| To use | Grant |
+|---|---|
+| `list_teams_in_org` | `Team.ReadBasic.All` |
+| `list_channels` | `Channel.ReadBasic.All` |
+| `list_channel_messages` | `ChannelMessage.Read.All` |
+| `list_team_members` | `TeamMember.Read.All` |
+| `list_chat_messages` | `Chat.Read.All` |
+| `get_online_meeting` | `OnlineMeetings.Read.All` |
+| `create_online_meeting` | `OnlineMeetings.ReadWrite.All` |
+| meeting transcripts | `OnlineMeetingTranscript.Read.All` |
+| `list_calendar_events` | `Calendars.ReadBasic` (event bodies need `Calendars.Read`, which the check below reports as not needed) |
+| `create_calendar_event` | `Calendars.ReadWrite` |
+| `get_user`, `list_users` | `User.Read.All` |
+| `get_user_presence` | `Presence.Read.All` |
+
+Meetings and transcripts also need an
+[application access policy](https://learn.microsoft.com/en-us/graph/cloud-communication-online-meeting-application-access-policy).
+
+`execute_raw` can read anything the app was granted, so an unused permission is
+extra exposure. To see what yours has, run this with the three variables set:
+
+```bash
+uv run teams-copilot-mcp --check-permissions
+```
+
+It lists each granted permission with the actions that use it, and exits 1 if
+none use it. It calls only the Entra ID token endpoint and never prints the token.
+Permissions granted through resource-specific consent are not checked.
 
 ## Install
 
@@ -70,7 +97,7 @@ uv sync --extra dev
 uv run pytest tests/ -v
 ```
 
-26 unit tests across `test_catalog.py`, `test_graph_client.py`,
+Unit tests across `test_catalog.py`, `test_graph_client.py`,
 `test_server.py`. No real Graph/MSAL network calls — `msal.
 ConfidentialClientApplication` and `httpx.Client.request` are mocked at the
 boundary. Note: constructing a real `ConfidentialClientApplication` performs
@@ -136,7 +163,10 @@ Dedicated (most common operations):
 
 - `list_channels(team_id)`
 - `send_channel_message(team_id, channel_id, content)` — refused unless
-  `TEAMS_MCP_WRITE=1` is set
+  `TEAMS_MCP_WRITE=1` is set. Microsoft Graph supports
+  [app-only sending](https://learn.microsoft.com/en-us/graph/api/channel-post-messages)
+  for message migration only, so expect a 403 in a normal channel; the same goes
+  for `send_chat_message`
 - `list_calendar_events(user_id, top=25)`
 - `get_meeting_transcript(user_id, meeting_id, transcript_id)`
 - `copilot_retrieval_query(...)` — **not usable yet.** The Copilot Retrieval
