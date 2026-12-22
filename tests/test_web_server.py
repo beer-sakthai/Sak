@@ -301,7 +301,7 @@ class TestServeFunction:
     def test_serve_creates_httpserver_with_correct_args(self) -> None:
         with (
             patch("sakthai.web.server.os.chdir") as mock_chdir,
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
         ):
             result = serve()
             # dashboard/dist is gone (5de2c25): serve() must skip the chdir
@@ -316,7 +316,7 @@ class TestServeFunction:
     def test_serve_custom_host_port(self) -> None:
         with (
             patch("sakthai.web.server.os.chdir"),
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
         ):
             serve(host="127.0.0.1", port=9999)
             mock_http.assert_called_once_with(("127.0.0.1", 9999), _Handler)
@@ -324,7 +324,7 @@ class TestServeFunction:
     def test_serve_refuses_non_loopback_without_ack(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("SAKTHAI_WEB_ALLOW_PUBLIC", raising=False)
         with (
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
             pytest.raises(PermissionError, match="non-loopback"),
         ):
             serve(host="0.0.0.0", port=9999)  # noqa: S104 — testing the guard
@@ -333,7 +333,7 @@ class TestServeFunction:
     def test_serve_refuses_empty_host(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("SAKTHAI_WEB_ALLOW_PUBLIC", raising=False)
         with (
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
             pytest.raises(PermissionError, match="non-loopback"),
         ):
             serve(host="", port=9999)
@@ -345,7 +345,7 @@ class TestServeFunction:
         monkeypatch.setenv("SAKTHAI_WEB_ALLOW_PUBLIC", "1")
         with (
             patch("sakthai.web.server.os.chdir"),
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
         ):
             serve(host="0.0.0.0", port=9999)  # noqa: S104 — explicit opt-in
             mock_http.assert_called_once_with(("0.0.0.0", 9999), _Handler)  # noqa: S104
@@ -357,7 +357,7 @@ class TestServeFunction:
         # Same truthy set as SAKTHAI_FAST: "0" or "false" must not open a public bind.
         monkeypatch.setenv("SAKTHAI_WEB_ALLOW_PUBLIC", value)
         with (
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
             pytest.raises(PermissionError, match="non-loopback"),
         ):
             serve(host="0.0.0.0", port=9999)  # noqa: S104 — testing the guard
@@ -368,7 +368,7 @@ class TestServeFunction:
         monkeypatch.setenv("SAKTHAI_WEB_ALLOW_PUBLIC", value)
         with (
             patch("sakthai.web.server.os.chdir"),
-            patch("sakthai.web.server.HTTPServer") as mock_http,
+            patch("sakthai.web.server.ThreadingHTTPServer") as mock_http,
         ):
             serve(host="0.0.0.0", port=9999)  # noqa: S104 — explicit opt-in
             mock_http.assert_called_once()
@@ -387,8 +387,11 @@ class TestMainBlock:
 
         server_py = Path(str(_server_mod.__file__))
         # runpy executes in a fresh namespace; patch the real stdlib objects so
-        # the re-imported `os.chdir` and `HTTPServer` inside the file use mocks.
-        with patch.object(_os, "chdir"), patch.object(_http_server, "HTTPServer", return_value=srv):
+        # the re-imported `os.chdir` and `ThreadingHTTPServer` inside the file use mocks.
+        with (
+            patch.object(_os, "chdir"),
+            patch.object(_http_server, "ThreadingHTTPServer", return_value=srv),
+        ):
             with pytest.raises(SystemExit) as exc_info:
                 runpy.run_path(str(server_py), run_name="__main__")
             assert exc_info.value.code == 0
@@ -1144,3 +1147,68 @@ class TestAuthChannelEdgeBranches:
         from sakthai.web.server import _is_loopback_host
 
         assert _is_loopback_host("localhost") is True
+
+
+class TestSec18WebServerHardening:
+    """SEC-18: ThreadingHTTPServer, 30s connection timeout, and conditional Secure cookie."""
+
+    def test_slow_stalled_client_does_not_block_health(self) -> None:
+        import socket
+
+        srv = serve(host="127.0.0.1", port=0)
+        _, port = srv.server_address
+        thread = threading.Thread(
+            target=srv.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+        )
+        thread.start()
+        stalled = socket.create_connection(("127.0.0.1", port), timeout=5)
+        try:
+            # Send only an incomplete request line and hold the socket open.
+            stalled.sendall(b"GET /health HTTP/1.1\r\n")
+            code, body = _get(f"http://127.0.0.1:{port}/health", timeout=5)
+            assert code == 200
+            assert body == {"status": "ok"}
+        finally:
+            stalled.close()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_handler_setup_sets_socket_timeout(self) -> None:
+        handler = _Handler.__new__(_Handler)
+        mock_conn = MagicMock()
+        handler.request = mock_conn
+        handler.connection = mock_conn
+        handler.rfile = None  # type: ignore[assignment]
+        handler.wfile = None  # type: ignore[assignment]
+        handler.rbufsize = -1
+        handler.wbufsize = 0
+        handler.timeout = None
+        handler.disable_nagle_algorithm = False
+        _Handler.setup(handler)
+        mock_conn.settimeout.assert_called_with(30.0)
+
+    def test_set_cookie_includes_secure_on_forwarded_https(self, api_base: str) -> None:
+        token = _get_or_create_bearer_token()
+        # Plain loopback without X-Forwarded-Proto -> no Secure flag
+        req_http = urllib.request.Request(f"{api_base}/api/ecosystem?token={token}")
+        with urllib.request.urlopen(req_http, timeout=10) as resp:
+            cookie_http = resp.headers.get("Set-Cookie", "")
+        assert f"token={token}" in cookie_http
+        assert "; Secure" not in cookie_http
+
+        # With X-Forwarded-Proto: https -> appends ; Secure
+        req_https = urllib.request.Request(f"{api_base}/api/ecosystem?token={token}")
+        req_https.add_header("X-Forwarded-Proto", "https")
+        with urllib.request.urlopen(req_https, timeout=10) as resp:
+            cookie_https = resp.headers.get("Set-Cookie", "")
+        assert f"token={token}" in cookie_https
+        assert "; Secure" in cookie_https
+
+    def test_set_cookie_includes_secure_when_non_loopback_server(self, api_base: str) -> None:
+        token = _get_or_create_bearer_token()
+        with patch("sakthai.web.server._is_loopback_host", return_value=False):
+            req = urllib.request.Request(f"{api_base}/api/ecosystem?token={token}")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                cookie = resp.headers.get("Set-Cookie", "")
+        assert f"token={token}" in cookie
+        assert "; Secure" in cookie

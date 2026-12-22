@@ -494,6 +494,9 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind (same truthy set as `SAKTHAI_FAST`; `0` keeps it on loopback) / the single CORS origin |
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |
 | `SAKTHAI_DEFAULT_MODEL` / `SAKTHAI_DEFAULT_PROVIDER` | Written into provisioned client env files; the package never reads them |
+| `SAKTHAI_APPROVAL_TOKEN` | Constant-time approval token required for `AgentName.BEER` / `hub-approved` handoffs (`personas/sakthai/team/orchestrator.py`); **unset fails closed** |
+| `HF_READ_TOKEN` | Optional read-only Hugging Face token for public dataset fetch (`training/hf-jobs/fetch_public_toolcalling.py`); unset fetches anonymously |
+| `SAK_MCP_ALLOWED_ORIGINS` | Optional comma- or space-separated allowed `Origin` hostnames for the MCP HTTP endpoint (`services/sak-mcp-gateway/src/sak_mcp_gateway/gateway.py`) |
 
 The deployed-persona readers in `config.py` (`SAKTHAI_FAST`, `SAKTHAI_NO_MCP`,
 `SAKTHAI_WITH_SKILLS`, `SAKTHAI_MODEL`, …) are tested in

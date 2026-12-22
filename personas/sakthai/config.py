@@ -773,6 +773,16 @@ def _get_exact_secrets() -> list[str]:
         "MS_GRAPH_CLIENT_SECRET",
         "MS_GRAPH_REFRESH_TOKEN",
         "MSGRAPH_CLIENT_SECRET",
+        "SAKTHAI_GATEWAY_TOKEN",
+        "SAKTHAI_GATEWAY_BEARER_TOKEN",
+        "SAKTHAI_API_TOKEN",
+        "SAKTHAI_RUNNER_SECRET",
+        "SAKTHAI_RUNNER_TOKEN",
+        "SAKTHAI_HF_WEBHOOK_SECRET",
+        "SAKTHAI_DASHBOARD_TOKEN",
+        "A2A_BUS_TOKEN",
+        "FIGMA_ACCESS_TOKEN",
+        "FIGMA_TOKEN",
     ]
 
     env_changed = False

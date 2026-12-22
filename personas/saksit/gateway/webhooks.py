@@ -9,14 +9,78 @@ Implements automated handlers for:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
+import re
 import secrets
+import threading
+import time
+from collections import OrderedDict
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
+
+_SAFE_OWNER_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+_DELIVERY_HEADER_NAMES = (
+    "x-webhook-delivery",
+    "x-huggingface-delivery",
+    "x-delivery-id",
+    "x-request-id",
+)
+WEBHOOK_DEDUP_TTL_SECONDS = 300.0
+WEBHOOK_DEDUP_MAX_ENTRIES = 1024
+
+
+class _WebhookDeliveryCache:
+    """Thread-safe bounded TTL cache to deduplicate replayed webhook deliveries."""
+
+    def __init__(
+        self,
+        *,
+        ttl_seconds: float = WEBHOOK_DEDUP_TTL_SECONDS,
+        max_entries: int = WEBHOOK_DEDUP_MAX_ENTRIES,
+    ) -> None:
+        self._ttl_seconds = ttl_seconds
+        self._max_entries = max_entries
+        self._lock = threading.Lock()
+        self._entries: OrderedDict[str, float] = OrderedDict()
+
+    def seen_or_record(self, key: str, *, now: float | None = None) -> bool:
+        """Return True if ``key`` was already seen within TTL; otherwise record it."""
+        ts = time.monotonic() if now is None else now
+        with self._lock:
+            self._prune_locked(ts)
+            if key in self._entries:
+                self._entries.move_to_end(key)
+                return True
+            if len(self._entries) >= self._max_entries:
+                self._entries.popitem(last=False)
+            self._entries[key] = ts
+            return False
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+    def _prune_locked(self, now: float) -> None:
+        expired = [k for k, ts in self._entries.items() if now - ts > self._ttl_seconds]
+        for k in expired:
+            del self._entries[k]
+
+
+_DELIVERY_CACHE = _WebhookDeliveryCache()
+
+
+def _extract_delivery_key(headers: dict[str, str], body: dict[str, Any]) -> str:
+    for k, v in headers.items():
+        if k.lower() in _DELIVERY_HEADER_NAMES and v.strip():
+            return f"hdr:{v.strip()}"
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return f"sha256:{hashlib.sha256(canonical).hexdigest()}"
 
 
 # ---------------------------------------------------------------------------
@@ -410,22 +474,34 @@ def dispatch_webhook_event(
 
     # 5. Gate 1 Portfolio Cache Auto-Refresh (Hugging Face repo update)
     if payload.event.scope == "repo" or payload.event.scope.startswith("repo."):
-        owner = payload.repo.owner.id if (payload.repo.owner and payload.repo.owner.id) else None
-        if not owner and "/" in payload.repo.name:
-            owner = payload.repo.name.split("/")[0]
-        try:
-            from ..team.gateway import PortfolioCacheEngine
-
-            cache_engine = PortfolioCacheEngine()
-            refresh_res = cache_engine.refresh_portfolio_cache(owner=owner or "Nanthasit")
+        raw_owner = (
+            payload.repo.owner.id if (payload.repo.owner and payload.repo.owner.id) else None
+        )
+        if not raw_owner and "/" in payload.repo.name:
+            raw_owner = payload.repo.name.split("/")[0]
+        owner = raw_owner or "Nanthasit"
+        if not _SAFE_OWNER_RE.fullmatch(owner) or owner in (".", ".."):
+            logger.warning(
+                "Rejected invalid webhook repo owner %r for portfolio cache refresh", owner
+            )
             results["portfolio_cache_refresh"] = {
-                "processed": True,
-                "owner": owner or "Nanthasit",
-                "total_repos": refresh_res.get("total_repos", 0),
+                "processed": False,
+                "error": "Invalid repository owner",
             }
-        except Exception as exc:
-            logger.warning("Portfolio cache auto-refresh on webhook failed: %s", exc)
-            results["portfolio_cache_refresh"] = {"processed": False, "error": str(exc)}
+        else:
+            try:
+                from ..team.gateway import PortfolioCacheEngine
+
+                cache_engine = PortfolioCacheEngine()
+                refresh_res = cache_engine.refresh_portfolio_cache(owner=owner)
+                results["portfolio_cache_refresh"] = {
+                    "processed": True,
+                    "owner": owner,
+                    "total_repos": refresh_res.get("total_repos", 0),
+                }
+            except Exception as exc:
+                logger.warning("Portfolio cache auto-refresh on webhook failed: %s", exc)
+                results["portfolio_cache_refresh"] = {"processed": False, "error": str(exc)}
 
     return {
         "processed": any(r.get("processed") for r in results.values()),
@@ -468,6 +544,18 @@ def process_webhook_request(
     except Exception as exc:
         logger.warning("Invalid Hugging Face Webhook payload: %s", exc)
         return 400, {"error": f"Invalid webhook payload: {exc}", "ok": False}
+
+    delivery_key = _extract_delivery_key(headers, body)
+    if _DELIVERY_CACHE.seen_or_record(delivery_key):
+        logger.info("Duplicate Hugging Face webhook delivery ignored (key=%s)", delivery_key)
+        return 200, {
+            "ok": True,
+            "deduplicated": True,
+            "summary": {
+                "processed": False,
+                "reason": "Duplicate webhook delivery ignored",
+            },
+        }
 
     summary = dispatch_webhook_event(
         payload,

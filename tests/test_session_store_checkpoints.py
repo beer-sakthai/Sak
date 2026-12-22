@@ -139,3 +139,62 @@ def test_firestore_store_falls_back_to_memory_without_sdk(
     assert snap.session_data == {"x": 1}
     assert sessions.list_checkpoints() == ["local"]
     assert sessions.get_checkpoint("absent") is None
+
+
+def test_file_store_writes_checkpoints_with_0600_permissions(tmp_path: Path) -> None:
+    sessions = FileSessionStore(tmp_path / "cp")
+    sessions.create_checkpoint("secret-snap", session_data={"token": "private"})
+    path = tmp_path / "cp" / "secret-snap.json"
+    assert (path.stat().st_mode & 0o777) == 0o600
+
+    # Overwriting an existing wider-mode file must also clamp permissions to 0o600.
+    path.chmod(0o644)
+    sessions.create_checkpoint("secret-snap", session_data={"token": "updated"})
+    assert (path.stat().st_mode & 0o777) == 0o600
+
+
+@pytest.mark.parametrize(
+    "bad_id",
+    ["a/b/c", "../escape", "has space", "", "x" * 129],
+)
+def test_firestore_store_rejects_invalid_snapshot_ids(bad_id: str) -> None:
+    client = _Client()
+    sessions = FirestoreSessionStore(collection_name="cps", client=client)
+    with pytest.raises(ValueError, match="Invalid snapshot_id"):
+        sessions.create_checkpoint(bad_id)
+    with pytest.raises(ValueError, match="Invalid snapshot_id"):
+        sessions.get_checkpoint(bad_id)
+    with pytest.raises(ValueError, match="Invalid snapshot_id"):
+        sessions.revert_checkpoint(bad_id)
+
+
+def test_firestore_store_rejects_invalid_namespace() -> None:
+    with pytest.raises(ValueError, match="Invalid namespace"):
+        FirestoreSessionStore(namespace="bad/ns")
+
+
+def test_firestore_store_namespace_isolates_checkpoints_client_and_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = _Client()
+    ns_a = FirestoreSessionStore(collection_name="cps", client=client, namespace="sakthai")
+    ns_b = FirestoreSessionStore(collection_name="cps", client=client, namespace="sakking")
+
+    ns_a.create_checkpoint("snap-1", session_data={"owner": "a"})
+    ns_b.create_checkpoint("snap-2", session_data={"owner": "b"})
+
+    assert "sakthai__snap-1" in client.collections["cps"].docs
+    assert "sakking__snap-2" in client.collections["cps"].docs
+    assert ns_a.list_checkpoints() == ["snap-1"]
+    assert ns_b.list_checkpoints() == ["snap-2"]
+    assert ns_a.get_checkpoint("snap-2") is None
+    assert ns_b.get_checkpoint("snap-1") is None
+    snap_a = ns_a.get_checkpoint("snap-1")
+    assert snap_a is not None and snap_a.session_data == {"owner": "a"}
+
+    # Fallback mode also scopes by namespace.
+    monkeypatch.setitem(sys.modules, "google.cloud", None)
+    fb = FirestoreSessionStore(namespace="saksee")
+    fb.create_checkpoint("s1", session_data={"k": "v"})
+    assert fb.list_checkpoints() == ["s1"]
+    assert fb.get_checkpoint("s1") is not None

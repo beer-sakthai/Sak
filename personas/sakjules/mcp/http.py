@@ -54,6 +54,10 @@ SESSION_IDLE_SECONDS = 3600.0
 #: that re-initializes in a loop) cannot grow the map without bound.
 MAX_SESSIONS = 256
 
+#: Ceiling on JSON-RPC batch length per HTTP request, preventing one HTTP
+#: request from amplifying into an unbounded number of tool executions.
+MAX_BATCH_SIZE = 32
+
 _LOOPBACK_NAMES = {"localhost", "localhost.localdomain", ""}
 
 
@@ -247,6 +251,15 @@ def handle_http(
     batch = message if isinstance(message, list) else [message]
     if not batch:
         return HttpResult(400, _jsonrpc_error(None, -32600, "Empty JSON-RPC batch."))
+    if len(batch) > MAX_BATCH_SIZE:
+        return HttpResult(
+            400,
+            _jsonrpc_error(
+                None,
+                -32600,
+                f"JSON-RPC batch exceeds maximum size of {MAX_BATCH_SIZE}.",
+            ),
+        )
 
     # `initialize` is the one message that may arrive without a session, and the
     # one that mints one. Everything else must present a session we know, so a
@@ -255,7 +268,7 @@ def handle_http(
     new_session_id: str | None = None
     if is_initialize:
         new_session_id = sessions.create(protocol_version or protocol.LATEST_PROTOCOL_VERSION)
-    elif session_id is not None and sessions.touch(session_id) is None:
+    elif not session_id or sessions.touch(session_id) is None:
         return HttpResult(
             404,
             {"error": "session_not_found", "message": "Unknown or expired session."},
@@ -277,12 +290,19 @@ def handle_http(
     return HttpResult(200, payload, headers)
 
 
-def handle_http_delete(session_id: str | None, *, sessions: MCPSessionStore) -> HttpResult:
+def handle_http_delete(
+    session_id: str | None,
+    *,
+    sessions: MCPSessionStore,
+    origin: str | None = None,
+) -> HttpResult:
     """Terminate a session, as DELETE on the MCP endpoint.
 
     A DELETE with no session header is a client error rather than a no-op: it
     asks to end something it has not named.
     """
+    if not origin_is_allowed(origin):
+        return HttpResult(403, {"error": "forbidden", "message": "Origin not allowed."})
     if not session_id:
         return HttpResult(
             400,

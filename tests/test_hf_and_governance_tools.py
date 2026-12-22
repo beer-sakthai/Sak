@@ -261,13 +261,13 @@ def test_triple_gate_safety_contract(tmp_path: Any) -> None:
     # Direct branch tests on _is_charge_sufficient
     from sakthai.hf import _is_charge_sufficient
 
-    assert _is_charge_sufficient(None) is True
+    assert _is_charge_sufficient(None) is False
     assert _is_charge_sufficient(60.0) is True
     assert _is_charge_sufficient(30.0) is False
     assert _is_charge_sufficient("30%") is False
     assert _is_charge_sufficient("80%") is True
     assert _is_charge_sufficient("chargelevel.active") is True
-    assert _is_charge_sufficient("chargelevel.critical") is True
+    assert _is_charge_sufficient("chargelevel.critical") is False
     assert _is_charge_sufficient("chargelevel.low") is False
     assert _is_charge_sufficient("chargelevel.none") is False
 

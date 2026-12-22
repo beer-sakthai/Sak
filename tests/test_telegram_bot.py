@@ -20,9 +20,11 @@ class _Message:
     def __init__(self, text: str = "") -> None:
         self.text = text
         self.replies: list[str] = []
+        self.parse_modes: list[str | None] = []
 
     async def reply_text(self, text: str, parse_mode: str | None = None) -> None:
         self.replies.append(text)
+        self.parse_modes.append(parse_mode)
 
 
 class _Update:
@@ -116,6 +118,7 @@ _GATED_HANDLERS = (
     "session_status",
     "workflow",
     "workflows",
+    "help_command",
     "handle_text",
 )
 
@@ -397,7 +400,7 @@ def test_every_registered_handler_except_help_enforces_authorization(
             continue
         seen_callbacks.add(callback)
         # ignore_non_private never replies to anyone, allowed or not.
-        if callback in (bot.help_command, bot.ignore_non_private):
+        if callback is bot.ignore_non_private:
             continue
         update = _Update(999, text="untrusted command")
         context = _Context(args=["sakking"])
@@ -492,3 +495,82 @@ def test_second_message_is_told_it_is_queued(monkeypatch: pytest.MonkeyPatch) ->
     assert first.message.replies == ["done a"]
     assert second.message.replies[0].startswith("Still working on your previous message")
     assert second.message.replies[-1] == "done b"
+
+
+@pytest.mark.parametrize(
+    "handler_name",
+    [
+        "start",
+        "set_model",
+        "set_persona",
+        "list_models",
+        "session_status",
+        "workflow",
+        "workflows",
+        "help_command",
+    ],
+)
+def test_command_handlers_ignore_none_message(
+    monkeypatch: pytest.MonkeyPatch, handler_name: str
+) -> None:
+    """QUAL-04: Non-message updates (update.message is None) return cleanly without AttributeError."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    update = _Update(123)
+    update.message = None  # type: ignore[assignment]
+    asyncio.run(getattr(bot, handler_name)(update, _Context(args=["sakking"])))
+
+
+def test_reply_with_agent_result_ignores_none_message(monkeypatch: pytest.MonkeyPatch) -> None:
+    """QUAL-04: _reply_with_agent_result returns cleanly when update.message is None."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    update = _Update(123)
+    update.message = None  # type: ignore[assignment]
+    asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
+
+
+def test_reply_with_agent_result_forwards_persona_and_catches_unexpected_error(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """QUAL-04: persona=session.persona is forwarded to run_agent; unexpected errors reply safely."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    captured: dict[str, object] = {}
+
+    def fake_run_agent(task: str, **kwargs: object) -> object:
+        captured.update(kwargs)
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    ctx = _Context()
+    session = bot._get_chat_session(ctx, 123)
+    session.persona = "saksee"
+    update = _Update(123, text="hello")
+    asyncio.run(bot._reply_with_agent_result(update, ctx, "hello"))
+    assert captured["persona"] == "saksee"
+
+    def crashing_run_agent(task: str, **_: object) -> object:
+        raise RuntimeError("sensitive internal crash detail")
+
+    monkeypatch.setattr(bot, "run_agent", crashing_run_agent)
+    u_err = _Update(123, text="boom")
+    with caplog.at_level("ERROR"):
+        asyncio.run(bot._reply_with_agent_result(u_err, ctx, "boom"))
+    assert len(u_err.message.replies) == 1
+    assert "unexpected error" in u_err.message.replies[0].lower()
+    assert "sensitive internal crash detail" not in u_err.message.replies[0]
+    assert any(r.exc_info for r in caplog.records)
+
+
+def test_session_status_avoids_unescaped_markdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SEC-23 / QUAL-04: session_status sends plain text so special chars in model name never break Markdown."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    ctx = _Context()
+    session = bot._get_chat_session(ctx, 123)
+    session.model = "my_model`bad*_[x]"
+    update = _Update(123)
+
+    asyncio.run(bot.session_status(update, ctx))
+
+    assert "my_model`bad*_[x]" in update.message.replies[-1]
+    assert update.message.parse_modes[-1] is None

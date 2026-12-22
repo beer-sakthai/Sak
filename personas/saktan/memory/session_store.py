@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -18,6 +20,7 @@ from sakthai.config import sakthai_home
 from sakthai.memory.store import MemoryStore
 
 logger = logging.getLogger(__name__)
+_SAFE_DOC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
 @dataclass
@@ -106,7 +109,11 @@ class FileSessionStore(AbstractSessionStore):
             metadata=metadata or {},
         )
         p = self._snapshot_path(snapshot_id)
-        p.write_text(json.dumps(snap.to_dict(), indent=2), encoding="utf-8")
+        payload = json.dumps(snap.to_dict(), indent=2)
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.chmod(p, 0o600)
         logger.info("Persisted session checkpoint '%s' to %s", snapshot_id, p)
         return snapshot_id
 
@@ -148,10 +155,21 @@ class FirestoreSessionStore(AbstractSessionStore):
         self,
         collection_name: str = "eval_checkpoints",
         client: Any | None = None,
+        namespace: str | None = None,
     ) -> None:
+        if namespace is not None and not _SAFE_DOC_ID_RE.fullmatch(namespace):
+            raise ValueError(f"Invalid namespace: {namespace!r}")
         self.collection_name = collection_name
+        self.namespace = namespace
         self._client = client
         self._in_memory_fallback: dict[str, SessionSnapshot] = {}
+
+    def _doc_id(self, snapshot_id: str) -> str:
+        if not _SAFE_DOC_ID_RE.fullmatch(snapshot_id):
+            raise ValueError(f"Invalid snapshot_id: {snapshot_id!r}")
+        if self.namespace is not None:
+            return f"{self.namespace}__{snapshot_id}"
+        return snapshot_id
 
     def _get_collection(self) -> Any | None:
         if self._client is not None:
@@ -171,6 +189,7 @@ class FirestoreSessionStore(AbstractSessionStore):
         session_data: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> str:
+        doc_id = self._doc_id(snapshot_id)
         mem_snap = memory_store.export_to_dict() if memory_store is not None else {}
         snap = SessionSnapshot(
             snapshot_id=snapshot_id,
@@ -181,9 +200,9 @@ class FirestoreSessionStore(AbstractSessionStore):
         )
         col = self._get_collection()
         if col is not None:
-            col.document(snapshot_id).set(snap.to_dict())
+            col.document(doc_id).set(snap.to_dict())
         else:
-            self._in_memory_fallback[snapshot_id] = snap
+            self._in_memory_fallback[doc_id] = snap
         return snapshot_id
 
     def revert_checkpoint(
@@ -199,16 +218,23 @@ class FirestoreSessionStore(AbstractSessionStore):
         return True
 
     def get_checkpoint(self, snapshot_id: str) -> SessionSnapshot | None:
+        doc_id = self._doc_id(snapshot_id)
         col = self._get_collection()
         if col is not None:
-            doc = col.document(snapshot_id).get()
+            doc = col.document(doc_id).get()
             if doc.exists:
                 return SessionSnapshot.from_dict(doc.to_dict())
             return None
-        return self._in_memory_fallback.get(snapshot_id)
+        return self._in_memory_fallback.get(doc_id)
 
     def list_checkpoints(self) -> list[str]:
         col = self._get_collection()
-        if col is not None:
-            return [doc.id for doc in col.stream()]
-        return list(self._in_memory_fallback.keys())
+        ids = (
+            [doc.id for doc in col.stream()]
+            if col is not None
+            else list(self._in_memory_fallback.keys())
+        )
+        if self.namespace is not None:
+            prefix = f"{self.namespace}__"
+            return [doc_id.removeprefix(prefix) for doc_id in ids if doc_id.startswith(prefix)]
+        return ids

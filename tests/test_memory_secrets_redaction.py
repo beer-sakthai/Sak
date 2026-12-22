@@ -322,3 +322,27 @@ def test_redact_url_query_secrets(raw: str, expected: str) -> None:
     from sakthai.config import redact_secrets
 
     assert redact_secrets(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "env_var",
+    [
+        "SAKTHAI_GATEWAY_TOKEN",
+        "SAKTHAI_GATEWAY_BEARER_TOKEN",
+        "SAKTHAI_API_TOKEN",
+        "SAKTHAI_RUNNER_SECRET",
+        "SAKTHAI_RUNNER_TOKEN",
+        "SAKTHAI_HF_WEBHOOK_SECRET",
+        "SAKTHAI_DASHBOARD_TOKEN",
+        "A2A_BUS_TOKEN",
+        "FIGMA_ACCESS_TOKEN",
+        "FIGMA_TOKEN",
+    ],
+)
+def test_redact_runtime_and_figma_env_tokens(monkeypatch: pytest.MonkeyPatch, env_var: str) -> None:
+    """SEC-15: prefix-less runtime/webhook/runner/Figma tokens must be redacted."""
+    from sakthai.config import redact_secrets
+
+    token = f"rand_9f8e7d6c5b4a3210_{env_var.lower()}"
+    monkeypatch.setenv(env_var, token)
+    assert redact_secrets(f"tok={token}") == "tok=[REDACTED]"

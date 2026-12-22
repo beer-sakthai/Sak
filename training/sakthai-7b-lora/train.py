@@ -83,21 +83,31 @@ dataset = load_dataset(DATASET_ID, split="train", **dataset_kwargs)  # nosec B61
 print(f"Loaded {len(dataset)} examples", flush=True)
 
 
+def _sanitize_content(raw: str) -> str:
+    return raw.replace("<|im_start|>", "").replace("<|im_end|>", "")
+
+
 def fmt(msgs):
     text = ""
     for m in msgs:
         role = m["role"]
         if role == "system":
-            text += f"<|im_start|>system\n{m['content']}<|im_end|>\n"
+            text += (
+                f"<|im_start|>system\n{_sanitize_content(str(m.get('content', '')))}<|im_end|>\n"
+            )
         elif role == "user":
-            text += f"<|im_start|>user\n{m['content']}<|im_end|>\n"
+            text += f"<|im_start|>user\n{_sanitize_content(str(m.get('content', '')))}<|im_end|>\n"
         elif role == "assistant":
             if "tool_calls" in m:
-                text += f"<|im_start|>assistant\n{json.dumps(m['tool_calls'])}<|im_end|>\n"
+                payload = _sanitize_content(json.dumps(m["tool_calls"]))
+                text += f"<|im_start|>assistant\n{payload}<|im_end|>\n"
             else:
-                text += f"<|im_start|>assistant\n{m['content']}<|im_end|>\n"
+                text += (
+                    "<|im_start|>assistant\n"
+                    f"{_sanitize_content(str(m.get('content', '')))}<|im_end|>\n"
+                )
         elif role == "tool":
-            text += f"<|im_start|>tool\n{m['content']}<|im_end|>\n"
+            text += f"<|im_start|>tool\n{_sanitize_content(str(m.get('content', '')))}<|im_end|>\n"
     text += "<|im_start|>assistant\n"
     return text
 

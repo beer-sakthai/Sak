@@ -14,7 +14,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-TOK = Path(os.path.expanduser("~/.cache/huggingface/token")).read_text().strip()
 DATASET = "glaiveai/glaive-function-calling-v2"
 WANT = 300  # target converted rows
 PAGE = 100
@@ -24,18 +23,34 @@ NEUTRAL_SYS = (
 )
 
 
+def _strip_control_tokens(value):
+    """Recursively strip ChatML control tokens from strings, lists, and dicts."""
+    if isinstance(value, str):
+        return value.replace("<|im_start|>", "").replace("<|im_end|>", "")
+    if isinstance(value, list):
+        return [_strip_control_tokens(item) for item in value]
+    if isinstance(value, dict):
+        return {_strip_control_tokens(k): _strip_control_tokens(v) for k, v in value.items()}
+    return value
+
+
 def fetch_page(offset):
     url = (
         f"https://datasets-server.huggingface.co/rows?dataset={DATASET}"
         f"&config=default&split=train&offset={offset}&length={PAGE}"
     )
-    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + TOK})
+    # Never send the local HF CLI write token to public dataset endpoints;
+    # only attach an explicit read-only token if the caller opted in.
+    read_token = os.environ.get("HF_READ_TOKEN", "").strip()
+    headers = {"Authorization": f"Bearer {read_token}"} if read_token else {}
+    req = urllib.request.Request(url, headers=headers)
     delay = 3
     for _attempt in range(6):
         try:
             # nosec B310 — literal https://datasets-server.huggingface.co URL
             # built from module constants a few lines up.
-            return json.load(urllib.request.urlopen(req))["rows"]  # nosec B310
+            with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
+                return json.load(resp)["rows"]
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 print(f"  429 rate-limited, backing off {delay}s")
@@ -129,20 +144,25 @@ def main():
             if name not in {t["function"]["name"] for t in tools}:
                 continue
             out_rows.append(
-                {
-                    "tools": tools,
-                    "messages": [
-                        {"role": "system", "content": NEUTRAL_SYS},
-                        {"role": "user", "content": user},
-                        {
-                            "role": "assistant",
-                            "content": "",
-                            "tool_calls": [
-                                {"type": "function", "function": {"name": name, "arguments": args}}
-                            ],
-                        },
-                    ],
-                }
+                _strip_control_tokens(
+                    {
+                        "tools": tools,
+                        "messages": [
+                            {"role": "system", "content": NEUTRAL_SYS},
+                            {"role": "user", "content": user},
+                            {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "type": "function",
+                                        "function": {"name": name, "arguments": args},
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                )
             )
             if len(out_rows) >= WANT:
                 break

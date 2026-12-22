@@ -112,6 +112,8 @@ describe("POST /api/gateway/runner", () => {
     expect(firstText).toContain('"status":"starting"');
     expect(firstText).toContain('"persona":"sakjules"');
     expect(firstText).toContain('"dryRun":true');
+    const firstPayload = JSON.parse(firstText.replace(/^data:\s*/, "").trim());
+    expect(firstPayload).not.toHaveProperty("cwd");
 
     // 2. Emit simulated stdout from subprocess
     setTimeout(() => {

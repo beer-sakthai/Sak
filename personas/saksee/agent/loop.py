@@ -12,6 +12,7 @@ the network or a real database.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -65,6 +66,7 @@ DEFAULT_OPENCODE_MODEL = "deepseek-v4-flash"
 DEFAULT_HUGGINGFACE_MODEL = "Nanthasit/sakthai-context-1.5b-merged"
 DEFAULT_MAX_TOKENS = 16000
 DEFAULT_MAX_ITERATIONS = 12
+_MAX_CONSECUTIVE_IDENTICAL_TOOL_ERRORS = 3
 DEFAULT_MAX_SECONDS: float | None = None  # opt-in wall-clock budget
 # Runs nobody is watching (persona delegation, Telegram) get a budget by default,
 # so a looping or stalled run cannot hold a worker indefinitely.
@@ -667,6 +669,12 @@ def _agent_turn(
 # -- main loop -----------------------------------------------------------
 
 
+def _tool_error_signature(call: dict[str, Any]) -> tuple[str, str]:
+    """Return a deterministic ``(tool_name, args_json)`` signature for a tool call."""
+    args_json = json.dumps(call.get("input", {}), sort_keys=True, default=str)
+    return (str(call.get("name", "")), args_json)
+
+
 def run_agent(
     task: str,
     *,
@@ -719,57 +727,64 @@ def run_agent(
 
     provider = normalize_provider(provider) if provider else _detect_provider(client, model)
     model = _resolve_model_name(model, provider)
+    own_client = client is None
     client = _build_client(provider, client)
-    if provider == "ollama":
-        # Built as an Ollama client (default local host, no key), then served
-        # through the OpenAI-compatible request path like any other.
-        provider = "openai"
-
     own_store = store is None
-    store = store or MemoryStore()
-    notify = on_event or (lambda _kind, _payload: None)
-    registry = ToolRegistry(tools)
-    tool_schemas = registry.schemas()
-    tool_calls: list[dict[str, Any]] = []
-    policy = guardrail_policy or DEFAULT_POLICY
-    messages: list[dict[str, Any]] = list(history) if history else []
-    messages = (context_filter or DEFAULT_CONTEXT_FILTER).filter(messages)
-    messages.append({"role": "user", "content": task})
-    deadline = time.monotonic() + max_seconds if max_seconds is not None else None
-
-    usage_tracker = UsageTracker()
-    start_time = time.monotonic()
-
-    def _record_run_eval(iteration: int, stop_reason: str, had_error: bool) -> None:
-        usage = usage_tracker.to_dict()
-        record_eval(
-            EvalRecord(
-                timestamp=int(time.time()),
-                task_preview=task_preview(task),
-                model=model,
-                provider=provider,
-                iterations=iteration,
-                stop_reason=stop_reason,
-                latency_s=time.monotonic() - start_time,
-                input_tokens=usage["input_tokens"],
-                output_tokens=usage["output_tokens"],
-                tool_call_count=len(tool_calls),
-                had_error=had_error,
-                persona=persona,
-                tool_error_count=sum(1 for c in tool_calls if c.get("is_error")),
-                tool_names=tuple(dict.fromkeys(c["name"] for c in tool_calls)),
-            )
-        )
-
-    # Mark the loop active only once setup has succeeded, and inside the try whose
-    # finally restores it. Setting it earlier leaked the flag whenever setup
-    # raised (bad provider, missing credentials, client build failure),
-    # permanently tripping the run_agent_loop recursion guard. The flag is a
-    # ContextVar, not an environment variable: env vars are process-global, so
-    # concurrent gateway runs on separate threads tripped each other's guard.
-    active_token = mark_agent_active()
-    owner_token = claim_session_owner(store.db_path)
+    active_token = None
+    owner_token = None
     try:
+        if provider == "ollama":
+            # Built as an Ollama client (default local host, no key), then served
+            # through the OpenAI-compatible request path like any other.
+            provider = "openai"
+
+        store = store or MemoryStore()
+        notify = on_event or (lambda _kind, _payload: None)
+        registry = ToolRegistry(tools)
+        tool_schemas = registry.schemas()
+        tool_calls: list[dict[str, Any]] = []
+        policy = guardrail_policy or DEFAULT_POLICY
+        messages: list[dict[str, Any]] = list(history) if history else []
+        messages = (context_filter or DEFAULT_CONTEXT_FILTER).filter(messages)
+        messages.append({"role": "user", "content": task})
+        deadline = time.monotonic() + max_seconds if max_seconds is not None else None
+
+        usage_tracker = UsageTracker()
+        start_time = time.monotonic()
+
+        def _record_run_eval(iteration: int, stop_reason: str, had_error: bool) -> None:
+            usage = usage_tracker.to_dict()
+            record_eval(
+                EvalRecord(
+                    timestamp=int(time.time()),
+                    task_preview=task_preview(task),
+                    model=model,
+                    provider=provider,
+                    iterations=iteration,
+                    stop_reason=stop_reason,
+                    latency_s=time.monotonic() - start_time,
+                    input_tokens=usage["input_tokens"],
+                    output_tokens=usage["output_tokens"],
+                    tool_call_count=len(tool_calls),
+                    had_error=had_error,
+                    persona=persona,
+                    tool_error_count=sum(1 for c in tool_calls if c.get("is_error")),
+                    tool_names=tuple(dict.fromkeys(c["name"] for c in tool_calls)),
+                )
+            )
+
+        # Mark the loop active only once setup has succeeded, and inside the try whose
+        # finally restores it. Setting it earlier leaked the flag whenever setup
+        # raised (bad provider, missing credentials, client build failure),
+        # permanently tripping the run_agent_loop recursion guard. The flag is a
+        # ContextVar, not an environment variable: env vars are process-global, so
+        # concurrent gateway runs on separate threads tripped each other's guard.
+        active_token = mark_agent_active()
+        owner_token = claim_session_owner(store.db_path)
+
+        last_error_sig: tuple[str, str] | None = None
+        consecutive_error_count = 0
+
         for iteration in range(1, max_iterations + 1):
             if deadline is not None and time.monotonic() >= deadline:
                 raise AgentError(f"Agent time budget exhausted (max_seconds={max_seconds}).")
@@ -844,6 +859,7 @@ def run_agent(
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
+            prev_call_count = len(tool_calls)
             _dispatch_tool_calls(
                 response,
                 messages,
@@ -854,6 +870,23 @@ def run_agent(
                 policy,
                 on_confirm=on_confirm,
             )
+            for call in tool_calls[prev_call_count:]:
+                if call.get("is_error"):
+                    sig = _tool_error_signature(call)
+                    if sig == last_error_sig:
+                        consecutive_error_count += 1
+                    else:
+                        last_error_sig = sig
+                        consecutive_error_count = 1
+                    if consecutive_error_count >= _MAX_CONSECUTIVE_IDENTICAL_TOOL_ERRORS:
+                        _record_run_eval(iteration, "tool_error_loop", had_error=True)
+                        raise AgentError(
+                            f"Aborted: tool {sig[0]!r} failed "
+                            f"{consecutive_error_count} consecutive times with identical arguments."
+                        )
+                else:
+                    last_error_sig = None
+                    consecutive_error_count = 0
 
         _record_run_eval(max_iterations, "max_iterations", had_error=True)
         raise AgentError(
@@ -861,11 +894,15 @@ def run_agent(
             "without producing a final response."
         )
     finally:
-        reset_agent_active(active_token)
-        reset_session_owner(owner_token)
-
-        if own_store:
+        if active_token is not None:
+            reset_agent_active(active_token)
+        if owner_token is not None:
+            reset_session_owner(owner_token)
+        if own_store and store is not None:
             store.close()
+        if own_client and hasattr(client, "close"):
+            with contextlib.suppress(Exception):
+                client.close()
 
 
 def preflight(
