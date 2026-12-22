@@ -132,3 +132,10 @@ def test_update_gate_covers_script_tokens() -> None:
     for token in SCRIPT_UPDATE_TOKENS:
         assert parse_comment_trigger(token), token
         assert any(substring in token for substring in UPDATE_GATE_SUBSTRINGS), token
+
+
+def test_update_gate_requires_a_trusted_commenter() -> None:
+    """/update runs with contents: write and the App key."""
+    gate = _router()["jobs"]["update-branch"]["if"]
+    trusted = """contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), """
+    assert f"{trusted}github.event.comment.author_association) &&" in gate
