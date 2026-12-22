@@ -119,12 +119,8 @@ def test_shutdown_tolerates_running_flag_without_http_handle() -> None:
     assert server.is_running is False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="GET /v1/personas/<name>/<extra>/memory matches the memory route but its "
-    "shape check fails, so no response is written and the client sees an invalid status line.",
-)
 def test_get_under_personas_path_with_extra_segments_returns_404() -> None:
+    # The memory route claimed this path but wrote no response for it.
     server = _start()
     try:
         url = f"http://127.0.0.1:{server.port}/v1/personas/a/extra/memory"
