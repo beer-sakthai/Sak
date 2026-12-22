@@ -230,4 +230,3 @@ describe("vercel.json Content-Security-Policy", () => {
     }
   });
 });
-
