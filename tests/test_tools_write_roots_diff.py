@@ -71,16 +71,21 @@ def test_changed_line_is_counted_in_diff_preview() -> None:
     assert (added, removed) == (1, 1)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="difflib output is joined without a newline when the last line has none: "
-    "'a\\nb' -> 'a\\nc' renders as the glued line '-b+c'.",
-)
 def test_diff_lines_are_newline_terminated_without_trailing_newline() -> None:
     diff_text, _, _ = tools_mod._compute_unified_diff("a\nb", "a\nc", "f.txt")
 
     assert "-b\n" in diff_text
     assert "+c\n" in diff_text
+    assert "-b+c" not in diff_text
+
+
+def test_newline_only_change_is_marked_like_gnu_diff() -> None:
+    # Without the marker, "-b\n+b\n" would read as no change at all.
+    diff_text, added, removed = tools_mod._compute_unified_diff("a\nb", "a\nb\n", "f.txt")
+
+    assert "-b\n\\ No newline at end of file\n+b\n" in diff_text
+    assert diff_text.endswith("\n")
+    assert (added, removed) == (1, 1)
 
 
 def test_identical_content_produces_no_diff() -> None:
