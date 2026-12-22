@@ -463,9 +463,8 @@ def test_gateway_server_hf_webhook_endpoint() -> None:
         server.shutdown()
 
 
-# The webhook route reads and parses its body before the X-Webhook-Secret
-# check (it skips the bearer check entirely), so its body limits are the first
-# thing an unauthenticated caller reaches.
+# The webhook route skips the bearer check, so X-Webhook-Secret is the only thing
+# in front of these body limits.
 def _webhook_post(port: int, raw_body: bytes) -> tuple[int, dict[str, Any]]:
     req = Request(
         f"http://127.0.0.1:{port}/v1/webhooks/huggingface",

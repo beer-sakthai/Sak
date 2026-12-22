@@ -14,10 +14,10 @@ start = time.time()
 # its own training loop. A workbench probe is meant to exercise whatever was
 # last pushed, so pinning a revision here would defeat the script's purpose
 # rather than harden it (bandit B615).
-tokenizer = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)  # nosec B615
+tokenizer = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=False)  # nosec B615
 model = AutoModelForCausalLM.from_pretrained(  # nosec B615
     MODEL,
-    trust_remote_code=True,
+    trust_remote_code=False,  # Qwen2 is native to transformers
     torch_dtype=torch.float16,
     device_map="auto",
     low_cpu_mem_usage=True

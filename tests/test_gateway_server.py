@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -403,11 +404,21 @@ def test_server_webhook_errors_subagents_and_delete_edge_paths(
 ) -> None:
     base = f"http://127.0.0.1:{running_server.port}"
     headers = {"Authorization": "Bearer test-secret-token"}
+    hook = {"X-Webhook-Secret": "hook-secret"}
+    monkeypatch.setattr(
+        running_server,
+        "config",
+        replace(running_server.config, hf_webhook_secret="hook-secret"),
+    )
 
     # Webhook oversized payload -> 413 (via dedicated frozen config with small limit)
     tiny_srv = RuntimeGatewayServer(
         config=GatewayConfig(
-            host="127.0.0.1", port=0, bearer_token="test-secret-token", max_request_body_bytes=16
+            host="127.0.0.1",
+            port=0,
+            bearer_token="test-secret-token",
+            max_request_body_bytes=16,
+            hf_webhook_secret="hook-secret",
         )
     )
     tiny_srv.start(background=True)
@@ -416,6 +427,7 @@ def test_server_webhook_errors_subagents_and_delete_edge_paths(
             f"http://127.0.0.1:{tiny_srv.port}/v1/webhooks/huggingface",
             method="POST",
             raw_body=b'{"event":"' + b"x" * 40 + b'"}',
+            headers=hook,
         )
         assert st_413 == 413
         assert isinstance(data_413, dict)
@@ -426,6 +438,7 @@ def test_server_webhook_errors_subagents_and_delete_edge_paths(
         f"{base}/v1/webhooks/huggingface",
         method="POST",
         raw_body=b"{not-valid-json",
+        headers=hook,
     )
     assert st_bad_json == 400
 
@@ -438,6 +451,7 @@ def test_server_webhook_errors_subagents_and_delete_edge_paths(
         f"{base}/v1/webhooks/huggingface",
         method="POST",
         body={"event": "repo.update"},
+        headers=hook,
     )
     assert st_wh_ok == 202 and isinstance(data_wh_ok, dict) and data_wh_ok["event"] == "repo.update"
 

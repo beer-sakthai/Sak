@@ -1,0 +1,3 @@
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "No fixed Pillow release yet (13.0.0 is the latest and is affected). The Gradio Space template here is the only file that lists Pillow. Remove this entry once a fixed version ships."
