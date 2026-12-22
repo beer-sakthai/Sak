@@ -17,12 +17,21 @@ class TestWebhookDispatcher(unittest.TestCase):
     def setUp(self) -> None:
         self.secret = "test-secret-key-12345"
         self.draft_id = "draft_20261127_decision1"
-        self.valid_token = generate_approval_token(self.draft_id, self.secret)
+        self.valid_token = self._token("Test post content")
+
+    def _token(self, content: str, channels: list[str] | None = None) -> str:
+        return generate_approval_token(self.draft_id, content, self.secret, channels=channels)
 
     def test_token_generation_and_verification(self) -> None:
-        self.assertTrue(verify_approval_token(self.draft_id, self.valid_token, self.secret))
-        self.assertFalse(verify_approval_token(self.draft_id, "invalid_token", self.secret))
-        self.assertFalse(verify_approval_token("other_draft", self.valid_token, self.secret))
+        self.assertTrue(
+            verify_approval_token(self.draft_id, "Test post content", self.valid_token, self.secret)
+        )
+        self.assertFalse(
+            verify_approval_token(self.draft_id, "Test post content", "invalid_token", self.secret)
+        )
+        self.assertFalse(
+            verify_approval_token("other_draft", "Test post content", self.valid_token, self.secret)
+        )
 
     def test_dispatch_unauthorized_token_raises_permission_error(self) -> None:
         with self.assertRaises(PermissionError):
@@ -38,7 +47,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         result: DispatchResult = dispatch_social_post(
             draft_id=self.draft_id,
             content=content,
-            approval_token=self.valid_token,
+            approval_token=self._token(content, ["telegram", "discord"]),
             secret=self.secret,
             channels=["telegram", "discord"],
             dry_run=True,
@@ -63,7 +72,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         result = dispatch_social_post(
             draft_id=self.draft_id,
             content="Live post content",
-            approval_token=self.valid_token,
+            approval_token=self._token("Live post content", ["telegram", "discord"]),
             secret=self.secret,
             channels=["telegram", "discord"],
             dry_run=False,
@@ -84,7 +93,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         result = dispatch_social_post(
             draft_id=self.draft_id,
             content="Live post",
-            approval_token=self.valid_token,
+            approval_token=self._token("Live post", ["telegram", "discord"]),
             secret=self.secret,
             channels=["telegram", "discord"],
             dry_run=False,
@@ -97,8 +106,10 @@ class TestWebhookDispatcher(unittest.TestCase):
         self.assertIn("discord", result.errors)
 
     def test_verify_approval_token_empty_token_or_secret(self) -> None:
-        self.assertFalse(verify_approval_token(self.draft_id, "", self.secret))
-        self.assertFalse(verify_approval_token(self.draft_id, self.valid_token, ""))
+        self.assertFalse(verify_approval_token(self.draft_id, "Test post content", "", self.secret))
+        self.assertFalse(
+            verify_approval_token(self.draft_id, "Test post content", self.valid_token, "")
+        )
 
     @patch("httpx.post")
     def test_dispatch_single_channel_telegram(self, mock_post: MagicMock) -> None:
@@ -110,7 +121,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         result = dispatch_social_post(
             draft_id=self.draft_id,
             content="Telegram post",
-            approval_token=self.valid_token,
+            approval_token=self._token("Telegram post", ["telegram"]),
             secret=self.secret,
             channels=["telegram"],
             dry_run=False,
@@ -132,7 +143,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         res_missing = dispatch_social_post(
             draft_id=self.draft_id,
             content="Discord post",
-            approval_token=self.valid_token,
+            approval_token=self._token("Discord post", ["discord"]),
             secret=self.secret,
             channels=["discord"],
             dry_run=False,
@@ -145,7 +156,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         res_err = dispatch_social_post(
             draft_id=self.draft_id,
             content="Discord post",
-            approval_token=self.valid_token,
+            approval_token=self._token("Discord post", ["discord"]),
             secret=self.secret,
             channels=["discord"],
             dry_run=False,
@@ -170,7 +181,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         mock_resp.status_code = 200
         mock_post.return_value = mock_resp
 
-        env_token = generate_approval_token("env_draft", "env-secret")
+        env_token = generate_approval_token("env_draft", "Env post", "env-secret")
         result = dispatch_social_post(
             draft_id="env_draft",
             content="Env post",
@@ -186,7 +197,7 @@ class TestWebhookDispatcher(unittest.TestCase):
         result = dispatch_social_post(
             draft_id=self.draft_id,
             content="Test post",
-            approval_token=self.valid_token,
+            approval_token=self._token("Test post", ["telegram"]),
             secret=self.secret,
             channels=["telegram"],
             dry_run=False,
