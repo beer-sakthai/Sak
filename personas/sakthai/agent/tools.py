@@ -32,7 +32,7 @@ from ..config import egress_host_allowed, register_secret, sakthai_home
 from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
-from ..memory.store import MemoryStore
+from ..memory.store import PRIVATE_FACT_KIND, MemoryStore
 from ..netsafe import fetch_public
 
 logger = logging.getLogger(__name__)
@@ -164,6 +164,8 @@ def _learn(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("`value` is required and must be a non-empty string.")
     kind = args.get("kind") or "note"
+    if kind == PRIVATE_FACT_KIND:
+        raise ValueError(f"kind {kind!r} is reserved.")
     key = args.get("key")
     fact_id = store.add_fact(raw.strip(), kind=kind, key=key)
     return f"Stored fact id={fact_id} (kind={kind}, key={key or '-'})."
@@ -697,6 +699,29 @@ def _iter_workspace_files(root: Path, file_glob: str | None = None) -> list[Path
     return collected
 
 
+_GREP_TIMEOUT_SECONDS = 10.0
+_GREP_CHILD = """
+import json, re, sys
+pattern, flags, paths, limit = json.load(sys.stdin)
+regex, hits = re.compile(pattern, flags), []
+for path in paths:
+    try:
+        raw = open(path, "rb").read()
+    except OSError:
+        continue
+    if b"\\x00" in raw[:4096]:
+        continue
+    for n, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
+        if regex.search(line):
+            hits.append([path, n, line.strip()[:201]])
+            if len(hits) >= limit:
+                break
+    if len(hits) >= limit:
+        break
+print(json.dumps(hits))
+"""
+
+
 def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
     pattern = args.get("pattern")
     if not isinstance(pattern, str) or not pattern:
@@ -710,7 +735,7 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
 
     flags = 0 if case_sensitive else re.IGNORECASE
     try:
-        regex = re.compile(pattern, flags)
+        re.compile(pattern, flags)
     except re.error as exc:
         raise ValueError(f"Invalid regular expression {pattern!r}: {exc}") from exc
 
@@ -718,29 +743,29 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
     base_dir = Path.cwd().resolve()
     files = _iter_workspace_files(root, file_glob=file_glob.strip() if file_glob else None)
 
+    # `re` holds the GIL and cannot be interrupted, so a catastrophic pattern would
+    # freeze the whole process. Run it in a child that can be killed.
+    try:
+        proc = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [sys.executable, "-I", "-c", _GREP_CHILD],
+            input=json.dumps([pattern, flags, [str(f) for f in files], max_results]),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=_GREP_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Search timed out; use a simpler pattern or a narrower path.") from exc
+
     matches: list[str] = []
-    for fpath in files:
-        try:
-            raw_bytes = fpath.read_bytes()
-        except OSError:
-            continue
-        if b"\x00" in raw_bytes[:4096]:
-            continue  # Skip binary files
-        text = raw_bytes.decode("utf-8", errors="replace")
+    for name, line_no, line in json.loads(proc.stdout):
+        fpath = Path(name)
         try:
             rel_display = str(fpath.relative_to(base_dir))
         except ValueError:
             rel_display = str(fpath)
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            if regex.search(line):
-                snippet = line.strip()
-                if len(snippet) > 200:
-                    snippet = snippet[:199] + "…"
-                matches.append(f"{rel_display}:{line_no}: {snippet}")
-                if len(matches) >= max_results:
-                    break
-        if len(matches) >= max_results:
-            break
+        snippet = line if len(line) <= 200 else line[:199] + "…"
+        matches.append(f"{rel_display}:{line_no}: {snippet}")
 
     if not matches:
         return f"No matches found for pattern {pattern!r}."
