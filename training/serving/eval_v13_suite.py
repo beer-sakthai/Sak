@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #     "torch==2.14.1",
-#     "transformers==5.19.0",
+#     "transformers==5.25.1",
 #     "accelerate==1.15.0",
 # ]
 # ///
@@ -23,6 +23,7 @@ On HF Jobs (GPU):
 
 Knobs via env:
     MODEL       default Nanthasit/sakthai-context-0.5b-merged-v3
+    REVISION    Hub commit to load; default is a pinned commit for the default MODEL
     MAX_NEW_TOKENS  default 192
     OUT         default .eval_results/v13-suite.json
     DTYPE       CPU weight dtype: float32 (default), float16, bfloat16
@@ -50,7 +51,11 @@ from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
 # imported lazily so `--rescore` runs in a plain venv with no ML stack
 # installed — re-grading a stored run should not cost a 2 GB download.
 
-DEFAULT_MODEL = os.environ.get("MODEL", "Nanthasit/sakthai-context-0.5b-merged-v3")
+PINNED_MODEL = "Nanthasit/sakthai-context-0.5b-merged-v3"
+#: Immutable commit for `PINNED_MODEL` (bandit B615). Only that model carries
+#: the pin; any other model uses `--revision` or its repo's default branch.
+PINNED_REVISION = "1286ace5627094471c93be29ab7053be9580643a"
+DEFAULT_MODEL = os.environ.get("MODEL", PINNED_MODEL)
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "192"))
 #: Scoring formula version. Bump it whenever `score_case` can return a
 #: different number for the same prediction; a checkpoint written under another
@@ -209,6 +214,11 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Score a model on the v13 suite.")
     parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--revision",
+        default=os.environ.get("REVISION"),
+        help="Hub commit to load (default: a pinned commit for the default model).",
+    )
     parser.add_argument("--out", type=Path, default=Path(".eval_results/v13-suite.json"))
     parser.add_argument("--limit", type=int, default=0, help="Only score the first N cases.")
     parser.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
@@ -249,16 +259,18 @@ def main() -> None:
         rescore_report(args.out, args.rescore_out)
         return
 
-    print(f"== Loading {args.model}")
+    revision = args.revision or (PINNED_REVISION if args.model == PINNED_MODEL else None)
+    print(f"== Loading {args.model} @ {revision or 'default branch'}")
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(args.model, revision=revision)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     dtype, use_device_map = _resolve_dtype(torch)
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
+        revision=revision,
         dtype=dtype,
         device_map="auto" if use_device_map else None,
     )

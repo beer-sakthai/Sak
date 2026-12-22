@@ -18,7 +18,7 @@ Pre-installed stack:
 - Transformers 5.x, Datasets, Accelerate, PEFT
 - DeepSpeed 0.19.7
 - TRL 1.15.x with `trl[deepspeed]`
-- Optional: vLLM, Weights & Biases, TensorBoard
+- Optional: vLLM, Weights & Biases
 
 Every Python package is installed from a hash-pinned lock. To change a
 version, edit `requirements.in` and regenerate `requirements.lock` and
