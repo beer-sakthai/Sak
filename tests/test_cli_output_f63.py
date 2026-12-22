@@ -232,3 +232,34 @@ def test_f63b_gateway_bench_failure_propagates_to_envelope(
     assert payload["ok"] is False
     assert payload["data"]["ok"] is False
     assert payload["data"]["errors"] == 3
+
+
+def test_quota_status_formats_million_scale_tpm(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    import sakthai.cli.quota as quota_cli
+
+    summary = SimpleNamespace(
+        model_id="gemini-4-neon",
+        category="flagship",
+        rpd_used=10,
+        rpd_limit=1_000,
+        rpd_percentage=1.0,
+        rpm_used=2,
+        rpm_limit=15,
+        tpm_used=1_000_000,
+        tpm_limit=1_500_000,
+        status="OK",
+    )
+
+    class _FakeSentinel:
+        def is_enabled(self) -> bool:
+            return True
+
+        def get_status_summaries(self, date_str: str | None = None) -> list[SimpleNamespace]:  # noqa: ARG002
+            return [summary]
+
+    monkeypatch.setattr(quota_cli, "get_quota_sentinel", lambda: _FakeSentinel())
+    res = CliRunner().invoke(main, ["quota", "status"])
+    assert res.exit_code == 0, res.output
+    assert "1M / 1.5M" in res.output

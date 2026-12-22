@@ -533,3 +533,27 @@ def test_dispatch_webhook_event_refreshes_portfolio_cache() -> None:
         assert summary["handlers"]["portfolio_cache_refresh"]["processed"] is True
         assert summary["handlers"]["portfolio_cache_refresh"]["total_repos"] == 44
         mock_refresh.assert_called_once_with(owner="Nanthasit")
+
+
+def test_dispatch_webhook_event_portfolio_cache_explicit_owner_and_error() -> None:
+    from sakthai.gateway.webhooks import WebhookPayloadRepoOwner
+
+    payload = WebhookPayload(
+        event=WebhookPayloadEvent(action="update", scope="repo.content"),
+        repo=WebhookPayloadRepo(
+            type="model",
+            name="sakthai-test-repo",
+            owner=WebhookPayloadRepoOwner(id="ExplicitOwner"),
+            headSha="abc123",
+        ),
+    )
+    with patch(
+        "sakthai.team.gateway.PortfolioCacheEngine.refresh_portfolio_cache",
+        side_effect=RuntimeError("cache db unavailable"),
+    ) as mock_refresh:
+        summary = dispatch_webhook_event(payload)
+
+    mock_refresh.assert_called_once_with(owner="ExplicitOwner")
+    refresh_res = summary["handlers"]["portfolio_cache_refresh"]
+    assert refresh_res["processed"] is False
+    assert "cache db unavailable" in refresh_res["error"]

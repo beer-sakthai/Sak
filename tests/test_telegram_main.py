@@ -15,3 +15,13 @@ def test_telegram_main_execution() -> None:
     with patch("sakthai.telegram.bot.main") as mock_main:
         runpy.run_module("sakthai.telegram.__main__", run_name="__main__", alter_sys=False)
     mock_main.assert_called_once()
+
+
+def test_telegram_main_import_does_not_invoke_bot() -> None:
+    """Importing the module normally must not invoke bot.main()."""
+    import importlib
+
+    with patch("sakthai.telegram.bot.main") as mock_main:
+        mod = importlib.import_module("sakthai.telegram.__main__")
+        importlib.reload(mod)
+    mock_main.assert_not_called()

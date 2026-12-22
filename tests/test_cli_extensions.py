@@ -152,6 +152,12 @@ def test_extensions_info_cli(runner: CliRunner) -> None:
         assert res_none.exit_code != 0
         assert "not found in target scope" in res_none.output
 
+        res_none_json = runner.invoke(main, ["extensions", "info", "unknown", "--json"])
+        assert res_none_json.exit_code == 1
+        err_env = json.loads(res_none_json.output)
+        assert err_env["ok"] is False
+        assert err_env["error"]["code"] == "NOT_FOUND"
+
 
 def test_extensions_info_cli_minimal(runner: CliRunner) -> None:
     fake_info = ExtensionInfo(

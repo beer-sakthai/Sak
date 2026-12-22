@@ -623,7 +623,23 @@ def test_cli_write_inspect_raw_and_empty_prompt_branches(
     assert "prompt cannot be empty" in res_empty_text.output
 
     # Simulated TTY with --json and no prompt exits 2 with USAGE_ERROR envelope
-    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    from types import SimpleNamespace
+
+    tty_stdin = SimpleNamespace(isatty=lambda: True, read=lambda: "")
+    sys_proxy = SimpleNamespace(
+        stdin=tty_stdin,
+        exit=sys.exit,
+        argv=sys.argv,
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+    )
+    monkeypatch.setattr("sakthai.cli.write.sys", sys_proxy)
     res_tty_json = runner.invoke(cli_main, ["write", "--json"])
     assert res_tty_json.exit_code == 2
     assert json.loads(res_tty_json.output)["error"]["code"] == "USAGE_ERROR"
+
+    # Simulated TTY without --json prompts interactively via click.prompt
+    with patch("sakthai.cli.write.click.prompt", return_value="draft a quick update"):
+        res_tty_prompt = runner.invoke(cli_main, ["write", "--fallback", "--raw"])
+    assert res_tty_prompt.exit_code == 0
+    assert "Draft A Quick Update" in res_tty_prompt.output

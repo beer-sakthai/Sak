@@ -306,12 +306,16 @@ class TestWebSentinel(unittest.TestCase):
         self.assertEqual(distill_html_to_markdown(""), "")
         self.assertEqual(distill_html_to_markdown("   \n\t  "), "")
 
-        # Code, Pre, Br, and link without href
-        html = '<p>Here is <code>code</code> and <br>break.</p><pre>block</pre><a href="">link without href</a>'
+        # Code, Pre, Br, link without href, and empty anchor
+        html = (
+            "<p>Here is <code>code</code> and <br>break.</p><pre>block</pre>"
+            '<a href="">link without href</a><a href="https://example.com">   </a>'
+        )
         md = distill_html_to_markdown(html)
         self.assertIn("`code`", md)
         self.assertIn("```", md)
         self.assertIn("link without href", md)
+        self.assertNotIn("https://example.com", md)
 
         # Parser fallback on exception
         from unittest.mock import patch

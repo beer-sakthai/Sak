@@ -142,3 +142,22 @@ def test_hf_download_blocks_path_traversal(tmp_path: Path, monkeypatch: pytest.M
     # Another one trying to target the root
     with pytest.raises(ValueError, match="path traversal detected"):
         hf_download("/etc/passwd")
+
+
+def test_triple_gate_hub_write_scans_non_store_positional_args() -> None:
+    """Decorator skips non-store positional args and fails closed when no store is found."""
+    from sakthai.hf import TripleGateError, triple_gate_hub_write
+
+    @triple_gate_hub_write
+    def _upload(label: str, *args: Any, **kwargs: Any) -> str:
+        return f"uploaded:{label}"
+
+    # No store in args or kwargs -> scans args, finds none, raises TripleGateError
+    with pytest.raises(TripleGateError):
+        _upload("draft", 123, target_repo="beer-sakthai/demo")
+
+    # Non-store arg followed by a store-like positional arg -> skips first, finds second
+    fake_store = SimpleNamespace(
+        search_by_tag=lambda tag, limit=20: [SimpleNamespace(id=1)] if tag == "hub-approved" else []
+    )
+    assert _upload("draft", fake_store, target_repo="beer-sakthai/demo") == "uploaded:draft"

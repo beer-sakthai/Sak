@@ -401,3 +401,62 @@ def test_postflight_disabled_noop_and_singleton_lifecycle(
         assert s1 is s2
     finally:
         reset_quota_sentinel()
+
+
+def test_get_pacific_now_naive_datetime() -> None:
+    from datetime import datetime
+
+    from sakthai.agent.quota.models import PACIFIC_TZ, get_pacific_now
+
+    naive = datetime(2026, 6, 15, 10, 30, 0)
+    aware = get_pacific_now(naive)
+    assert aware.tzinfo == PACIFIC_TZ
+    assert aware.hour == 10
+    assert aware.minute == 30
+
+
+def test_quota_store_in_memory_and_empty_oldest_timestamp() -> None:
+    store = QuotaSentinelStore(db_path=":memory:")
+    assert store.get_oldest_timestamp_in_window("gemini-4-hydrogen") is None
+    assert store.get_sliding_window_usage("gemini-4-hydrogen") == (0, 0)
+
+
+def test_preflight_rpm_and_tpm_when_window_has_no_oldest_timestamp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = QuotaSentinelStore(db_path=tmp_path / "empty_window.db")
+    sentinel = QuotaSentinel(store=store)
+
+    # TPM exceeded on an empty sliding window -> oldest is None -> no wait
+    model_out, wait = sentinel.preflight("gemini-4-hydrogen", estimated_tokens=10_000_000)
+    assert model_out == "gemini-4-hydrogen"
+    assert wait == 0.0
+
+    # Simulate window expiring between get_sliding_window_usage and get_oldest_timestamp_in_window
+    monkeypatch.setattr(store, "get_sliding_window_usage", lambda _m, now=None: (9999, 0))
+    monkeypatch.setattr(store, "get_oldest_timestamp_in_window", lambda _m, now=None: None)
+    model_out, wait = sentinel.preflight("gemini-4-hydrogen")
+    assert model_out == "gemini-4-hydrogen"
+    assert wait == 0.0
+
+
+def test_get_quota_sentinel_double_checked_lock_race(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.agent.quota.sentinel as sentinel_mod
+
+    existing = QuotaSentinel(store=QuotaSentinelStore(db_path=tmp_path / "race.db"))
+    sentinel_mod.reset_quota_sentinel()
+
+    class _RaceLock:
+        def __enter__(self) -> None:
+            sentinel_mod._sentinel_instance = existing
+
+        def __exit__(self, *_args: object) -> None:
+            pass
+
+    monkeypatch.setattr(sentinel_mod, "_sentinel_lock", _RaceLock())
+    try:
+        assert sentinel_mod.get_quota_sentinel() is existing
+    finally:
+        sentinel_mod.reset_quota_sentinel()

@@ -314,3 +314,24 @@ def test_unknown_parent_and_parent_cycle_are_rejected() -> None:
             payload=Payload("child"),
             parent_handoff_id=parent.handoff_id,
         )
+
+
+def test_self_checkpoint_handoff_is_valid() -> None:
+    orchestrator = HandoffOrchestrator()
+    envelope = orchestrator.create(
+        sender="saksit", message_type="data-request", task=task(), payload=Payload("checkpoint")
+    )
+    self_checkpoint = replace(envelope, recipient=(envelope.sender,))
+    self_checkpoint.validate()
+
+
+def test_persist_skips_when_sender_has_no_store_and_default_is_none(tmp_path: Path) -> None:
+    with MemoryStore(tmp_path / "saksee.db") as other_store:
+        orchestrator = HandoffOrchestrator(stores={"saksee": other_store})
+        envelope = orchestrator.create(
+            sender="saksit",
+            message_type="data-request",
+            task=task(),
+            payload=Payload("no sender store"),
+        )
+        assert other_store.get_fact_by_key("handoff", envelope.handoff_id) is None

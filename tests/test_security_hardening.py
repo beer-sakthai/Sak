@@ -244,3 +244,12 @@ class TestAuditLoggerWriteFailure:
 
         assert alogger.events == [event]
         assert any("audit log" in rec.message.lower() for rec in caplog.records)
+
+
+def test_get_audit_logger_returns_singleton() -> None:
+    from sakthai.agent.security_hardening import get_audit_logger
+
+    first = get_audit_logger()
+    second = get_audit_logger()
+    assert isinstance(first, AuditLogger)
+    assert first is second

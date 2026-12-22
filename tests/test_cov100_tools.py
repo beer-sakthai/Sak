@@ -267,3 +267,27 @@ def test_tool_overrides_apply_only_present_keys(
     assert (alpha.description, alpha.input_schema) == ("old alpha", {"type": "object"})
     assert beta.description == "new beta"
     assert gamma.input_schema == {"type": "object", "properties": {}}
+
+
+def test_web_fetch_resilient_degraded_without_primary_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sakthai.agent import scraping
+
+    store = MemoryStore(tmp_path / "memory.db")
+    monkeypatch.setattr(
+        scraping._DEFAULT_FETCHER,
+        "fetch",
+        lambda **_kw: {
+            "degraded": True,
+            "status": 503,
+            "domain_state": "OPEN",
+            "note": "Circuit breaker is OPEN.",
+        },
+    )
+    tool = tools.tool_by_name("web_fetch_resilient")
+    assert tool is not None
+    out, is_error = tool.safe_call({"url": "https://example.com/down"}, store)
+    assert is_error
+    assert "status 503, circuit OPEN" in out
+    assert "Circuit breaker is OPEN." in out

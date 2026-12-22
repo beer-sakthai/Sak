@@ -514,3 +514,42 @@ def test_build_ollama_client_wraps_auth_error(monkeypatch: pytest.MonkeyPatch) -
         pytest.raises(AgentError, match="no ollama endpoint"),
     ):
         _build_ollama_client()
+
+
+def test_build_codex_client_api_key_mode_and_non_codex_base() -> None:
+    from sakthai.agent.providers import _build_codex_client
+
+    with (
+        patch(
+            "sakthai.agent.providers.resolve_codex_credentials",
+            return_value=("https://api.openai.com/v1", "sk-test"),
+        ),
+        patch("sakthai.agent.providers.codex_auth_mode", return_value="api_key"),
+    ):
+        client = _build_codex_client()
+    try:
+        assert "ChatGPT-Account-Id" not in client.headers
+        assert "OpenAI-Beta" not in client.headers
+        assert "originator" not in client.headers
+    finally:
+        client.close()
+
+
+def test_build_codex_client_oauth_without_account_id() -> None:
+    from sakthai.agent.providers import _build_codex_client
+
+    with (
+        patch(
+            "sakthai.agent.providers.resolve_codex_credentials",
+            return_value=("https://chatgpt.com/backend-api/codex", "oauth-tok"),
+        ),
+        patch("sakthai.agent.providers.codex_auth_mode", return_value="chatgpt_oauth"),
+        patch("sakthai.agent.providers.load_codex_account_id", return_value=None),
+    ):
+        client = _build_codex_client()
+    try:
+        assert "ChatGPT-Account-Id" not in client.headers
+        assert client.headers["OpenAI-Beta"] == "responses=experimental"
+        assert client.headers["originator"] == "codex_cli_rs"
+    finally:
+        client.close()

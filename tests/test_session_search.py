@@ -162,3 +162,30 @@ def test_session_match_is_frozen_dataclass() -> None:
     match = SessionMatch(session_id="s1", timestamp=100.0, task="t", matched_snippet="snip")
     with pytest.raises(AttributeError):
         match.session_id = "s2"  # type: ignore[misc]
+
+
+def test_handles_non_dict_result_and_malformed_tool_calls(tmp_path: Path) -> None:
+    (tmp_path / "scalar_result.json").write_text(
+        json.dumps({"timestamp": 100, "task": "alpha task", "result": "plain string result"}),
+        encoding="utf-8",
+    )
+    (tmp_path / "sparse_calls.json").write_text(
+        json.dumps(
+            {
+                "timestamp": 200,
+                "task": "beta task",
+                "result": {
+                    "text": "done",
+                    "tool_calls": ["not-a-dict", {"name": "ping_tool"}],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert [m.session_id for m in search_sessions("alpha", sessions_dir=tmp_path)] == [
+        "scalar_result"
+    ]
+    assert [m.session_id for m in search_sessions("ping_tool", sessions_dir=tmp_path)] == [
+        "sparse_calls"
+    ]

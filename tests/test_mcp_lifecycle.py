@@ -168,3 +168,19 @@ def test_an_unknown_feature_id_raises() -> None:
 
 def test_get_feature_returns_none_for_unknown_ids() -> None:
     assert get_feature("nope") is None
+
+
+def test_warning_without_replacement_or_removal_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sakthai.mcp.lifecycle as lifecycle_mod
+
+    bare = Feature(
+        id="legacy: bare",
+        state=FeatureState.DEPRECATED,
+        summary="Legacy flag",
+        replacement="",
+        removal_not_before="",
+    )
+    monkeypatch.setitem(lifecycle_mod._BY_ID, bare.id, bare)
+    with pytest.warns(DeprecationWarning) as record:
+        warn_deprecated(bare.id)
+    assert str(record[0].message) == "legacy: bare is deprecated."

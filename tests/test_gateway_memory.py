@@ -545,3 +545,38 @@ def test_gateway_memory_validation_and_store_failure_paths() -> None:
     assert prev_empty["ok"] is True and prev_empty["facts_count"] == 0
     prev_broken = broken.preview_memory_context("sakthai", query="hello")
     assert prev_broken["ok"] is True and prev_broken["facts"] == []
+
+
+def test_bench_tracker_without_ttft_and_non_dict_router_result() -> None:
+    tracker = GatewayTelemetryTracker(max_samples=10)
+    tracker.record_request(15.0, tokens=10)
+    snap = tracker.snapshot()
+    assert snap["total_requests"] == 1
+    assert snap["ttft_ms"]["avg"] == 0.0
+
+    raw_router = MagicMock()
+    raw_router.handle_chat_completion.return_value = ("plain-text-reply", False)
+    res = run_gateway_benchmark(router=raw_router, concurrency=1, num_requests=1, stream=False)
+    assert res["ok"] is True
+    assert res["total_tokens"] == 1
+
+
+def test_voice_handler_non_generator_and_stream_without_done_sentinel() -> None:
+    router = MagicMock()
+    router.config.default_persona = "sakthai"
+
+    # Non-generator result from handle_chat_completion skips SSE iteration
+    router.handle_chat_completion.return_value = ({"choices": []}, False)
+    vh = GatewayVoiceHandler(router=router)
+    frames_non_gen = list(vh.handle_duplex_event({"type": "message", "content": "hi"}))
+    assert [f["type"] for f in frames_non_gen] == ["start", "done"]
+    assert frames_non_gen[-1]["content"] == ""
+
+    # Generator ending naturally without a [DONE] sentinel
+    def no_done_sse() -> Any:
+        yield 'data: {"choices": [{"delta": {"content": "Partial"}}]}'
+
+    router.handle_chat_completion.return_value = (no_done_sse(), True)
+    frames_no_done = list(vh.handle_duplex_event({"type": "message", "content": "hi"}))
+    assert [f["type"] for f in frames_no_done] == ["start", "delta", "done"]
+    assert frames_no_done[-1]["content"] == "Partial"

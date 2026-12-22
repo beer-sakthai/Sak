@@ -286,3 +286,28 @@ def test_render_prompt_block_empty_when_no_shards_have_data(tmp_path: Path) -> N
     _seed(shard_paths["sakthai"], [], [])
     with FamilyMemoryView(shard_paths=shard_paths) as view:
         assert view.render_prompt_block() == ""
+
+
+def test_top_observations_dedupes_keeps_existing_when_later_weight_is_lower(
+    shard_paths: dict[str, Path],
+) -> None:
+    _seed(shard_paths["sakthai"], [], [("shared observation", 0.9)])
+    _seed(shard_paths["saksee"], [], [("shared observation", 0.4)])
+
+    with FamilyMemoryView(shard_paths=shard_paths) as view:
+        obs = view.top_observations()
+
+    assert len(obs) == 1
+    assert obs[0].persona == "sakthai"
+    assert obs[0].observation.weight == 0.9
+
+
+def test_render_prompt_block_skips_empty_shards(shard_paths: dict[str, Path]) -> None:
+    _seed(shard_paths["sakthai"], [("likes tea", "pref", "drink")], [])
+    _seed(shard_paths["sakking"], [], [])
+
+    with FamilyMemoryView(shard_paths=shard_paths) as view:
+        block = view.render_prompt_block()
+
+    assert "### sakthai" in block
+    assert "### sakking" not in block

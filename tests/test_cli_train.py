@@ -255,3 +255,61 @@ def test_openenv_exit_code_propagation(
     assert runner.invoke(main, ["train", "openenv", "benchmark"]).exit_code == 17
     assert runner.invoke(main, ["train", "openenv", "grpo"]).exit_code == 17
     assert runner.invoke(main, ["train", "openenv", "a2a"]).exit_code == 17
+
+
+def test_train_read_title_returns_empty_when_no_heading_or_pretty_name(tmp_path: Path) -> None:
+    readme = tmp_path / "README.md"
+    readme.write_text("Plain body line without heading\nanother line\n", encoding="utf-8")
+    assert train_mod._read_title(readme) == ""
+
+
+def test_openenv_status_ignores_non_list_and_non_dict_workspaces(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    monkeypatch.setattr(
+        train_mod,
+        "get_openenv_status",
+        lambda: {"root": "/tmp/oe", "exists": True, "ready": False, "workspaces": None},
+    )
+    res_none = runner.invoke(main, ["train", "openenv", "status"])
+    assert res_none.exit_code == 0
+    assert "Workspaces:" in res_none.output
+
+    monkeypatch.setattr(
+        train_mod,
+        "get_openenv_status",
+        lambda: {"root": "/tmp/oe", "exists": True, "ready": False, "workspaces": ["not-a-dict"]},
+    )
+    res_bad_item = runner.invoke(main, ["train", "openenv", "status"])
+    assert res_bad_item.exit_code == 0
+    assert "Workspaces:" in res_bad_item.output
+
+
+def test_openenv_benchmark_text_success_and_json_preserves_color(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    import subprocess
+
+    root = _create_fake_openenv_root(tmp_path)
+    monkeypatch.setenv("SAKTHAI_OPENENV_ROOT", str(root))
+
+    monkeypatch.setattr(train_mod, "run_repo_argv", lambda argv, **kw: 0)
+    res_text = runner.invoke(main, ["train", "openenv", "benchmark"])
+    assert res_text.exit_code == 0
+
+    seen_env: dict[str, str] = {}
+
+    def _fake_run(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        seen_env.update(env)
+        return subprocess.CompletedProcess(argv, 0, stdout='{"score": 1.0}', stderr="")
+
+    monkeypatch.setattr(train_mod.subprocess, "run", _fake_run)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
+    res_json = runner.invoke(main, ["train", "openenv", "benchmark", "--json"])
+    assert res_json.exit_code == 0
+    assert "NO_COLOR" not in seen_env
+    assert json.loads(res_json.output)["data"] == {"score": 1.0}

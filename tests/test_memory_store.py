@@ -989,3 +989,45 @@ def test_render_prompt_block_thai_repetition_mark_alone_does_not_displace_recenc
     block = store.render_prompt_block(fact_limit=1, query="ขอคำตอบสั้น ๆ")
     assert "blue" in block
     assert "เดินเล่น" not in block
+
+
+def test_migration_v2_skips_alter_when_tags_column_already_present(tmp_path: Any) -> None:
+    db_path = tmp_path / "pre_v2_with_tags.db"
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "CREATE TABLE facts ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "kind TEXT NOT NULL DEFAULT 'note', "
+        "key TEXT, "
+        "value TEXT NOT NULL, "
+        "source_session TEXT, "
+        "tags TEXT, "
+        "created_at INTEGER NOT NULL, "
+        "updated_at INTEGER NOT NULL)"
+    )
+    conn.commit()
+    conn.close()
+
+    with MemoryStore(db_path) as migrated:
+        migrated.add_fact("hello", tags=["existing"])
+        assert migrated.list_facts()[0].tags == ["existing"]
+
+
+def test_snapshot_to_csv_preserves_non_list_tags() -> None:
+    csv_text = snapshot_to_csv(
+        {
+            "facts": [
+                {
+                    "id": 1,
+                    "kind": "note",
+                    "key": None,
+                    "value": "plain",
+                    "tags": "prejoined",
+                    "created_at": 100,
+                    "updated_at": 100,
+                }
+            ],
+            "observations": [],
+        }
+    )
+    assert "prejoined" in csv_text

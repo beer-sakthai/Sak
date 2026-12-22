@@ -186,3 +186,18 @@ def test_saktan_dry_run_is_runnable_on_the_default_ollama_host(
     result = runner.invoke(main, ["run", "--dry-run", "--no-mcp", "--persona", "saktan", "hi"])
     assert result.exit_code == 0, result.output
     assert "runnable:    yes" in result.output
+
+
+def test_package_main_import_does_not_invoke_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib
+
+    called = False
+
+    def _fail_main() -> None:
+        nonlocal called
+        called = True
+
+    monkeypatch.setattr("sakthai.cli.main", _fail_main)
+    mod = importlib.import_module("sakthai.__main__")
+    importlib.reload(mod)
+    assert called is False

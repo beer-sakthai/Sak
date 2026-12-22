@@ -100,6 +100,17 @@ class TestBrowserReaper(unittest.TestCase):
             reaped = reap_orphaned_browser_processes(dry_run=True)
             self.assertEqual(reaped, 1)
 
+    def test_cleanup_temp_browser_profiles_still_exists_after_rmtree(self) -> None:
+        from unittest.mock import patch
+
+        with (
+            patch("os.path.isdir", return_value=True),
+            patch("shutil.rmtree", return_value=None),
+            patch("os.path.exists", return_value=True),
+        ):
+            cleaned = cleanup_temp_browser_profiles(["/dummy/stubborn_dir"])
+            self.assertEqual(cleaned, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,3 +40,11 @@ def test_fallback_to_isolated_venv(tmp_path: Path):
     assert config.install_cmd == ".venv/bin/pip install pydantic"
     assert config.sync_cmd == ".venv/bin/pip install -r requirements.txt"
     assert "pip install" not in config.isolated_exec or ".venv/bin" in config.isolated_exec
+
+
+def test_unreadable_pyproject_falls_back_to_venv(tmp_path: Path):
+    # A directory named pyproject.toml exists() == True but read_text() raises IsADirectoryError (OSError).
+    (tmp_path / "pyproject.toml").mkdir()
+    config = detect_dependency_manager(tmp_path, package="pydantic")
+    assert config.manager == "venv"
+    assert config.install_cmd == ".venv/bin/pip install pydantic"

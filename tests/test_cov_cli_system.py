@@ -52,3 +52,20 @@ def test_regenerate_web_token_warns_when_cache_refresh_fails(
     res = runner.invoke(cli_system.web_regen_token, input="y\n")
     assert res.exit_code == 0, res.output
     assert "Could not refresh in-process token cache" in res.output
+
+
+def test_exit_if_not_ready_noop_when_ready() -> None:
+    assert cli_system._exit_if_not_ready({"ready": True}) is None
+
+
+def test_doctor_and_status_quiet_when_ready(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli_system, "check_env", lambda: {"ready": True})
+    runner = CliRunner()
+
+    res_doc = runner.invoke(cli_system.doctor, ["--quiet"])
+    assert res_doc.exit_code == 0, res_doc.output
+    assert res_doc.output == ""
+
+    res_status = runner.invoke(cli_system.status, ["--quiet"])
+    assert res_status.exit_code == 0, res_status.output
+    assert res_status.output == ""

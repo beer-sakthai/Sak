@@ -1120,3 +1120,27 @@ class TestAuthChannelEdgeBranches:
         with pytest.raises(urllib.error.HTTPError) as excinfo:
             urllib.request.urlopen(req_closed, timeout=10)
         assert excinfo.value.code == 403
+
+    def test_get_or_create_bearer_token_loads_existing_and_handles_post_set_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sakthai.web.server as srv_mod
+        from sakthai.memory.store import MemoryStore
+
+        with MemoryStore() as store:
+            store.delete_facts_by_key(kind="web_auth", key="bearer_token")
+            store.add_fact(value="persisted-token-abc123", kind="web_auth", key="bearer_token")
+
+        monkeypatch.setattr(srv_mod, "_BEARER_TOKEN", None)
+        assert srv_mod._get_or_create_bearer_token() == "persisted-token-abc123"
+
+        # If register_secret fails after _BEARER_TOKEN is populated from the store,
+        # the except handler preserves the already-loaded token without overwriting it.
+        monkeypatch.setattr(srv_mod, "_BEARER_TOKEN", None)
+        with patch("sakthai.config.register_secret", side_effect=RuntimeError("registry full")):
+            assert srv_mod._get_or_create_bearer_token() == "persisted-token-abc123"
+
+    def test_is_loopback_host_accepts_localhost(self) -> None:
+        from sakthai.web.server import _is_loopback_host
+
+        assert _is_loopback_host("localhost") is True

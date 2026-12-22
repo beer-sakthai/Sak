@@ -8,6 +8,8 @@ from sakthai.agent_platform.harness_exporter import (
 def test_generate_harness_uid():
     assert generate_harness_uid("Code Review Agent") == "ca_code_review_agent"
     assert generate_harness_uid("PR-Security--Scanner") == "ca_pr_security_scanner"
+    assert generate_harness_uid("ca_demo") == "ca_demo"
+    assert generate_harness_uid("!!!") == "ca_agent"
 
 
 def test_export_harness_agent_spec_structure():

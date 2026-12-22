@@ -190,3 +190,20 @@ class TestPermanentMcpAndTopLevelWiring:
         comp_res = runner.invoke(main, ["completion", "bash"], prog_name="sak")
         assert comp_res.exit_code == 0, comp_res.output
         assert "_sak_completion" in comp_res.output
+
+
+def test_skills_show_with_empty_body(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import sakthai.cli.skills as skills_mod
+
+    skill_dir = tmp_path / "empty-body"
+    skill_dir.mkdir()
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: empty-body\ndescription: no body skill\nversion: 1.0.0\n---\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(skills_mod, "_roots", lambda _source="all": (tmp_path,))
+    res = runner.invoke(main, ["skills", "show", "empty-body"], prog_name="sak")
+    assert res.exit_code == 0, res.output
+    assert "name:      empty-body" in res.output

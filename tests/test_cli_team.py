@@ -268,3 +268,40 @@ def test_cli_team_gh_security_reports_unprotected_branch() -> None:
     ):
         result = CliRunner().invoke(main, ["team", "gh", "security"])
     assert "Disabled / Unconfigured" in result.output
+
+
+def test_cli_team_run_unknown_pipeline_json() -> None:
+    result = CliRunner().invoke(main, ["team", "run", "no-such-pipeline", "task", "--json"])
+    assert result.exit_code != 0
+    envelope = json.loads(result.output)
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "NOT_FOUND"
+
+
+def test_cli_team_run_quiet_suppresses_step_progress_callbacks() -> None:
+    ok = StepResult(
+        step_name="scope",
+        persona="sakthai",
+        output="done",
+        iterations=1,
+        usage={"total_tokens": 50},
+        duration_seconds=0.2,
+    )
+    res_obj = PipelineResult(
+        pipeline_name="code-review",
+        task="Audit",
+        steps=[ok],
+        success=True,
+        summary="Quiet summary",
+    )
+
+    def fake_execute(pipeline, task, *, on_step_start, on_step_complete, verbose):  # type: ignore[no-untyped-def]
+        on_step_start(pipeline.steps[0], 1, 1)
+        on_step_complete(ok, 1, 1)
+        return res_obj
+
+    with patch("sakthai.cli.team.execute_pipeline", side_effect=fake_execute):
+        result = CliRunner().invoke(main, ["team", "run", "code-review", "Audit", "--quiet"])
+    assert result.exit_code == 0
+    assert "Launching Team Workflow" not in result.output
+    assert "[1/1]" not in result.output

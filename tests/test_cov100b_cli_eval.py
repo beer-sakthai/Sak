@@ -207,3 +207,76 @@ def test_legacy_bench_json_keeps_color_when_forced(
 
     assert result.exit_code == 0
     assert seen["NO_COLOR"] == ""
+
+
+def test_resolve_bench_model_ignores_unknown_persona_value_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli_eval.config, "sakthai_default_provider", lambda: None)
+    monkeypatch.setattr(cli_eval.config, "sakthai_default_model", lambda: None)
+
+    assert cli_eval._resolve_bench_model("unknown-persona-name") == ("", "")
+
+
+def test_capability_mock_evaluator_fallback_and_no_gate_token(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sakthai.agent.capability import (
+        CapabilityAssessment,
+        CapabilityDomain,
+        CapabilityLevel,
+        CapabilityProbeTask,
+        DomainAssessment,
+        LifecyclePhase,
+    )
+
+    captured_response: list[str] = []
+
+    def _fake_evaluate(
+        *,
+        model_or_persona: str,
+        phase: LifecyclePhase,
+        domains: list[CapabilityDomain] | None,
+        probe_evaluator: Any,
+    ) -> CapabilityAssessment:
+        synthetic_probe = CapabilityProbeTask(
+            task_id="custom-unlisted-probe",
+            domain=CapabilityDomain.HARDWARE_DESIGN,
+            target_level=CapabilityLevel.AUTONOMOUS,
+            prompt="Design an ALU",
+            description="Synthetic probe not in mock_probe_responses",
+            expected_patterns=(r"(?i)verilog\s+module|rtl",),
+            required_keywords=("alu", "adder"),
+        )
+        captured_response.append(probe_evaluator(synthetic_probe))
+        return CapabilityAssessment(
+            model_or_persona=model_or_persona,
+            phase=phase,
+            timestamp=1_700_000_000.0,
+            domains={
+                CapabilityDomain.HARDWARE_DESIGN.value: DomainAssessment(
+                    domain=CapabilityDomain.HARDWARE_DESIGN,
+                    highest_level_attained=CapabilityLevel.ASSISTED,
+                    confidence=0.8,
+                    probes_evaluated=1,
+                    probes_passed=1,
+                    requires_approval_gate=False,
+                    findings=[],
+                )
+            },
+            overall_highest_level=CapabilityLevel.ASSISTED,
+            alert_triggered=False,
+            approval_token_required=None,
+        )
+
+    monkeypatch.setattr("sakthai.agent.eval.evaluate_capability_lifecycle", _fake_evaluate)
+
+    result = runner.invoke(main, ["eval", "capability", "--phase", "checkpoint"])
+
+    assert result.exit_code == 0
+    assert captured_response
+    assert "custom-unlisted-probe" in captured_response[0]
+    assert "alu adder" in captured_response[0]
+    assert "verilog module rtl" in captured_response[0]
+    assert "Required Gate Token" not in result.output
+    assert "Domain Attainment Breakdown" in result.output

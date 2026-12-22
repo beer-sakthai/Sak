@@ -167,3 +167,49 @@ def test_chat_internal_helpers() -> None:
     # _make_read_input
     reader = chat_cli._make_read_input()
     assert callable(reader)
+
+
+def test_make_read_input_fallback_on_exception_and_keyboard_interrupt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import prompt_toolkit
+
+    calls: list[dict[str, Any]] = []
+
+    class _FakeSession:
+        def __init__(self, **kwargs: Any) -> None:
+            calls.append(kwargs)
+            if kwargs:
+                raise RuntimeError("history unavailable")
+            self._responses: list[BaseException] = [KeyboardInterrupt(), EOFError()]
+
+        def prompt(self, _prompt: str) -> str:
+            raise self._responses.pop(0)
+
+    monkeypatch.setattr(prompt_toolkit, "PromptSession", _FakeSession)
+    reader = chat_cli._make_read_input()
+    assert len(calls) == 2
+    assert calls[0] != {} and calls[1] == {}
+    assert reader() == ""
+    assert reader() is None
+
+
+def test_make_confirm_tool_empty_diff_falls_back_to_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    printed: list[Any] = []
+
+    class _FakeConsole:
+        def print(self, obj: Any) -> None:
+            printed.append(obj)
+
+        def input(self, _prompt: str) -> str:
+            return "y"
+
+    monkeypatch.setattr(chat_cli, "Console", _FakeConsole)
+    monkeypatch.setattr(
+        "sakthai.agent.tools.build_file_diff_preview", lambda _name, _args: ("", 0, 0)
+    )
+    confirm = chat_cli._make_confirm_tool("sakthai")
+    assert confirm("edit_file", {"path": "demo.py"}) is True
+    assert any("edit_file" in str(item) and "wants to run with" in str(item) for item in printed)

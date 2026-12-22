@@ -86,3 +86,36 @@ def test_mcp_tool_to_sakthai_tool_non_dict_schema_defaults() -> None:
     assert tool.name == "ext_ping"
     assert tool.input_schema == {"type": "object", "properties": {}}
     assert tool.handler({"x": 1}, None) == "ping:{'x': 1}"  # type: ignore[arg-type]
+
+
+def test_paginate_tools_skips_non_list_tools_field() -> None:
+    tools = mcp_client._paginate_tools(
+        lambda method, params: {"result": {"tools": None}},
+        server="demo",
+    )
+    assert tools == []
+
+
+def test_extract_text_skips_empty_and_non_string_text_blocks() -> None:
+    extracted = mcp_client._extract_text(
+        [
+            {"type": "text", "text": ""},
+            {"type": "text", "text": None},
+            {"type": "text", "text": "kept"},
+        ]
+    )
+    assert extracted == "kept"
+
+
+def test_stdio_client_close_handles_missing_stdin() -> None:
+    waited: list[float] = []
+    client = mcp_client.StdioMCPClient(name="demo", command=["echo"])
+    client._proc = SimpleNamespace(  # type: ignore[assignment]
+        stdin=None,
+        stdout=None,
+        stderr=None,
+        wait=lambda timeout=None: waited.append(timeout or 0),
+    )
+    client.close()
+    assert waited == [2]
+    assert client._proc is None
