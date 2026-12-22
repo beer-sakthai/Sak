@@ -654,6 +654,7 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 ### 47. Claude Security & Quality Review Prompts (2026-12-22)
 
 - [x] 2026-12-22 **Three-layer Claude review setup** — custom security/quality prompt and a no-shell tool allowlist in `claude-code-review.yml`, "Security & Code Quality Standards" in `CLAUDE.md`, `/audit` in `.claude/commands/audit.md`, and `Read` deny rules for secret files in `.claude/settings.json` (`.claudeignore` has no effect in Claude Code). Repins `claude-code-action` from a tag object to its commit SHA.
+- [x] 2026-12-22 **Review follow-up to #249** — deny `.git/` reads (the action writes the job token there), drop `continue-on-error` so a review that never ran shows red, pin both tool lists in the guard test, and correct the secret-file wording in `CLAUDE.md`.
 
 ## 📋 Sub-Plans
 
