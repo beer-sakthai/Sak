@@ -27,7 +27,7 @@ ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   -e SAKTHAI_SHELL_ALLOW= \
   -v %h/Sak:%h/Sak:ro \
   -v %h/.sakthai:%h/.sakthai \
-  ${IMAGE_NAME}
+  ${IMAGE_NAME} telegram serve
 
 # When stopping the service, also stop the container.
 ExecStop=/usr/bin/docker stop ${CONTAINER_NAME}
