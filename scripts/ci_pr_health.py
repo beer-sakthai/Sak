@@ -70,16 +70,17 @@ def summarize_runs(runs: list[dict]) -> dict:
     return {"total": len(runs), "by_conclusion": counts, "failures": failures}
 
 
-def gh_json(repo: str, endpoint: str, jq: str) -> object:
+def gh_json(endpoint: str, jq: str, *, paginate: bool = True) -> list[dict]:
+    """``jq`` must stream objects (``.[]``): gh prints one JSON value per line."""
     out = subprocess.run(
-        ["gh", "api", endpoint, "--jq", jq, "--paginate"],
+        ["gh", "api", endpoint, "--jq", jq, *(["--paginate"] if paginate else [])],
         capture_output=True,
         text=True,
         check=False,
     )
     if out.returncode != 0:
         raise RuntimeError(f"gh api failed for {endpoint}: {out.stderr.strip()}")
-    return json.loads(out.stdout)
+    return [json.loads(line) for line in out.stdout.split("\n") if line]
 
 
 def main() -> int:
@@ -91,8 +92,10 @@ def main() -> int:
     produced = produced_check_names()
     drift = ruleset_drift(required, produced)
 
-    runs = gh_json(args.repo, f"repos/{args.repo}/actions/runs?per_page=50", ".workflow_runs")
-    summary = summarize_runs(runs if isinstance(runs, list) else [])
+    runs = gh_json(
+        f"repos/{args.repo}/actions/runs?per_page=50", ".workflow_runs[]", paginate=False
+    )
+    summary = summarize_runs(runs)
 
     print(f"# CI PR Health Audit — {args.repo}")
     print(f"\n## Ruleset drift ({len(drift)})")
@@ -109,25 +112,23 @@ def main() -> int:
 
     print("\n## Open PRs with failing required checks")
     prs = gh_json(
-        args.repo,
         f"repos/{args.repo}/pulls?state=open&per_page=100",
-        ".[] | {number, title, head: .head.ref}",
+        ".[] | {number, title, head: .head.ref, sha: .head.sha}",
     )
     any_bad = False
-    for pr in prs if isinstance(prs, list) else []:
+    for pr in prs:
         checks = gh_json(
-            args.repo,
-            f"repos/{args.repo}/pulls/{pr['number']}/check-runs?per_page=100",
+            f"repos/{args.repo}/commits/{pr['sha']}/check-runs?per_page=100",
             ".check_runs[] | {name, conclusion, status}",
         )
         bad = [
             c
-            for c in (checks if isinstance(checks, list) else [])
+            for c in checks
             if c["name"] in required and c["conclusion"] not in ("success", "skipped", None)
         ]
         pending = [
             c
-            for c in (checks if isinstance(checks, list) else [])
+            for c in checks
             if c["name"] in required and c["status"] != "completed"
         ]
         if bad or pending:
