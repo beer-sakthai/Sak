@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -203,3 +205,29 @@ describe("timingSafeEqual", () => {
     expect(timingSafeEqual("", "a")).toBe(false);
   });
 });
+
+describe("vercel.json Content-Security-Policy", () => {
+  it("does not allow vercel.live or preview toolbar websocket origins", () => {
+    const vercelConfig = JSON.parse(
+      readFileSync(path.resolve(__dirname, "../../vercel.json"), "utf8"),
+    ) as {
+      headers?: Array<{
+        source?: string;
+        headers?: Array<{ key?: string; value?: string }>;
+      }>;
+    };
+
+    const cspHeaders = (vercelConfig.headers ?? [])
+      .flatMap((entry) => entry.headers ?? [])
+      .filter((header) => header.key?.toLowerCase() === "content-security-policy");
+
+    expect(cspHeaders.length).toBeGreaterThan(0);
+    for (const header of cspHeaders) {
+      expect(header.value).toBeTruthy();
+      expect(header.value).not.toContain("vercel.live");
+      expect(header.value).not.toContain("pusher.com");
+      expect(header.value).toContain("frame-src 'none'");
+    }
+  });
+});
+
