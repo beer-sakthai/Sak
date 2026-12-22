@@ -5,6 +5,18 @@
       "Bash(git *)",
       "Bash(gh *)",
       "Bash(make *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.production)",
+      "Read(~/.sakthai/.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/credentials/**)"
     ]
   },
   "enabledMcpjsonServers": [

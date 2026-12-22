@@ -18,6 +18,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -335,6 +336,21 @@ def test_pr_fanout_budget_is_tight() -> None:
         f"Only {len(fanout)} workflows start on every PR; lower PR_FANOUT_BUDGET "
         f"from {PR_FANOUT_BUDGET} to {len(fanout)} so the ratchet holds."
     )
+
+
+def test_claude_review_cannot_run_code_or_see_forks() -> None:
+    """A prompt injection in a PR must find no shell, no OIDC token and no fork run."""
+    job = _workflows()["claude-code-review.yml"]["jobs"]["claude-review"]
+    assert "head.repo.full_name == github.repository" in job["if"]
+    assert job["permissions"] == {"contents": "read", "pull-requests": "write"}
+
+    step = next(s for s in job["steps"] if s.get("id") == "claude-review")
+    args = shlex.split(step["with"]["claude_args"])
+    options = dict(zip(args[::2], args[1::2], strict=True))
+    assert options["--permission-mode"] == "dontAsk"
+    # .claude/settings.json allows `uv run`, `git` and `gh`; only a deny overrides it.
+    assert {"Bash", "Edit", "Write"} <= set(options["--disallowedTools"].split(","))
+    assert not any(t.startswith("Bash") for t in options["--allowedTools"].split(","))
 
 
 # ---------------------------------------------------------------------------
