@@ -174,10 +174,10 @@ def test_n8n_webhook_uses_atomic_redis_claims_and_completion_markers() -> None:
     assert all(node["parameters"]["operation"] == "set" for node in completed)
     assert all(node["parameters"]["value"] == "1000000" for node in completed)
     assert all(node["parameters"]["ttl"] == 604800 for node in completed)
-    assert _node("Release Failed Claim")["parameters"]["operation"] == "delete"
     assert _node("Request Webhook Retry")["parameters"]["options"]["responseCode"] == 503
     assert completed[0]["position"][0] > _node("Post Triage Comment")["position"][0]
     assert "sak-triage:${" in _node("Post Triage Comment")["parameters"]["jsonBody"]
+    assert "Validate GitHub Event" in _node("Classify Issue with AI")["parameters"]["jsonBody"]
 
 
 @needs_node

@@ -20,7 +20,7 @@ Correctly signed events from the allowed repository that are not newly opened is
    - `GITHUB_REPOSITORY`: exact `owner/name` repository accepted by the workflow.
    - `NODE_FUNCTION_ALLOW_BUILTIN=crypto`: lets the Code node compute the signature.
    - `OPENAI_TRIAGE_MODEL` (optional): model name; defaults to `gpt-4o-mini`.
-3. Create an n8n Redis credential for the same Redis instance used by the n8n deployment and assign it to all four Redis nodes (`Claim Payload`, `Mark Payload Complete`, `Refresh Payload Complete`, and `Release Failed Claim`).
+3. Create an n8n Redis credential for the same Redis instance used by the n8n deployment and assign it to the three Redis nodes (`Claim Payload`, `Mark Payload Complete`, and `Refresh Payload Complete`).
 4. Configure a GitHub repository webhook:
    - Payload URL: the n8n production webhook URL for `/webhook/github-issue-triage`.
    - Content type: `application/json`.
@@ -35,6 +35,6 @@ The issue title and body are treated as untrusted text. The classifier prompt ex
 
 The workflow is intentionally inactive in the export. Test the webhook response and inspect executions before activation. The label and comment nodes have real external side effects, so use a test repository or disable those nodes during dry runs.
 
-Redis atomically increments one key derived from the authenticated payload signature. Value `1` claims an active run, values below `1000000` mean another run owns the lease, and value `1000000` marks completion. Active duplicates receive HTTP `503`; completed replays return HTTP `202` and refresh the seven-day marker. Downstream errors delete the claim and return HTTP `503`, so GitHub retries the delivery. The claim expires after 10 minutes if a worker disappears.
+Redis atomically increments one key derived from the authenticated payload signature. Value `1` claims an active run, values below `1000000` mean another run owns the lease, and value `1000000` marks completion. Active duplicates receive HTTP `503`; completed replays return HTTP `202` and refresh the seven-day marker. Downstream errors return HTTP `503` while preserving the claim, avoiding ownership-unsafe deletion. The two-hour claim expires if a worker disappears.
 
 For production, add a separate error workflow using n8n's **Error Trigger** to alert maintainers, and consider replacing environment-variable authentication with n8n credentials managed by the instance.
