@@ -92,7 +92,7 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm test
 - One at a time for changes touching `personas/*/agent/guardrails.py`; concurrent edits to shared files conflict.
 - PR descriptions carry a summary, the motivation, and the commands used to verify.
 - Hooks are not installed by default. `.githooks/` and `.pre-commit-config.yaml` do not exist in this repository; the pre-push block described is not implemented. Do not enable `core.hooksPath` in an agent or CI session, where every push is non-interactive.
-- `.pre-commit-config.yaml` (gitleaks, shellcheck, eslint, end-of-file-fixer, trailing-whitespace) is not run by CI either.
+- `.pre-commit-config.yaml` does not exist in this repository and is not run by CI.
 
 ## Security
 
