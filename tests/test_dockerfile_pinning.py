@@ -147,7 +147,9 @@ def test_published_image_leaves_run_command_off() -> None:
     assert "SAKTHAI_SHELL_ALLOW" not in text
 
 
-@pytest.mark.parametrize("path", ["Dockerfile", "infra/servicequotebot/docker/Dockerfile"])
+@pytest.mark.parametrize(
+    "path", ["Dockerfile", "Dockerfile.sandbox", "infra/servicequotebot/docker/Dockerfile"]
+)
 def test_images_that_install_the_package_use_a_supported_python(path: str) -> None:
     """The ServiceQuoteBot image was on 3.15, where pip refuses to install the package."""
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
