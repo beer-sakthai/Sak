@@ -7,6 +7,8 @@ import hmac
 import http.client
 import importlib.util
 import json
+import os
+import re
 import shutil
 import subprocess
 import threading
@@ -156,7 +158,7 @@ def test_telegram_unit_runs_the_promoted_image_without_shell_access() -> None:
     unit = TELEGRAM_UNIT.read_text(encoding="utf-8")
     assert "ghcr.io/beer-sakthai/sak:stable" in unit
     assert ":latest" not in unit
-    # The image sets SAKTHAI_SHELL_ALLOW=1 for `run --sandbox`; a bot must not inherit it.
+    # Older images set SAKTHAI_SHELL_ALLOW=1; a bot must not inherit it.
     assert "-e SAKTHAI_SHELL_ALLOW= " in unit
 
 
@@ -167,3 +169,78 @@ def test_telegram_unit_starts_the_bot() -> None:
     argv = start.split("${IMAGE_NAME}")[1].split()
     assert argv == ["telegram", "serve"]
     assert telegram_cmd.get_command(click.Context(telegram_cmd), argv[1]) is not None
+
+
+def test_telegram_unit_mounts_only_its_own_agents_memory() -> None:
+    unit = TELEGRAM_UNIT.read_text(encoding="utf-8")
+    assert re.findall(r"-v (\S*\.sakthai\S*)", unit) == ["%h/.sakthai/%i:%h/.sakthai/%i"]
+    # The memory root has to sit inside that mount, or writes die with the container.
+    assert "-e SAKTHAI_HOME=%h/.sakthai/%i " in unit
+
+
+@needs_node
+def test_n8n_triage_comment_is_plain_text() -> None:
+    hostile = (
+        "@beer-sakthai see [log in](https://evil.test) www.evil.test "
+        "![x](//e.test/p.png) <img src=x> fixes #1 &#64;org `a`\n# Big"
+    )
+    reply = {"choices": [{"message": {"content": json.dumps({"summary": hostile})}}]}
+    harness = """
+const [code, reply] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const source = () => ({ first: () => ({ json: {} }) });
+console.log(JSON.stringify(new Function('$json', '$', code)(reply, source)[0].json.triage));
+"""
+    code = _node("Normalize Triage Result")["parameters"]["jsCode"]
+    done = subprocess.run(
+        ["node", "-e", harness], input=json.dumps([code, reply]), capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    summary = json.loads(done.stdout)["summary"]
+    assert not re.search(r"@\w|#\d|://|www\.|&#|\n", summary)
+    assert not re.search(r"(?<!\\)[\[\]()<>!`]", summary)
+    assert "log in" in summary
+
+
+@pytest.mark.parametrize(
+    ("env_file", "message"),
+    [
+        (None, "vm.env"),
+        ("TELEGRAM_ALLOWED_USER_IDS=1\n", "AZURE_KEY_VAULT_NAME"),
+        ("AZURE_KEY_VAULT_NAME=v\n", "TELEGRAM_ALLOWED_USER_IDS"),
+    ],
+)
+def test_vm_launcher_needs_its_settings_file(
+    tmp_path: Path, env_file: str | None, message: str
+) -> None:
+    if env_file is not None:
+        config = tmp_path / ".config" / "sak-family-agents"
+        config.mkdir(parents=True)
+        (config / "vm.env").write_text(env_file, encoding="utf-8")
+    done = subprocess.run(
+        ["bash", str(REPO_ROOT / "infra/vm-agents/sakthai-agent-run.sh"), "sakthai"],
+        env={"HOME": str(tmp_path), "PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert done.returncode != 0
+    assert message in done.stderr
+
+
+def test_no_script_runs_code_from_a_model_repo() -> None:
+    for tree in ("scripts/workbench", "training"):
+        for path in (REPO_ROOT / tree).rglob("*"):
+            if path.suffix in {".py", ".ipynb"}:
+                assert "trust_remote_code=True" not in path.read_text(encoding="utf-8"), path
+
+
+def test_deploy_downloads_are_pinned() -> None:
+    circleci = (REPO_ROOT / ".circleci/config.yml").read_text(encoding="utf-8")
+    assert not re.search(r"curl[^\n]*\|\s*(ba)?sh\b", circleci)
+    assert "sha256sum -c" in circleci
+    # CI and the image it builds use the same uv.
+    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    match = re.search(r"version=(\d+\.\d+\.\d+)", circleci)
+    assert match and f"astral-sh/uv:{match[1]}@" in dockerfile
+    endpoint = (REPO_ROOT / "training/serving/deploy_hf_endpoint.py").read_text(encoding="utf-8")
+    assert re.search(r"text-generation-inference:\d+\.\d+\.\d+", endpoint)

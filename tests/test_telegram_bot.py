@@ -355,7 +355,7 @@ def test_bot_main_token_validation_and_handler_registration(
     monkeypatch.setattr(bot, "_ensure_main_thread_event_loop", lambda: None)
 
     bot.main()
-    assert fake_app.add_handler.call_count == 11
+    assert fake_app.add_handler.call_count == 12
     fake_app.run_polling.assert_called_once_with()
 
 
@@ -396,7 +396,8 @@ def test_every_registered_handler_except_help_enforces_authorization(
         if callback in seen_callbacks:
             continue
         seen_callbacks.add(callback)
-        if callback is bot.help_command:
+        # ignore_non_private never replies to anyone, allowed or not.
+        if callback in (bot.help_command, bot.ignore_non_private):
             continue
         update = _Update(999, text="untrusted command")
         context = _Context(args=["sakking"])

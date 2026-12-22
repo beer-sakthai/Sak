@@ -50,7 +50,7 @@ model = AutoModelForCausalLM.from_pretrained(  # nosec B615
     device_map="auto",
     torch_dtype=torch.bfloat16,
     token=HF_TOKEN,
-    trust_remote_code=True,
+    trust_remote_code=False,  # Qwen2 is native to transformers
 )
 load_time = time.time() - t0
 print(f"✅ Loaded in {load_time:.1f}s on {model.device}", flush=True)

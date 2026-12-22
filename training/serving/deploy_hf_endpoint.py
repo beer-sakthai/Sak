@@ -74,7 +74,7 @@ def main() -> None:
         type="protected",
         custom_image={
             "health_route": "/health",
-            "url": "ghcr.io/huggingface/text-generation-inference:latest",
+            "url": "ghcr.io/huggingface/text-generation-inference:3.3.7",
             "env": {"MAX_INPUT_TOKENS": "3072", "MAX_TOTAL_TOKENS": "4096"},
         },
         token=token,

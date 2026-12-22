@@ -220,6 +220,14 @@ class GatewayRouter:
                 ),
             }
 
+        valid, errors = target_tool.validate_args(arguments)
+        if not valid:
+            return {
+                "status": "error",
+                "tool": tool_name,
+                "error": redact_secrets("Invalid arguments: " + "; ".join(errors)),
+            }
+
         # Destructive-input check. A block is final: the gateway never issues a
         # token that lets the same caller approve its own blocked request.
         for val in arguments.values():

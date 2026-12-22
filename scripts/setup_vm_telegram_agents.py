@@ -151,7 +151,7 @@ def build_vm_bundle(
                 agent=agent,
                 telegram_bot_token=telegram_bot_tokens[agent],
                 telegram_allowed_user_ids=telegram_allowed_user_ids,
-                sakthai_home=shared_sakthai_home,
+                sakthai_home=shared_sakthai_home / agent,
             ),
         )
         env_files[agent] = env_file
