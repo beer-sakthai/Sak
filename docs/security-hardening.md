@@ -663,7 +663,8 @@ every command it ran inherited it, alongside an allow-list that included
     name a `gateway_url`, which received the gateway's own token; it is ignored.
   - `gateway/server.py`: `request_timeout` and `rate_limit_per_minute` were
     defined but never applied. Both are now.
-  - `agent/tools.py`: four delegating or family-write tools were not marked
+  - `agent/tools.py`: four delegating or family-write tools and two that
+    write files were not marked
     `requires_confirmation`, so HTTP MCP exposed them.
   - `agent/guardrails.py`, `agent/loop.py`: injected text could send memory out
     in a URL, delete facts in an unattended run, or forge the untrusted-data

@@ -7,6 +7,8 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
 import pytest
@@ -14,7 +16,7 @@ import pytest
 from sakthai.agent import coordinator
 from sakthai.agent.guardrails import DEFAULT_POLICY, GuardrailAction
 from sakthai.agent.loop import _execute_tool_with_guardrails, _wrap_untrusted_output
-from sakthai.agent.tools import tool_by_name
+from sakthai.agent.tools import BUILTIN_TOOLS, tool_by_name
 from sakthai.memory.store import MemoryStore
 
 
@@ -141,3 +143,71 @@ def test_parallel_delegates_never_see_the_parent_mcp_config(
         thread.join(10)
     assert seen == [None, None]
     assert os.environ["SAKTHAI_MCP_CONFIG"] == "/parent/mcp.json"
+
+
+@pytest.mark.parametrize("tool_name", ["read_url_content", "web_fetch_resilient"])
+def test_redirect_cannot_leave_the_allowed_hosts(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore, tool_name: str
+) -> None:
+    """An open redirect on an allowed host would otherwise carry data out."""
+    seen: list[str] = []
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            leaving = self.path == "/start"
+            self.send_response(302 if leaving else 200)
+            if leaving:
+                target = f"http://127.0.0.1:{self.server.server_port}/?d=secret"  # type: ignore[attr-defined]
+                self.send_header("Location", target)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_args: Any) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("NO_PROXY", "localhost,127.0.0.1")
+    monkeypatch.setenv("no_proxy", "localhost,127.0.0.1")
+    monkeypatch.setattr("sakthai.agent.tools._allow_private_urls", lambda _store: True)
+    tool = tool_by_name(tool_name)
+    assert tool is not None
+    args = {"url": f"http://localhost:{server.server_port}/start"}
+    try:
+        monkeypatch.setenv("SAKTHAI_EGRESS_ALLOW", "localhost")
+        output, is_error = _execute_tool_with_guardrails(tool, args, store, DEFAULT_POLICY, None)
+        assert is_error
+        assert "SAKTHAI_EGRESS_ALLOW" in output
+        assert seen == ["/start"]
+
+        monkeypatch.setenv("SAKTHAI_EGRESS_ALLOW", "localhost,127.0.0.1")
+        _, is_error = _execute_tool_with_guardrails(tool, args, store, DEFAULT_POLICY, None)
+        assert not is_error
+        assert seen == ["/start", "/start", "/?d=secret"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_every_destructive_tool_requires_confirmation() -> None:
+    """The HTTP and unattended gates both key off requires_confirmation."""
+    ungated = {
+        t.name
+        for t in BUILTIN_TOOLS
+        if (t.annotations or {}).get("destructiveHint") and not t.requires_confirmation
+    }
+    assert ungated == set()
+
+
+@pytest.mark.parametrize("tool_name", ["send_telegram_message", "create_calendar_event"])
+def test_operator_configured_destinations_stay_usable_unattended(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore, tool_name: str
+) -> None:
+    """Their one destination comes from the operator's credentials, not the model."""
+    monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
+    tool = tool_by_name(tool_name)
+    assert tool is not None
+    ran = replace(tool, handler=lambda _args, _store: "ran")
+    args = dict.fromkeys(tool.input_schema["required"], "x")
+    assert _execute_tool_with_guardrails(ran, args, store, DEFAULT_POLICY, None) == ("ran", False)

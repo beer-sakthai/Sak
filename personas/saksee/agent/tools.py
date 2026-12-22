@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from ..config import register_secret, sakthai_home
+from ..config import egress_host_allowed, register_secret, sakthai_home
 from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
@@ -2165,6 +2165,7 @@ def _read_url_content(args: dict[str, Any], store: MemoryStore) -> str:
         headers={"User-Agent": "SakSee-Agent/2.0 (House of Sak; Web Specialist)"},
         timeout=15,
         allow_private=_allow_private_urls(store),
+        redirect_host_allowed=egress_host_allowed,
     )
     raw_text = page.body.decode("utf-8", errors="replace")
 
@@ -2883,6 +2884,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         },
         handler=_hf_scaffold_card,
         annotations=_annotations(destructive=True, idempotent=True),
+        requires_confirmation=True,
     ),
     Tool(
         name="resolve_family_conflict",
@@ -2994,6 +2996,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         },
         handler=_generate_model_card_assets,
         annotations=_annotations(destructive=True),
+        requires_confirmation=True,
     ),
     Tool(
         name="web_fetch_resilient",

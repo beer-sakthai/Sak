@@ -18,7 +18,7 @@ import ipaddress
 import socket
 import urllib.parse
 import urllib.request
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from http.client import HTTPMessage
 from typing import IO
@@ -126,9 +126,12 @@ class _ValidatingRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     max_redirections = _MAX_REDIRECTS
 
-    def __init__(self, *, allow_private: bool) -> None:
+    def __init__(
+        self, *, allow_private: bool, host_allowed: Callable[[str], bool] | None = None
+    ) -> None:
         super().__init__()
         self._allow_private = allow_private
+        self._host_allowed = host_allowed
 
     def redirect_request(
         self,
@@ -140,6 +143,9 @@ class _ValidatingRedirectHandler(urllib.request.HTTPRedirectHandler):
         newurl: str,
     ) -> urllib.request.Request | None:
         assert_public_http_url(newurl, allow_private=self._allow_private)
+        host = urllib.parse.urlparse(newurl).hostname or ""
+        if self._host_allowed is not None and not self._host_allowed(host):
+            raise UnsafeURLError(f"Redirect to {host!r}, which is not in SAKTHAI_EGRESS_ALLOW")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -150,12 +156,14 @@ def fetch_public(
     timeout: float = 15.0,
     max_bytes: int = DEFAULT_MAX_BYTES,
     allow_private: bool = False,
+    redirect_host_allowed: Callable[[str], bool] | None = None,
     opener: urllib.request.OpenerDirector | None = None,
 ) -> FetchedPage:
     """GET ``url`` under the public-URL policy and return at most ``max_bytes`` of the body.
 
     Redirects are followed (at most five) and each hop is validated. Credential
     headers are refused because a redirect would forward them to another host.
+    ``redirect_host_allowed`` further limits which hosts a redirect may lead to.
     ``opener`` exists so tests can avoid the network.
     """
     assert_public_http_url(url, allow_private=allow_private)
@@ -166,7 +174,7 @@ def fetch_public(
         )
 
     active = opener or urllib.request.build_opener(
-        _ValidatingRedirectHandler(allow_private=allow_private)
+        _ValidatingRedirectHandler(allow_private=allow_private, host_allowed=redirect_host_allowed)
     )
     request = urllib.request.Request(url, headers=request_headers)
     # The scheme and address were validated above, and are again on every redirect hop.

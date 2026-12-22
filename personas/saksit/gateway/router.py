@@ -550,14 +550,20 @@ class GatewayRouter:
 
         vacuum = _to_bool(body_or_params.get("vacuum", False))
         run_audit = _to_bool(body_or_params.get("audit", False))
-        report = asyncio.run(run_github_maintenance_pipeline(vacuum=vacuum, run_audit=run_audit))
-        return {
+        refused = vacuum and not confirmation_tools_allowed()
+        report = asyncio.run(
+            run_github_maintenance_pipeline(vacuum=vacuum and not refused, run_audit=run_audit)
+        )
+        result = {
             "workflow_id": report.workflow_id,
             "phases_completed": report.phases_completed,
             "open_prs_audited": report.open_prs_audited,
             "details": report.details,
             "auto_merge_blocked": report.auto_merge_blocked,
         }
+        if refused:
+            result["vacuum_refused"] = "Set SAKTHAI_MCP_HTTP_WRITE_ALLOW=1 to vacuum over HTTP."
+        return result
 
     def handle_github_audit(self) -> dict[str, Any]:
         """Execute pull request audit pipeline."""

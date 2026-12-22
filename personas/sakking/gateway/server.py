@@ -291,7 +291,7 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             return
 
         if not self.gateway.allow_request():
-            self._send_error(429, "Too many requests: rate_limit_per_minute exceeded")
+            self._send_error(429, "Too many requests: raise SAKTHAI_GATEWAY_RATE_LIMIT")
             return
 
         # Read JSON body

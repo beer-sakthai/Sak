@@ -427,9 +427,17 @@ def _execute_tool(tool: Tool, args: dict[str, Any], store: MemoryStore) -> tuple
     return tool.safe_call(args, store)
 
 
-# Confirm-required tools with their own operator opt-in or a bounded delegate.
+# Confirm-required tools with their own operator opt-in (a shell or mail allowlist, or
+# credentials that fix the one chat or calendar they reach) or a bounded delegate.
 _OWN_OPT_IN_TOOLS = frozenset(
-    {"run_command", "send_outlook_mail", "delegate_to_persona", "decompose_and_dispatch"}
+    {
+        "run_command",
+        "send_outlook_mail",
+        "send_telegram_message",
+        "create_calendar_event",
+        "delegate_to_persona",
+        "decompose_and_dispatch",
+    }
 )
 
 

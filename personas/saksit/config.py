@@ -539,6 +539,12 @@ def egress_allowlist() -> list[str]:
     return [item.strip().lower() for item in raw.replace(",", " ").split() if item.strip()]
 
 
+def egress_host_allowed(host: str) -> bool:
+    """True when ``SAKTHAI_EGRESS_ALLOW`` lets the URL-fetching tools reach ``host``."""
+    allowed = egress_allowlist()
+    return "*" in allowed or (bool(host) and host.lower() in allowed)
+
+
 def telegram_allowed_user_ids() -> list[int]:
     """Return the Telegram user IDs allowed to use the bot.
 

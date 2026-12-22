@@ -7,6 +7,7 @@ import json
 import socket
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -125,3 +126,37 @@ def test_rate_limit_window_slides_and_zero_disables(monkeypatch: pytest.MonkeyPa
 
     unlimited = RuntimeGatewayServer(resolve_gateway_config(rate_limit_per_minute=0))
     assert all(unlimited.allow_request() for _ in range(5))
+
+
+@pytest.mark.parametrize("opted_in", [False, True])
+def test_maintenance_route_vacuums_only_when_opted_in(
+    monkeypatch: pytest.MonkeyPatch, opted_in: bool
+) -> None:
+    seen: list[bool] = []
+
+    async def _pipeline(*, vacuum: bool, run_audit: bool) -> SimpleNamespace:
+        seen.append(vacuum)
+        return SimpleNamespace(
+            workflow_id="w",
+            phases_completed=[],
+            open_prs_audited=0,
+            details=[],
+            auto_merge_blocked=True,
+        )
+
+    monkeypatch.setattr("sakthai.team.github_subagents.run_github_maintenance_pipeline", _pipeline)
+    if opted_in:
+        monkeypatch.setenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", "1")
+    else:
+        monkeypatch.delenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", raising=False)
+    result = GatewayRouter().handle_github_maintenance({"vacuum": "true"})
+    assert seen == [opted_in]
+    assert ("SAKTHAI_MCP_HTTP_WRITE_ALLOW" in result.get("vacuum_refused", "")) is not opted_in
+
+
+def test_operator_can_change_the_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SAKTHAI_GATEWAY_RATE_LIMIT", "7")
+    assert resolve_gateway_config().rate_limit_per_minute == 7
+    monkeypatch.setenv("SAKTHAI_GATEWAY_RATE_LIMIT", "0")
+    assert resolve_gateway_config().rate_limit_per_minute == 0
+    assert resolve_gateway_config(rate_limit_per_minute=3).rate_limit_per_minute == 3

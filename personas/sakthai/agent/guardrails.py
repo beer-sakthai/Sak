@@ -22,7 +22,7 @@ from enum import Enum
 from typing import Any, Literal
 from urllib.parse import urlparse
 
-from ..config import SECRET_PATTERN, egress_allowlist, mail_allowlist
+from ..config import SECRET_PATTERN, egress_host_allowed, mail_allowlist
 from ..memory.store import MemoryStore
 from .tools import Tool
 
@@ -2366,15 +2366,15 @@ def _block_unlisted_egress(
 
     The URL comes from the model, so a prompt injection could otherwise carry
     private memory out in a query string. ``*`` allows any host; unset denies all.
+    ``netsafe.fetch_public`` applies the same list to redirects.
     """
     if _base_name(tool) not in ("read_url_content", "web_fetch_resilient"):
         return GuardrailResult(GuardrailAction.ALLOW)
-    allowed = egress_allowlist()
     try:
         host = (urlparse(str(args.get("url", ""))).hostname or "").lower()
     except ValueError:
         host = ""
-    if "*" in allowed or (host and host in allowed):
+    if egress_host_allowed(host):
         return GuardrailResult(GuardrailAction.ALLOW)
     return GuardrailResult(
         GuardrailAction.DENY,
