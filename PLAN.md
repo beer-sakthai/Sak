@@ -655,6 +655,14 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 - [x] 2026-12-22 **Three-layer Claude review setup** — custom security/quality prompt and a no-shell tool allowlist in `claude-code-review.yml`, "Security & Code Quality Standards" in `CLAUDE.md`, `/audit` in `.claude/commands/audit.md`, and `Read` deny rules for secret files in `.claude/settings.json` (`.claudeignore` has no effect in Claude Code). Repins `claude-code-action` from a tag object to its commit SHA.
 
+### 48. MCP Tool Audit Remediation (2026-12-22)
+
+Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
+
+- [x] 2026-12-22 **Step 1: truthful results** — `hf_portfolio_summary` (and the shared `PortfolioCacheEngine`) reads the Hub instead of returning hard-coded totals; `synthesize_ci_feedback` matches real tool output; `resolve_family_conflict` works across every shard and reports the true count; `list_calendar_events` returns upcoming events; Graph, Telegram and Hub failures are reported as errors; read-only hints match behaviour.
+- [ ] **Step 2: input validation** — allow blank `new_text`/`content`, reject unknown arguments, declare limits and enums in the schemas, fix parameters that do nothing.
+- [ ] **Step 3: pagination** — `read_file`, `recall` and `search` first.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

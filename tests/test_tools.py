@@ -8,7 +8,9 @@ import shlex
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -26,6 +28,13 @@ from sakthai.agent.tools import (
 )
 from sakthai.config import sessions_dir
 from sakthai.memory.store import MemoryStore
+
+
+def _failed_call(name: str, args: dict, store: MemoryStore) -> str:
+    """Call a tool the way the MCP server does, and require it to report an error."""
+    out, is_error = tool_by_name(name).safe_call(args, store)
+    assert is_error, out
+    return out
 
 
 def test_registry_names_unique_and_schemas_valid() -> None:
@@ -372,7 +381,7 @@ def test_run_command_allowlist_listed_path_does_not_admit_bare_name(
 def test_telegram_missing_config(monkeypatch: pytest.MonkeyPatch, store) -> None:
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "configuration missing" in out
 
 
@@ -522,7 +531,7 @@ def test_send_telegram_http_error(monkeypatch: pytest.MonkeyPatch, store) -> Non
         raise exc
 
     monkeypatch.setattr(urllib.request, "urlopen", _raise)
-    out = tool_by_name("send_telegram_message").handler({"message": "test"}, store)
+    out = _failed_call("send_telegram_message", {"message": "test"}, store)
     assert "Telegram API Error" in out
     assert "Unauthorized" in out
 
@@ -535,7 +544,7 @@ def test_send_telegram_url_error(monkeypatch: pytest.MonkeyPatch, store) -> None
         raise urllib.error.URLError("connection refused")
 
     monkeypatch.setattr(urllib.request, "urlopen", _raise)
-    out = tool_by_name("send_telegram_message").handler({"message": "test"}, store)
+    out = _failed_call("send_telegram_message", {"message": "test"}, store)
     assert "Network Error" in out
     assert "connection refused" in out
 
@@ -703,7 +712,7 @@ def test_send_telegram_api_reports_not_ok(monkeypatch: pytest.MonkeyPatch, store
         "urlopen",
         lambda _req, timeout=None: _FakeResponse(b'{"ok": false, "description": "blocked"}'),
     )
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Telegram send failed" in out
     assert "blocked" in out
 
@@ -719,7 +728,7 @@ def test_send_telegram_http_error_unparseable_body(monkeypatch: pytest.MonkeyPat
         "urlopen",
         lambda _req, timeout=None: (_ for _ in ()).throw(exc),
     )
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Telegram API HTTP Error 500" in out
 
 
@@ -731,7 +740,7 @@ def test_send_telegram_unexpected_error(monkeypatch: pytest.MonkeyPatch, store) 
         raise RuntimeError("kaboom")
 
     monkeypatch.setattr(urllib.request, "urlopen", _boom)
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Unexpected Error" in out
     assert "kaboom" in out
 
@@ -833,8 +842,8 @@ def test_graph_missing_config_returns_error(
 ) -> None:
     monkeypatch.delenv("MS_GRAPH_CLIENT_ID", raising=False)
     monkeypatch.delenv("MS_GRAPH_REFRESH_TOKEN", raising=False)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Graph configuration missing" in out
 
@@ -898,8 +907,8 @@ def test_graph_token_refresh_failure_reports_error(
         "urlopen",
         _graph_urlopen_stub(b'{"error_description": "bad token"}', b""),
     )
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Graph token refresh failed" in out
     assert "bad token" in out
@@ -920,8 +929,8 @@ def test_graph_http_error_reports_api_message(
         raise exc
 
     monkeypatch.setattr(urllib.request, "urlopen", _stub)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Microsoft Graph API Error (403)" in out
     assert "Insufficient privileges" in out
@@ -939,8 +948,8 @@ def test_graph_url_error_reports_network_error(
         raise urllib.error.URLError("no route to host")
 
     monkeypatch.setattr(urllib.request, "urlopen", _stub)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Network Error" in out
 
@@ -1024,6 +1033,27 @@ def test_list_calendar_events_empty(
     )
     out = tool_by_name("list_calendar_events").handler({}, store)
     assert out == "No upcoming events found."
+
+
+def test_list_calendar_events_asks_only_for_upcoming_events(
+    monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    """It used to list /me/events oldest first, with no date filter."""
+    paths: list[str] = []
+    monkeypatch.setattr(
+        "sakthai.agent.tools._graph_request", lambda method, path: paths.append(path)
+    )
+    before = datetime.now(UTC).replace(microsecond=0)
+
+    tool_by_name("list_calendar_events").handler({"limit": 5}, store)
+
+    url = urllib.parse.urlparse(paths[0])
+    query = urllib.parse.parse_qs(url.query)
+    start, end = (datetime.fromisoformat(query[k][0]) for k in ("startDateTime", "endDateTime"))
+    assert url.path == "/me/calendarView"
+    assert before <= start <= datetime.now(UTC)
+    assert end - start == timedelta(days=30)
+    assert query["$top"] == ["5"]
 
 
 def test_create_calendar_event_requires_fields(store) -> None:
@@ -1279,7 +1309,7 @@ class TestSendTelegramPartialConfig:
     ) -> None:
         monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:my-token")
         monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
-        out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+        out = _failed_call("send_telegram_message", {"message": "hi"}, store)
         assert "configuration missing" in out
 
     def test_only_chat_id_set_returns_config_missing(
@@ -1287,7 +1317,7 @@ class TestSendTelegramPartialConfig:
     ) -> None:
         monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
         monkeypatch.setenv("TELEGRAM_CHAT_ID", "123456")
-        out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+        out = _failed_call("send_telegram_message", {"message": "hi"}, store)
         assert "configuration missing" in out
 
 
@@ -1462,7 +1492,7 @@ def test_send_telegram_invalid_token_format(
 ) -> None:
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "not-a-token")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "123")
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Invalid TELEGRAM_BOT_TOKEN format" in out
 
 

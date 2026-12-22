@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from sakthai.memory.store import MemoryStore
 from sakthai.team.gateway import PortfolioCacheEngine, SQLiteConflictListener
+
+_FAKE_PORTFOLIO = {"total_models": 2, "total_datasets": 1, "total_spaces": 0, "total_repos": 3}
+
+
+@pytest.fixture(autouse=True)
+def _fake_portfolio(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sakthai.hf.fetch_portfolio", lambda owner: dict(_FAKE_PORTFOLIO))
 
 
 def test_portfolio_cache_engine_get_and_refresh(tmp_path: Any) -> None:
@@ -16,9 +25,7 @@ def test_portfolio_cache_engine_get_and_refresh(tmp_path: Any) -> None:
     data = engine.get_cached_portfolio(owner="Nanthasit")
     assert data["status"] == "ok"
     assert data["owner"] == "Nanthasit"
-    assert data["total_models"] == 23
-    assert data["total_datasets"] == 15
-    assert data["total_spaces"] == 6
+    assert _FAKE_PORTFOLIO.items() <= data.items()
 
     # Subsequent call returns cached data quickly
     data2 = engine.get_cached_portfolio(owner="Nanthasit")

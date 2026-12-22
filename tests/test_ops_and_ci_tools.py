@@ -8,6 +8,8 @@ from datetime import UTC
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from sakthai.agent.tools import Tool, tool_by_name
 from sakthai.cycle.ops_daemon import (
     FamilyHeartbeatDaemon,
@@ -37,7 +39,7 @@ def test_synthesize_ci_feedback_handler(tmp_path: Any) -> None:
     FAILED tests/test_agent.py::test_run - AssertionError: expected True got False
     personas/sakthai/agent/tools.py:120: error: Incompatible types in assignment [assignment]
     personas/sakthai/web/server.py:45:1: E501 line too long (105 > 100 characters)
-    Total coverage: 95.2% (required >= 96.0%)
+    FAIL Required test coverage of 98.0% not reached. Total coverage: 95.20%
     """
     review_comments = [
         "Please fix the bandit security warning regarding urllib without ssl validation.",
@@ -174,6 +176,61 @@ def test_fleet_drift_watchdog_detects_anomalies(tmp_path: Any) -> None:
     assert res["anomalies_count"] > 0
 
 
+def _ci_findings(**args: Any) -> list[tuple[str, str]]:
+    tool = tool_by_name("synthesize_ci_feedback")
+    assert tool is not None
+    with MemoryStore(":memory:") as store:
+        findings = json.loads(tool.handler(args, store))["findings"]
+    return [(f["category"], f["severity"]) for f in findings]
+
+
+def test_synthesize_ci_feedback_rejects_empty_input() -> None:
+    """No input used to come back as "All CI steps appear green and passing"."""
+    tool = tool_by_name("synthesize_ci_feedback")
+    assert tool is not None
+    with MemoryStore(":memory:") as store:
+        out, is_error = tool.safe_call({"ci_log": " ", "review_comments": [""]}, store)
+        assert is_error
+        assert "nothing to check" in out
+        assert store.list_facts() == []
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"ci_log": "All 7086 tests passed. 1200 tokens used."},
+        {"ci_log": "7086 passed, 0 failed\nbandit: No issues identified.\n0 vulnerabilities"},
+        {"ci_log": "Required test coverage of 98.0% reached. Total coverage: 99.27%"},
+        {
+            "ci_log": "Success: no issues found by mypy in 156 source files\nruff: All checks passed!"
+        },
+        {"review_comments": ["LGTM, no security issues found."]},
+    ],
+)
+def test_synthesize_ci_feedback_ignores_passing_output(args: dict[str, Any]) -> None:
+    assert _ci_findings(**args) == [("no_match", "INFO")]
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        ({"ci_log": ">> Issue: [B602:subprocess] shell=True"}, ("security_guardrail", "CRITICAL")),
+        ({"ci_log": "pkg 1.0 GHSA-abcd-1234-wxyz"}, ("security_guardrail", "CRITICAL")),
+        ({"ci_log": "found 3 vulnerabilities"}, ("security_guardrail", "CRITICAL")),
+        ({"review_comments": ["SQL injection here"]}, ("security_guardrail", "HIGH")),
+        ({"ci_log": "2 failed, 10 passed"}, ("test_failure", "HIGH")),
+        ({"ci_log": "ERROR tests/test_a.py - ImportError"}, ("test_failure", "HIGH")),
+        ({"ci_log": "Found 2 errors in 1 file"}, ("type_error", "MEDIUM")),
+        ({"ci_log": "E501 Line too long\n  --> a.py:1:1"}, ("lint_style", "LOW")),
+        ({"ci_log": "Would reformat: a.py"}, ("lint_style", "LOW")),
+    ],
+)
+def test_synthesize_ci_feedback_recognises_tool_output(
+    args: dict[str, Any], expected: tuple[str, str]
+) -> None:
+    assert _ci_findings(**args) == [expected]
+
+
 def test_synthesize_ci_feedback_clean(tmp_path: Any) -> None:
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("synthesize_ci_feedback")
@@ -182,7 +239,7 @@ def test_synthesize_ci_feedback_clean(tmp_path: Any) -> None:
     out = tool.handler({"ci_log": "All tests passed with flying colors."}, store)
     data = json.loads(out)
     assert data["status"] == "ok"
-    assert data["findings"][0]["category"] == "ci_clean"
+    assert data["findings"][0]["category"] == "no_match"
 
 
 def test_family_heartbeat_daemon(tmp_path: Any) -> None:

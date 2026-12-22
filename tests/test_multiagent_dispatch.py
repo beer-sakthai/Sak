@@ -39,9 +39,9 @@ def test_decompose_and_dispatch_dry_run_auto(tmp_path: Any) -> None:
     # Check that appropriate personas are assigned based on goal keywords
     assert "sakthai" in personas or "sakking" in personas
 
-    # Verify memory persistence
-    memories = store.search_by_tag("delegation", limit=10)
-    assert len(memories) > 0
+    # A dry run only reports the plan
+    assert store.search_by_tag("delegation", limit=10) == []
+    assert store.top_observations() == []
 
 
 def test_decompose_and_dispatch_custom_stages(tmp_path: Any) -> None:

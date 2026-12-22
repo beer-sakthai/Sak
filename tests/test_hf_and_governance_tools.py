@@ -3,11 +3,29 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from sakthai.agent.tools import Tool, tool_by_name
+from sakthai.config import memory_db_path, persona_memory_db_path
 from sakthai.memory.store import MemoryStore
+
+
+@pytest.fixture
+def fake_hub() -> Any:
+    """A Hub holding two models, one dataset and one Space for any owner."""
+    with patch("sakthai.hf._hub") as hub:
+        api = hub.return_value.HfApi.return_value
+        api.list_models.return_value = [
+            SimpleNamespace(id="o/small", downloads=3, likes=1),
+            SimpleNamespace(id="o/big", downloads=40, likes=None),
+        ]
+        api.list_datasets.return_value = [SimpleNamespace(id="o/data", downloads=7, likes=2)]
+        api.list_spaces.return_value = [SimpleNamespace(id="o/space", likes=5)]
+        yield hub
 
 
 def test_hf_inspect_repo_tool_metadata() -> None:
@@ -58,7 +76,7 @@ def test_hf_portfolio_summary_tool_metadata() -> None:
     assert "owner" in schema["input_schema"]["properties"]
 
 
-def test_hf_portfolio_summary_handler(tmp_path: Any) -> None:
+def test_hf_portfolio_summary_handler(tmp_path: Any, fake_hub: Any) -> None:
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("hf_portfolio_summary")
     assert tool is not None
@@ -67,10 +85,43 @@ def test_hf_portfolio_summary_handler(tmp_path: Any) -> None:
     data = json.loads(out)
     assert data["status"] == "ok"
     assert data["owner"] == "Nanthasit"
-    assert "total_models" in data
-    assert "total_datasets" in data
-    assert "total_spaces" in data
-    assert "total_downloads" in data
+    assert (data["total_models"], data["total_datasets"], data["total_spaces"]) == (2, 1, 1)
+    assert data["total_repos"] == 4
+    assert data["total_downloads"] == 50
+    assert data["total_likes"] == 8
+    assert data["top_models"] == ["o/big", "o/small"]
+    # Anonymous, so private repository names never reach the shared cache.
+    fake_hub.return_value.HfApi.assert_called_once_with(token=False)
+    fake_hub.return_value.HfApi.return_value.list_models.assert_called_once_with(author="Nanthasit")
+
+
+def test_hf_portfolio_summary_reports_hub_failure_as_error(tmp_path: Any) -> None:
+    """It used to answer with hard-coded totals without contacting the Hub."""
+    store = MemoryStore(tmp_path / "memory.db")
+    tool = tool_by_name("hf_portfolio_summary")
+    assert tool is not None
+
+    with patch("sakthai.hf._hub", side_effect=RuntimeError("hub down")):
+        out, is_error = tool.safe_call({"owner": "someone"}, store)
+
+    assert is_error
+    assert "hub down" in out
+    assert store.list_facts() == []
+
+
+def test_hf_portfolio_summary_replaces_made_up_cache_entries(tmp_path: Any, fake_hub: Any) -> None:
+    store = MemoryStore(tmp_path / "memory.db")
+    made_up = {"owner": "Nanthasit", "total_models": 23, "cached_at": 9_999_999_999.0}
+    store.add_fact(json.dumps(made_up), kind="hf_portfolio_cache", key="hf_portfolio_Nanthasit")
+    store.add_fact("not json", kind="hf_portfolio_cache")
+    tool = tool_by_name("hf_portfolio_summary")
+    assert tool is not None
+
+    data = json.loads(tool.handler({}, store))
+
+    assert data["total_models"] == 2
+    (cached,) = store.list_facts(kind="hf_portfolio_cache")
+    assert json.loads(cached.value) == data
 
 
 def test_resolve_family_conflict_tool_metadata() -> None:
@@ -106,7 +157,7 @@ def test_resolve_family_conflict_handler(tmp_path: Any) -> None:
     data = json.loads(out)
     assert data["status"] == "resolved"
     assert data["resolved_by"] == "sakthai"
-    assert data["conflicts_cleared"] >= 1
+    assert data["conflicts_cleared"] == 1
 
     # Check memory now has conflict-resolved tag
     resolved_facts = store.search_by_tag("conflict-resolved")
@@ -119,8 +170,8 @@ def test_hf_inspect_repo_edge_cases(tmp_path: Any) -> None:
     assert tool is not None
 
     # Missing repo_id
-    out = tool.handler({"repo_id": ""}, store)
-    assert json.loads(out)["status"] == "error"
+    with pytest.raises(ValueError, match="repo_id"):
+        tool.handler({"repo_id": ""}, store)
 
     # Dataset repo
     mock_ds_info = MagicMock()
@@ -158,27 +209,33 @@ def test_hf_inspect_repo_edge_cases(tmp_path: Any) -> None:
 
     # Exception during inspect
     with patch("sakthai.hf._hub", side_effect=RuntimeError("connection error")):
-        out = tool.handler({"repo_id": "Nanthasit/broken"}, store)
-        assert json.loads(out)["status"] == "error"
-        assert "connection error" in json.loads(out)["error"]
+        out, is_error = tool.safe_call({"repo_id": "Nanthasit/broken"}, store)
+        assert is_error
+        assert "connection error" in out
 
 
-def test_hf_portfolio_summary_cached(tmp_path: Any) -> None:
+def test_hf_portfolio_summary_cached(tmp_path: Any, fake_hub: Any) -> None:
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("hf_portfolio_summary")
     assert tool is not None
 
-    # First call primes cache
-    out1 = tool.handler({"owner": "Nanthasit"}, store)
-    assert json.loads(out1)["status"] == "ok"
+    list_models = fake_hub.return_value.HfApi.return_value.list_models
+    # Long enough that the store redacts a key shaped like an hf_ token.
+    owner = "some-long-owner-name"
 
-    # Second call uses cache
-    out2 = tool.handler({"owner": "Nanthasit"}, store)
-    assert out1 == out2
+    out1 = tool.handler({"owner": owner}, store)
+    assert tool.handler({"owner": owner}, store) == out1
+    assert list_models.call_count == 1
 
-    # Force refresh bypasses cache
-    out3 = tool.handler({"owner": "Nanthasit", "force_refresh": True}, store)
-    assert json.loads(out3)["status"] == "ok"
+    # Force refresh bypasses the cache and replaces the entry
+    tool.handler({"owner": owner, "force_refresh": True}, store)
+    assert list_models.call_count == 2
+    assert len(store.list_facts(kind="hf_portfolio_cache")) == 1
+
+    # Another owner gets its own entry
+    tool.handler({"owner": "other"}, store)
+    assert list_models.call_count == 3
+    assert len(store.list_facts(kind="hf_portfolio_cache")) == 2
 
 
 def test_resolve_family_conflict_missing_note_and_all_targets(tmp_path: Any) -> None:
@@ -187,8 +244,15 @@ def test_resolve_family_conflict_missing_note_and_all_targets(tmp_path: Any) -> 
     assert tool is not None
 
     # Missing note
-    out = tool.handler({"resolution_note": ""}, store)
-    assert json.loads(out)["status"] == "error"
+    with pytest.raises(ValueError, match="resolution_note"):
+        tool.handler({"resolution_note": ""}, store)
+
+    # Nothing to resolve: say so, and record nothing
+    data = json.loads(tool.handler({"resolution_note": "Rebalanced"}, store))
+    assert data["status"] == "no_conflicts"
+    assert data["conflicts_cleared"] == 0
+    assert store.list_facts() == []
+    assert store.top_observations() == []
 
     # Resolving for all without specific target_persona
     store.add_fact(
@@ -201,7 +265,28 @@ def test_resolve_family_conflict_missing_note_and_all_targets(tmp_path: Any) -> 
     data = json.loads(out)
     assert data["status"] == "resolved"
     assert data["target_persona"] == "all"
-    assert data["conflicts_cleared"] >= 1
+    assert data["conflicts_cleared"] == 1
+
+
+def test_resolve_family_conflict_covers_sibling_and_legacy_shards(tmp_path: Any) -> None:
+    """Conflicts live in the shard of whoever flagged them, not in the resolver's."""
+    paths = [persona_memory_db_path("sakking"), memory_db_path()]
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with MemoryStore(path) as shard:
+            shard.add_fact(f"clash in {path}", tags=["conflict"])
+    tool = tool_by_name("resolve_family_conflict")
+    assert tool is not None
+
+    with MemoryStore(persona_memory_db_path("sakking")) as own:  # its own shard counts once
+        data = json.loads(tool.handler({"resolution_note": "settled"}, own))
+
+    assert data["conflicts_cleared"] == 2
+    for path in paths:
+        with MemoryStore(path) as shard:
+            assert shard.search_by_tag("conflict") == []
+            assert any("clash in" in f.value for f in shard.search_by_tag("conflict-resolved"))
+    assert not persona_memory_db_path("saksee").exists()
 
 
 def test_triple_gate_safety_contract(tmp_path: Any) -> None:
