@@ -44,7 +44,13 @@ from .guardrails import DEFAULT_POLICY, GuardrailAction, GuardrailPolicy
 from .prompt_builder import build_system_prompt
 from .providers import base as _providers_base
 from .registry import ToolRegistry
-from .runstate import mark_agent_active, reset_agent_active
+from .runstate import (
+    claim_session_owner,
+    mark_agent_active,
+    reset_agent_active,
+    reset_session_owner,
+    session_owner_db,
+)
 from .tools import BUILTIN_TOOLS, Tool
 from .usage import UsageTracker, extract_usage
 
@@ -755,6 +761,7 @@ def run_agent(
     # ContextVar, not an environment variable: env vars are process-global, so
     # concurrent gateway runs on separate threads tripped each other's guard.
     active_token = mark_agent_active()
+    owner_token = claim_session_owner(store.db_path)
     try:
         for iteration in range(1, max_iterations + 1):
             if deadline is not None and time.monotonic() >= deadline:
@@ -808,7 +815,7 @@ def run_agent(
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
                 )
-                _save_session_log(task, model, messages, result, persona, store.db_path)
+                _save_session_log(task, model, messages, result, persona, session_owner_db())
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -826,7 +833,7 @@ def run_agent(
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
                 )
-                _save_session_log(task, model, messages, result, persona, store.db_path)
+                _save_session_log(task, model, messages, result, persona, session_owner_db())
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -848,6 +855,7 @@ def run_agent(
         )
     finally:
         reset_agent_active(active_token)
+        reset_session_owner(owner_token)
 
         if own_store:
             store.close()
