@@ -271,7 +271,6 @@ class GatewayMemoryManager:
         kind: str = "fact",
         key: str | None = None,
         tags: list[str] | None = None,
-        approval_token: str | None = None,
     ) -> dict[str, Any]:
         """Safely record a new memory fact under DataLossGuardrail protection."""
         target = persona.lower().strip()
@@ -289,16 +288,14 @@ class GatewayMemoryManager:
         if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
             return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
 
-        guardrail = DataLossGuardrail()
-        check = guardrail.verify_or_halt(value, approval_token=approval_token)
+        # No approval token here: the caller must not be able to approve its own write.
+        check = DataLossGuardrail().inspect(value)
         if check.blocked:
-            token = guardrail.generate_approval_token(value)
             return {
                 "ok": False,
                 "status": "blocked",
                 "error": f"Destructive content detected: {check.reason}",
                 "impact": check.impact,
-                "approval_token": token,
             }
 
         try:
@@ -381,7 +378,6 @@ class GatewayMemoryManager:
         clear_key: bool = False,
         kind: str | None = None,
         tags: list[str] | None = None,
-        approval_token: str | None = None,
     ) -> dict[str, Any]:
         """Safely edit an existing fact in a persona's shard under DataLossGuardrail."""
         target = persona.lower().strip()
@@ -399,16 +395,14 @@ class GatewayMemoryManager:
         if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
             return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
 
-        guardrail = DataLossGuardrail()
-        check = guardrail.verify_or_halt(value, approval_token=approval_token)
+        # No approval token here: the caller must not be able to approve its own write.
+        check = DataLossGuardrail().inspect(value)
         if check.blocked:
-            token = guardrail.generate_approval_token(value)
             return {
                 "ok": False,
                 "status": "blocked",
                 "error": f"Destructive content detected: {check.reason}",
                 "impact": check.impact,
-                "approval_token": token,
             }
 
         try:

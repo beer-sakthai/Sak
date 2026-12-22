@@ -1,5 +1,5 @@
-# Isolated execution environment for `sakthai run --sandbox`.
-# run_command executes here — no host filesystem is mounted except memory.db.
+# Published by CircleCI as ghcr.io/beer-sakthai/sak (MCP server, Telegram bots).
+# `sakthai run --sandbox` uses Dockerfile.sandbox, not this image.
 #
 # checkov:skip=CKV_DOCKER_2: Ephemeral task container, not a service — HEALTHCHECK is meaningless here
 # checkov:skip=CKV_DOCKER_3: Runs as root so the bind-mounted memory.db keeps host-writable ownership
@@ -27,9 +27,9 @@ RUN uv pip install --system --no-cache -e "."
 # Memory store mount point; host binds memory.db here at runtime
 RUN mkdir -p /root/.sakthai
 
-# Shell execution is safe inside the container — that is the whole point
-ENV SAKTHAI_SHELL_ALLOW=1 \
-    PYTHONUNBUFFERED=1 \
+# run_command stays off: deployments mount host files and pass credentials in.
+# Opt in per deployment with `-e SAKTHAI_SHELL_ALLOW=<programs>`.
+ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 ENTRYPOINT ["sakthai"]

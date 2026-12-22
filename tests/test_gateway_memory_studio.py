@@ -124,17 +124,11 @@ def test_add_fact_guardrail_blocking(
     assert safe_res["ok"] is True
     assert safe_res["status"] == "created"
 
-    # Destructive SQL pattern without token -> blocked
+    # Destructive SQL pattern -> blocked, with nothing the caller could resubmit
     blocked_sql = mgr.add_fact("sakthai", "DROP TABLE users;")
     assert blocked_sql["ok"] is False
     assert blocked_sql["status"] == "blocked"
-    assert "approval_token" in blocked_sql
-    token = blocked_sql["approval_token"]
-
-    # Destructive with valid approval token -> allowed
-    approved_res = mgr.add_fact("sakthai", "DROP TABLE users;", approval_token=token)
-    assert approved_res["ok"] is True
-    assert approved_res["status"] == "created"
+    assert "approval_token" not in blocked_sql
 
 
 def test_delete_fact_confirmation(
@@ -203,20 +197,11 @@ def test_edit_fact_manager(
     assert missing_res["ok"] is False
     assert missing_res["status"] == "not_found"
 
-    # 6. DataLossGuardrail block and token approval
+    # 6. DataLossGuardrail block, with nothing the caller could resubmit
     blocked_res = mgr.edit_fact("sakthai", fact_id, "rm -rf / --no-preserve-root")
     assert blocked_res["ok"] is False
     assert blocked_res["status"] == "blocked"
-    approval_token = blocked_res["approval_token"]
-
-    approved_res = mgr.edit_fact(
-        "sakthai",
-        fact_id,
-        "rm -rf / --no-preserve-root",
-        approval_token=approval_token,
-    )
-    assert approved_res["ok"] is True
-    assert approved_res["status"] == "updated"
+    assert "approval_token" not in blocked_res
 
 
 def test_preview_memory_context(
