@@ -90,39 +90,13 @@ class Tool:
         if args is None or not isinstance(args, Mapping):
             return False, ["Tool arguments must be a JSON object mapping."]
 
-        required = self.input_schema.get("required", [])
-        for field in required:
-            if field not in args:
-                errors.append(f"Missing required parameter '{field}'.")
-            elif args[field] is None:
-                errors.append(f"Required parameter '{field}' cannot be null.")
-            elif isinstance(args[field], str) and not args[field].strip():
+        for field in self.input_schema.get("required", []):
+            value = args.get(field)
+            prop = self.input_schema.get("properties", {}).get(field, {})
+            # A declared minLength replaces the blank check: 0 lets a tool accept "".
+            if isinstance(value, str) and not value.strip() and "minLength" not in prop:
                 errors.append(f"Required parameter '{field}' cannot be blank.")
-
-        properties = self.input_schema.get("properties", {})
-        for param, val in args.items():
-            if param not in properties or val is None:
-                continue
-            prop = properties[param]
-            expected_type = prop.get("type")
-            if expected_type == "string" and not isinstance(val, str):
-                errors.append(f"Parameter '{param}' expected string, got {type(val).__name__}.")
-            elif expected_type == "integer" and (not isinstance(val, int) or isinstance(val, bool)):
-                errors.append(f"Parameter '{param}' expected integer, got {type(val).__name__}.")
-            elif expected_type == "number" and (
-                not isinstance(val, (int, float)) or isinstance(val, bool)
-            ):
-                errors.append(f"Parameter '{param}' expected number, got {type(val).__name__}.")
-            elif expected_type == "boolean" and not isinstance(val, bool):
-                errors.append(f"Parameter '{param}' expected boolean, got {type(val).__name__}.")
-            elif expected_type == "array" and not isinstance(val, (list, tuple)):
-                errors.append(f"Parameter '{param}' expected array, got {type(val).__name__}.")
-            elif expected_type == "object" and not isinstance(val, Mapping):
-                errors.append(f"Parameter '{param}' expected object, got {type(val).__name__}.")
-
-            if "enum" in prop and val not in prop["enum"]:
-                errors.append(f"Parameter '{param}' must be one of {prop['enum']!r}, got {val!r}.")
-
+        errors.extend(_object_errors(args, self.input_schema))
         return (len(errors) == 0, errors)
 
     def safe_call(self, args: Mapping[str, Any] | None, store: MemoryStore) -> tuple[str, bool]:
@@ -144,6 +118,65 @@ class Tool:
         except Exception as exc:  # noqa: BLE001
             logger.debug("Tool %r handler raised %s: %s", self.name, type(exc).__name__, exc)
             return redact_secrets(f"{type(exc).__name__}: {exc}"), True
+
+
+_JSON_TYPES: dict[str, tuple[type, ...]] = {
+    "string": (str,),
+    "integer": (int,),
+    "number": (int, float),
+    "boolean": (bool,),
+    "array": (list, tuple),
+    "object": (Mapping,),
+}
+
+
+def _object_errors(
+    value: Mapping[str, Any], schema: Mapping[str, Any], path: str = ""
+) -> list[str]:
+    """Check an object's required, unknown and typed properties against ``schema``."""
+    properties = schema.get("properties", {})
+    errors: list[str] = []
+    for field in schema.get("required", []):
+        if field not in value:
+            errors.append(f"Missing required parameter '{path}{field}'.")
+        elif value[field] is None:
+            errors.append(f"Required parameter '{path}{field}' cannot be null.")
+    if schema.get("additionalProperties") is False:
+        allowed = ", ".join(properties) or "none"
+        errors.extend(
+            f"Unknown parameter '{path}{name}' (allowed: {allowed})."
+            for name in value
+            if name not in properties
+        )
+    for name, item in value.items():
+        if name in properties and item is not None:
+            errors.extend(_value_errors(item, properties[name], f"{path}{name}"))
+    return errors
+
+
+def _value_errors(value: Any, schema: Mapping[str, Any], name: str) -> list[str]:
+    """Check one value, and anything nested in it, against ``schema``.
+
+    ``minimum``/``maximum`` are advertised only: handlers clamp out-of-range numbers.
+    """
+    kind = schema.get("type")
+    expected = _JSON_TYPES.get(kind) if isinstance(kind, str) else None
+    if expected and (
+        not isinstance(value, expected) or (isinstance(value, bool) and kind != "boolean")
+    ):
+        return [f"Parameter '{name}' expected {kind}, got {type(value).__name__}."]
+
+    errors: list[str] = []
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"Parameter '{name}' must be one of {schema['enum']!r}, got {value!r}.")
+    if isinstance(value, str) and len(value) < schema.get("minLength", 0):
+        errors.append(f"Parameter '{name}' must have at least {schema['minLength']} character(s).")
+    if isinstance(value, (list, tuple)) and isinstance(schema.get("items"), Mapping):
+        for index, item in enumerate(value):
+            errors.extend(_value_errors(item, schema["items"], f"{name}[{index}]"))
+    if isinstance(value, Mapping):
+        errors.extend(_object_errors(value, schema, f"{name}."))
+    return errors
 
 
 def _coerce_limit(raw: Any, default: int) -> int:
@@ -1276,7 +1309,7 @@ def _family_search(args: dict[str, Any], store: MemoryStore) -> str:
     query = args.get("query")
     if not isinstance(query, str) or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
-    limit = _coerce_limit(args.get("limit"), 50)
+    limit = _coerce_limit(args.get("limit"), 20)
     raw_personas = args.get("personas")
     personas = tuple(raw_personas) if isinstance(raw_personas, list) else None
     with FamilyMemoryView(personas=personas) as view:
@@ -1737,12 +1770,10 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
         raise ValueError("`url` is required and must be a non-empty string.")
     url = url.strip()
 
-    force_fallback = bool(args.get("force_fallback", False))
     timeout = _fetch_timeout(args.get("timeout", 15.0))
 
     result = _DEFAULT_FETCHER.fetch(
         url=url,
-        force_fallback=force_fallback,
         timeout=timeout,
         allow_private=_allow_private_urls(store),
     )
@@ -1931,6 +1962,8 @@ def _check_fleet_drift(args: dict[str, Any], store: MemoryStore) -> str:
 
     watchdog = FleetDriftWatchdog()
     result = watchdog.check_drift()
+    if not args.get("verbose"):
+        del result["personas"]
     return json.dumps(result, indent=2)
 
 
@@ -1967,7 +2000,7 @@ def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
         import contextlib
 
         with contextlib.suppress(TypeError, ValueError):
-            kwargs["max_iterations"] = int(max_iterations)
+            kwargs["max_iterations"] = max(1, int(max_iterations))
 
     # Exclude run_agent_loop from the child loop's tools to prevent self-recursion
     tools_for_loop = tuple(t for t in BUILTIN_TOOLS if t.name != "run_agent_loop")
@@ -2280,6 +2313,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "value": {"type": "string", "description": "The fact text."},
                 "kind": {
@@ -2302,6 +2336,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "prompt": {"type": "string", "description": "The user-safe prompt to send."},
                 "model": {
@@ -2311,6 +2346,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_tokens": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024,
                     "description": "Maximum generated tokens, clamped to 1–1024.",
                     "default": 256,
                 },
@@ -2329,6 +2366,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2349,6 +2387,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "name": {"type": "string", "description": "Customer name."},
                 "phone": {"type": "string", "description": "Customer phone number."},
@@ -2373,9 +2412,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section.",
                     "default": 20,
                 },
@@ -2394,10 +2436,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {"type": "string", "description": "The substring search term."},
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section.",
                     "default": 50,
                 },
@@ -2416,6 +2461,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {
                     "type": "string",
@@ -2423,6 +2469,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum sessions to return.",
                     "default": 20,
                 },
@@ -2437,6 +2485,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         description="Delete a fact from SakThai memory by its integer id.",
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "fact_id": {"type": "integer", "description": "The fact id."},
             },
@@ -2454,6 +2503,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2474,6 +2524,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2481,11 +2532,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "old_text": {
                     "type": "string",
+                    "minLength": 1,
                     "description": "Exact existing text block to replace (including whitespace).",
                 },
                 "new_text": {
                     "type": "string",
-                    "description": "Replacement text block.",
+                    "minLength": 0,
+                    "description": "Replacement text block; empty deletes old_text.",
                 },
                 "replace_all": {
                     "type": "boolean",
@@ -2507,6 +2560,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2514,6 +2568,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "content": {
                     "type": "string",
+                    "minLength": 0,
                     "description": "Complete text content to write to the file.",
                 },
                 "create_dirs": {
@@ -2537,9 +2592,11 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "pattern": {
                     "type": "string",
+                    "minLength": 1,
                     "description": "Regular expression or literal string to search for.",
                 },
                 "path": {
@@ -2557,6 +2614,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_results": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum number of matching lines to return (default: 50, max: 200).",
                     "default": 50,
                 },
@@ -2574,6 +2633,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "pattern": {
                     "type": "string",
@@ -2585,6 +2645,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_results": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum number of file paths to return (default: 100, max: 200).",
                     "default": 100,
                 },
@@ -2603,6 +2665,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "command": {
                     "type": "string",
@@ -2610,6 +2673,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "timeout": {
                     "type": "number",
+                    "minimum": 1,
+                    "maximum": _CMD_TIMEOUT_MAX,
                     "description": "Timeout in seconds (1-120). Default: 30.",
                     "default": 30,
                 },
@@ -2632,6 +2697,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "message": {"type": "string", "description": "The message body to send."},
             },
@@ -2649,6 +2715,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "to": {"type": "string", "description": "Recipient email address."},
                 "subject": {"type": "string", "description": "Email subject line."},
@@ -2668,9 +2735,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum messages to return.",
                     "default": 10,
                 },
@@ -2688,9 +2758,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum events to return.",
                     "default": 10,
                 },
@@ -2707,6 +2780,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "subject": {"type": "string", "description": "Event title."},
                 "start": {
@@ -2738,6 +2812,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "task": {
                     "type": "string",
@@ -2749,10 +2824,21 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "provider": {
                     "type": "string",
-                    "description": "Optional LLM provider backend (anthropic, google, openai, ollama, gateway, huggingface).",
+                    "description": "Optional LLM provider backend.",
+                    "enum": [
+                        "anthropic",
+                        "google",
+                        "openai",
+                        "ollama",
+                        "gateway",
+                        "huggingface",
+                        "codex",
+                        "opencode",
+                    ],
                 },
                 "max_iterations": {
                     "type": "integer",
+                    "minimum": 1,
                     "description": "Optional maximum tool-use cap (default: 12).",
                 },
                 "prune_history": {
@@ -2775,14 +2861,17 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "personas": {
                     "type": "array",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "enum": list(PERSONA_NAMES)},
                     "description": "Optional subset of personas to recall from (default: all).",
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
                 },
@@ -2799,6 +2888,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {
                     "type": "string",
@@ -2806,11 +2896,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "personas": {
                     "type": "array",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "enum": list(PERSONA_NAMES)},
                     "description": "Optional subset of personas to search (default: all).",
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
                 },
@@ -2830,6 +2922,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "persona": {
                     "type": "string",
@@ -2847,6 +2940,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_iterations": {
                     "type": "integer",
+                    "minimum": _DELEGATE_MAX_ITERATIONS_MIN,
+                    "maximum": _DELEGATE_MAX_ITERATIONS_MAX,
                     "description": "Maximum iterations for the delegated loop (default: 8).",
                     "default": 8,
                 },
@@ -2870,6 +2965,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "repo_id": {
                     "type": "string",
@@ -2878,6 +2974,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 "repo_type": {
                     "type": "string",
                     "description": "Type of repository ('model', 'dataset', or 'space').",
+                    "enum": ["model", "dataset", "space"],
                     "default": "model",
                 },
             },
@@ -2895,6 +2992,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "owner": {
                     "type": "string",
@@ -2919,6 +3017,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "repo_type": {
                     "type": "string",
@@ -2932,6 +3031,15 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                         "Scaffolding preset. For dataset: 'instruction-tuning', 'dpo-preference', 'general-nlp'. "
                         "For space: 'gradio-demo', 'streamlit-app', 'docker-custom'. For model: 'text-generation'."
                     ),
+                    "enum": [
+                        "instruction-tuning",
+                        "dpo-preference",
+                        "general-nlp",
+                        "gradio-demo",
+                        "streamlit-app",
+                        "docker-custom",
+                        "text-generation",
+                    ],
                     "default": "instruction-tuning",
                 },
                 "title": {
@@ -2973,6 +3081,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "resolution_note": {
                     "type": "string",
@@ -2980,7 +3089,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "target_persona": {
                     "type": "string",
-                    "description": "Optional sibling persona name (e.g. 'sakking', 'saksee', 'saktan').",
+                    "description": "Optional sibling persona name; omit to resolve for all.",
+                    "enum": list(PERSONA_NAMES),
                 },
             },
             "required": ["resolution_note"],
@@ -2998,6 +3108,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "goal": {
                     "type": "string",
@@ -3020,9 +3131,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                                     "saktan",
                                 ],
                             },
-                            "task": {"type": "string"},
+                            "task": {"type": "string", "minLength": 1},
                             "skills": {"type": "array", "items": {"type": "string"}},
-                            "max_iterations": {"type": "integer"},
+                            "max_iterations": {
+                                "type": "integer",
+                                "minimum": _DELEGATE_MAX_ITERATIONS_MIN,
+                                "maximum": _DELEGATE_MAX_ITERATIONS_MAX,
+                            },
                         },
                         "required": ["persona", "task"],
                     },
@@ -3047,6 +3162,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "model_id": {
                     "type": "string",
@@ -3086,21 +3202,16 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "url": {
                     "type": "string",
                     "description": "The URL to fetch and extract content from.",
                 },
-                "force_fallback": {
-                    "type": "boolean",
-                    "description": (
-                        "Skip the primary engine. No alternate reader is configured, so this "
-                        "always returns an error; leave it unset."
-                    ),
-                    "default": False,
-                },
                 "timeout": {
                     "type": "number",
+                    "minimum": 1,
+                    "maximum": 60,
                     "description": "Request timeout in seconds (default: 15.0).",
                     "default": 15.0,
                 },
@@ -3118,6 +3229,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "domain": {
                     "type": "string",
@@ -3137,6 +3249,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "ci_log": {
                     "type": "string",
@@ -3160,9 +3273,11 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "threshold_bytes": {
                     "type": "integer",
+                    "minimum": 0,
                     "description": "WAL size threshold in bytes to trigger compaction (default: 1,000,000).",
                     "default": 1000000,
                 },
@@ -3185,6 +3300,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "verbose": {
                     "type": "boolean",
@@ -3204,6 +3320,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "url": {
                     "type": "string",

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from sakthai.agent.tools import Tool, tool_by_name
+from sakthai.config import PERSONA_NAMES
 from sakthai.cycle.ops_daemon import (
     FamilyHeartbeatDaemon,
     FleetDriftWatchdog,
@@ -113,6 +114,10 @@ def test_check_fleet_drift_tool(tmp_path: Any) -> None:
     data = json.loads(out)
     assert data["status"] == "ok"
     assert "drift_score" in data
+    assert set(data["personas"]) == set(PERSONA_NAMES)
+
+    # Without `verbose` the per-persona breakdown is left out
+    assert "personas" not in json.loads(tool.handler({}, store))
 
 
 def test_sqlite_wal_vacuum_skipped_when_below_threshold(tmp_path: Any) -> None:
