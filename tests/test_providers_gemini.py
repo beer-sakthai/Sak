@@ -399,3 +399,27 @@ def test_gemini_provider_quota_wait_sleep_and_postflight_without_usage() -> None
     sleep_mock.assert_called_with(0.25)
     assert sentinel.postflight.call_count == 3
     sentinel.postflight.assert_called_with("gemini-4-hydrogen")
+
+
+def test_call_gemini_skips_empty_non_tool_part() -> None:
+    empty_part = MagicMock()
+    empty_part.text = ""
+    empty_part.function_calls = None
+    text_part = MagicMock()
+    text_part.text = "hello"
+    text_part.function_calls = None
+
+    content = MagicMock()
+    content.parts = [empty_part, text_part]
+    candidate = MagicMock()
+    candidate.content = content
+    candidate.finish_reason = "STOP"
+
+    client = MagicMock()
+    client.models.generate_content.return_value = _gemini_resp([candidate])
+    with patch("sakthai.agent.providers.gemini_provider.to_gemini_contents", return_value=[]):
+        resp = call_gemini(client, "gemini-2.0-flash", "sys", (), [], 0)
+
+    assert resp.stop_reason == "end_turn"
+    assert len(resp.content) == 1
+    assert resp.content[0].text == "hello"

@@ -65,3 +65,30 @@ def test_resolve_rules_for_directory_path(tmp_path: Path):
     rules = registry.resolve_rules_for_path(subdir)
     assert len(rules) == 1
     assert "Root directory rule" in rules[0].content
+
+
+def test_skill_deduplication_and_quoted_descriptions(tmp_path: Path):
+    first_dir = tmp_path / ".agents" / "skills" / "dup-skill"
+    first_dir.mkdir(parents=True)
+    (first_dir / "SKILL.md").write_text(
+        '---\nname: dup-skill\ndescription: "Primary quoted description"\n---\nBody 1\n'
+    )
+
+    second_dir = tmp_path / "skills" / "dup-skill"
+    second_dir.mkdir(parents=True)
+    (second_dir / "SKILL.md").write_text(
+        "---\nname: dup-skill\ndescription: 'Secondary ignored description'\n---\nBody 2\n"
+    )
+
+    single_dir = tmp_path / "skills" / "single-quoted"
+    single_dir.mkdir(parents=True)
+    (single_dir / "SKILL.md").write_text(
+        "---\nname: single-quoted\ndescription: 'Single quoted description'\n---\nBody 3\n"
+    )
+
+    registry = CustomizationRegistry(workspace_root=tmp_path)
+    summaries = {s.name: s for s in registry.list_available_skills()}
+    assert set(summaries) == {"dup-skill", "single-quoted"}
+    assert summaries["dup-skill"].description == "Primary quoted description"
+    assert summaries["single-quoted"].description == "Single quoted description"
+    assert "Body 1" in registry.load_skill("dup-skill")

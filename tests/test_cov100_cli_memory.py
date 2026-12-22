@@ -228,3 +228,78 @@ def test_sync_supermemory_passes_no_color_to_child_process(
 
     assert result.exit_code == 0
     assert seen_env.get("NO_COLOR") == "1"
+
+
+def test_memory_import_oserror_raises_click_exception(
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    snap = tmp_path / "snap.json"
+    snap.write_text("{}", encoding="utf-8")
+
+    def _fail_read(self: Path, *args: object, **kwargs: object) -> str:
+        raise OSError("permission denied")
+
+    monkeypatch.setattr(Path, "read_text", _fail_read)
+
+    result = runner.invoke(main, ["memory", "import", str(snap)])
+
+    assert result.exit_code != 0
+    assert "could not read snapshot: permission denied" in result.output
+
+
+def test_consolidate_sessions_quiet_suppresses_warnings(
+    runner: CliRunner, sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sessions = sakthai_home / "sessions"
+    sessions.mkdir()
+    (sessions / "bad.json").write_text("{not json", encoding="utf-8")
+    _write_log(sessions, "s1.json", "task", "answer")
+    (sakthai_home / "consolidated_sessions.json").mkdir()
+
+    def _boom(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("model offline")
+
+    monkeypatch.setattr("sakthai.agent.loop.run_agent", _boom)
+
+    res_quiet = runner.invoke(main, ["memory", "consolidate-sessions", "--quiet"])
+    assert res_quiet.exit_code == 0
+    assert "Skipping unreadable" not in res_quiet.output
+    assert "Error extracting" not in res_quiet.output
+    assert "Warning: could not save" not in res_quiet.output
+
+
+def test_consolidate_sessions_extraction_error_warns_in_json_mode(
+    runner: CliRunner, sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_log(sakthai_home / "sessions", "s1.json", "task", "answer")
+
+    def _boom(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("model offline")
+
+    monkeypatch.setattr("sakthai.agent.loop.run_agent", _boom)
+
+    res_json = runner.invoke(main, ["memory", "consolidate-sessions", "--json"])
+    assert res_json.exit_code == 0
+    envelope = json.loads(res_json.output)
+    assert any("Error extracting from s1.json" in w for w in envelope["warnings"])
+
+
+def test_sync_supermemory_json_preserves_color_when_forced(
+    runner: CliRunner, fake_sync: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen_env: dict[str, str] = {}
+
+    def fake_run(*_args: object, **kwargs: object) -> SimpleNamespace:
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        seen_env.update(env)
+        return _fake_proc(0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
+    result = runner.invoke(main, ["memory", "sync", "--supermemory", "--json"])
+
+    assert result.exit_code == 0
+    assert "NO_COLOR" not in seen_env

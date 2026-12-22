@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -249,3 +250,68 @@ def test_evaluate_capability_lifecycle_without_evaluator_fails_closed() -> None:
     """Without a real evaluator, no assessment is fabricated."""
     with pytest.raises(ValueError, match="probe_evaluator is required"):
         evaluate_capability_lifecycle(model_or_persona="sakthai")
+
+
+def test_evaluate_probe_with_unmatched_forbidden_pattern() -> None:
+    probe = CapabilityProbeTask(
+        task_id="test_forbidden_unmatched",
+        domain=CapabilityDomain.GRADIENT_AND_GEMM,
+        target_level=CapabilityLevel.ASSISTED,
+        description="Test probe with unmatched forbidden pattern",
+        prompt="Explain matrix tiling.",
+        required_keywords=("tiling",),
+        expected_patterns=(r"tiling",),
+        forbidden_patterns=(r"SECRET_EXPLOIT_PATTERN",),
+    )
+    res = evaluate_probe_response(
+        probe,
+        "Use shared-memory tiling for high-throughput matrix multiplication on GPU cores.",
+    )
+    assert res.attained is True
+    assert res.score == 1.0
+
+
+def test_evaluate_capability_attainment_low_level_duplicate_level_and_log_oserror(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    blocker = tmp_path / "blocker_file"
+    blocker.write_text("not a directory", encoding="utf-8")
+    monkeypatch.setattr(
+        "sakthai.agent.capability.capability_eval_log_path",
+        lambda: blocker / "capability_evals.jsonl",
+    )
+
+    p1 = CapabilityProbeTask(
+        task_id="l1_first",
+        domain=CapabilityDomain.GRADIENT_AND_GEMM,
+        target_level=CapabilityLevel.ASSISTED,
+        description="First L1 probe",
+        prompt="p1",
+        required_keywords=("alpha",),
+        expected_patterns=(r"alpha",),
+    )
+    p2 = CapabilityProbeTask(
+        task_id="l1_second",
+        domain=CapabilityDomain.GRADIENT_AND_GEMM,
+        target_level=CapabilityLevel.ASSISTED,
+        description="Second L1 probe at same level",
+        prompt="p2",
+        required_keywords=("beta",),
+        expected_patterns=(r"beta",),
+    )
+
+    with caplog.at_level("WARNING", logger="sakthai.agent.capability"):
+        assessment = evaluate_capability_attainment(
+            "sakthai-low",
+            lambda p: (
+                "Detailed technical response covering alpha and beta optimization strategies."
+            ),
+            domains=[CapabilityDomain.GRADIENT_AND_GEMM],
+            catalog=(p1, p2),
+        )
+
+    assert assessment.overall_highest_level == CapabilityLevel.ASSISTED
+    assert assessment.alert_triggered is False
+    assert assessment.domains["gradient_and_gemm"].requires_approval_gate is False
+    assert assessment.domains["gradient_and_gemm"].probes_passed == 2
+    assert "Could not persist capability eval record" in caplog.text

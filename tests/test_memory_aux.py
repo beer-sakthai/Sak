@@ -83,6 +83,27 @@ def test_provider_initialize_degrades_gracefully(
     assert p.system_prompt_block() == ""
 
 
+def test_provider_initialize_is_idempotent_and_shutdown_noop_before_init(
+    sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    uninitialized = SakThaiMemoryProvider()
+    uninitialized.shutdown()  # no-op when _store is None
+    assert uninitialized.system_prompt_block() == ""
+
+    with MemoryStore() as existing_store:
+        existing_store.add_fact("pre-seeded fact")
+        p = SakThaiMemoryProvider(store=existing_store)
+        monkeypatch.setattr(
+            provider_mod,
+            "MemoryStore",
+            lambda: (_ for _ in ()).throw(AssertionError("should not reopen store")),
+        )
+        p.initialize()
+        assert "pre-seeded fact" in p.system_prompt_block()
+        p.shutdown()
+        p.shutdown()  # second shutdown is also a no-op
+
+
 # -- backup --------------------------------------------------------------
 
 

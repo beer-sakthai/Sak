@@ -45,3 +45,28 @@ def test_cli_ci_audit_strict_mode() -> None:
     result = runner.invoke(main, ["ci", "audit", "--strict"])
     # It exits with non-zero or 0 depending on strict threshold
     assert "Total Workflows:" in result.output
+
+
+def test_cli_ci_audit_report_silent_in_json_mode(tmp_path: Path) -> None:
+    report_file = tmp_path / "ci-audit.md"
+    runner = CliRunner()
+    result = runner.invoke(main, ["ci", "audit", "--report", str(report_file), "--json"])
+    assert result.exit_code == 0, result.output
+    assert report_file.exists()
+    envelope = json.loads(result.output)
+    assert envelope["ok"] is True
+    assert "Report written to:" not in result.output
+
+
+def test_cli_ci_audit_human_flags_auto_merge_violations(tmp_path: Path) -> None:
+    wf_dir = tmp_path / ".github" / "workflows"
+    wf_dir.mkdir(parents=True)
+    (wf_dir / "bad.yml").write_text(
+        "name: Bad\non: [push]\njobs:\n  merge:\n    runs-on: ubuntu-latest\n"
+        "    steps:\n      - run: gh pr merge --auto\n",
+        encoding="utf-8",
+    )
+    runner = CliRunner()
+    result = runner.invoke(main, ["ci", "audit", "--repo-root", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "auto-merge violation(s) detected" in result.output

@@ -448,3 +448,55 @@ def test_stream_pipeline_events_emits_pipeline_error() -> None:
     error_event = next(e for e in events if e["event"] == "pipeline_error")
     assert error_event["error"] == "worker died"
     assert error_event["pipeline"] == "boom"
+
+
+def test_run_pipeline_empty_output_key_in_sequential_failure_and_parallel_batch() -> None:
+    def fake_fail(persona: str, task: str, **kwargs):
+        raise RuntimeError("boom without key")
+
+    seq_pipe = PipelineDefinition(
+        name="seq-no-key",
+        description="Sequential failure with no output_key",
+        steps=(
+            PipelineStep(
+                name="s1",
+                persona="sakthai",
+                prompt_template="{task}",
+                output_key="",
+            ),
+        ),
+    )
+    with patch("sakthai.team.engine.run_persona_task", side_effect=fake_fail):
+        seq_res = run_pipeline(seq_pipe, "task")
+    assert seq_res.success is False
+    assert "" not in seq_res.context
+
+    def fake_ok(persona: str, task: str, **kwargs):
+        return AgentResult(
+            text="ok", iterations=1, stop_reason="end_turn", usage={"total_tokens": 3}
+        )
+
+    par_pipe = PipelineDefinition(
+        name="par-no-key",
+        description="Parallel steps with no output_key",
+        steps=(
+            PipelineStep(
+                name="p1",
+                persona="sakthai",
+                prompt_template="{task}",
+                output_key="",
+                parallel_group="g",
+            ),
+            PipelineStep(
+                name="p2",
+                persona="sakking",
+                prompt_template="{task}",
+                output_key="",
+                parallel_group="g",
+            ),
+        ),
+    )
+    with patch("sakthai.team.engine.run_persona_task", side_effect=fake_ok):
+        par_res = run_pipeline(par_pipe, "task")
+    assert par_res.success is True
+    assert "" not in par_res.context

@@ -437,3 +437,30 @@ def test_validate_tree(tmp_path: Path) -> None:
     errors = validate_tree(root)
     assert len(errors) == 1
     assert "Sak-broken" in str(errors[0][0])
+
+
+def test_category_for_sakthai_prefix_without_sub_hyphen(tmp_path: Path) -> None:
+    from sakthai.skills import collect_skills
+
+    root = tmp_path / "skills"
+    _write_skill(root / "sakthai-solo", "sakthai-solo")
+    skills = collect_skills(root)
+    assert len(skills) == 1
+    assert skills[0].category == "general"
+
+
+def test_default_skill_roots_handles_missing_agents_dir_and_persona_extensions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.skills as skills_mod
+
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path / "home"))
+    missing_agents = tmp_path / "no-agents-skills"
+    monkeypatch.setattr(skills_mod, "AGENTS_SKILLS_DIR", missing_agents)
+
+    persona_ext = tmp_path / "home" / "sakthai" / "extensions"
+    persona_ext.mkdir(parents=True)
+
+    roots = skills_mod.default_skill_roots(persona="sakthai")
+    assert missing_agents not in roots
+    assert persona_ext in roots

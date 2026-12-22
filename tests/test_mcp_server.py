@@ -609,3 +609,26 @@ def test_prompts_list_and_get(store: MemoryStore) -> None:
         store,
     )
     assert "error" in err_resp
+
+
+def test_resources_read_notification_for_existing_resource_returns_none(
+    store: MemoryStore,
+) -> None:
+    resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "method": "resources/read",
+            "params": {"uri": "sakthai://memory/status"},
+        },
+        store,
+    )
+    assert resp is None
+
+
+def test_serve_does_not_emit_output_for_notifications(store: MemoryStore) -> None:
+    import io
+
+    stdin = io.StringIO('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+    stdout = io.StringIO()
+    serve(store=store, stdin=stdin, stdout=stdout)
+    assert stdout.getvalue() == ""

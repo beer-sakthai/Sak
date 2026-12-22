@@ -349,3 +349,46 @@ async def test_gateway_client_async_stream_chat_malformed_lines() -> None:
         assert len(chunks) == 1
         assert chunks[0]["choices"][0]["delta"]["content"] == "Valid"
         client.close()
+
+
+def test_gateway_client_stream_chat_ends_without_done_sentinel() -> None:
+    mock_httpx = MagicMock()
+    mock_stream_resp = MagicMock()
+    mock_stream_resp.status_code = 200
+    mock_stream_resp.iter_lines.return_value = [
+        "data: " + json.dumps({"choices": [{"delta": {"content": "Only chunk"}}]}),
+    ]
+
+    mock_stream_context = MagicMock()
+    mock_stream_context.__enter__.return_value = mock_stream_resp
+    mock_httpx.stream.return_value = mock_stream_context
+
+    client = GatewayClient(httpx_client=mock_httpx)
+    chunks = list(client.stream_chat([{"role": "user", "content": "Hi"}]))
+
+    assert len(chunks) == 1
+    assert chunks[0]["choices"][0]["delta"]["content"] == "Only chunk"
+    client.close()
+
+
+@pytest.mark.asyncio
+async def test_gateway_client_async_stream_chat_ends_without_done_sentinel() -> None:
+    async def fake_aiter_lines() -> AsyncIterator[str]:
+        yield "data: " + json.dumps({"choices": [{"delta": {"content": "Only async chunk"}}]})
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.aiter_lines = fake_aiter_lines
+
+    mock_stream_ctx = MagicMock()
+    mock_stream_ctx.__aenter__ = AsyncMock(return_value=mock_resp)
+    mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
+        client = GatewayClient()
+        chunks = [
+            chunk async for chunk in client.stream_chat_async([{"role": "user", "content": "Hi"}])
+        ]
+        assert len(chunks) == 1
+        assert chunks[0]["choices"][0]["delta"]["content"] == "Only async chunk"
+        client.close()

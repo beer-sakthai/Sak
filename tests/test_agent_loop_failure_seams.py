@@ -9,6 +9,7 @@ sending tool_use blocks, session-log write failures, and the
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -217,3 +218,20 @@ def test_save_session_log_failure_is_swallowed_and_logged(
     with caplog.at_level("WARNING", logger="sakthai.agent.loop"):
         _save_session_log("task", "model", [], result)
     assert "Failed to save session log" in caplog.text
+
+
+def test_parse_slash_command_unclosed_frontmatter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.agent.loop as loop_mod
+
+    cmd_dir = tmp_path / "myplugin" / "commands"
+    cmd_dir.mkdir(parents=True)
+    (cmd_dir / "deploy.md").write_text("---\nUnclosed frontmatter for $ARGUMENTS", encoding="utf-8")
+    monkeypatch.setattr(loop_mod, "default_skill_roots", lambda persona=None: [tmp_path])
+
+    parsed = loop_mod._parse_slash_command("/myplugin:deploy prod")
+    assert parsed is not None
+    system_block, args = parsed
+    assert args == "prod"
+    assert "Unclosed frontmatter for prod" in system_block

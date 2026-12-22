@@ -66,3 +66,40 @@ def test_chroot_sensitive_newroot_and_find_dash_f_flag() -> None:
 
     res_find = _check_command_string("find -f /etc -delete")
     assert res_find.action == GuardrailAction.DENY
+
+
+def test_heredoc_unwrap_command_flag_and_unterminated_heredoc() -> None:
+    # Quoted heredoc operator is preserved (1230 -> 1229)
+    assert guardrails._strip_unquoted_heredocs("echo '<<EOF' | cat") == "echo '<<EOF' | cat"
+
+    # Stage containing only '!' exhausts loop at 1306 -> 1313
+    assert guardrails._unwrap_shell_group("!") is None
+
+    # `command -p python3`: flag is neither `--` nor `-v`/`-V` (1400 -> 1395)
+    assert guardrails._tokens_invoke_interpreter(["command", "-p", "python3"]) is True
+
+    # Unterminated heredoc exhausts `while i < n` (1497 -> 1505)
+    res = guardrails._check_heredoc_bodies("python3 <<EOF\nprint('hello')")
+    assert res.action == GuardrailAction.ALLOW
+
+
+def test_makefile_dd_bun_eval_and_list_safe_paths(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Makefile containing a regex-matched but non-sensitive path (1632 -> 1630)
+    monkeypatch.chdir(tmp_path)
+    makefile = tmp_path / "Makefile"
+    makefile.write_text("all:\n\techo /workspace/safe_build_output.txt\n", encoding="utf-8")
+    res_make = _check_command_string("make -f Makefile")
+    assert res_make.action == GuardrailAction.ALLOW
+
+    # Safe dd operands (1823 -> 1817)
+    res_dd = _check_command_string("dd if=local_input.bin of=/workspace/output.bin")
+    assert res_dd.action == GuardrailAction.ALLOW
+
+    # bun eval script with regex-matched non-sensitive path (1986 -> 1984)
+    res_bun = _check_command_string("bun eval 'console.log(\"/workspace/safe.txt\")'")
+    assert res_bun.action == GuardrailAction.ALLOW
+
+    # List containing only safe paths returns None (2280 -> 2292)
+    assert guardrails._contains_sensitive_path(["safe_a.txt", "safe_b.txt"]) is None

@@ -381,3 +381,22 @@ def test_native_copilot_gh_cli_blank_token_returns_none(
     monkeypatch.setattr(oauth.shutil, "which", lambda _name: "/usr/bin/gh")
     runner = lambda *a, **k: SimpleNamespace(returncode=0, stdout="  \n")  # noqa: E731
     assert oauth._read_native_cli_record("copilot", runner=runner) is None
+
+
+def test_native_google_antigravity_token_invalid_and_expired_cases(tmp_path: Path) -> None:
+    token_path = tmp_path / "gemini" / "antigravity-cli" / "antigravity-oauth-token"
+
+    # Non-dict "token" field
+    _write(token_path, {"token": "not-a-dict"})
+    assert oauth._read_native_cli_record("google") is None
+
+    # Dict "token" with blank access_token
+    _write(token_path, {"token": {"access_token": "   "}})
+    assert oauth._read_native_cli_record("google") is None
+
+    # Expired token
+    _write(
+        token_path,
+        {"token": {"access_token": "ag-tok", "expiry": "2020-01-01T00:00:00+00:00"}},
+    )
+    assert oauth._read_native_cli_record("google") is None

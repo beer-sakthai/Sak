@@ -173,6 +173,39 @@ def test_mrr_unparseable_date_falls_back_to_created_at(store: MemoryStore) -> No
     assert data["servicequotebot"]["mrr"] == 75.0
 
 
+def test_mrr_unparseable_date_older_than_30_days_is_excluded() -> None:
+    from types import SimpleNamespace
+
+    class _OldRevenueStore:
+        def list_facts(self, limit: int = 1000) -> list[Any]:
+            return [
+                SimpleNamespace(
+                    id=1,
+                    kind="revenue",
+                    key="OldCo",
+                    value=json.dumps(
+                        {
+                            "client": "OldCo",
+                            "amount": 90.0,
+                            "type": "monthly",
+                            "date": "not-a-date",
+                        }
+                    ),
+                    created_at=1.0,
+                )
+            ]
+
+        def top_observations(self, limit: int = 200) -> list[Any]:
+            return []
+
+        def stats(self) -> dict[str, Any]:
+            return {"facts": {"total": 1}, "observations": {"total": 0}}
+
+    data = collect_dashboard_data(store=_OldRevenueStore())  # type: ignore[arg-type]
+    assert data["servicequotebot"]["total_revenue"] == 90.0
+    assert data["servicequotebot"]["mrr"] == 0.0
+
+
 def test_revenue_missing_date_defaults_to_created_at(store: MemoryStore) -> None:
     _add_revenue(store, client="A", amount=10.0, type="setup")
     data = collect_dashboard_data(store=store)
@@ -195,7 +228,7 @@ def test_lead_converted_when_name_matches_client(store: MemoryStore) -> None:
 
 
 def test_lead_converted_when_email_matches_client(store: MemoryStore) -> None:
-    _add_lead(store, name="Zed", email="zed@example.com")
+    _add_lead(store, name="Alice", email="zed@example.com")
     _add_revenue(store, client="billing: zed@example.com", amount=10.0)
     data = collect_dashboard_data(store=store)
     assert data["servicequotebot"]["recent_leads"][0]["converted"] is True

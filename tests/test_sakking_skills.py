@@ -297,3 +297,29 @@ def test_discover_deduplicates_same_target_slug(tmp_path: Path) -> None:
     skills = discover_learned_skills(root)
     target_slugs = [s.target_slug for s in skills]
     assert target_slugs.count("SakKing-foo") == 1
+
+
+def test_bundled_slugs_skips_blank_and_empty_slug_lines(tmp_path: Path) -> None:
+    from sakthai.sakking_skills import bundled_slugs
+
+    manifest = tmp_path / ".bundled_manifest"
+    manifest.write_text("\n:orphan-hash\nvalid-slug:abc123\n", encoding="utf-8")
+    assert bundled_slugs(tmp_path) == {"valid-slug"}
+
+
+def test_lenient_front_and_split_frontmatter_edge_cases() -> None:
+    from sakthai.sakking_skills import _lenient_front, _split_frontmatter
+
+    # Unknown keys and empty values are ignored by _lenient_front
+    parsed = _lenient_front("author: someone\nname: \ndescription: kept\n")
+    assert parsed == {"description": "kept"}
+
+    # Unclosed leading "---" fence falls back to (None, stripped text)
+    front, body = _split_frontmatter("---\nno closing fence here\n")
+    assert front is None
+    assert body == "---\nno closing fence here"
+
+
+def test_derive_description_falls_back_when_purpose_section_is_empty() -> None:
+    body = "# Title\n\nFallback paragraph text.\n\n## Purpose\n\n## Empty\n"
+    assert _derive_description(body) == "Fallback paragraph text"

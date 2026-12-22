@@ -84,6 +84,29 @@ class TestContentTemplateStaging(unittest.TestCase):
         self.assertTrue(draft_path.is_file())
         self.assertEqual(draft_path.read_text(encoding="utf-8"), "# Draft Content")
 
+    def test_fetch_live_hub_metadata_without_token(self) -> None:
+        import os
+        from unittest.mock import MagicMock, patch
+
+        from sakthai.agent.stager import fetch_live_hub_metadata
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"id": "org/model", "downloads": 7}
+
+        env_without_hf = {k: v for k, v in os.environ.items() if k != "HF_TOKEN"}
+        with (
+            patch.dict(os.environ, env_without_hf, clear=True),
+            patch("sakthai.agent.stager.httpx.get", return_value=mock_resp) as mock_get,
+        ):
+            res = fetch_live_hub_metadata(
+                "org/model", cache_dir=self.stager.metadata_dir, hf_token=None
+            )
+        self.assertIsNotNone(res)
+        assert res is not None
+        self.assertEqual(res["downloads"], 7)
+        self.assertEqual(mock_get.call_args.kwargs["headers"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

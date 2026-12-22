@@ -389,3 +389,20 @@ def test_runner_quiet_and_no_color_do_not_mutate_parent_env(
     assert capsys.readouterr().out == ""
     assert captured_envs[-1]["NO_COLOR"] == "1"
     assert "NO_COLOR" not in os.environ
+
+
+def test_output_context_emit_human_no_renderable_or_text_fn() -> None:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    out = OutputContext(json_output=False, quiet=False, stdout=stdout, stderr=stderr)
+    out.emit({"status": "ok"})
+    assert stdout.getvalue() == ""
+    assert stderr.getvalue() == ""
+
+
+def test_passthrough_options_outside_click_context() -> None:
+    @passthrough_options
+    def _direct(out: OutputContext, value: int) -> tuple[bool, int]:
+        return out.no_color, value
+
+    assert _direct(no_color=True, value=7) == (True, 7)

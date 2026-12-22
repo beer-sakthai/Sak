@@ -238,3 +238,22 @@ def test_check_model_reports_redacted_error(monkeypatch: pytest.MonkeyPatch) -> 
     assert message is not None
     assert "401 invalid" in message
     assert secret not in message
+
+
+def test_ask_credentials_url_only_provider_skips_key_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = onboard.ProviderSpec("custom", "Custom", key_var=None, url_var="CUSTOM_URL")
+    monkeypatch.delenv("CUSTOM_URL", raising=False)
+    monkeypatch.setattr("click.prompt", lambda *_a, **_kw: "http://127.0.0.1:9999")
+    assert onboard._ask_credentials(spec) == {"CUSTOM_URL": "http://127.0.0.1:9999"}
+
+
+def test_restore_oauth_store_unreadable_existing_file_is_noop(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    store_file = tmp_path / "oauth.json"
+    store_file.write_text('{"keep": true}', encoding="utf-8")
+    monkeypatch.setattr("sakthai.oauth.oauth_store_path", lambda: store_file)
+    onboard._restore_oauth_store((True, None))
+    assert store_file.read_text(encoding="utf-8") == '{"keep": true}'

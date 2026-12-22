@@ -1049,3 +1049,39 @@ class TestWorkflowDetail:
         detail = api.workflow_detail("r", home)
         assert detail is not None
         assert detail["steps"][0]["step_id"] == ""
+
+
+def test_personas_payload_skips_non_numeric_timestamp(home: Path) -> None:
+    shard = home / "sakthai"
+    shard.mkdir(parents=True)
+    (shard / "eval.jsonl").write_text(
+        json.dumps({"timestamp": None, "input_tokens": 10, "output_tokens": 5}) + "\n",
+        encoding="utf-8",
+    )
+    payload = api.personas_payload(home=home)
+    sakthai_entry = next(p for p in payload["personas"] if p["name"] == "sakthai")
+    assert sakthai_entry["runs"] == 1
+    assert sakthai_entry["last_run_at"] is None
+
+
+def test_memory_payload_ignores_bins_beyond_30_days(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = MemoryStore(home / "memory.db")
+    store.add_fact("seed", kind="note")
+    store.close()
+
+    def _wide_bins(
+        self: Any, table: str, limit: int, start_ts: int, week_ago: int
+    ) -> dict[str, Any]:
+        return {
+            "total": 1,
+            "this_week": 1,
+            "before_start": 0,
+            "bins": [1] * 31,
+        }
+
+    monkeypatch.setattr(MemoryStore, "get_dashboard_aggregates", _wide_bins)
+    payload = api.memory_payload(home=home)
+    assert len(payload["fact_growth"]["values"]) == 30
+    assert payload["fact_growth"]["values"][-1] == 30

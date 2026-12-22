@@ -353,3 +353,12 @@ def test_router_handle_chat_completion_non_dict_message_fallback() -> None:
     )
     assert not is_stream
     assert isinstance(res, dict)
+
+
+def test_router_handle_tools_execute_destructive_string_arg_blocked() -> None:
+    router = GatewayRouter()
+    res = router.handle_tools_execute({"tool": "search", "arguments": {"query": "rm -rf /"}})
+    assert res["status"] == "blocked"
+    assert res["tool"] == "search"
+    assert "reason" in res
+    assert "impact" in res

@@ -427,3 +427,17 @@ def test_web_fetch_resilient_tool_reports_degraded_fetch_as_an_error() -> None:
     assert is_error
     assert "Could not fetch https://example.com/p" in out
     assert "429" in out and "nothing was fetched" in out
+
+
+def test_force_fallback_non_degraded_returns_without_note() -> None:
+    fetcher = ResilientWebFetcher()
+    with patch.object(
+        fetcher,
+        "_fetch_fallback",
+        return_value={"status": 200, "engine": "custom_fallback", "content": "ok"},
+    ):
+        res = fetcher.fetch("https://example.com/page", force_fallback=True)
+    assert res["status"] == 200
+    assert res["content"] == "ok"
+    assert res["domain_state"] == "CLOSED"
+    assert "note" not in res

@@ -1902,3 +1902,35 @@ def test_run_explicit_mcp_config_env_wins_over_persona(
     assert result.exit_code == 0, result.output
     names = {t.name for t in captured["tools"]}  # type: ignore[union-attr]
     assert not any(n.startswith("sk__") for n in names)
+
+
+def test_windows_streams_skip_missing_reconfigure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On win32, streams without reconfigure() are skipped without error."""
+    import importlib
+    from unittest.mock import MagicMock
+
+    import sakthai.cli as cli_mod
+
+    fake_out = types.SimpleNamespace()
+    fake_err = MagicMock()
+    try:
+        with monkeypatch.context() as m:
+            m.setattr(sys, "platform", "win32")
+            m.setattr(sys, "stdout", fake_out)
+            m.setattr(sys, "stderr", fake_err)
+            importlib.reload(cli_mod)
+        fake_err.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
+    finally:
+        importlib.reload(cli_mod)
+
+
+def test_format_commands_skips_empty_sections(runner: CliRunner) -> None:
+    """SakThaiGroup omits help sections that have no visible commands."""
+    import sakthai.cli as cli_mod
+
+    subset = cli_mod._LazyCommands({"status": cli_mod._COMMANDS["status"]})
+    grp = cli_mod.SakThaiGroup(name="sak", commands=subset)
+    result = runner.invoke(grp, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "status" in result.output
+    assert "Memory:" not in result.output

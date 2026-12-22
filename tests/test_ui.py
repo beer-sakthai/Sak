@@ -334,3 +334,19 @@ def test_skills_panel_truncates_long_descriptions() -> None:
     assert long_desc not in out
     # Exactly 71 chars of content + ellipsis
     assert long_desc[:71] in out
+
+
+def test_status_panel_without_cwd() -> None:
+    panel = ui.status_panel(
+        persona="sakthai",
+        model="test-model",
+        provider="anthropic",
+        tool_count=5,
+        facts=3,
+        observations=1,
+        turns=2,
+        cwd="",
+    )
+    out = _render(panel)
+    assert "Directory" not in out
+    assert "2 messages" in out

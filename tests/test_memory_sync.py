@@ -220,6 +220,20 @@ class TestSyncMemoryViaHttp:
             result = sync_memory_via_http("https://secure.example.com/sync")
         assert result == "Synced to HTTP endpoint: https://secure.example.com/sync"
 
+    def test_rejects_https_url_without_host(self, sakthai_home: Path) -> None:
+        with pytest.raises(ValueError, match="no host"):
+            sync_memory_via_http("https:///sync")
+
+    def test_rejects_unresolvable_host(self, sakthai_home: Path) -> None:
+        with (
+            patch(
+                "sakthai.memory.sync.socket.getaddrinfo",
+                side_effect=socket.gaierror("Name or service not known"),
+            ),
+            pytest.raises(ValueError, match="Could not resolve"),
+        ):
+            sync_memory_via_http("https://nonexistent.invalid/sync")
+
 
 # ---------------------------------------------------------------------------
 # Git sync
