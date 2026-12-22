@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Generator
 from typing import Any
 
-from .router import PERSONA_METADATA, GatewayRouter
+from .router import PERSONA_METADATA, ChatBackendUnavailable, GatewayRouter
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +169,11 @@ class GatewayVoiceHandler:
             "stream": True,
             "messages": [{"role": "user", "content": prompt}],
         }
-        sse_gen, _ = active_router.handle_chat_completion(body)
+        try:
+            sse_gen, _ = active_router.handle_chat_completion(body)
+        except ChatBackendUnavailable as exc:
+            yield {"type": "error", "session_id": session_id, "error": str(exc)}
+            return
 
         full_text: list[str] = []
         if isinstance(sse_gen, Generator):

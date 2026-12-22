@@ -26,6 +26,11 @@ class ActionSpec:
     # implements app-only (client-credentials) auth, so execute_action must
     # refuse these rather than send a call that will always 403.
     requires_delegated_auth: bool = False
+    # Least-privileged tenant-wide application permission Microsoft Learn lists
+    # for the call. None where app-only auth cannot make it: /me paths,
+    # delegated-only endpoints, and sending messages (app-only is supported for
+    # migration imports alone).
+    permission: str | None = None
 
 
 CATALOG: tuple[ActionSpec, ...] = (
@@ -43,6 +48,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "GET",
         "/teams",
         "List all Teams-enabled groups in the tenant (requires Team.ReadBasic.All).",
+        permission="Team.ReadBasic.All",
     ),
     ActionSpec(
         "list_channels",
@@ -50,6 +56,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/teams/{team_id}/channels",
         "List channels in a team.",
         params=("team_id",),
+        permission="Channel.ReadBasic.All",
     ),
     ActionSpec(
         "list_channel_messages",
@@ -57,6 +64,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/teams/{team_id}/channels/{channel_id}/messages",
         "List recent messages in a channel.",
         params=("team_id", "channel_id"),
+        permission="ChannelMessage.Read.All",
     ),
     ActionSpec(
         "send_channel_message",
@@ -71,6 +79,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/teams/{team_id}/members",
         "List members of a team.",
         params=("team_id",),
+        permission="TeamMember.Read.All",
     ),
     # --- Chats (1:1 / group, not channels) ---
     ActionSpec(
@@ -79,6 +88,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/chats/{chat_id}/messages",
         "List messages in a 1:1 or group chat.",
         params=("chat_id",),
+        permission="Chat.Read.All",
     ),
     ActionSpec(
         "send_chat_message",
@@ -94,6 +104,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/onlineMeetings",
         "Create a Teams online meeting on behalf of a user.",
         params=("user_id",),
+        permission="OnlineMeetings.ReadWrite.All",
     ),
     ActionSpec(
         "get_online_meeting",
@@ -101,6 +112,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/onlineMeetings/{meeting_id}",
         "Get details of an online meeting.",
         params=("user_id", "meeting_id"),
+        permission="OnlineMeetings.Read.All",
     ),
     ActionSpec(
         "list_meeting_transcripts",
@@ -108,6 +120,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/onlineMeetings/{meeting_id}/transcripts",
         "List transcript artifacts for a meeting (metadata only, not content).",
         params=("user_id", "meeting_id"),
+        permission="OnlineMeetingTranscript.Read.All",
     ),
     ActionSpec(
         "get_meeting_transcript_content",
@@ -115,6 +128,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/onlineMeetings/{meeting_id}/transcripts/{transcript_id}/content",
         "Fetch the actual transcript content (VTT format) for a meeting.",
         params=("user_id", "meeting_id", "transcript_id"),
+        permission="OnlineMeetingTranscript.Read.All",
     ),
     # --- Calendar ---
     ActionSpec(
@@ -123,6 +137,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/calendar/events",
         "List calendar events for a user.",
         params=("user_id",),
+        permission="Calendars.ReadBasic",
     ),
     ActionSpec(
         "create_calendar_event",
@@ -130,6 +145,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/calendar/events",
         "Create a calendar event for a user.",
         params=("user_id",),
+        permission="Calendars.ReadWrite",
     ),
     # --- Users & presence ---
     ActionSpec(
@@ -138,12 +154,14 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}",
         "Get a user's profile by id or userPrincipalName.",
         params=("user_id",),
+        permission="User.Read.All",
     ),
     ActionSpec(
         "list_users",
         "GET",
         "/users",
         "List users in the tenant (supports $filter, $search via execute_action params).",
+        permission="User.Read.All",
     ),
     ActionSpec(
         "get_user_presence",
@@ -151,6 +169,7 @@ CATALOG: tuple[ActionSpec, ...] = (
         "/users/{user_id}/presence",
         "Get a user's Teams presence (available/busy/away/offline).",
         params=("user_id",),
+        permission="Presence.Read.All",
     ),
     # --- Copilot (newer Graph surface; verify before relying on in prod) ---
     ActionSpec(

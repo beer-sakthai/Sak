@@ -23,7 +23,7 @@ from ..mcp.protocol import PROTOCOL_VERSION_HEADER
 from ..memory.store import MemoryStore
 from ..web.server import _is_loopback_host
 from .config import GatewayConfig
-from .router import GatewayRouter
+from .router import ChatBackendUnavailable, GatewayRouter
 from .webhooks import verify_webhook_secret
 
 logger = logging.getLogger(__name__)
@@ -345,6 +345,9 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 res, is_stream = self.gateway_router.handle_chat_completion(body, headers=headers)
             except ValueError as err:
                 self._send_error(400, str(err))
+                return
+            except ChatBackendUnavailable as err:
+                self._send_error(501, str(err))
                 return
             except Exception as exc:
                 logger.exception("Error in chat completion")

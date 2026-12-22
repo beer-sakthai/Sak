@@ -1,3 +1,5 @@
+import base64
+import json
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -305,3 +307,28 @@ def test_request_blocks_path_traversal_double_url_encoded(monkeypatch):
 
     with pytest.raises(ValueError, match="Path traversal sequences are not allowed"):
         client.request("GET", "me%252f%252e%252e%252fusers")
+
+
+def _jwt(claims):
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return f"header.{payload}.signature"
+
+
+# The names differ in length, so the payloads cover the different base64 paddings.
+@pytest.mark.parametrize("roles", [["User.Read.All"], ["Mail.Read"], ["Team.ReadBasic.All"], None])
+def test_granted_permissions_reads_the_roles_claim(monkeypatch, roles):
+    client = GraphClient()
+    claims = {"aud": "graph"} if roles is None else {"aud": "graph", "roles": roles}
+    monkeypatch.setattr(client, "_get_token", lambda: _jwt(claims))
+
+    assert client.granted_permissions() == set(roles or [])
+
+
+def test_granted_permissions_rejects_an_opaque_token_without_showing_it(monkeypatch):
+    client = GraphClient()
+    monkeypatch.setattr(client, "_get_token", lambda: "opaque-secret-token")
+
+    with pytest.raises(GraphAuthError) as exc_info:
+        client.granted_permissions()
+
+    assert "opaque-secret-token" not in str(exc_info.value)

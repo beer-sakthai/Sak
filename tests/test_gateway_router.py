@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
-from sakthai.gateway.router import GatewayRouter
+from sakthai.gateway.router import ChatBackendUnavailable, GatewayRouter
 
 
 def test_router_handle_models() -> None:
@@ -138,6 +139,11 @@ def test_router_uses_injected_policy(monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls == ["fine"]
 
 
+def _echo(prompt: str, persona: str, **_: Any) -> str:
+    """A stand-in model backend."""
+    return f"{persona} heard: {prompt}"
+
+
 def test_router_handle_chat_completion_validation() -> None:
     router = GatewayRouter()
     with pytest.raises(ValueError, match="Field 'messages' is required"):
@@ -148,7 +154,7 @@ def test_router_handle_chat_completion_validation() -> None:
 
 
 def test_router_handle_chat_completion_non_streaming() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=_echo)
     res, is_stream = router.handle_chat_completion(
         {
             "model": "sakking",
@@ -162,13 +168,13 @@ def test_router_handle_chat_completion_non_streaming() -> None:
     assert res["model"] == "sakking"
     assert len(res["choices"]) == 1
     content = res["choices"][0]["message"]["content"]
-    assert "SakKing" in content
+    assert "sakking" in content
     assert "How do you do TDD?" in content
     assert res["usage"]["total_tokens"] > 0
 
 
 def test_router_handle_chat_completion_streaming() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=_echo)
     res, is_stream = router.handle_chat_completion(
         {
             "model": "gateway/sakjules",
@@ -183,6 +189,18 @@ def test_router_handle_chat_completion_streaming() -> None:
     # Ensure chunk payloads are valid JSON
     first_payload = chunks[0].strip()[6:]
     assert "chat.completion.chunk" in first_payload
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_router_chat_without_a_backend_fails_and_records_nothing(stream: bool) -> None:
+    """Regression: it answered with a made-up reply and saved that as a memory."""
+    memory = MagicMock()
+    router = GatewayRouter(memory_manager=memory)
+    with pytest.raises(ChatBackendUnavailable):
+        router.handle_chat_completion(
+            {"messages": [{"role": "user", "content": "hi"}], "stream": stream}
+        )
+    memory.record_turn.assert_not_called()
 
 
 def test_router_handle_chat_completion_with_custom_executor() -> None:
@@ -294,7 +312,7 @@ def test_router_handle_chat_completion_streaming_with_generator_executor() -> No
 
 
 def test_router_handle_chat_completion_system_and_assistant_messages() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=_echo)
     res, is_stream = router.handle_chat_completion(
         {
             "messages": [
@@ -325,7 +343,7 @@ def test_router_handle_tools_execute_non_string_arguments(
 
 
 def test_router_handle_chat_completion_non_dict_message_fallback() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=_echo)
     # Messages list containing non-dict items
     res, is_stream = router.handle_chat_completion(
         {

@@ -216,7 +216,7 @@ python scripts/serve_gateway.py --port 8080
 
 - `GET /health` or `GET /v1/health`: Gateway health status, active personas, uptime.
 - `GET /v1/models`: Returns available models/personas (`sakthai`, `sakking`, `saksee`, `sakjules`, `saksit`, `saktan`, plus tier presets like `gemini-2.5-flash`).
-- `POST /v1/chat/completions`: Standard OpenAI chat completions endpoint (supports both non-streaming JSON and streaming SSE `stream: true`).
+- `POST /v1/chat/completions`: Standard OpenAI chat completions endpoint (supports both non-streaming JSON and streaming SSE `stream: true`). It needs a model backend, the `chat_executor` argument of `GatewayRouter`. `sakthai gateway serve` and `scripts/serve_gateway.py` set none, so there it answers `501`, and team pipelines and voice events report an error.
 - `GET /v1/personas`: Persona metadata, handles, roles, and default models.
 - `GET /v1/personas/<name>`: Specific persona details.
 - `GET /v1/tools`: Registered tools in OpenAI function/tool format.

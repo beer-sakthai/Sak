@@ -38,6 +38,11 @@ def _is_loopback_host(host: str) -> bool:
         return False
 
 
+def _token_matches(candidate: str, expected: str) -> bool:
+    """Constant-time comparison; bytes, because ``compare_digest`` rejects non-ASCII ``str``."""
+    return secrets.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8"))
+
+
 _BEARER_TOKEN: str | None = None
 
 
@@ -54,8 +59,6 @@ def _get_or_create_bearer_token() -> str:
         REPO_ROOT = (Path(__file__).resolve().parent.parent).resolve()
         if str(REPO_ROOT / "personas") not in sys.path:
             sys.path.insert(0, str(REPO_ROOT / "personas"))
-        if str(REPO_ROOT / "personas" / "sakthai") not in sys.path:
-            sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))
         if str(REPO_ROOT) not in sys.path:
             sys.path.insert(0, str(REPO_ROOT))
 
@@ -99,7 +102,6 @@ def _dashboard_data(days: int = 30) -> dict[str, Any]:
 
         REPO_ROOT = (Path(__file__).resolve().parent.parent).resolve()
         sys.path.insert(0, str(REPO_ROOT / "personas"))
-        sys.path.insert(0, str(REPO_ROOT / "personas" / "sakthai"))
         sys.path.insert(0, str(REPO_ROOT))
         from sakthai.dashboard.data import collect_dashboard_data
 
@@ -185,7 +187,7 @@ class _Handler(SimpleHTTPRequestHandler):
         auth_header = self.headers.get("Authorization", "")
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header[7:]
-            if secrets.compare_digest(token, expected_token):
+            if _token_matches(token, expected_token):
                 return True
 
         # 2. Check query parameter 'token' or 'bearer_token'
@@ -197,7 +199,7 @@ class _Handler(SimpleHTTPRequestHandler):
                     k, v = item.split("=", 1)
                     if k in ("token", "bearer_token"):
                         val = unquote(v)
-                        if secrets.compare_digest(val, expected_token):
+                        if _token_matches(val, expected_token):
                             return True
 
         # 3. Check Cookie header
@@ -208,7 +210,7 @@ class _Handler(SimpleHTTPRequestHandler):
                     k, v = item.strip().split("=", 1)
                     if k in ("token", "bearer_token"):
                         val = unquote(v)
-                        if secrets.compare_digest(val, expected_token):
+                        if _token_matches(val, expected_token):
                             return True
 
         return False
@@ -231,7 +233,7 @@ class _Handler(SimpleHTTPRequestHandler):
                     k, v = item.split("=", 1)
                     if k in ("token", "bearer_token"):
                         val = unquote(v)
-                        if secrets.compare_digest(val, expected_token):
+                        if _token_matches(val, expected_token):
                             self.send_header(
                                 "Set-Cookie",
                                 f"token={expected_token}; Path=/; HttpOnly; SameSite=Strict",

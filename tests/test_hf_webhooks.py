@@ -103,10 +103,9 @@ def test_auto_retrain_valid_dataset_update() -> None:
         head_sha="commit-999",
     )
     result = handle_auto_retrain(payload, target_dataset="beer-sakthai/speech-commands")
-    assert result["processed"] is True
-    assert result["action"] == "training_scheduled"
+    assert result["processed"] is False
     assert result["head_sha"] == "commit-999"
-    assert result["status"] == "queued"
+    assert result["status"] == "not_implemented"
 
 
 def test_auto_retrain_ignores_non_dataset() -> None:
@@ -149,10 +148,10 @@ def test_discussion_bot_mentions() -> None:
         comment_author_id="community-user",
     )
     result = handle_discussion_bot(payload, bot_username="@sakthai_agent_bot")
-    assert result["processed"] is True
-    assert result["action"] == "comment_queued"
+    assert result["processed"] is False
     assert result["discussion_num"] == 42
-    assert "House of Sak" in result["reply"]
+    assert result["status"] == "not_implemented"
+    assert "reply" not in result
 
 
 def test_discussion_bot_loop_prevention() -> None:
@@ -279,7 +278,7 @@ def test_metadata_review_ignores_other_types() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_bucket_job_dispatched() -> None:
+def test_bucket_job_counts_files_but_claims_no_dispatch() -> None:
     payload = _make_payload(
         action="update",
         scope="repo.content",
@@ -292,11 +291,10 @@ def test_bucket_job_dispatched() -> None:
         ],
     )
     result = handle_bucket_job(payload)
-    assert result["processed"] is True
-    assert result["action"] == "batch_job_dispatched"
+    assert result["processed"] is False
     assert result["total_files"] == 3
     assert result["transformable_count"] == 2
-    assert result["status"] == "dispatched"
+    assert result["status"] == "not_implemented"
 
 
 def test_bucket_job_no_op_when_not_bucket() -> None:
@@ -361,7 +359,7 @@ def test_dispatch_webhook_event() -> None:
         updated_files=[{"path": "file.csv", "action": "add"}],
     )
     res_b = dispatch_webhook_event(payload_bucket)
-    assert res_b["processed"] is True
+    assert res_b["handlers"]["bucket_jobs"]["processed"] is False
     assert "bucket_jobs" in res_b["handlers"]
 
     # 2. Discussion dispatch
@@ -373,7 +371,7 @@ def test_dispatch_webhook_event() -> None:
         discussion_num=10,
     )
     res_d = dispatch_webhook_event(payload_disc)
-    assert res_d["processed"] is True
+    assert res_d["processed"] is False
     assert "discussion_bot" in res_d["handlers"]
 
     # 3. Model repo metadata review dispatch

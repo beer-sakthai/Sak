@@ -162,7 +162,7 @@ The `sakthai train` CLI command group provides end-to-end tooling to generate sy
 The `sakthai.gateway` subsystem provides a unified, multi-threaded HTTP server exposing an OpenAI-compatible API and comprehensive REST endpoints for the House of Sak fleet:
 
 - **OpenAI Compatibility**:
-  - `/v1/chat/completions`: Supports standard message payloads, temperature, max tokens, and both buffered JSON and streaming Server-Sent Events (`stream: true`).
+  - `/v1/chat/completions`: Supports standard message payloads, temperature, max tokens, and both buffered JSON and streaming Server-Sent Events (`stream: true`). Answers `501` until a `chat_executor` is configured.
   - `/v1/models`: Enumerates available personas (`sakthai`, `sakking`, `saksee`, `sakjules`, `saksit`, `saktan`) and model tiers.
 - **Dynamic Persona Routing**: Requests targeting a specific persona model ID execute in that persona's identity context with access to their curated skills and memory shard.
 - **DataLossGuardrail Protection**: The `/v1/tools/execute` endpoint intercepts high-risk commands (`rm -rf`, `DROP TABLE`, destructive disk/network mutations) and refuses tools marked `requires_confirmation` unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is on.

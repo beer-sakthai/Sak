@@ -137,7 +137,7 @@ export function parsePersonas(raw: string | null | undefined): string[] | null {
  *     runtime directory genuinely is not there
  *
  * Imports are dynamic so a deploy that only ever uses `ApiSource` never loads
- * `better-sqlite3`, and the browser bundle never sees `fs` at all.
+ * `node:sqlite`, and the browser bundle never sees `fs` at all.
  */
 export async function resolveSource(request: Request): Promise<DashboardSource> {
   const params = new URL(request.url).searchParams;

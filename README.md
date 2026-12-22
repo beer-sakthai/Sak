@@ -271,7 +271,7 @@ The Runtime Gateway enforces rigorous multi-layered defense-in-depth:
 | :--- | :--- | :---: | :--- |
 | `GET` | `/health` · `/v1/health` | Open | Health check, active personas, uptime, and tool counts |
 | `GET` | `/v1/models` | Bearer | OpenAI-compatible list of available personas and model tiers |
-| `POST` | `/v1/chat/completions` | Bearer | OpenAI chat completions (supports streaming SSE & non-streaming) |
+| `POST` | `/v1/chat/completions` | Bearer | OpenAI chat completions, streaming SSE & non-streaming. Answers `501` until a `chat_executor` is configured; the bundled server sets none |
 | `GET` | `/v1/personas` | Bearer | Full persona catalog (handles, roles, default models, skills) |
 | `GET` | `/v1/personas/<name>` | Bearer | Granular metadata for a specific persona |
 | `GET` | `/v1/tools` | Bearer | Registered tools in OpenAI function calling schema format |

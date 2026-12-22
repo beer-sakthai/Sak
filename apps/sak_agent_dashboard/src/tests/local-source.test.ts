@@ -75,6 +75,19 @@ describe("LocalFsSource.getPersonas", () => {
     expect(sakthai.observation_count).toBe(1);
   });
 
+  it("reports an unreadable shard instead of counting zero", async () => {
+    fs.mkdirSync(path.join(home, "sakthai"), { recursive: true });
+    fs.writeFileSync(path.join(home, "sakthai", "memory.db"), "not a database, just some text");
+    await expect(new LocalFsSource(home).getPersonas()).rejects.toThrow();
+  });
+
+  it("treats an empty shard file as no shard yet", async () => {
+    fs.mkdirSync(path.join(home, "sakthai"), { recursive: true });
+    fs.writeFileSync(path.join(home, "sakthai", "memory.db"), "");
+    const payload = await new LocalFsSource(home).getPersonas();
+    expect(payload.personas.find((p) => p.name === "sakthai")!.has_shard).toBe(false);
+  });
+
   it("averages latency in milliseconds", async () => {
     seedHome(home);
     const payload = await new LocalFsSource(home).getPersonas();
