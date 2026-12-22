@@ -1778,7 +1778,7 @@ def _inspect_circuit_breaker(args: dict[str, Any], store: MemoryStore) -> str:
 
 @dataclass(frozen=True)
 class _CIRule:
-    """A CI failure recognised by the output of the tool that reports it."""
+    """A CI failure recognized by the output of the tool that reports it."""
 
     category: str
     severity: str

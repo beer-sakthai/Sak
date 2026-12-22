@@ -225,7 +225,7 @@ def test_synthesize_ci_feedback_ignores_passing_output(args: dict[str, Any]) -> 
         ({"ci_log": "Would reformat: a.py"}, ("lint_style", "LOW")),
     ],
 )
-def test_synthesize_ci_feedback_recognises_tool_output(
+def test_synthesize_ci_feedback_recognizes_tool_output(
     args: dict[str, Any], expected: tuple[str, str]
 ) -> None:
     assert _ci_findings(**args) == [expected]
