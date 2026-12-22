@@ -651,6 +651,10 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 
 - [x] 2026-12-13 **Verify and cover the weekly backlog tracker** — Keep the scheduled issue exact title and body, close the previous tracker issue, and validate PLAN.md plus open GitHub milestones in the weekly maintenance workflow.
 
+### 47. Claude Security & Quality Review Prompts (2026-12-22)
+
+- [x] 2026-12-22 **Three-layer Claude review setup** — custom security/quality prompt and a no-shell tool allowlist in `claude-code-review.yml`, "Security & Code Quality Standards" in `CLAUDE.md`, `/audit` in `.claude/commands/audit.md`, and `Read` deny rules for secret files in `.claude/settings.json` (`.claudeignore` has no effect in Claude Code). Repins `claude-code-action` from a tag object to its commit SHA.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
