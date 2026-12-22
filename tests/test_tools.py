@@ -1588,6 +1588,7 @@ def test_search_sessions_tool_finds_and_filters(sakthai_home: Path, store: Memor
             {
                 "timestamp": 100,
                 "task": "Explain quantum physics",
+                "memory_db": str(store.db_path.resolve()),
                 "result": {"text": "", "tool_calls": []},
             }
         ),
@@ -1595,7 +1596,12 @@ def test_search_sessions_tool_finds_and_filters(sakthai_home: Path, store: Memor
     )
     (s_dir / "200_cake.json").write_text(
         json.dumps(
-            {"timestamp": 200, "task": "Bake a cake", "result": {"text": "", "tool_calls": []}}
+            {
+                "timestamp": 200,
+                "task": "Bake a cake",
+                "memory_db": str(store.db_path.resolve()),
+                "result": {"text": "", "tool_calls": []},
+            }
         ),
         encoding="utf-8",
     )

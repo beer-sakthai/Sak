@@ -30,6 +30,11 @@ def _resolve_path(template: str, path_params: dict[str, Any]) -> str:
         raise ValueError(f"Missing required path param: {exc}") from exc
 
 
+def _require_write_opt_in() -> None:
+    if os.environ.get("TEAMS_MCP_WRITE") != "1":
+        raise PermissionError("Writing to Microsoft 365 needs TEAMS_MCP_WRITE=1")
+
+
 # --- Long-tail escape hatch --------------------------------------------
 
 
@@ -68,7 +73,8 @@ def execute_action(
     path_params fill the {placeholders} in the action's path template
     (e.g. {"team_id": "...", "channel_id": "..."}). query_params become
     Graph OData query params (e.g. {"$filter": "...", "$top": 10}). body is
-    the JSON payload for POST/PATCH actions.
+    the JSON payload for POST/PATCH actions. Non-GET actions are refused unless
+    the operator sets TEAMS_MCP_WRITE=1.
     """
     spec = catalog.find(action_id)
     if spec is None:
@@ -83,6 +89,8 @@ def execute_action(
             "See the action's description via search_actions for details."
         )
     path = _resolve_path(spec.path_template, path_params or {})
+    if spec.method != "GET":
+        _require_write_opt_in()
     return get_client().request(spec.method, path, params=query_params, json_body=body)
 
 
@@ -118,11 +126,15 @@ def list_channels(team_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def send_channel_message(team_id: str, channel_id: str, content: str) -> dict[str, Any]:
-    """Post a message to a Teams channel. `content` may be plain text or HTML."""
+    """Post a message to a Teams channel. `content` may be plain text or HTML.
+
+    Refused unless the operator sets TEAMS_MCP_WRITE=1.
+    """
     path = _resolve_path(
         "/teams/{team_id}/channels/{channel_id}/messages",
         {"team_id": team_id, "channel_id": channel_id},
     )
+    _require_write_opt_in()
     return get_client().request(
         "POST",
         path,

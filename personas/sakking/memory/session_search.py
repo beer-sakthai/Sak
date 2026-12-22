@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..config import memory_db_path
 from ..config import sessions_dir as default_sessions_dir
 
 _SNIPPET_RADIUS = 40
@@ -54,11 +55,15 @@ def search_sessions(
     query: str,
     limit: int = 20,
     sessions_dir: Path | None = None,
+    memory_db: Path | None = None,
 ) -> list[SessionMatch]:
     """Search past session logs for `query` (case-insensitive AND of terms).
 
     Read-only: never writes to the sessions directory. Corrupt or unreadable
     files are skipped. Missing directory returns an empty list.
+
+    With `memory_db`, only sessions that ran on that database are returned. Logs
+    that name no database count as the default one's: they may be any chat's.
     """
     if not query or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
@@ -67,6 +72,8 @@ def search_sessions(
     if not directory.is_dir():
         return []
 
+    wanted_db = str(memory_db.resolve()) if memory_db else None
+    default_db = str(memory_db_path().resolve())
     terms = query.strip().lower().split()
     matches: list[SessionMatch] = []
     for path in directory.glob("*.json"):
@@ -75,6 +82,8 @@ def search_sessions(
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
             continue
         if not isinstance(data, dict):
+            continue
+        if wanted_db and (data.get("memory_db") or default_db) != wanted_db:
             continue
         text = _searchable_text(data)
         lower = text.lower()
