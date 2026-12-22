@@ -690,23 +690,6 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_comment_router.py::test_update_gate_requires_a_trusted_commenter`,
   and `test_auth.py` / `test_server.py` in the two services.
 
-### 25. A second argument to `eval` skipped the command-string scan
-
-- **Where and fix:** `agent/guardrails.py`, `_check_nested_wrapper_commands`.
-  `eval` joins all its arguments with spaces and re-parses them as shell, but
-  the check scanned the arguments as a command string only when exactly one
-  followed `eval`. With a second argument they went to the token check, which
-  read `'rm -rf .'` as one unknown program. `sh -c "eval 'rm -rf .' x"` passed
-  while `rm -rf .` was denied, and `run_command` would run it because `sh` is a
-  real program. Sensitive targets (`~`, `.env`) were still caught by the
-  sensitive-path scan of `-c` strings; deletes in the working directory
-  (`.`, `*`, `..`, `find . -delete`) were not. The check now scans the joined
-  arguments. Found in the 2026-12-22 coverage check, where it was pinned as a
-  strict xfail.
-- **Prevention pattern:** a wrapper that re-parses its arguments is checked on
-  the string the shell will actually parse, not on one of its tokens.
-- **Regression tests:** `tests/test_guardrails_eval_args.py`,
-  `tests/test_guardrails_parser_helpers.py::test_eval_multi_argument_command_string_is_scanned`.
 ### 25. Findings of the second 2026-12-22 security audit
 
 - **What was found and fixed:**
@@ -727,6 +710,24 @@ every command it ran inherited it, alongside an allow-list that included
 - **Regression tests:** `tests/test_security_audit_injection.py`,
   `tests/test_telegram_bot.py::test_every_agent_reply_is_one_telegram_accepts`,
   `tests/test_telegram_bot.py::test_bot_processes_updates_concurrently`.
+
+### 26. A second argument to `eval` skipped the command-string scan
+
+- **Where and fix:** `agent/guardrails.py`, `_check_nested_wrapper_commands`.
+  `eval` joins all its arguments with spaces and re-parses them as shell, but
+  the check scanned the arguments as a command string only when exactly one
+  followed `eval`. With a second argument they went to the token check, which
+  read `'rm -rf .'` as one unknown program. `sh -c "eval 'rm -rf .' x"` passed
+  while `rm -rf .` was denied, and `run_command` would run it because `sh` is a
+  real program. Sensitive targets (`~`, `.env`) were still caught by the
+  sensitive-path scan of `-c` strings; deletes in the working directory
+  (`.`, `*`, `..`, `find . -delete`) were not. The check now scans the joined
+  arguments. Found in the 2026-12-22 coverage check, where it was pinned as a
+  strict xfail.
+- **Prevention pattern:** a wrapper that re-parses its arguments is checked on
+  the string the shell will actually parse, not on one of its tokens.
+- **Regression tests:** `tests/test_guardrails_eval_args.py`,
+  `tests/test_guardrails_parser_helpers.py::test_eval_multi_argument_command_string_is_scanned`.
 
 ## CI / supply-chain hardening
 
