@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from sak_mcp_gateway.auth import AuthenticationError, EntraJWTValidator
+from sak_mcp_gateway.auth import MULTI_TENANT_ALIASES, AuthenticationError, EntraJWTValidator
 from sak_mcp_gateway.config import GatewayConfig
 from sak_mcp_gateway.tools import TOOL_DEFINITIONS, execute_tool
 
@@ -22,6 +22,7 @@ PLACEHOLDER_AUDIENCES = {
     "api://your-domain.example",
 }
 PLACEHOLDER_TENANT_IDS = {
+    "your-entra-tenant-id",
     "your-entra-tenant-id-or-common",
 }
 
@@ -69,7 +70,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                 cfg.entra_tenant_id.strip()
                 and cfg.entra_audience.strip()
                 and cfg.entra_required_scope.strip()
-                and cfg.entra_tenant_id.strip().lower() not in PLACEHOLDER_TENANT_IDS
+                and cfg.entra_tenant_id.strip().lower()
+                not in PLACEHOLDER_TENANT_IDS | MULTI_TENANT_ALIASES
                 and cfg.entra_audience.strip().lower() not in PLACEHOLDER_AUDIENCES
             ),
         }

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
+import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,21 +24,44 @@ class DispatchResult:
     payloads: dict[str, Any] = field(default_factory=dict)
 
 
-def generate_approval_token(draft_id: str, secret: str) -> str:
-    """Generate an HMAC SHA256 approval token for a draft ID."""
-    return hmac.new(
-        secret.encode("utf-8"),
-        draft_id.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+DEFAULT_CHANNELS = ("telegram", "discord")
 
 
-def verify_approval_token(draft_id: str, token: str, secret: str) -> bool:
-    """Verify that an HMAC approval token matches the draft ID."""
+def _approval_mac(
+    draft_id: str, content: str, channels: Sequence[str] | None, expires: str, secret: str
+) -> str:
+    message = json.dumps([draft_id, content, sorted(channels or DEFAULT_CHANNELS), expires])
+    return hmac.new(secret.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def generate_approval_token(
+    draft_id: str,
+    content: str,
+    secret: str,
+    *,
+    channels: Sequence[str] | None = None,
+    ttl_seconds: int = 86_400,
+) -> str:
+    """Approve exactly this content for these channels: ``<expiry>.<HMAC SHA256>``."""
+    expires = str(int(time.time()) + ttl_seconds)
+    return f"{expires}.{_approval_mac(draft_id, content, channels, expires, secret)}"
+
+
+def verify_approval_token(
+    draft_id: str,
+    content: str,
+    token: str,
+    secret: str,
+    *,
+    channels: Sequence[str] | None = None,
+) -> bool:
+    """Verify an unexpired approval token for this draft, content and channels."""
     if not token or not secret:
         return False
-    expected = generate_approval_token(draft_id, secret)
-    return hmac.compare_digest(expected, token)
+    expires, _, mac = token.partition(".")
+    expected = _approval_mac(draft_id, content, channels, expires, secret)
+    # The expiry is signed, so it is a number once the MAC matches.
+    return hmac.compare_digest(expected.encode(), mac.encode()) and time.time() <= int(expires)
 
 
 def dispatch_social_post(
@@ -52,10 +78,12 @@ def dispatch_social_post(
 ) -> DispatchResult:
     """Dispatch an approved social post to Telegram and Discord channels."""
     auth_secret = secret or os.environ.get("SAKTHAI_APPROVAL_SECRET", "")
-    if not auth_secret or not verify_approval_token(draft_id, approval_token, auth_secret):
+    if not auth_secret or not verify_approval_token(
+        draft_id, content, approval_token, auth_secret, channels=channels
+    ):
         raise PermissionError("Invalid or unauthorized HMAC approval token for social dispatch")
 
-    target_channels = channels or ["telegram", "discord"]
+    target_channels = channels or list(DEFAULT_CHANNELS)
     payloads: dict[str, Any] = {}
     errors: dict[str, str] = {}
     dispatched: list[str] = []

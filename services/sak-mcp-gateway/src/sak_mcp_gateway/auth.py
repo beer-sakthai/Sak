@@ -7,6 +7,9 @@ from jwt import PyJWKClient
 
 from sak_mcp_gateway.config import GatewayConfig
 
+#: Aliases that match any tenant, so no single issuer can be checked for them.
+MULTI_TENANT_ALIASES = {"common", "organizations", "consumers"}
+
 
 class AuthenticationError(Exception):
     """Raised when JWT verification fails."""
@@ -52,6 +55,10 @@ class EntraJWTValidator:
             self._verify_scopes(claims)
             return claims
 
+        tenant = self.config.entra_tenant_id.strip()
+        if not tenant or tenant.lower() in MULTI_TENANT_ALIASES:
+            raise AuthenticationError("ENTRA_TENANT_ID must be a single tenant ID")
+
         try:
             signing_key = self.jwks_client.get_signing_key_from_jwt(token)
             claims = jwt.decode(
@@ -59,6 +66,11 @@ class EntraJWTValidator:
                 signing_key.key,
                 algorithms=["RS256"],
                 audience=self.config.entra_audience,
+                # v2.0 and v1.0 access tokens name the same tenant differently.
+                issuer=[
+                    f"https://login.microsoftonline.com/{tenant}/v2.0",
+                    f"https://sts.windows.net/{tenant}/",
+                ],
                 options={
                     "verify_exp": True,
                     "verify_aud": True,

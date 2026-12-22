@@ -82,7 +82,7 @@ cp .env.example .env
 
 Set your Microsoft Entra parameters:
 
-- `ENTRA_TENANT_ID`: Your Entra Directory (Tenant) ID or `common`.
+- `ENTRA_TENANT_ID`: Your Entra Directory (Tenant) ID, as a GUID. Only tokens this tenant issued are accepted; `common` and the other multi-tenant aliases are refused.
 - `ENTRA_AUDIENCE`: Application ID URI (e.g., `api://YOUR_DOMAIN.example` or Client ID).
 - `ENTRA_REQUIRED_SCOPE`: Delegated permission scope (e.g. `Sak.Read`).
 - `SAK_MCP_PUBLIC_HOST`: Your public domain (e.g. `mcp.sakthai.family`).

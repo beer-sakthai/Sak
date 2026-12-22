@@ -132,10 +132,9 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(1500),
     });
 
-    if (res.ok) {
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
-    }
+    // A refusal (guardrail, auth, not found) is the answer, not a reason to fall back.
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
   } catch {
     // Gateway offline or endpoint unavailable: gracefully fall back to direct SQLite shard mutation
   }

@@ -7,7 +7,9 @@ see catalog.py for what's curated vs. reachable only via the raw passthrough.
 
 from __future__ import annotations
 
+import os
 from typing import Any
+from urllib.parse import quote
 
 from fastmcp import FastMCP
 
@@ -22,7 +24,8 @@ def _resolve_path(template: str, path_params: dict[str, Any]) -> str:
         if isinstance(value, str) and any(ord(c) < 32 for c in value):
             raise ValueError(f"ASCII control characters are not allowed in path param: {key}")
     try:
-        return template.format(**path_params)
+        # Percent-encode so a value cannot add path segments or a query string.
+        return template.format(**{k: quote(str(v), safe="@:") for k, v in path_params.items()})
     except KeyError as exc:
         raise ValueError(f"Missing required path param: {exc}") from exc
 
@@ -96,7 +99,10 @@ def execute_raw(
     "/users/{id}/joinedTeams") or a full @odata.nextLink URL for pagination.
     Use this for anything search_actions/execute_action doesn't cover —
     the full Graph reference is at https://learn.microsoft.com/graph/api/overview.
+    Only GET is allowed unless the operator sets TEAMS_MCP_RAW_WRITE=1.
     """
+    if method.upper() != "GET" and os.environ.get("TEAMS_MCP_RAW_WRITE") != "1":
+        raise PermissionError(f"{method} needs TEAMS_MCP_RAW_WRITE=1; only GET is allowed")
     return get_client().request(method, path, params=query_params, json_body=body)
 
 

@@ -42,7 +42,26 @@ def test_execute_action_dispatches_to_graph_client():
     assert result == {"id": "chan-1"}
 
 
-def test_execute_raw_passes_through_to_graph_client():
+def test_resolve_path_encodes_params_so_they_stay_one_segment():
+    result = server._resolve_path(
+        "/teams/{team_id}/channels/{channel_id}",
+        {"team_id": "T1/members?x=#", "channel_id": "19:abc@thread.tacv2"},
+    )
+    assert result == "/teams/T1%2Fmembers%3Fx%3D%23/channels/19:abc@thread.tacv2"
+
+
+def test_execute_raw_refuses_writes_by_default(monkeypatch):
+    monkeypatch.delenv("TEAMS_MCP_RAW_WRITE", raising=False)
+    fake_client = MagicMock()
+    with patch("teams_copilot_mcp.server.get_client", return_value=fake_client):
+        with pytest.raises(PermissionError, match="TEAMS_MCP_RAW_WRITE"):
+            server.execute_raw(method="DELETE", path="/users/U1")
+        server.execute_raw(method="get", path="/users/U1")
+    fake_client.request.assert_called_once_with("get", "/users/U1", params=None, json_body=None)
+
+
+def test_execute_raw_passes_through_to_graph_client(monkeypatch):
+    monkeypatch.setenv("TEAMS_MCP_RAW_WRITE", "1")
     fake_client = MagicMock()
     fake_client.request.return_value = {"ok": True}
 

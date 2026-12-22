@@ -6,7 +6,7 @@
         "httpMethod": "POST",
         "path": "github-issue-triage",
         "responseMode": "responseNode",
-        "options": {}
+        "options": { "rawBody": true }
       },
       "id": "1",
       "name": "GitHub Issue Webhook",
@@ -17,7 +17,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst action = body.action;\nconst issue = body.issue;\nconst repository = body.repository;\n\nconst isGitHubIssueEvent = Boolean(issue?.number && issue?.title && repository?.full_name);\nconst shouldTriage = isGitHubIssueEvent && action === 'opened';\n\nreturn [{\n  json: {\n    isValid: isGitHubIssueEvent,\n    shouldTriage,\n    action,\n    issue: issue ?? {},\n    repository: repository ?? {},\n    sender: body.sender ?? {},\n    deliveryId: $headers['x-github-delivery'] ?? null\n  }\n}];"
+        "jsCode": "const crypto = require('crypto');\n\nconst ALLOWED_REPOSITORY = 'beer-sakthai/Sak';\nconst secret = $env.GITHUB_WEBHOOK_SECRET;\nif (!secret) throw new Error('GITHUB_WEBHOOK_SECRET is not set');\n\n// GitHub signs the exact bytes it sent, so verify and parse the raw body.\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst expected = Buffer.from('sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex'));\nconst received = Buffer.from(String($json.headers?.['x-hub-signature-256'] ?? ''));\nif (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {\n  throw new Error('Invalid webhook signature');\n}\n\nconst body = JSON.parse(raw.toString('utf8'));\nif (body.repository?.full_name !== ALLOWED_REPOSITORY) throw new Error('Unexpected repository');\n\nconst action = body.action;\nconst issue = body.issue;\nconst repository = body.repository;\n\nconst isGitHubIssueEvent = Boolean(issue?.number && issue?.title && repository?.full_name);\nconst shouldTriage = isGitHubIssueEvent && action === 'opened';\n\nreturn [{\n  json: {\n    isValid: isGitHubIssueEvent,\n    shouldTriage,\n    action,\n    issue: issue ?? {},\n    repository: repository ?? {},\n    sender: body.sender ?? {},\n    deliveryId: $json.headers['x-github-delivery'] ?? null\n  }\n}];"
       },
       "id": "2",
       "name": "Validate GitHub Event",

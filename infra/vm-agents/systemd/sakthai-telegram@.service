@@ -9,9 +9,9 @@ Wants=docker.service network-online.target
 Type=simple
 
 # Define the container and image names.
-# Assumes the image is hosted on GitHub Container Registry.
+# :stable is the tag CircleCI promotes after its smoke test.
 Environment="CONTAINER_NAME=sakthai-telegram-%i"
-Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:latest"
+Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:stable"
 
 # Before starting, pull the latest image and clean up any old container.
 # The `|| true` ensures that the commands don't fail if the container doesn't exist.
@@ -19,10 +19,12 @@ ExecStartPre=-/usr/bin/docker pull ${IMAGE_NAME}
 ExecStartPre=-/usr/bin/docker stop ${CONTAINER_NAME}
 ExecStartPre=-/usr/bin/docker rm ${CONTAINER_NAME}
 
-# Run the agent inside a Docker container.
+# Run the agent inside a Docker container. The image turns run_command on
+# (SAKTHAI_SHELL_ALLOW=1); the empty value turns it off for a chat bot.
 ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   --env-file %h/.config/sak-family-agents/common.env \
   --env-file %h/.config/sak-family-agents/%i.env \
+  -e SAKTHAI_SHELL_ALLOW= \
   -v %h/Sak:%h/Sak:ro \
   -v %h/.sakthai:%h/.sakthai \
   ${IMAGE_NAME}

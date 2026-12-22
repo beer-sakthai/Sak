@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import time
+from types import SimpleNamespace
+from typing import Any
+
 import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from sak_mcp_gateway.auth import AuthenticationError, EntraJWTValidator
 from sak_mcp_gateway.config import GatewayConfig
 
@@ -76,4 +81,59 @@ def test_missing_required_scope_raises_error(validator: EntraJWTValidator) -> No
     }
     token = jwt.encode(payload, "mock-test-secret-key-with-at-least-32-bytes!", algorithm="HS256")
     with pytest.raises(AuthenticationError, match="lacks required scope 'Sak.Read'"):
+        validator.validate_token(token)
+
+
+def _signed_validator(
+    monkeypatch: pytest.MonkeyPatch, tenant: str
+) -> tuple[EntraJWTValidator, Any]:
+    """A production validator whose JWKS lookup returns a locally generated key."""
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    validator = EntraJWTValidator(
+        GatewayConfig(
+            entra_tenant_id=tenant,
+            entra_audience="api://test-audience",
+            entra_required_scope="Sak.Read",
+            public_host="test.example.com",
+        )
+    )
+    jwks = SimpleNamespace(
+        get_signing_key_from_jwt=lambda _token: SimpleNamespace(key=key.public_key())
+    )
+    monkeypatch.setattr(validator, "_jwks_client", jwks)
+    return validator, key
+
+
+def _access_token(key: Any, issuer: str | None) -> str:
+    claims = {"aud": "api://test-audience", "scp": "Sak.Read", "exp": int(time.time()) + 60}
+    if issuer is not None:
+        claims["iss"] = issuer
+    return jwt.encode(claims, key, algorithm="RS256")
+
+
+@pytest.mark.parametrize(
+    "issuer",
+    ["https://login.microsoftonline.com/tenant-a/v2.0", "https://sts.windows.net/tenant-a/"],
+)
+def test_token_from_the_configured_tenant_is_accepted(
+    monkeypatch: pytest.MonkeyPatch, issuer: str
+) -> None:
+    validator, key = _signed_validator(monkeypatch, "tenant-a")
+    assert validator.validate_token(_access_token(key, issuer))["iss"] == issuer
+
+
+@pytest.mark.parametrize("issuer", ["https://login.microsoftonline.com/tenant-b/v2.0", None])
+def test_token_from_another_tenant_is_refused(
+    monkeypatch: pytest.MonkeyPatch, issuer: str | None
+) -> None:
+    validator, key = _signed_validator(monkeypatch, "tenant-a")
+    with pytest.raises(AuthenticationError, match="Invalid JWT"):
+        validator.validate_token(_access_token(key, issuer))
+
+
+@pytest.mark.parametrize("tenant", ["common", "Organizations", "consumers", " "])
+def test_multi_tenant_alias_is_refused(monkeypatch: pytest.MonkeyPatch, tenant: str) -> None:
+    validator, key = _signed_validator(monkeypatch, tenant)
+    token = _access_token(key, f"https://login.microsoftonline.com/{tenant}/v2.0")
+    with pytest.raises(AuthenticationError, match="ENTRA_TENANT_ID"):
         validator.validate_token(token)

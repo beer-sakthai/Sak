@@ -34,6 +34,9 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
+# httpx logs every request URL at INFO, and the Bot API URL contains the token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
 
 SUPPORTED_PERSONAS = ("sakthai", "sakking", "saktan", "saksee", "saksit", "sakjules")

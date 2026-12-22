@@ -1,0 +1,157 @@
+"""Regression tests for the integration findings of the 2026-12-22 security audit."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import http.client
+import importlib.util
+import json
+import shutil
+import subprocess
+import threading
+from collections.abc import Iterator
+from http.server import HTTPServer
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+N8N_EXPORT = REPO_ROOT / "automation" / "n8n" / "issue-triage.json"
+TELEGRAM_UNIT = REPO_ROOT / "infra" / "vm-agents" / "systemd" / "sakthai-telegram@.service"
+
+
+@pytest.fixture
+def bus_port(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[int]:
+    spec = importlib.util.spec_from_file_location(
+        "_audit_a2a_bus", REPO_ROOT / "scripts/a2a-bus.py"
+    )
+    assert spec and spec.loader
+    bus = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bus)
+    monkeypatch.setattr(bus, "MSG_FILE", str(tmp_path / "msgs.json"))
+    monkeypatch.setattr(bus, "TASKS_FILE", str(tmp_path / "tasks.json"))
+    monkeypatch.setenv("A2A_BUS_TOKEN", "bus-token")
+    server = HTTPServer(("127.0.0.1", 0), bus.A2AHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield server.server_port
+    server.shutdown()
+    server.server_close()
+
+
+def _send(port: int, headers: dict[str, str]) -> http.client.HTTPResponse:
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    conn.request("POST", "/send", json.dumps({"from": "sakthai", "content": "hi"}), headers)
+    return conn.getresponse()
+
+
+JSON_TYPE = {"Content-Type": "application/json"}
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        JSON_TYPE,
+        {**JSON_TYPE, "Authorization": "Bearer wrong"},
+        # A browser page can send this without a CORS preflight.
+        {"Content-Type": "text/plain", "Authorization": "Bearer bus-token"},
+    ],
+)
+def test_a2a_bus_refuses_unauthenticated_requests(bus_port: int, headers: dict[str, str]) -> None:
+    assert _send(bus_port, headers).status == 401
+
+
+def test_a2a_bus_accepts_its_token_and_sends_no_cors_header(bus_port: int) -> None:
+    response = _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer bus-token"})
+    assert response.status == 200
+    assert response.getheader("Access-Control-Allow-Origin") is None
+
+
+def test_a2a_bus_without_a_configured_token_refuses_everyone(
+    bus_port: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("A2A_BUS_TOKEN")
+    assert _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer "}).status == 401
+
+
+def _node(name: str) -> dict[str, Any]:
+    nodes = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))["nodes"]
+    return next(n for n in nodes if n["name"] == name)
+
+
+def _run_validate_node(body: bytes, signature: str | None, secret: str) -> dict[str, Any]:
+    """Run the export's own validation code the way an n8n Code node would."""
+    headers = {} if signature is None else {"x-hub-signature-256": signature}
+    harness = """
+const [code, input] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const AsyncFunction = (async () => {}).constructor;
+const self = { helpers: { getBinaryDataBuffer: async () => Buffer.from(input.body, 'utf8') } };
+new AsyncFunction('$json', '$env', 'require', code)
+  .call(self, { headers: input.headers }, { GITHUB_WEBHOOK_SECRET: input.secret }, require)
+  .then((out) => console.log(JSON.stringify({ ok: out[0].json })))
+  .catch((err) => console.log(JSON.stringify({ error: err.message })));
+"""
+    payload = [
+        _node("Validate GitHub Event")["parameters"]["jsCode"],
+        {"body": body.decode(), "headers": headers, "secret": secret},
+    ]
+    done = subprocess.run(
+        ["node", "-e", harness], input=json.dumps(payload), capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    result: dict[str, Any] = json.loads(done.stdout)
+    return result
+
+
+def _event(repository: str = "beer-sakthai/Sak") -> bytes:
+    return json.dumps(
+        {
+            "action": "opened",
+            "issue": {"number": 1, "title": "é"},
+            "repository": {"full_name": repository},
+        },
+        ensure_ascii=False,
+    ).encode()
+
+
+def _sign(body: bytes, secret: str = "hook-secret") -> str:
+    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+
+
+@needs_node
+def test_n8n_webhook_accepts_a_signed_event() -> None:
+    result = _run_validate_node(_event(), _sign(_event()), "hook-secret")
+    assert result["ok"]["shouldTriage"] is True
+
+
+@needs_node
+@pytest.mark.parametrize(
+    ("body", "signature", "secret"),
+    [
+        (_event(), None, "hook-secret"),
+        (_event(), "sha256=" + "0" * 64, "hook-secret"),
+        (_event(), "sha256=" + "é" * 64, "hook-secret"),
+        (_event(), _sign(_event(), ""), ""),
+        (_event("victim/repo"), _sign(_event("victim/repo")), "hook-secret"),
+    ],
+    ids=["unsigned", "bad-signature", "non-ascii", "no-secret-configured", "other-repository"],
+)
+def test_n8n_webhook_refuses_forged_events(body: bytes, signature: str | None, secret: str) -> None:
+    assert "error" in _run_validate_node(body, signature, secret)
+
+
+def test_n8n_webhook_keeps_the_raw_body_for_the_signature() -> None:
+    assert _node("GitHub Issue Webhook")["parameters"]["options"] == {"rawBody": True}
+
+
+def test_telegram_unit_runs_the_promoted_image_without_shell_access() -> None:
+    unit = TELEGRAM_UNIT.read_text(encoding="utf-8")
+    assert "ghcr.io/beer-sakthai/sak:stable" in unit
+    assert ":latest" not in unit
+    # The image sets SAKTHAI_SHELL_ALLOW=1 for `run --sandbox`; a bot must not inherit it.
+    assert "-e SAKTHAI_SHELL_ALLOW= " in unit

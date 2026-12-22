@@ -13,6 +13,7 @@ import urllib.parse
 from typing import Any
 from urllib.error import HTTPError, URLError
 
+from ..config import egress_host_allowed
 from ..netsafe import UnsafeURLError, fetch_public
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ class ResilientWebFetcher:
             timeout=timeout,
             max_bytes=500_000,
             allow_private=allow_private,
+            redirect_host_allowed=egress_host_allowed,
         )
         text = page.body.decode("utf-8", errors="replace")
         # Basic HTML tag strip for plain reading
