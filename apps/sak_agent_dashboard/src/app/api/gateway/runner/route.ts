@@ -143,13 +143,18 @@ export async function POST(request: Request): Promise<Response> {
       { status: 400 }
     );
   }
+  if (task.length > 16_000) {
+    return Response.json(
+      { error: "Task exceeds maximum length." },
+      { status: 400 }
+    );
+  }
 
   const repoRoot = await findRepoRoot();
   const args: string[] = [
     "run",
     "sakthai",
     "run",
-    task,
     "--persona",
     persona,
     "--stream",
@@ -175,7 +180,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (
     typeof body.model === "string" &&
-    /^[a-zA-Z0-9_\-./:]+$/.test(body.model.trim())
+    /^[a-zA-Z0-9][a-zA-Z0-9_\-./:]{0,127}$/.test(body.model.trim())
   ) {
     args.push("--model", body.model.trim());
   }
@@ -185,6 +190,7 @@ export async function POST(request: Request): Promise<Response> {
   ) {
     args.push("--provider", body.provider.trim().toLowerCase());
   }
+  args.push("--", task);
 
   const stream = new ReadableStream({
     start(controller) {

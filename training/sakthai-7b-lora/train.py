@@ -17,8 +17,6 @@
 
 import json
 import os
-import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -31,6 +29,7 @@ BASE_MODEL_REVISION = "a09a35458c702b33eeacc393d103063234e8bc28"
 DATASET_ID = "Nanthasit/sakthai-combined-v5"
 DATASET_REVISION = os.environ.get("SAKTHAI_DATASET_REVISION")
 ADAPTER_REPO = "Nanthasit/sakthai-context-7b-tools"
+PRIVATE = os.environ.get("PRIVATE", "1") == "1"
 
 # Training artefacts land in a private per-run directory (mkdtemp is 0700)
 # rather than a fixed /tmp path (bandit B108): a predictable name in a
@@ -52,28 +51,13 @@ MAX_SEQ_LEN = 2048
 print("=== Starting 7B training ===", flush=True)
 print(f"BASE_MODEL={BASE_MODEL}, DATASET={DATASET_ID}", flush=True)
 
-# ── Install deps (optional fallback when not running under uv) ─────
+# ── Disallow unpinned runtime pip installs (supply-chain safety) ──
 if os.environ.get("INSTALL_DEPS_PIP") == "1":
-    subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "pip",
-            "install",
-            "-q",
-            "transformers",
-            "peft",
-            "trl",
-            "accelerate",
-            "bitsandbytes",
-            "datasets",
-            "sentencepiece",
-            "huggingface_hub",
-            "torch",
-        ],
-        check=True,
+    raise SystemExit(
+        "INSTALL_DEPS_PIP is disabled because unpinned runtime pip installs are unsafe. "
+        "Install dependencies from locked requirements (e.g. `uv run training/sakthai-7b-lora/train.py` "
+        "or a hash-pinned requirements lockfile) before running this script."
     )
-    print("Deps installed", flush=True)
 
 # ── Auth (HF_TOKEN env var, file, or default store) ────────────────
 from huggingface_hub import HfApi, get_token  # noqa: E402
@@ -211,7 +195,7 @@ print("Done training!", flush=True)
 trainer.save_model(ADAPTER_DIR)
 tok.save_pretrained(ADAPTER_DIR)
 print(f"Pushing to {ADAPTER_REPO}...", flush=True)
-api.create_repo(ADAPTER_REPO, exist_ok=True)
+api.create_repo(ADAPTER_REPO, exist_ok=True, private=PRIVATE)
 api.upload_folder(
     folder_path=ADAPTER_DIR,
     repo_id=ADAPTER_REPO,

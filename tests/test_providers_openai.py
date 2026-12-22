@@ -249,7 +249,7 @@ def test_call_openai_compat_chat_completions_client() -> None:
     assert resp.content[0].text == "sdk_response"
 
 
-def test_call_openai_compat_malformed_tool_args_fall_back_empty() -> None:
+def test_call_openai_compat_malformed_tool_args_raises_agent_error() -> None:
     bad = {
         "choices": [
             {
@@ -265,9 +265,8 @@ def test_call_openai_compat_malformed_tool_args_fall_back_empty() -> None:
         "usage": {},
     }
     client = _post_client(bad)
-    resp = call_openai_compat(client, "gpt-4", "sys", (), [], 0)
-    assert resp.stop_reason == "tool_use"
-    assert resp.content[0].input == {}
+    with pytest.raises(AgentError, match="Malformed JSON arguments"):
+        call_openai_compat(client, "gpt-4", "sys", (), [], 0)
 
 
 def test_call_openai_compat_tool_id_fallback() -> None:
@@ -395,3 +394,55 @@ def test_parse_tool_call_missing_function_name_falls_back_to_empty() -> None:
     tc = {"id": "c1", "function": {"name": None, "arguments": "{}"}}
     block = _parse_tool_call(tc, iteration=0, idx=0)
     assert block.name == ""  # fallback (line 205)
+
+
+@pytest.mark.parametrize("raw_args", ['{"path": ', "{bad"])
+def test_parse_tool_call_malformed_json_raises_agent_error(raw_args: str) -> None:
+    """QUAL-02: truncated/malformed JSON tool arguments must raise AgentError."""
+    from sakthai.agent.providers.openai_provider import _parse_tool_call
+
+    tc = {"id": "c1", "function": {"name": "read_file", "arguments": raw_args}}
+    with pytest.raises(AgentError, match="Malformed JSON arguments for tool 'read_file'"):
+        _parse_tool_call(tc, iteration=1, idx=0)
+
+
+@pytest.mark.parametrize("raw_args", ["[1, 2]", "42", "null", [1, 2], 42])
+def test_parse_tool_call_non_dict_arguments_raises_agent_error(raw_args: Any) -> None:
+    """QUAL-02: non-object tool arguments must raise AgentError, not TypeError."""
+    from sakthai.agent.providers.openai_provider import _parse_tool_call
+
+    tc = {"id": "c1", "function": {"name": "read_file", "arguments": raw_args}}
+    with pytest.raises(AgentError, match="arguments must be a JSON object"):
+        _parse_tool_call(tc, iteration=1, idx=0)
+
+
+@pytest.mark.parametrize("raw_args", [None, ""])
+def test_parse_tool_call_empty_arguments_returns_empty_dict(raw_args: Any) -> None:
+    from sakthai.agent.providers.openai_provider import _parse_tool_call
+
+    tc = {"id": "c1", "function": {"name": "read_file", "arguments": raw_args}}
+    block = _parse_tool_call(tc, iteration=1, idx=0)
+    assert block.input == {}
+
+
+@pytest.mark.parametrize(
+    ("raw_args", "match"),
+    [
+        ("{bad", "Malformed JSON arguments for tool 'fn'"),
+        ("[1, 2]", "arguments must be a JSON object"),
+        (["x"], "arguments must be a JSON object"),
+    ],
+)
+def test_parse_responses_payload_invalid_tool_args_raises_agent_error(
+    raw_args: Any, match: str
+) -> None:
+    """QUAL-02: Codex Responses API function_call must reject malformed/non-dict arguments."""
+    from sakthai.agent.providers.openai_provider import _parse_responses_payload
+
+    data = {
+        "output": [
+            {"type": "function_call", "call_id": "c1", "name": "fn", "arguments": raw_args},
+        ]
+    }
+    with pytest.raises(AgentError, match=match):
+        _parse_responses_payload(data, iteration=0)

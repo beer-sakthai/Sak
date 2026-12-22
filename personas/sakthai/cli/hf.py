@@ -29,9 +29,15 @@ def hf_info_cmd(repo_id: str) -> None:
 
 @hf_cmd.command("download")
 @click.argument("repo_id")
-def hf_download_cmd(repo_id: str) -> None:
-    """Download HF model REPO_ID into local SakThai cache."""
-    click.echo(hf_download(repo_id))
+@click.option(
+    "--revision",
+    required=True,
+    type=str,
+    help="Immutable 40-character hexadecimal commit SHA to download.",
+)
+def hf_download_cmd(repo_id: str, revision: str) -> None:
+    """Download HF model REPO_ID at pinned REVISION into local SakThai cache."""
+    click.echo(hf_download(repo_id, revision=revision))
 
 
 @hf_cmd.command("validate-card")

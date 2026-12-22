@@ -489,6 +489,8 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `A2A_BUS_TOKEN` | Bearer token for `scripts/a2a-bus.py`; **unset refuses every request** |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |
 | `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP and gateway `/v1/tools/execute`: allow confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
+| `SAKTHAI_MCP_ALLOW_PRIVATE` | Opt-in for `RemoteMCPClient` to connect to loopback/private/link-local HTTP MCP URLs (same truthy set as `SAKTHAI_FAST`; **unset fails closed** via `netsafe.assert_public_http_url`) |
+| `SAKTHAI_DELEGATE_ALLOW_MCP` | Opt-in for `delegate_to_persona` tool calls to honor `allow_mcp=True` (same truthy set as `SAKTHAI_FAST`; **unset forces `allow_mcp=False`**) |
 | `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind (same truthy set as `SAKTHAI_FAST`; `0` keeps it on loopback) / the single CORS origin |
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |
 | `SAKTHAI_DEFAULT_MODEL` / `SAKTHAI_DEFAULT_PROVIDER` | Written into provisioned client env files; the package never reads them |

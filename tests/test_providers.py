@@ -890,14 +890,14 @@ class TestCallOpenAICompat:
         assert result.content[0].name == "recall"
         assert result.content[0].input == {"n": 5}
 
-    def test_malformed_tool_call_json_defaults_to_empty(self) -> None:
+    def test_malformed_tool_call_json_raises_agent_error(self) -> None:
         from sakthai.agent.providers.openai_provider import call_openai_compat
 
         tc = {"id": "tc2", "function": {"name": "learn", "arguments": "not-json"}}
         data = self._make_response_data("", "tool_calls", tool_calls=[tc])
         client = self._post_client(data)
-        result = call_openai_compat(client, "gpt-4", "sys", (), [], iteration=0)
-        assert result.content[0].input == {}
+        with pytest.raises(AgentError, match="Malformed JSON arguments"):
+            call_openai_compat(client, "gpt-4", "sys", (), [], iteration=0)
 
     def test_finish_reason_length_maps_to_max_tokens(self) -> None:
         from sakthai.agent.providers.openai_provider import call_openai_compat

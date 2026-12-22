@@ -37,12 +37,31 @@ def test_hf_info_cmd(runner: CliRunner) -> None:
         assert "downloads: 100" in result.output
 
 
+VALID_SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
 def test_hf_download_cmd(runner: CliRunner, tmp_path: Path) -> None:
     with patch("sakthai.hf._hub") as mock_hub:
         mock_hub.return_value.snapshot_download.return_value = str(tmp_path / "mocked_dir")
-        result = runner.invoke(main, ["hf", "download", "Nanthasit/sakthai-test"])
+        result = runner.invoke(
+            main, ["hf", "download", "Nanthasit/sakthai-test", "--revision", VALID_SHA]
+        )
         assert result.exit_code == 0
         assert "mocked_dir" in result.output
+        mock_hub.return_value.snapshot_download.assert_called_once()
+        assert mock_hub.return_value.snapshot_download.call_args.kwargs["revision"] == VALID_SHA
+
+
+def test_hf_download_cmd_rejects_missing_or_unpinned_revision(runner: CliRunner) -> None:
+    res_missing = runner.invoke(main, ["hf", "download", "Nanthasit/sakthai-test"])
+    assert res_missing.exit_code != 0
+
+    with patch("sakthai.hf._hub") as mock_hub:
+        res_branch = runner.invoke(
+            main, ["hf", "download", "Nanthasit/sakthai-test", "--revision", "main"]
+        )
+        assert res_branch.exit_code != 0
+        mock_hub.return_value.snapshot_download.assert_not_called()
 
 
 def test_hf_validate_card_cli_valid(runner: CliRunner, tmp_path: Path) -> None:
