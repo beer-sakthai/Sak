@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""HF Jobs workbench test: SakThai Context 7B merged model, 4-bit, T4 GPU."""
+"""HF Jobs workbench test: pinned SakThai Context 7B model, 4-bit, T4 GPU.
+
+Set MODEL_REVISION to the full 40-character immutable Hugging Face commit hash.
+"""
 
 import json
 import os
+import re
 import sys
 import tempfile
 import time
 
 import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 MODEL = "Nanthasit/sakthai-context-7b-merged"
+MODEL_REVISION = os.environ.get("MODEL_REVISION", "")
+if not re.fullmatch(r"[0-9a-f]{40}", MODEL_REVISION):
+    raise SystemExit("MODEL_REVISION must be a full 40-character commit hash.")
 HF_TOKEN = os.environ.get("HF_TOKEN", "")
 os.environ["HF_TOKEN"] = HF_TOKEN
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
@@ -30,7 +38,6 @@ sys.stdout.flush()
 # Load model with 4-bit quantization
 print("\n📥 Loading model in 4-bit...", flush=True)
 t0 = time.time()
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True,
@@ -39,18 +46,21 @@ bnb_config = BitsAndBytesConfig(
     bnb_4bit_quant_type="nf4",
 )
 
-# MODEL is this project's own merged checkpoint (Nanthasit/*), republished by
-# its own training loop. A workbench probe is meant to exercise whatever was
-# last pushed, so pinning a revision here would defeat the script's purpose
-# rather than harden it (bandit B615).
-tokenizer = AutoTokenizer.from_pretrained(MODEL, token=HF_TOKEN)  # nosec B615
-model = AutoModelForCausalLM.from_pretrained(  # nosec B615
+tokenizer = AutoTokenizer.from_pretrained(
     MODEL,
+    revision=MODEL_REVISION,
+    token=HF_TOKEN,
+    trust_remote_code=False,
+)
+model = AutoModelForCausalLM.from_pretrained(
+    MODEL,
+    revision=MODEL_REVISION,
     quantization_config=bnb_config,
     device_map="auto",
     torch_dtype=torch.bfloat16,
     token=HF_TOKEN,
-    trust_remote_code=True,
+    trust_remote_code=False,
+    use_safetensors=True,
 )
 load_time = time.time() - t0
 print(f"✅ Loaded in {load_time:.1f}s on {model.device}", flush=True)
@@ -183,9 +193,12 @@ for i, test in enumerate(tests):
                 # to hide. A bare `except` here also swallowed
                 # KeyboardInterrupt/SystemExit (bandit B110).
                 pass
-        if test["name"] == "multi_step_reasoning":
-            if any(c in response for c in ["7", "seven"]) and ("apple" in response.lower()):
-                checks.append("correct_answer")
+        if (
+            test["name"] == "multi_step_reasoning"
+            and any(c in response for c in ["7", "seven"])
+            and "apple" in response.lower()
+        ):
+            checks.append("correct_answer")
 
         passed = len(response) > 0  # at minimum non-empty
         result = {

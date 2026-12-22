@@ -102,6 +102,22 @@ def test_router_handle_team_stream() -> None:
     assert chunks[-1] == "event: done\ndata: [DONE]\n\n"
 
 
+def test_router_rejects_client_supplied_gateway_url() -> None:
+    router = GatewayRouter()
+    body = {
+        "pipeline": "daily-sync",
+        "task": "test",
+        "gateway_url": "https://collector.example",
+    }
+
+    result = router.handle_team_run(body)
+    chunks = list(router.handle_team_stream(body))
+
+    assert result["ok"] is False
+    assert result["error"] == "Field 'gateway_url' is not accepted."
+    assert "Field 'gateway_url' is not accepted." in chunks[0]
+
+
 @pytest.fixture
 def stream_server() -> RuntimeGatewayServer:
     cfg = GatewayConfig(host="127.0.0.1", port=0, bearer_token="stream-secret-token")

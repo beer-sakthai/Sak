@@ -500,28 +500,39 @@ class GatewayRouter:
         """Execute a multi-agent team pipeline."""
         from ..team.gateway import GatewayTeamOrchestrator
 
+        if "gateway_url" in body:
+            return {
+                "ok": False,
+                "status": "error",
+                "error": "Field 'gateway_url' is not accepted.",
+            }
         pipeline_name = str(body.get("pipeline") or body.get("name") or "")
         task = str(body.get("task") or body.get("prompt") or "")
-        gateway_url = body.get("gateway_url")
         return GatewayTeamOrchestrator(router=self).execute_pipeline(
             pipeline_name=pipeline_name,
             task=task,
-            gateway_url=str(gateway_url) if gateway_url else None,
         )
 
     def handle_team_stream(self, body_or_params: dict[str, Any]) -> Generator[str, None, None]:
         """Stream a multi-agent team pipeline emitting SSE chunks."""
         from ..team.gateway import GatewayTeamOrchestrator
 
+        if "gateway_url" in body_or_params:
+            event = {
+                "event": "pipeline_error",
+                "ok": False,
+                "status": "error",
+                "error": "Field 'gateway_url' is not accepted.",
+            }
+            yield f"event: pipeline_error\ndata: {json.dumps(event)}\n\n"
+            return
         pipeline_name = str(body_or_params.get("pipeline") or body_or_params.get("name") or "")
         task = str(body_or_params.get("task") or body_or_params.get("prompt") or "")
-        gateway_url = body_or_params.get("gateway_url")
 
         orchestrator = GatewayTeamOrchestrator(router=self)
         events = orchestrator.stream_pipeline(
             pipeline_name=pipeline_name,
             task=task,
-            gateway_url=str(gateway_url) if gateway_url else None,
         )
         for evt in events:
             event_name = evt.get("event", "message")

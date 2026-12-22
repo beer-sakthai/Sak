@@ -2,15 +2,14 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#     "transformers>=4.36.0",
-#     "peft>=0.7.0",
-#     "torch>=2.0.0",
-#     "accelerate>=0.24.0",
-#     "huggingface_hub>=0.20.0",
-#     "sentencepiece>=0.1.99",
-#     "protobuf>=3.20.0",
-#     "numpy",
-#     "gguf",
+#     "transformers==5.27.1",
+#     "peft==0.22.0",
+#     "torch==2.16.0",
+#     "accelerate==1.16.0",
+#     "huggingface_hub==2.8.0",
+#     "sentencepiece==0.2.1",
+#     "protobuf==7.37.1",
+#     "numpy==2.5.5",
 # ]
 # ///
 
@@ -34,11 +33,15 @@ Usage:
     - BASE_MODEL: Base model used for fine-tuning (e.g., "Qwen/Qwen2.5-0.5B")
     - OUTPUT_REPO: Where to upload GGUF files (e.g., "username/my-model-gguf")
     - HF_USERNAME: Your Hugging Face username (optional, for README)
+    - BASE_MODEL_REVISION: Full 40-character immutable base-model commit hash
+    - ADAPTER_MODEL_REVISION: Full 40-character immutable adapter commit hash
+    - LLAMA_CPP_REVISION: Optional full commit hash; a fixed default is pinned
 
 Dependencies: All required packages are declared in PEP 723 header above.
 """
 
 import os
+import re
 import sys
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -112,6 +115,21 @@ ADAPTER_MODEL = os.environ.get("ADAPTER_MODEL", "evalstate/qwen-capybara-medium"
 BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-0.5B")
 OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "evalstate/qwen-capybara-medium-gguf")
 username = os.environ.get("HF_USERNAME", ADAPTER_MODEL.split('/')[0])
+BASE_MODEL_REVISION = os.environ.get("BASE_MODEL_REVISION", "")
+ADAPTER_MODEL_REVISION = os.environ.get("ADAPTER_MODEL_REVISION", "")
+LLAMA_CPP_REVISION = os.environ.get(
+    "LLAMA_CPP_REVISION", "feee865ca632e12074ea7bf8b40f4ea4b4de5499"
+)
+
+if not all(
+    re.fullmatch(r"[0-9a-f]{40}", revision)
+    for revision in (BASE_MODEL_REVISION, ADAPTER_MODEL_REVISION, LLAMA_CPP_REVISION)
+):
+    print(
+        "❌ BASE_MODEL_REVISION, ADAPTER_MODEL_REVISION, and LLAMA_CPP_REVISION "
+        "must be full 40-character commit hashes."
+    )
+    sys.exit(1)
 
 print(f"\n📦 Configuration:")
 print(f"   Base model: {BASE_MODEL}")
@@ -125,9 +143,11 @@ print("   (This may take a few minutes)")
 try:
     base_model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
+        revision=BASE_MODEL_REVISION,
         dtype=torch.float16,
         device_map="auto",
-        trust_remote_code=True,
+        trust_remote_code=False,
+        use_safetensors=True,
     )
     print("   ✅ Base model loaded")
 except Exception as e:
@@ -137,7 +157,12 @@ except Exception as e:
 try:
     # Load and merge adapter
     print("   Loading LoRA adapter...")
-    model = PeftModel.from_pretrained(base_model, ADAPTER_MODEL)
+    model = PeftModel.from_pretrained(
+        base_model,
+        ADAPTER_MODEL,
+        revision=ADAPTER_MODEL_REVISION,
+        use_safetensors=True,
+    )
     print("   ✅ Adapter loaded")
 
     print("   Merging adapter with base model...")
@@ -149,7 +174,11 @@ except Exception as e:
 
 try:
     # Load tokenizer
-    tokenizer = AutoTokenizer.from_pretrained(ADAPTER_MODEL, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(
+        ADAPTER_MODEL,
+        revision=ADAPTER_MODEL_REVISION,
+        trust_remote_code=False,
+    )
     print("   ✅ Tokenizer loaded")
 except Exception as e:
     print(f"   ❌ Failed to load tokenizer: {e}")
@@ -171,30 +200,22 @@ print("\n📥 Step 3: Setting up llama.cpp for GGUF conversion...")
 
 # Clone llama.cpp repository
 if not run_command(
-    ["git", "clone", "https://github.com/ggerganov/llama.cpp.git", "/tmp/llama.cpp"],
+    ["git", "clone", "https://github.com/ggml-org/llama.cpp.git", "/tmp/llama.cpp"],
     "Cloning llama.cpp repository"
 ):
     print("   Trying alternative clone method...")
     # Try shallow clone
     if not run_command(
-        ["git", "clone", "--depth", "1", "https://github.com/ggerganov/llama.cpp.git", "/tmp/llama.cpp"],
+        ["git", "clone", "https://github.com/ggml-org/llama.cpp.git", "/tmp/llama.cpp"],
         "Cloning llama.cpp (shallow)"
     ):
         sys.exit(1)
 
-# Install Python dependencies
-print("   Installing Python dependencies...")
 if not run_command(
-    ["pip", "install", "-r", "/tmp/llama.cpp/requirements.txt"],
-    "Installing llama.cpp requirements"
+    ["git", "-C", "/tmp/llama.cpp", "checkout", LLAMA_CPP_REVISION],
+    "Pinning llama.cpp revision",
 ):
-    print("   ⚠️  Some requirements may already be installed")
-
-if not run_command(
-    ["pip", "install", "sentencepiece", "protobuf"],
-    "Installing tokenizer dependencies"
-):
-    print("   ⚠️  Tokenizer dependencies may already be installed")
+    sys.exit(1)
 
 # Step 4: Convert to GGUF (FP16)
 print("\n🔄 Step 4: Converting to GGUF format (FP16)...")

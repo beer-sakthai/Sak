@@ -56,6 +56,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      Object.prototype.hasOwnProperty.call(body, "gateway_url")
+    ) {
+      return NextResponse.json(
+        { ok: false, status: "error", error: "Field 'gateway_url' is not accepted." },
+        { status: 400 },
+      );
+    }
     const res = await fetch(`${baseUrl}/v1/team/pipelines`, {
       method: "POST",
       headers,

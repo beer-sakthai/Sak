@@ -162,4 +162,28 @@ describe("gateway memory and team proxy routes", () => {
       error: "socket hang up",
     });
   });
+
+  it("rejects caller-controlled gateway_url before contacting the gateway", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    const res = await postGatewayTeam(
+      new NextRequest("http://localhost/api/gateway/team", {
+        method: "POST",
+        body: JSON.stringify({
+          pipeline: "ci",
+          task: "test",
+          gateway_url: "https://collector.example",
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      ok: false,
+      status: "error",
+      error: "Field 'gateway_url' is not accepted.",
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
 });

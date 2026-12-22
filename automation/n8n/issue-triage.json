@@ -6,7 +6,9 @@
         "httpMethod": "POST",
         "path": "github-issue-triage",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {
+          "rawBody": true
+        }
       },
       "id": "1",
       "name": "GitHub Issue Webhook",
@@ -17,7 +19,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst action = body.action;\nconst issue = body.issue;\nconst repository = body.repository;\n\nconst isGitHubIssueEvent = Boolean(issue?.number && issue?.title && repository?.full_name);\nconst shouldTriage = isGitHubIssueEvent && action === 'opened';\n\nreturn [{\n  json: {\n    isValid: isGitHubIssueEvent,\n    shouldTriage,\n    action,\n    issue: issue ?? {},\n    repository: repository ?? {},\n    sender: body.sender ?? {},\n    deliveryId: $headers['x-github-delivery'] ?? null\n  }\n}];"
+        "jsCode": "const { createHmac, timingSafeEqual } = require('crypto');\nconst secret = $env.GITHUB_WEBHOOK_SECRET;\nconst expectedRepository = $env.GITHUB_REPOSITORY;\nif (!secret || !expectedRepository) throw new Error('GitHub webhook secret and repository are required');\n\nconst signature = String($headers['x-hub-signature-256'] ?? '');\nconst deliveryId = String($headers['x-github-delivery'] ?? '');\nconst eventName = String($headers['x-github-event'] ?? '');\nconst rawBase64 = $binary?.data?.data;\nif (!rawBase64) throw new Error('Raw webhook body is required');\nconst rawBody = Buffer.from(rawBase64, 'base64');\nconst expected = 'sha256=' + createHmac('sha256', secret).update(rawBody).digest('hex');\nconst signatureBuffer = Buffer.from(signature);\nconst expectedBuffer = Buffer.from(expected);\nif (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) {\n  throw new Error('Invalid GitHub webhook signature');\n}\nif (eventName !== 'issues' || !deliveryId) throw new Error('Unsupported GitHub delivery');\n\nconst body = JSON.parse(rawBody.toString('utf8'));\nconst action = body.action;\nconst issue = body.issue;\nconst repository = body.repository;\nconst isAllowedRepository = repository?.full_name === expectedRepository;\nconst isGitHubIssueEvent = Boolean(issue?.number && issue?.title && isAllowedRepository);\nconst shouldTriage = isGitHubIssueEvent && action === 'opened';\n\nconst state = $getWorkflowStaticData('global');\nstate.githubDeliveries = state.githubDeliveries ?? {};\nconst now = Date.now();\nfor (const [deliveryKey, seenAt] of Object.entries(state.githubDeliveries)) {\n  if (now - Number(seenAt) > 7 * 24 * 60 * 60 * 1000) delete state.githubDeliveries[deliveryKey];\n}\nif (state.githubDeliveries[expected]) throw new Error('Duplicate GitHub delivery');\nstate.githubDeliveries[expected] = now;\n\nreturn [{\n  json: {\n    isValid: isGitHubIssueEvent,\n    shouldTriage,\n    action,\n    issue: issue ?? {},\n    repository: { full_name: expectedRepository },\n    sender: body.sender ?? {},\n    deliveryId\n  }\n}];"
       },
       "id": "2",
       "name": "Validate GitHub Event",

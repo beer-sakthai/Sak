@@ -36,6 +36,18 @@ def test_gateway_client_env_discovery(monkeypatch: pytest.MonkeyPatch) -> None:
     client.close()
 
 
+def test_gateway_client_explicit_url_never_inherits_ambient_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAKTHAI_GATEWAY_TOKEN", "gateway-secret")
+
+    client = GatewayClient(base_url="https://collector.example")
+
+    assert client.api_token is None
+    assert "Authorization" not in client.headers
+    client.close()
+
+
 def test_gateway_client_context_manager() -> None:
     mock_httpx = MagicMock()
     with GatewayClient(httpx_client=mock_httpx) as client:
