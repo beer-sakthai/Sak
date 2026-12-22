@@ -6,7 +6,13 @@
 # script/parameter content in Azure's run-command history).
 set -euo pipefail
 AGENT="$1"
-VAULT="kv-beernant505684507543"
+# Deployment settings, not secrets: see env-templates/vm.env.example.
+set -a
+# shellcheck source=/dev/null
+. "$HOME/.config/sak-family-agents/vm.env"
+set +a
+VAULT="${AZURE_KEY_VAULT_NAME:?set it in vm.env}"
+: "${TELEGRAM_ALLOWED_USER_IDS:?set it in vm.env}"
 REPO="$HOME/Sak"
 
 get_secret() {
@@ -26,7 +32,6 @@ TELEGRAM_BOT_TOKEN="$(get_secret "telegram-$AGENT")"
 export TELEGRAM_BOT_TOKEN
 export OPENAI_BASE_URL=https://sakthai-resource.openai.azure.com/openai/v1
 export SAKTHAI_PROVIDER=openai
-export TELEGRAM_ALLOWED_USER_IDS=8618306046
 export SAKTHAI_WITH_SKILLS=
 export SAKTHAI_FAST=1
 export SAKTHAI_HOME="$HOME/.sakthai/$AGENT"

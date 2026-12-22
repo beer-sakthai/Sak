@@ -753,6 +753,31 @@ every command it ran inherited it, alongside an allow-list that included
   `test_server.py::test_writes_are_refused_by_default` in the Teams service, and
   `memory_studio.test.tsx` in the dashboard.
 
+### 28. Group chats, shared mounts and unpinned downloads
+
+- **What was found and fixed:**
+  - The Telegram bot checked who asked but not where, so an allowed user's
+    answer could land in a group. It now ignores groups and channels.
+  - Each agent container mounted every persona's memory read-write. The unit
+    mounts only `~/.sakthai/<agent>` and points `SAKTHAI_HOME` at it.
+  - `sakthai-agent-run.sh` hardcoded the Key Vault name and the allowed user ID.
+    Both come from `~/.config/sak-family-agents/vm.env`.
+  - The Hugging Face webhook read and parsed the body before checking
+    `X-Webhook-Secret`, with no rate limit. The secret comes first now, then the
+    gateway's shared limit.
+  - The gateway's tool route skipped the schema check that `safe_call` does.
+  - The n8n triage comment posted model text, which the issue author can steer,
+    as raw Markdown. Mentions, links and formatting are neutralized.
+  - Workbench and training loads used `trust_remote_code=True`.
+  - CircleCI piped an unpinned installer into a shell, and the serving endpoint
+    used a `:latest` image.
+- **Prevention pattern:** check where a reply goes, not only who asked; mount
+  the one directory a service owns; authenticate before parsing; verify a
+  download's hash before running it.
+- **Regression tests:** `tests/test_security_audit_telegram.py`,
+  `tests/test_security_audit_gateway.py`,
+  `tests/test_security_audit_integrations.py`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |
