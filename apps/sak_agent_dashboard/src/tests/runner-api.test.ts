@@ -18,6 +18,7 @@ vi.mock("node:child_process", () => ({
   spawn: vi.fn(() => mockChild),
 }));
 
+import { spawn } from "node:child_process";
 import { POST as runnerPOST } from "@/app/api/gateway/runner/route";
 
 const RUNNER_SECRET = "secret-runner-pass-99";
@@ -28,6 +29,7 @@ const AUTH_HEADERS = {
 
 describe("POST /api/gateway/runner", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.stubEnv("SAKTHAI_RUNNER_SECRET", RUNNER_SECRET);
     vi.stubEnv("SAKTHAI_RUNNER_TOKEN", "");
     vi.stubEnv("SAKTHAI_API_TOKEN", "");
@@ -154,5 +156,94 @@ describe("POST /api/gateway/runner", () => {
     });
     const authRes = await runnerPOST(authReq);
     expect(authRes.status).toBe(200);
+  });
+
+  it("rejects tasks exceeding 16,000 characters with 400", async () => {
+    const req = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({
+        persona: "sakthai",
+        task: "x".repeat(16_001),
+      }),
+      headers: AUTH_HEADERS,
+    });
+    const res = await runnerPOST(req);
+    expect(res.status).toBe(400);
+    const data = await res.json();
+    expect(data.error).toMatch(/maximum length/i);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("passes '--' immediately before task to prevent CLI flag injection", async () => {
+    const req = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({
+        persona: "sakthai",
+        task: "--provider=ollama",
+      }),
+      headers: AUTH_HEADERS,
+    });
+    const res = await runnerPOST(req);
+    expect(res.status).toBe(200);
+
+    const mockedSpawn = vi.mocked(spawn);
+    expect(mockedSpawn).toHaveBeenCalledTimes(1);
+    const [cmd, args] = mockedSpawn.mock.calls[0];
+    expect(cmd).toBe("uv");
+    expect(args.slice(-2)).toEqual(["--", "--provider=ollama"]);
+  });
+
+  it("omits --model when model starts with '-' or exceeds 128 characters", async () => {
+    const evilReq = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({
+        persona: "sakthai",
+        task: "hello",
+        model: "--evil",
+      }),
+      headers: AUTH_HEADERS,
+    });
+    const evilRes = await runnerPOST(evilReq);
+    expect(evilRes.status).toBe(200);
+
+    const longReq = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({
+        persona: "sakthai",
+        task: "hello",
+        model: "a".repeat(129),
+      }),
+      headers: AUTH_HEADERS,
+    });
+    const longRes = await runnerPOST(longReq);
+    expect(longRes.status).toBe(200);
+
+    const validReq = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({
+        persona: "sakthai",
+        task: "hello",
+        model: "google/gemini-2.5-pro",
+      }),
+      headers: AUTH_HEADERS,
+    });
+    const validRes = await runnerPOST(validReq);
+    expect(validRes.status).toBe(200);
+
+    const mockedSpawn = vi.mocked(spawn);
+    expect(mockedSpawn).toHaveBeenCalledTimes(3);
+
+    const evilArgs = mockedSpawn.mock.calls[0][1];
+    expect(evilArgs).not.toContain("--model");
+    expect(evilArgs).not.toContain("--evil");
+
+    const longArgs = mockedSpawn.mock.calls[1][1];
+    expect(longArgs).not.toContain("--model");
+
+    const validArgs = mockedSpawn.mock.calls[2][1];
+    const modelIdx = validArgs.indexOf("--model");
+    expect(modelIdx).toBeGreaterThan(-1);
+    expect(validArgs[modelIdx + 1]).toBe("google/gemini-2.5-pro");
+    expect(validArgs.slice(-2)).toEqual(["--", "hello"]);
   });
 });

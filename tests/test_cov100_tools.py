@@ -291,3 +291,92 @@ def test_web_fetch_resilient_degraded_without_primary_error(
     assert is_error
     assert "status 503, circuit OPEN" in out
     assert "Circuit breaker is OPEN." in out
+
+
+# --- SEC-02: delegation hardening -------------------------------------------
+
+
+def test_delegate_to_persona_clamps_iterations_and_gates_allow_mcp(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """SEC-02: delegation clamps max_iterations to 1..12 and gates allow_mcp via env."""
+    captured: list[dict[str, Any]] = []
+
+    def _fake_run(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(text="ok", iterations=1, usage={"total_tokens": 10})
+
+    monkeypatch.setattr("sakthai.agent.coordinator.run_persona_task", _fake_run)
+    monkeypatch.delenv("SAKTHAI_DELEGATE_ALLOW_MCP", raising=False)
+
+    tools._delegate_to_persona(
+        {"persona": "sakjules", "task": "audit", "allow_mcp": True, "max_iterations": 999},
+        store,
+    )
+    assert captured[-1]["max_iterations"] == 12
+    assert captured[-1]["allow_mcp"] is False
+
+    tools._delegate_to_persona(
+        {"persona": "sakjules", "task": "audit", "max_iterations": 0},
+        store,
+    )
+    assert captured[-1]["max_iterations"] == 1
+
+    tools._delegate_to_persona(
+        {"persona": "sakjules", "task": "audit", "max_iterations": True},
+        store,
+    )
+    assert captured[-1]["max_iterations"] is None
+
+    tools._delegate_to_persona(
+        {"persona": "sakjules", "task": "audit", "max_iterations": "not-an-int"},
+        store,
+    )
+    assert captured[-1]["max_iterations"] is None
+
+    monkeypatch.setenv("SAKTHAI_DELEGATE_ALLOW_MCP", "yes")
+    tools._delegate_to_persona(
+        {"persona": "sakjules", "task": "audit", "allow_mcp": True, "max_iterations": 5},
+        store,
+    )
+    assert captured[-1]["max_iterations"] == 5
+    assert captured[-1]["allow_mcp"] is True
+
+
+def test_decompose_and_dispatch_clamps_iterations_and_redacts_secrets(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """SEC-02: decompose_and_dispatch clamps stage max_iterations and redacts child secrets."""
+    captured: list[dict[str, Any]] = []
+    leaked_secret = "sk-ant-api03-SuperSecretTokenValue1234567890"
+
+    def _fake_run(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(
+            text=f"Completed with token {leaked_secret}",
+            iterations=1,
+            usage={"total_tokens": 20},
+        )
+
+    monkeypatch.setattr("sakthai.agent.coordinator.run_persona_task", _fake_run)
+
+    raw = tools._decompose_and_dispatch(
+        {
+            "goal": "Ship feature",
+            "stages": [
+                {"stage": 1, "persona": "sakjules", "task": "run checks", "max_iterations": 500}
+            ],
+        },
+        store,
+    )
+    payload = json.loads(raw)
+    assert captured[0]["max_iterations"] == 12
+    assert leaked_secret not in payload["dispatched_stages"][0]["result_summary"]
+
+    fact = store.get_fact_by_key("delegation", "stage:1:sakjules")
+    assert fact is not None
+    assert leaked_secret not in fact.value
+
+    obs = store.top_observations(limit=5)
+    assert any("Delegation Result Stage 1 (sakjules):" in o.summary for o in obs)
+    assert all(leaked_secret not in o.summary for o in obs)

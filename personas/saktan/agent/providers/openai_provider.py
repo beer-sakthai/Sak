@@ -207,6 +207,24 @@ def _get_request_executor(
     raise AgentError(f"Unsupported client type: {type(client)}")
 
 
+def _parse_tool_arguments(fn_name: str, raw_args: Any) -> dict[str, Any]:
+    """Parse and validate tool-call arguments as a JSON object (dict)."""
+    if raw_args is None or raw_args == "":
+        return {}
+    if isinstance(raw_args, str):
+        try:
+            parsed = json.loads(raw_args)
+        except json.JSONDecodeError as exc:
+            raise AgentError(f"Malformed JSON arguments for tool {fn_name!r}: {exc}") from exc
+    else:
+        parsed = raw_args
+    if not isinstance(parsed, dict):
+        raise AgentError(
+            f"Tool {fn_name!r} arguments must be a JSON object, got {type(parsed).__name__}."
+        )
+    return dict(parsed)
+
+
 def _parse_tool_call(tc: dict[str, Any], iteration: int, idx: int) -> Block:
     """Parse a single OpenAI tool call into a Block."""
     fn = tc.get("function") or {}
@@ -214,17 +232,9 @@ def _parse_tool_call(tc: dict[str, Any], iteration: int, idx: int) -> Block:
     if not isinstance(fn_name, str):
         fn_name = ""
 
-    fn_args_raw = fn.get("arguments") or "{}"
-    if isinstance(fn_args_raw, str):
-        try:
-            fn_args = json.loads(fn_args_raw)
-        except Exception:
-            fn_args = {}
-    else:
-        fn_args = fn_args_raw
-
+    fn_args = _parse_tool_arguments(fn_name, fn.get("arguments"))
     tool_id = tc.get("id") or f"call_{fn_name}_{iteration}_{idx}"
-    return Block("tool_use", id=tool_id, name=fn_name, input=dict(fn_args or {}))
+    return Block("tool_use", id=tool_id, name=fn_name, input=fn_args)
 
 
 def _parse_openai_response(data: dict[str, Any], iteration: int) -> Response:
@@ -342,18 +352,11 @@ def _parse_responses_payload(data: dict[str, Any], iteration: int) -> Response:
         elif itype == "function_call":
             has_tool_call = True
             fn_name = str(item.get("name") or "")
-            raw_args = item.get("arguments") or "{}"
-            if isinstance(raw_args, str):
-                try:
-                    fn_args = json.loads(raw_args)
-                except Exception:
-                    fn_args = {}
-            else:
-                fn_args = raw_args
+            fn_args = _parse_tool_arguments(fn_name, item.get("arguments"))
             call_id = str(
                 item.get("call_id") or item.get("id") or f"call_{fn_name}_{iteration}_{idx}"
             )
-            blocks.append(Block("tool_use", id=call_id, name=fn_name, input=dict(fn_args or {})))
+            blocks.append(Block("tool_use", id=call_id, name=fn_name, input=fn_args))
 
     if not blocks and isinstance(data.get("output_text"), str) and data["output_text"]:
         blocks.append(Block("text", text=data["output_text"]))

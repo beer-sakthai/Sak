@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from ..config import egress_host_allowed, register_secret, sakthai_home
+from ..config import egress_host_allowed, redact_secrets, register_secret, sakthai_home
 from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
@@ -1273,6 +1273,18 @@ def _family_search(args: dict[str, Any], store: MemoryStore) -> str:
     return "\n".join(lines)
 
 
+_DELEGATE_MAX_ITERATIONS_MIN = 1
+_DELEGATE_MAX_ITERATIONS_MAX = 12
+
+
+def _clamp_delegation_iterations(raw: Any) -> int | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    with contextlib.suppress(TypeError, ValueError):
+        return max(_DELEGATE_MAX_ITERATIONS_MIN, min(_DELEGATE_MAX_ITERATIONS_MAX, int(raw)))
+    return None
+
+
 def _delegate_to_persona(args: dict[str, Any], store: MemoryStore) -> str:
     from .coordinator import run_persona_task
 
@@ -1286,13 +1298,7 @@ def _delegate_to_persona(args: dict[str, Any], store: MemoryStore) -> str:
     with_skills = args.get("with_skills")
     resolved_skills = tuple(with_skills) if isinstance(with_skills, list) else ()
 
-    max_iter = args.get("max_iterations")
-    resolved_iter = None
-    if max_iter is not None:
-        import contextlib
-
-        with contextlib.suppress(TypeError, ValueError):
-            resolved_iter = int(max_iter)
+    resolved_iter = _clamp_delegation_iterations(args.get("max_iterations"))
 
     kwargs: dict[str, Any] = {
         "persona": persona.strip().lower(),
@@ -1301,7 +1307,13 @@ def _delegate_to_persona(args: dict[str, Any], store: MemoryStore) -> str:
         "max_iterations": resolved_iter,
     }
     if "allow_mcp" in args:
-        kwargs["allow_mcp"] = bool(args["allow_mcp"])
+        allow_mcp_opt_in = os.environ.get("SAKTHAI_DELEGATE_ALLOW_MCP", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+        kwargs["allow_mcp"] = bool(args["allow_mcp"]) and allow_mcp_opt_in
 
     result = run_persona_task(**kwargs)
     return (
@@ -1332,7 +1344,7 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
                         "persona": p,
                         "task": str(s["task"]).strip(),
                         "skills": list(s.get("skills", [])),
-                        "max_iterations": s.get("max_iterations"),
+                        "max_iterations": _clamp_delegation_iterations(s.get("max_iterations")),
                     }
                 )
 
@@ -1526,21 +1538,22 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
             with_skills=skills,
             max_iterations=max_iter,
         )
+        safe_text = redact_secrets(res.text or "")
         stage_record = {
             "stage": s["stage"],
             "persona": p,
             "task": t,
             "iterations": res.iterations,
             "tokens": res.usage.get("total_tokens", 0),
-            "result_summary": res.text[:200] if res.text else "",
+            "result_summary": safe_text[:200],
         }
         dispatched_results.append(stage_record)
         store.add_observation(
-            summary=f"Delegation Result Stage {s['stage']} ({p}): {res.text[:120]}",
+            summary=f"Delegation Result Stage {s['stage']} ({p}): {safe_text[:120]}",
             weight=0.85,
         )
         store.add_fact(
-            value=res.text[:500],
+            value=safe_text[:500],
             kind="delegation",
             key=f"stage:{s['stage']}:{p}",
             tags=["delegation", "delegation-result", p],

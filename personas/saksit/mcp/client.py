@@ -23,12 +23,14 @@ import queue
 import re
 import subprocess
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from .. import config
 from ..agent.tools import Tool
 from ..memory.store import MemoryStore
+from ..netsafe import DEFAULT_MAX_BYTES, assert_public_http_url
 from . import protocol
 
 logger = logging.getLogger(__name__)
@@ -349,6 +351,8 @@ class StdioMCPClient:
         # Bounded circular buffer for child process stderr diagnostics.
         self._stderr_lines: collections.deque[str] = collections.deque(maxlen=100)
         self._stderr_thread: threading.Thread | None = None
+        # Serialize concurrent JSON-RPC request/response cycles on stdio.
+        self._io_lock = threading.Lock()
 
     # -- lifecycle --------------------------------------------------------
 
@@ -373,23 +377,28 @@ class StdioMCPClient:
         self._start_reader_thread()
         self._start_stderr_thread()
 
-        init = self._request(
-            "initialize",
-            {
-                "protocolVersion": PROTOCOL_VERSION,
-                "capabilities": {},
-                "clientInfo": {"name": CLIENT_NAME, "version": "1"},
-            },
-        )
-        if "error" in init:
-            self.close()
-            tail = self.get_stderr_tail()
-            stderr_info = f"\n[stderr]:\n{tail}" if tail else ""
-            raise MCPClientError(f"{self.name}: initialize failed: {init['error']}{stderr_info}")
-        self._protocol_version, self._server_capabilities = _read_handshake(init, self.name)
-        self._notify("notifications/initialized")
+        try:
+            init = self._request(
+                "initialize",
+                {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {},
+                    "clientInfo": {"name": CLIENT_NAME, "version": "1"},
+                },
+            )
+            if "error" in init:
+                tail = self.get_stderr_tail()
+                stderr_info = f"\n[stderr]:\n{tail}" if tail else ""
+                raise MCPClientError(
+                    f"{self.name}: initialize failed: {init['error']}{stderr_info}"
+                )
+            self._protocol_version, self._server_capabilities = _read_handshake(init, self.name)
+            self._notify("notifications/initialized")
 
-        self._remote_tools = self._fetch_tools_if_supported()
+            self._remote_tools = self._fetch_tools_if_supported()
+        except Exception:
+            self.close()
+            raise
         logger.info("MCP server %r ready with %d tool(s)", self.name, len(self._remote_tools))
         return self
 
@@ -481,6 +490,8 @@ class StdioMCPClient:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    proc.wait(timeout=2)
         # The readers now see EOF and exit. A stream whose reader is still blocked
         # (a grandchild of the server holds the pipe open) is left to the daemon
         # thread: closing it would block on the same lock.
@@ -599,20 +610,32 @@ class StdioMCPClient:
         self._send(message)
 
     def _request(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        req_id = self._next_id()
-        message: dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
-        if params is not None:
-            message["params"] = params
-        self._send(message)
-        try:
-            return self._read_response(req_id)
-        except MCPClientError:
-            self.cancel_request(req_id)
-            raise
+        with self._io_lock:
+            req_id = self._next_id()
+            message: dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
+            if params is not None:
+                message["params"] = params
+            self._send(message)
+            try:
+                return self._read_response(req_id)
+            except MCPClientError:
+                self.cancel_request(req_id)
+                raise
 
     def _read_response(self, req_id: int) -> dict[str, Any]:
+        deadline = time.monotonic() + self._timeout
         while True:
-            line = self._readline()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                tail = self.get_stderr_tail()
+                stderr_info = f"\n[stderr]:\n{tail}" if tail else ""
+                raise MCPClientError(
+                    f"{self.name}: timed out after {self._timeout}s waiting for reply{stderr_info}"
+                )
+            try:
+                line = self._readline(timeout=remaining)
+            except TypeError:
+                line = self._readline()
             if line is None:
                 tail = self.get_stderr_tail()
                 stderr_info = f"\n[stderr]:\n{tail}" if tail else ""
@@ -628,17 +651,18 @@ class StdioMCPClient:
                 return message
             # else: a notification or an unrelated id — keep reading
 
-    def _readline(self) -> str | None:
+    def _readline(self, timeout: float | None = None) -> str | None:
         """Return the next line from the server, or ``None`` on EOF.
 
-        Blocks up to ``self._timeout`` seconds. Raises :exc:`MCPClientError` if
-        the server does not respond in time. Works on all platforms (unlike
-        ``select`` on pipes, which is POSIX-only).
+        Blocks up to ``timeout`` (defaulting to ``self._timeout``) seconds.
+        Raises :exc:`MCPClientError` if the server does not respond in time.
+        Works on all platforms (unlike ``select`` on pipes, which is POSIX-only).
         """
         if self._proc is None:
             raise MCPClientError(f"{self.name}: server is not running")
+        wait_timeout = self._timeout if timeout is None else timeout
         try:
-            item = self._line_queue.get(timeout=self._timeout)
+            item = self._line_queue.get(timeout=wait_timeout)
         except queue.Empty:
             tail = self.get_stderr_tail()
             stderr_info = f"\n[stderr]:\n{tail}" if tail else ""
@@ -684,6 +708,18 @@ def _parse_sse_response(text: str, req_id: object) -> dict[str, Any]:
     return last
 
 
+def _allow_private_remote_mcp(explicit: bool | None) -> bool:
+    """Whether loopback/private remote MCP URLs are explicitly allowed."""
+    if explicit is not None:
+        return explicit
+    return os.environ.get("SAKTHAI_MCP_ALLOW_PRIVATE", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 class RemoteMCPClient:
     """Minimal remote MCP client over HTTP POST (plain JSON or Streamable HTTP).
 
@@ -700,6 +736,7 @@ class RemoteMCPClient:
         name: str = "remote",
         headers: Mapping[str, str] | None = None,
         timeout: float | None = None,
+        allow_private: bool | None = None,
     ) -> None:
         self.url = url.rstrip("/")
         self.name = name
@@ -708,6 +745,7 @@ class RemoteMCPClient:
         # DEFAULT_TIMEOUT is bound at import, so reading it here meant this
         # client alone ignored SAKTHAI_MCP_TIMEOUT.
         self._timeout = config.mcp_timeout() if timeout is None else timeout
+        self._allow_private = allow_private
         self._remote_tools: list[dict[str, Any]] = []
         self._id = 0
         self._initialized = False
@@ -887,6 +925,12 @@ class RemoteMCPClient:
 
         if not self.url.startswith(("http://", "https://")):
             raise MCPClientError(f"{self.name}: URL must start with http:// or https://")
+        try:
+            assert_public_http_url(
+                self.url, allow_private=_allow_private_remote_mcp(self._allow_private)
+            )
+        except (ValueError, PermissionError) as exc:
+            raise MCPClientError(f"{self.name}: unsafe remote MCP URL: {exc}") from exc
 
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         session = {_SESSION_HEADER: self._session_id} if self._session_id else {}
@@ -909,7 +953,14 @@ class RemoteMCPClient:
         try:
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:  # nosec B310
                 self._session_id = resp.headers.get(_SESSION_HEADER) or self._session_id
-                resp_bytes = resp.read()
+                try:
+                    resp_bytes = resp.read(DEFAULT_MAX_BYTES + 1)
+                except TypeError:
+                    resp_bytes = resp.read()
+                if len(resp_bytes) > DEFAULT_MAX_BYTES:
+                    raise MCPClientError(
+                        f"{self.name}: response exceeded {DEFAULT_MAX_BYTES} bytes"
+                    )
                 if not resp_bytes:
                     return {}
                 text = resp_bytes.decode("utf-8")

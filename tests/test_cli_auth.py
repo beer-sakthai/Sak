@@ -561,17 +561,17 @@ def test_codex_responses_edge_cases_and_setup_unlink_rollback(
     assert json.loads(inp[1]["output"]) == {"a": 1}
 
     # _parse_responses_payload: invalid tool JSON args, output_text fallback, max_output_tokens, empty error
-    parsed_bad_args = openai_provider._parse_responses_payload(
-        {
-            "output": [
-                "not-a-dict",
-                {"type": "function_call", "call_id": "c1", "name": "fn", "arguments": "{bad"},
-            ],
-            "usage": {"input_tokens": 1, "output_tokens": 1},
-        },
-        0,
-    )
-    assert parsed_bad_args.content[0].input == {}
+    with pytest.raises(AgentError, match="Malformed JSON arguments"):
+        openai_provider._parse_responses_payload(
+            {
+                "output": [
+                    "not-a-dict",
+                    {"type": "function_call", "call_id": "c1", "name": "fn", "arguments": "{bad"},
+                ],
+                "usage": {"input_tokens": 1, "output_tokens": 1},
+            },
+            0,
+        )
 
     parsed_max = openai_provider._parse_responses_payload(
         {

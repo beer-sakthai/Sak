@@ -147,9 +147,24 @@ def validate_batch(batch_size: int, gradient_accumulation: int, generations: int
     return effective_batch
 
 
+COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+
+
+def validate_revision(revision: str | None) -> str:
+    """Validate that a Hugging Face model revision is a 40-char hexadecimal commit SHA."""
+    if not revision or not COMMIT_SHA_RE.fullmatch(revision):
+        raise ValueError("revision must be a 40-character hexadecimal commit SHA")
+    return revision
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--revision",
+        default=os.environ.get("MODEL_REVISION"),
+        help="Immutable 40-char hex commit SHA for --model (or set MODEL_REVISION)",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("grpo_outputs"))
     parser.add_argument("--max-steps", type=int, default=20, help="Start small; increase only after eval")
     parser.add_argument("--dataset-limit", type=int, default=64, help="Small smoke-sized GSM8K subset by default")
@@ -169,6 +184,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
+    try:
+        model_revision = validate_revision(args.revision)
+    except ValueError as exc:
+        raise SystemExit(f"--revision (or MODEL_REVISION) error: {exc}") from exc
     validate_batch(args.batch_size, args.gradient_accumulation, args.num_generations)
     if args.max_steps < 1 or args.dataset_limit < 1:
         raise SystemExit("--max-steps and --dataset-limit must be positive")
@@ -200,6 +219,7 @@ def main() -> None:
     dataset = prepare_gsm8k(args.dataset_limit)
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=args.model,
+        revision=model_revision,
         max_seq_length=args.max_prompt_length + args.max_completion_length,
         load_in_4bit=True,
         fast_inference=True,
