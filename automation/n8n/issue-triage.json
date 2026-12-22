@@ -63,7 +63,7 @@
         "operation": "incr",
         "key": "={{ 'github-triage:payload:' + $('Validate GitHub Event').first().json.webhookFingerprint }}",
         "expire": true,
-        "ttl": 7200
+        "ttl": 600
       },
       "id": "11",
       "name": "Claim Payload",
@@ -259,6 +259,7 @@
       "name": "Load Recent Triage Comments",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "alwaysOutputData": true,
       "onError": "continueErrorOutput",
       "position": [2400, 220]
     },

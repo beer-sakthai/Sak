@@ -10,7 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_claude_workflow_only_runs_for_trusted_authors_and_reads_the_request() -> None:
+def test_claude_mention_workflow_only_runs_for_trusted_authors_and_reads_the_request() -> None:
     workflow = (ROOT / ".github/workflows/claude.yml").read_text(encoding="utf-8")
 
     assert "github.event.comment.author_association" in workflow
@@ -77,7 +77,7 @@ def test_n8n_webhook_verifies_github_signature_repository_and_delivery_replay() 
     assert all(
         redis_nodes[name]["parameters"]["operation"] == "incr" for name in ("Claim Payload",)
     )
-    assert redis_nodes["Claim Payload"]["parameters"]["ttl"] == 7200
+    assert redis_nodes["Claim Payload"]["parameters"]["ttl"] == 600
     assert (
         "sak-triage:${"
         in next(node for node in export["nodes"] if node["name"] == "Post Triage Comment")[

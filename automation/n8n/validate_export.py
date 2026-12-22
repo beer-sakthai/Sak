@@ -58,7 +58,7 @@ for node_name in ("Claim Payload",):
     assert node["type"] == "n8n-nodes-base.redis"
     assert node["parameters"]["operation"] == "incr"
     assert node["parameters"]["expire"] is True
-    assert node["parameters"]["ttl"] == 7200
+    assert node["parameters"]["ttl"] == 600
 
 for node_name in ("Mark Payload Complete", "Refresh Payload Complete"):
     node = next(node for node in nodes if node["name"] == node_name)

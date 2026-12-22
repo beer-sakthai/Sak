@@ -180,6 +180,19 @@ def test_n8n_webhook_uses_atomic_redis_claims_and_completion_markers() -> None:
     assert "Validate GitHub Event" in _node("Classify Issue with AI")["parameters"]["jsonBody"]
 
 
+def test_n8n_new_issue_without_comments_still_gets_one() -> None:
+    """n8n drops an empty list, so without this the flow would stop at the lookup."""
+    assert _node("Load Recent Triage Comments")["alwaysOutputData"] is True
+
+
+def test_n8n_claim_outlives_a_run_but_not_by_hours() -> None:
+    """A failed run keeps its claim, so the expiry decides when a redelivery works."""
+    nodes = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))["nodes"]
+    requests = [n for n in nodes if n["type"] == "n8n-nodes-base.httpRequest"]
+    slowest_run = sum(n["parameters"]["options"]["timeout"] for n in requests) / 1000
+    assert 2 * slowest_run < _node("Claim Payload")["parameters"]["ttl"] <= 900
+
+
 @needs_node
 def test_n8n_classifier_reads_the_issue_not_the_redis_reply() -> None:
     """The node before it is Redis, so ``$json`` holds only the claim counter."""
