@@ -84,8 +84,15 @@ def test_mcp_tool_to_sakthai_tool_non_dict_schema_defaults() -> None:
         prefix="ext_",
     )
     assert tool.name == "ext_ping"
+    assert tool.requires_confirmation is True
     assert tool.input_schema == {"type": "object", "properties": {}}
     assert tool.handler({"x": 1}, None) == "ping:{'x': 1}"  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad_name", ["", "../bad", "bad name", "a" * 65, "cmd;rm"])
+def test_mcp_tool_to_sakthai_tool_rejects_unsafe_name(bad_name: str) -> None:
+    with pytest.raises(ValueError, match="Unsafe MCP tool name"):
+        mcp_client.mcp_tool_to_sakthai_tool({"name": bad_name}, lambda _n, _a: "ok")
 
 
 def test_paginate_tools_skips_non_list_tools_field() -> None:

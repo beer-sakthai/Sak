@@ -559,8 +559,10 @@ def run_device_code_oauth_flow(
     if on_user_code is not None:
         on_user_code(verification_uri, user_code)
     if open_browser and verification_uri:
-        with contextlib.suppress(Exception):
-            webbrowser.open(verification_uri)
+        parsed_uri = urllib.parse.urlparse(verification_uri)
+        if parsed_uri.scheme in ("https", "http"):
+            with contextlib.suppress(Exception):
+                webbrowser.open(verification_uri)
 
     while time.monotonic() < deadline:
         sleep_fn(interval)

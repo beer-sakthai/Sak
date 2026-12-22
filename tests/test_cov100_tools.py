@@ -380,3 +380,58 @@ def test_decompose_and_dispatch_clamps_iterations_and_redacts_secrets(
     obs = store.top_observations(limit=5)
     assert any("Delegation Result Stage 1 (sakjules):" in o.summary for o in obs)
     assert all(leaked_secret not in o.summary for o in obs)
+
+
+# --- SEC-14: _generate_model_card_assets traversal & SVG escaping -----------
+
+
+@pytest.mark.parametrize("bad_model_id", ["..", "../escape", "org/../escape", r"..\escape"])
+def test_generate_model_card_assets_rejects_dotdot_model_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore, bad_model_id: str
+) -> None:
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    with pytest.raises(ValueError, match="Invalid model_id"):
+        tools._generate_model_card_assets({"model_id": bad_model_id}, store)
+
+
+def test_generate_model_card_assets_rejects_symlink_escape_and_root_collision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    assets_root = tmp_path / "assets"
+    assets_root.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    (assets_root / "escape_link").symlink_to(outside)
+    with pytest.raises(ValueError, match="Invalid model_id"):
+        tools._generate_model_card_assets({"model_id": "escape_link"}, store)
+
+    (assets_root / "self_link").symlink_to(assets_root)
+    with pytest.raises(ValueError, match="Invalid model_id"):
+        tools._generate_model_card_assets({"model_id": "self_link"}, store)
+
+
+def test_generate_model_card_assets_escapes_svg_and_sanitizes_slug(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+    raw = tools._generate_model_card_assets(
+        {
+            "model_id": "<script>x</script>",
+            "task_type": 'text & "gen" <img/>',
+        },
+        store,
+    )
+    payload = json.loads(raw)
+    banner_path = Path(payload["banner_svg_path"])
+    assert banner_path.resolve().is_relative_to((tmp_path / "assets").resolve())
+    svg = banner_path.read_text(encoding="utf-8")
+    assert "<script>" not in svg
+    assert "<img/>" not in svg
+    assert "&lt;script&gt;x&lt;/script&gt;" in svg
+    assert "text &amp; &quot;gen&quot; &lt;img/&gt;" in svg
+
+    # Dots-only slug falls back cleanly to "model" inside assets root.
+    fallback = json.loads(tools._generate_model_card_assets({"model_id": "..."}, store))
+    assert Path(fallback["banner_svg_path"]).parent == (tmp_path / "assets" / "model").resolve()

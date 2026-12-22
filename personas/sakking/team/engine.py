@@ -10,11 +10,21 @@ from pathlib import Path
 from typing import Any
 
 from ..agent.coordinator import run_persona_task
-from ..memory.store import MemoryStore
+from ..memory.store import MemoryStore, strip_untrusted_markers
 from .builtin_pipelines import BUILTIN_PIPELINES
 from .models import PipelineDefinition, PipelineResult, PipelineStep, StepResult
 
 logger = logging.getLogger(__name__)
+
+
+def _wrap_step_output(output: str, *, step_name: str, persona: str) -> str:
+    """Frame upstream step output as untrusted data before downstream interpolation."""
+    cleaned = strip_untrusted_markers(output)
+    return (
+        f"⚠️ BEGIN UNTRUSTED DATA (step={step_name}, persona={persona})\n"
+        f"{cleaned}\n"
+        "⚠️ END UNTRUSTED DATA"
+    )
 
 
 def list_builtin_pipelines() -> dict[str, PipelineDefinition]:
@@ -195,7 +205,9 @@ def run_pipeline(
                     is_error=False,
                 )
                 if step.output_key:
-                    context[step.output_key] = agent_res.text
+                    context[step.output_key] = _wrap_step_output(
+                        agent_res.text, step_name=step.name, persona=step.persona
+                    )
 
             except Exception as exc:  # noqa: BLE001
                 duration = time.time() - step_start
@@ -212,7 +224,9 @@ def run_pipeline(
                     error_message=str(exc),
                 )
                 if step.output_key:
-                    context[step.output_key] = f"ERROR: {exc}"
+                    context[step.output_key] = _wrap_step_output(
+                        f"ERROR: {exc}", step_name=step.name, persona=step.persona
+                    )
 
             step_results.append(step_res)
             if on_step_complete:
@@ -285,7 +299,9 @@ def run_pipeline(
                 step_tokens = step_res.usage.get("total_tokens", 0)
                 total_tokens += step_tokens
                 if step_item.output_key:
-                    context[step_item.output_key] = out_text
+                    context[step_item.output_key] = _wrap_step_output(
+                        out_text, step_name=step_item.name, persona=step_item.persona
+                    )
                 step_results.append(step_res)
                 if on_step_complete:
                     on_step_complete(step_res, global_step_idx + idx_offset, total_steps)

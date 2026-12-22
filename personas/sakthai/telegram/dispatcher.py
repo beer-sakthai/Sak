@@ -126,7 +126,9 @@ def dispatch_social_post(
                 else:
                     errors["telegram"] = f"HTTP {resp.status_code}: {resp.text}"
             except Exception as exc:
-                errors["telegram"] = str(exc)
+                from ..config import redact_secrets
+
+                errors["telegram"] = redact_secrets(str(exc).replace(token, "[REDACTED]"))
 
     if "discord" in target_channels:
         webhook_url = discord_webhook_url or os.environ.get("DISCORD_ANNOUNCEMENT_WEBHOOK_URL", "")
@@ -140,7 +142,9 @@ def dispatch_social_post(
                 else:
                     errors["discord"] = f"HTTP {resp.status_code}: {resp.text}"
             except Exception as exc:
-                errors["discord"] = str(exc)
+                from ..config import redact_secrets
+
+                errors["discord"] = redact_secrets(str(exc).replace(webhook_url, "[REDACTED]"))
 
     success = len(errors) == 0 and len(dispatched) == len(target_channels)
     return DispatchResult(

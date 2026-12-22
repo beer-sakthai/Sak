@@ -75,12 +75,13 @@ def test_an_unknown_session_is_404(store: MemoryStore, sessions: MCPSessionStore
     assert result.payload["error"] == "session_not_found"
 
 
-def test_a_request_without_a_session_header_is_served(
+def test_a_request_without_a_session_header_is_404(
     store: MemoryStore, sessions: MCPSessionStore
 ) -> None:
-    """Sessions are optional for a server that keeps no state between calls."""
+    """Non-initialize calls without Mcp-Session-Id must be rejected with 404."""
     result = handle_http({"jsonrpc": "2.0", "id": 2, "method": "ping"}, store, sessions=sessions)
-    assert result.status == 200
+    assert result.status == 404
+    assert result.payload["error"] == "session_not_found"
 
 
 def test_delete_terminates_a_session(store: MemoryStore, sessions: MCPSessionStore) -> None:
@@ -98,6 +99,14 @@ def test_delete_without_a_session_header_is_400(sessions: MCPSessionStore) -> No
     result = handle_http_delete(None, sessions=sessions)
     assert result.status == 400
     assert result.payload["error"] == "missing_session"
+
+
+def test_delete_with_foreign_origin_is_403(store: MemoryStore, sessions: MCPSessionStore) -> None:
+    session_id = _init(store, sessions)
+    result = handle_http_delete(session_id, sessions=sessions, origin="https://evil.example")
+    assert result.status == 403
+    assert result.payload["error"] == "forbidden"
+    assert len(sessions) == 1  # session not terminated by cross-origin request
 
 
 # --- the session store ------------------------------------------------------
@@ -260,8 +269,12 @@ def test_a_filtered_tool_is_not_listed_over_http(
     store: MemoryStore, sessions: MCPSessionStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", raising=False)
+    session_id = _init(store, sessions)
     result = handle_http(
-        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, store, sessions=sessions
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        store,
+        sessions=sessions,
+        session_id=session_id,
     )
     assert "run_command" not in {t["name"] for t in result.payload["result"]["tools"]}
 
@@ -270,6 +283,7 @@ def test_a_filtered_tool_cannot_be_called_over_http(
     store: MemoryStore, sessions: MCPSessionStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("SAKTHAI_MCP_HTTP_WRITE_ALLOW", raising=False)
+    session_id = _init(store, sessions)
     result = handle_http(
         {
             "jsonrpc": "2.0",
@@ -279,6 +293,7 @@ def test_a_filtered_tool_cannot_be_called_over_http(
         },
         store,
         sessions=sessions,
+        session_id=session_id,
     )
     assert result.payload["result"]["isError"] is True
     assert "Unknown tool" in result.payload["result"]["content"][0]["text"]
@@ -290,8 +305,12 @@ def test_a_filtered_tool_cannot_be_called_over_http(
 def test_a_notification_earns_202_with_no_body(
     store: MemoryStore, sessions: MCPSessionStore
 ) -> None:
+    session_id = _init(store, sessions)
     result = handle_http(
-        {"jsonrpc": "2.0", "method": "notifications/initialized"}, store, sessions=sessions
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        store,
+        sessions=sessions,
+        session_id=session_id,
     )
     assert result.status == 202
     assert result.payload is None
@@ -299,6 +318,7 @@ def test_a_notification_earns_202_with_no_body(
 
 def test_a_batch_returns_a_list(store: MemoryStore, sessions: MCPSessionStore) -> None:
     """Revisions before 2025-06-18 permit JSON-RPC batching."""
+    session_id = _init(store, sessions)
     result = handle_http(
         [
             {"jsonrpc": "2.0", "id": 1, "method": "ping"},
@@ -306,6 +326,7 @@ def test_a_batch_returns_a_list(store: MemoryStore, sessions: MCPSessionStore) -
         ],
         store,
         sessions=sessions,
+        session_id=session_id,
     )
     assert result.status == 200
     assert isinstance(result.payload, list)
@@ -313,8 +334,12 @@ def test_a_batch_returns_a_list(store: MemoryStore, sessions: MCPSessionStore) -
 
 
 def test_a_batch_of_notifications_earns_202(store: MemoryStore, sessions: MCPSessionStore) -> None:
+    session_id = _init(store, sessions)
     result = handle_http(
-        [{"jsonrpc": "2.0", "method": "notifications/initialized"}], store, sessions=sessions
+        [{"jsonrpc": "2.0", "method": "notifications/initialized"}],
+        store,
+        sessions=sessions,
+        session_id=session_id,
     )
     assert result.status == 202
 
@@ -324,14 +349,31 @@ def test_an_empty_batch_is_400(store: MemoryStore, sessions: MCPSessionStore) ->
     assert result.status == 400
 
 
+def test_an_oversized_batch_is_400(store: MemoryStore, sessions: MCPSessionStore) -> None:
+    from sakthai.mcp.http import MAX_BATCH_SIZE
+
+    session_id = _init(store, sessions)
+    oversized = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(MAX_BATCH_SIZE + 1)]
+    result = handle_http(oversized, store, sessions=sessions, session_id=session_id)
+    assert result.status == 400
+    assert result.payload["error"]["code"] == -32600
+
+
 def test_a_single_message_returns_an_object_not_a_list(
     store: MemoryStore, sessions: MCPSessionStore
 ) -> None:
-    result = handle_http({"jsonrpc": "2.0", "id": 1, "method": "ping"}, store, sessions=sessions)
+    session_id = _init(store, sessions)
+    result = handle_http(
+        {"jsonrpc": "2.0", "id": 1, "method": "ping"},
+        store,
+        sessions=sessions,
+        session_id=session_id,
+    )
     assert isinstance(result.payload, dict)
 
 
 def test_garbage_gets_a_jsonrpc_error(store: MemoryStore, sessions: MCPSessionStore) -> None:
-    result = handle_http("not a message", store, sessions=sessions)
+    session_id = _init(store, sessions)
+    result = handle_http("not a message", store, sessions=sessions, session_id=session_id)
     assert result.status == 200
     assert result.payload["error"]["code"] == -32600

@@ -17,6 +17,7 @@ from typing import Any
 from ..client.gateway import GatewayClient
 from ..gateway.router import GatewayRouter
 from .builtin_pipelines import BUILTIN_PIPELINES
+from .engine import _wrap_step_output
 from .models import PipelineDefinition
 
 logger = logging.getLogger(__name__)
@@ -128,7 +129,9 @@ class GatewayTeamOrchestrator:
                     dispatch_mode = "local-gateway"
 
                 elapsed_ms = round((time.perf_counter() - step_start) * 1000.0, 2)
-                context[step.output_key] = output_text
+                context[step.output_key] = _wrap_step_output(
+                    output_text, step_name=step.name, persona=step.persona
+                )
                 step_results.append(
                     {
                         "index": idx,
@@ -325,7 +328,9 @@ class GatewayTeamOrchestrator:
                         output_text = str(res)
 
                 elapsed_ms = round((time.perf_counter() - step_start) * 1000.0, 2)
-                context[step.output_key] = output_text
+                context[step.output_key] = _wrap_step_output(
+                    output_text, step_name=step.name, persona=step.persona
+                )
                 step_result = {
                     "index": idx,
                     "step": step.name,

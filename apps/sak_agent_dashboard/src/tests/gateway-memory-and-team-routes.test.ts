@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getGatewayMemory } from "@/app/api/gateway/memory/route";
+import { POST as postGatewayMemoryEdit } from "@/app/api/gateway/memory/edit/route";
 import { GET as getGatewayTeam, POST as postGatewayTeam } from "@/app/api/gateway/team/route";
 
 describe("gateway memory and team proxy routes", () => {
@@ -186,4 +187,69 @@ describe("gateway memory and team proxy routes", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("redacts AIza, AKIA, Bearer tokens, and configured runtime secret env vars in POST /api/gateway/memory/edit", async () => {
+    vi.stubEnv("SAKTHAI_GATEWAY_URL", "http://127.0.0.1:8123");
+    vi.stubEnv("SAKTHAI_GATEWAY_TOKEN", "rand_gw_9f8e7d6c5b4a3210");
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", "rand_dash_112233445566");
+    vi.stubEnv("SAKTHAI_RUNNER_SECRET", "rand_run_sec_aabbccdd");
+    vi.stubEnv("SAKTHAI_RUNNER_TOKEN", "rand_run_tok_eeff0011");
+    vi.stubEnv("FIGMA_ACCESS_TOKEN", "figd_access_9988776655");
+    vi.stubEnv("FIGMA_TOKEN", "figd_plain_4433221100");
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const leakedSecrets = [
+      "AIzaSyD1234567890abcdefghijklmnopqrst",
+      "AKIAIOSFODNN7EXAMPLE",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.sig",
+      "rand_gw_9f8e7d6c5b4a3210",
+      "rand_dash_112233445566",
+      "rand_run_sec_aabbccdd",
+      "rand_run_tok_eeff0011",
+      "figd_access_9988776655",
+      "figd_plain_4433221100",
+    ];
+
+    const res = await postGatewayMemoryEdit(
+      new NextRequest("http://localhost/api/gateway/memory/edit", {
+        method: "POST",
+        body: JSON.stringify({
+          id: 42,
+          persona: "sakthai",
+          key: "k-rand_dash_112233445566",
+          value: [
+            `google=${leakedSecrets[0]}`,
+            `aws=${leakedSecrets[1]}`,
+            `auth=Bearer ${leakedSecrets[2]}`,
+            `gw=${leakedSecrets[3]}`,
+            `dash=${leakedSecrets[4]}`,
+            `rsec=${leakedSecrets[5]}`,
+            `rtok=${leakedSecrets[6]}`,
+            `fig1=${leakedSecrets[7]}`,
+            `fig2=${leakedSecrets[8]}`,
+          ].join(" "),
+          tags: [`tag-${leakedSecrets[7]}`],
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [, init] = fetchSpy.mock.calls[0];
+    const forwardedBody = String(init?.body ?? "");
+    for (const secret of leakedSecrets) {
+      expect(forwardedBody).not.toContain(secret);
+    }
+    const parsed = JSON.parse(forwardedBody);
+    expect(parsed.value).toContain("[REDACTED_API_KEY]");
+    expect(parsed.value).toContain("[REDACTED_AWS_KEY]");
+    expect(parsed.value).toContain("Bearer [REDACTED_TOKEN]");
+    expect(parsed.key).toBe("k-[REDACTED_TOKEN]");
+    expect(parsed.tags).toEqual(["tag-[REDACTED_TOKEN]"]);
+  });
 });

@@ -17,11 +17,34 @@ const ALLOWED_PERSONAS = [
 
 type AllowedPersona = (typeof ALLOWED_PERSONAS)[number];
 
+const RUNTIME_SECRET_ENV_VARS = [
+  "SAKTHAI_GATEWAY_TOKEN",
+  "SAKTHAI_DASHBOARD_TOKEN",
+  "SAKTHAI_RUNNER_SECRET",
+  "SAKTHAI_RUNNER_TOKEN",
+  "FIGMA_ACCESS_TOKEN",
+  "FIGMA_TOKEN",
+] as const;
+
 function redactSecrets(text: string): string {
-  return text
+  let redacted = text
     .replace(/\b(sk-[a-zA-Z0-9_-]{20,})\b/g, "[REDACTED_API_KEY]")
     .replace(/\b(ghp_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_TOKEN]")
-    .replace(/\b(hf_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_HF_TOKEN]");
+    .replace(/\b(hf_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_HF_TOKEN]")
+    .replace(/\b(AIza[0-9A-Za-z_-]{20,})\b/g, "[REDACTED_API_KEY]")
+    .replace(/\b(AKIA[0-9A-Z]{16})\b/g, "[REDACTED_AWS_KEY]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [REDACTED_TOKEN]");
+
+  const runtimeSecrets = RUNTIME_SECRET_ENV_VARS
+    .map((name) => process.env[name]?.trim())
+    .filter((value): value is string => Boolean(value && value.length >= 4))
+    .sort((a, b) => b.length - a.length);
+
+  for (const secret of runtimeSecrets) {
+    redacted = redacted.split(secret).join("[REDACTED_TOKEN]");
+  }
+
+  return redacted;
 }
 
 function getGatewayConfig() {

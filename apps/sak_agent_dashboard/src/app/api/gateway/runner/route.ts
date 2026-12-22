@@ -225,7 +225,6 @@ export async function POST(request: Request): Promise<Response> {
         persona,
         dryRun: Boolean(body.dryRun),
         cmd: `uv ${args.join(" ")}`,
-        cwd: repoRoot,
         timestamp: new Date().toISOString(),
       });
 

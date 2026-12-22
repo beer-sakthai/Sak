@@ -5,11 +5,22 @@ import { config, middleware, timingSafeEqual } from "@/middleware";
 
 const TOKEN = "dash-token-0123456789";
 
-function request(path: string, init: { authorization?: string; cookie?: string } = {}) {
+function request(
+  path: string,
+  init: {
+    method?: string;
+    authorization?: string;
+    cookie?: string;
+    origin?: string;
+    secFetchSite?: string;
+  } = {},
+) {
   const headers: Record<string, string> = {};
   if (init.authorization !== undefined) headers.authorization = init.authorization;
   if (init.cookie !== undefined) headers.cookie = init.cookie;
-  return new NextRequest(`http://localhost${path}`, { headers });
+  if (init.origin !== undefined) headers.origin = init.origin;
+  if (init.secFetchSite !== undefined) headers["sec-fetch-site"] = init.secFetchSite;
+  return new NextRequest(`http://localhost${path}`, { method: init.method ?? "GET", headers });
 }
 
 // NextResponse.next() marks the response so Next.js continues to the route.
@@ -87,6 +98,92 @@ describe("dashboard API middleware", () => {
     expect(res.status).toBe(401);
     expect(passedThrough(res)).toBe(false);
     expect(await res.json()).toEqual({ ok: false, error: "Unauthorized" });
+  });
+
+  it.each([
+    [
+      "POST with cross-origin Origin header",
+      {
+        method: "POST",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        origin: "https://evil.example",
+      },
+    ],
+    [
+      "DELETE with cross-origin Origin header",
+      {
+        method: "DELETE",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        origin: "https://evil.example",
+      },
+    ],
+    [
+      "POST with Sec-Fetch-Site: cross-site",
+      {
+        method: "POST",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        secFetchSite: "cross-site",
+      },
+    ],
+    [
+      "PATCH with Sec-Fetch-Site: same-site",
+      {
+        method: "PATCH",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        secFetchSite: "same-site",
+      },
+    ],
+  ])("rejects cookie-authenticated %s with 403", async (_label, init) => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
+    const res = middleware(request("/api/workflows", init));
+    expect(res.status).toBe(403);
+    expect(passedThrough(res)).toBe(false);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "Forbidden: cross-origin mutation",
+    });
+  });
+
+  it("allows same-origin cookie mutations, safe GET with cross-origin, and Bearer mutations", () => {
+    vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
+    expect(
+      passedThrough(
+        middleware(
+          request("/api/workflows", {
+            method: "POST",
+            cookie: `sakthai_dashboard_token=${TOKEN}`,
+            origin: "http://localhost",
+            secFetchSite: "same-origin",
+          }),
+        ),
+      ),
+    ).toBe(true);
+
+    expect(
+      passedThrough(
+        middleware(
+          request("/api/memory", {
+            method: "GET",
+            cookie: `sakthai_dashboard_token=${TOKEN}`,
+            origin: "https://evil.example",
+            secFetchSite: "cross-site",
+          }),
+        ),
+      ),
+    ).toBe(true);
+
+    expect(
+      passedThrough(
+        middleware(
+          request("/api/workflows", {
+            method: "POST",
+            authorization: `Bearer ${TOKEN}`,
+            origin: "https://evil.example",
+            secFetchSite: "cross-site",
+          }),
+        ),
+      ),
+    ).toBe(true);
   });
 });
 

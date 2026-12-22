@@ -557,3 +557,76 @@ def test_dispatch_webhook_event_portfolio_cache_explicit_owner_and_error() -> No
     refresh_res = summary["handlers"]["portfolio_cache_refresh"]
     assert refresh_res["processed"] is False
     assert "cache db unavailable" in refresh_res["error"]
+
+
+@pytest.mark.parametrize("bad_owner", ["../bad", "owner/slash", "..", ".", "a" * 65, "bad owner"])
+def test_dispatch_webhook_event_rejects_invalid_owner(bad_owner: str) -> None:
+    from sakthai.gateway.webhooks import WebhookPayloadRepoOwner
+
+    payload = WebhookPayload(
+        event=WebhookPayloadEvent(action="update", scope="repo.content"),
+        repo=WebhookPayloadRepo(
+            type="model",
+            name="sakthai-test-repo",
+            owner=WebhookPayloadRepoOwner(id=bad_owner),
+            headSha="abc123",
+        ),
+    )
+    with patch("sakthai.team.gateway.PortfolioCacheEngine.refresh_portfolio_cache") as mock_refresh:
+        summary = dispatch_webhook_event(payload)
+
+    mock_refresh.assert_not_called()
+    refresh_res = summary["handlers"]["portfolio_cache_refresh"]
+    assert refresh_res["processed"] is False
+    assert "Invalid repository owner" in refresh_res["error"]
+
+
+def test_process_webhook_request_deduplicates_replays() -> None:
+    from sakthai.gateway.webhooks import _DELIVERY_CACHE, _WebhookDeliveryCache
+
+    _DELIVERY_CACHE.clear()
+    payload_dict = {
+        "event": {"action": "update", "scope": "repo.content"},
+        "repo": {"type": "dataset", "name": "beer-sakthai/dedup-test", "headSha": "dedup1"},
+    }
+    with patch("sakthai.gateway.webhooks.dispatch_webhook_event") as mock_dispatch:
+        mock_dispatch.return_value = {"processed": True, "handlers": {}}
+        # 1. Payload-digest dedup (no delivery header)
+        c1, r1 = process_webhook_request(
+            headers={"X-Webhook-Secret": "sec"},
+            body=payload_dict,
+            expected_secret="sec",
+        )
+        c2, r2 = process_webhook_request(
+            headers={"X-Webhook-Secret": "sec"},
+            body=payload_dict,
+            expected_secret="sec",
+        )
+        assert c1 == 200 and r1["ok"] is True
+        assert c2 == 200 and r2["deduplicated"] is True
+        assert mock_dispatch.call_count == 1
+
+        # 2. Header-based dedup
+        c3, r3 = process_webhook_request(
+            headers={"X-Webhook-Secret": "sec", "X-Webhook-Delivery": "deliv-42"},
+            body=payload_dict,
+            expected_secret="sec",
+        )
+        c4, r4 = process_webhook_request(
+            headers={"X-Webhook-Secret": "sec", "X-Webhook-Delivery": "deliv-42"},
+            body=payload_dict,
+            expected_secret="sec",
+        )
+        assert c3 == 200 and "deduplicated" not in r3
+        assert c4 == 200 and r4["deduplicated"] is True
+        assert mock_dispatch.call_count == 2
+
+    # 3. Bounded TTL cache expiry and eviction
+    small_cache = _WebhookDeliveryCache(ttl_seconds=10.0, max_entries=2)
+    assert small_cache.seen_or_record("k1", now=0.0) is False
+    assert small_cache.seen_or_record("k1", now=5.0) is True
+    assert small_cache.seen_or_record("k2", now=6.0) is False
+    assert small_cache.seen_or_record("k3", now=7.0) is False  # evicts k1
+    assert small_cache.seen_or_record("k1", now=8.0) is False
+    assert small_cache.seen_or_record("k1", now=25.0) is False  # expired past TTL
+    small_cache.clear()

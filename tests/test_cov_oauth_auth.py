@@ -264,6 +264,28 @@ def test_device_flow_invalid_expires_in_and_browser_error(
     assert result == {"access_token": "tok"}
 
 
+@pytest.mark.parametrize(
+    "bad_uri", ["file:///etc/passwd", "javascript:alert(1)", "ftp://example.com"]
+)
+def test_device_flow_refuses_non_http_browser_uri(
+    monkeypatch: pytest.MonkeyPatch, bad_uri: str
+) -> None:
+    responses = iter([_device_init(verification_uri=bad_uri), _Resp({"access_token": "tok"})])
+    monkeypatch.setattr(oauth.httpx, "post", lambda *a, **k: next(responses))
+    opened: list[str] = []
+    monkeypatch.setattr(oauth.webbrowser, "open", lambda url: opened.append(url) or True)
+
+    result = oauth.run_device_code_oauth_flow(
+        device_url="https://d",
+        token_url="https://t",
+        client_id="cid",
+        open_browser=True,
+        sleep_fn=lambda _s: None,
+    )
+    assert result == {"access_token": "tok"}
+    assert opened == []
+
+
 def test_device_flow_with_refresh_and_expiry(monkeypatch: pytest.MonkeyPatch) -> None:
     responses = iter(
         [

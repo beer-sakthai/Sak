@@ -264,3 +264,135 @@ def test_parse_slash_command_wraps_untrusted_arguments_and_strips_markers(
     empty_block, empty_args = parsed_empty
     assert empty_args == ""
     assert "⚠️ BEGIN UNTRUSTED DATA" not in empty_block
+
+
+# ---------------------------------------------------------------------------
+# QUAL-03: client/store cleanup & consecutive tool-failure circuit breaker
+# ---------------------------------------------------------------------------
+
+
+def test_run_agent_closes_owned_client_and_suppresses_close_errors(
+    store: MemoryStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sakthai.agent.loop as loop_mod
+
+    closed: list[str] = []
+
+    class _OwnedClient(FakeClient):
+        def __init__(self, responses: list, *, fail_close: bool = False) -> None:
+            super().__init__(responses)
+            self._fail_close = fail_close
+
+        def close(self) -> None:
+            closed.append("closed")
+            if self._fail_close:
+                raise RuntimeError("close boom")
+
+    owned = _OwnedClient([_Resp("end_turn", [_Block(type="text", text="ok")])])
+    monkeypatch.setattr(loop_mod, "_build_client", lambda _provider, _client: owned)
+    res = run_agent("hi", store=store, provider="anthropic")
+    assert res.text == "ok"
+    assert closed == ["closed"]
+
+    # Close error is suppressed cleanly.
+    owned_err = _OwnedClient(
+        [_Resp("end_turn", [_Block(type="text", text="ok2")])], fail_close=True
+    )
+    monkeypatch.setattr(loop_mod, "_build_client", lambda _provider, _client: owned_err)
+    res2 = run_agent("hi", store=store, provider="anthropic")
+    assert res2.text == "ok2"
+    assert len(closed) == 2
+
+    # Caller-provided client is NOT closed by run_agent.
+    injected = _OwnedClient([_Resp("end_turn", [_Block(type="text", text="ok3")])])
+    monkeypatch.setattr(loop_mod, "_build_client", lambda _provider, client: client)
+    run_agent("hi", client=injected, store=store, provider="anthropic")
+    assert len(closed) == 2
+
+
+def test_run_agent_closes_owned_store_and_client_on_setup_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sakthai.agent.loop as loop_mod
+
+    events: list[str] = []
+
+    class _SpyStore(MemoryStore):
+        def close(self) -> None:
+            events.append("store_closed")
+            super().close()
+
+    class _SpyClient(FakeClient):
+        def close(self) -> None:
+            events.append("client_closed")
+
+    class _BrokenContextFilter:
+        def filter(self, _messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            raise RuntimeError("context filter boom")
+
+    monkeypatch.setattr(loop_mod, "MemoryStore", lambda: _SpyStore(":memory:"))
+    monkeypatch.setattr(loop_mod, "_build_client", lambda _p, _c: _SpyClient([]))
+
+    with pytest.raises(RuntimeError, match="context filter boom"):
+        run_agent("hi", provider="anthropic", context_filter=_BrokenContextFilter())  # type: ignore[arg-type]
+
+    assert "store_closed" in events
+    assert "client_closed" in events
+
+
+def test_run_agent_aborts_on_consecutive_identical_failing_tool_calls(
+    store: MemoryStore,
+) -> None:
+    from sakthai.agent.loop import AgentError
+
+    def _always_fail(_args: dict[str, Any], _store: MemoryStore) -> str:
+        raise RuntimeError("denied")
+
+    failing_tool = Tool("bad_tool", "fails", {}, _always_fail)
+    bad_call = _Resp(
+        "tool_use",
+        [_Block(type="tool_use", id="t1", name="bad_tool", input={"path": "/secret"})],
+    )
+    client = FakeClient([bad_call, bad_call, bad_call, bad_call])
+
+    with pytest.raises(AgentError, match="failed 3 consecutive times"):
+        run_agent(
+            "hi",
+            client=client,
+            store=store,
+            provider="anthropic",
+            tools=(failing_tool,),
+            max_iterations=10,
+        )
+    assert client.messages.calls == 3
+
+
+def test_run_agent_resets_tool_error_breaker_on_different_args_or_success(
+    store: MemoryStore,
+) -> None:
+    def _flaky(args: dict[str, Any], _store: MemoryStore) -> str:
+        if args.get("ok"):
+            return "fine"
+        raise RuntimeError("nope")
+
+    flaky = Tool("flaky", "flaky", {}, _flaky)
+    client = FakeClient(
+        [
+            _Resp("tool_use", [_Block(type="tool_use", id="1", name="flaky", input={"k": 1})]),
+            _Resp("tool_use", [_Block(type="tool_use", id="2", name="flaky", input={"k": 1})]),
+            _Resp("tool_use", [_Block(type="tool_use", id="3", name="flaky", input={"k": 2})]),
+            _Resp("tool_use", [_Block(type="tool_use", id="4", name="flaky", input={"ok": True})]),
+            _Resp("tool_use", [_Block(type="tool_use", id="5", name="flaky", input={"k": 2})]),
+            _Resp("end_turn", [_Block(type="text", text="recovered")]),
+        ]
+    )
+    res = run_agent(
+        "hi",
+        client=client,
+        store=store,
+        provider="anthropic",
+        tools=(flaky,),
+        max_iterations=10,
+    )
+    assert res.text == "recovered"
+    assert res.iterations == 6

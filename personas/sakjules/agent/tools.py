@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import difflib
 import fnmatch
+import html
 import json
 import logging
 import math
@@ -1590,11 +1591,19 @@ def _generate_model_card_assets(args: dict[str, Any], store: MemoryStore) -> str
         for name in ("banner.svg", "README.md"):
             _resolve_and_validate_write_path(str(out_dir / name))
     else:
-        model_slug = model_id.replace("/", "_")
-        out_dir = sakthai_home() / "assets" / model_slug
+        if ".." in re.split(r"[/\\]", model_id):
+            raise ValueError("Invalid model_id for asset output path.")
+        model_slug = re.sub(r"[^A-Za-z0-9_.-]", "_", model_id).strip(".") or "model"
+        assets_root = (sakthai_home() / "assets").resolve()
+        out_dir = (assets_root / model_slug).resolve()
+        if not out_dir.is_relative_to(assets_root) or out_dir == assets_root:
+            raise ValueError("Invalid model_id for asset output path.")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     model_title = model_id.split("/")[-1]
+    esc_title = html.escape(model_title)
+    esc_task = html.escape(task_type)
+    esc_id = html.escape(model_id)
     banner_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">
   <defs>
     <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -1608,9 +1617,9 @@ def _generate_model_card_assets(args: dict[str, Any], store: MemoryStore) -> str
   </defs>
   <rect width="1200" height="400" rx="20" fill="url(#grad)" />
   <rect x="40" y="40" width="1120" height="320" rx="16" fill="#18181B" fill-opacity="0.85" filter="url(#shadow)" />
-  <text x="80" y="140" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="bold">{model_title}</text>
-  <text x="80" y="190" fill="#FFA726" font-family="system-ui, -apple-system, sans-serif" font-size="24">Task: {task_type} | House of Sak Open Ecosystem</text>
-  <text x="80" y="240" fill="#A1A1AA" font-family="system-ui, -apple-system, sans-serif" font-size="20">Model ID: {model_id}</text>
+  <text x="80" y="140" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="bold">{esc_title}</text>
+  <text x="80" y="190" fill="#FFA726" font-family="system-ui, -apple-system, sans-serif" font-size="24">Task: {esc_task} | House of Sak Open Ecosystem</text>
+  <text x="80" y="240" fill="#A1A1AA" font-family="system-ui, -apple-system, sans-serif" font-size="20">Model ID: {esc_id}</text>
   <g transform="translate(80, 280)">
     <rect width="140" height="36" rx="18" fill="#FF9D00" />
     <text x="70" y="24" fill="#000000" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">Hugging Face</text>

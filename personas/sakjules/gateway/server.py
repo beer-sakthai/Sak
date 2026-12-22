@@ -188,16 +188,7 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
         elif path in ("/v1/team/pipelines/stream", "/team/pipelines/stream"):
             parsed = urlparse(self.path)
             params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "close")
-            self._send_cors_headers()
-            self.end_headers()
-            self.close_connection = True
-            for chunk in self.gateway_router.handle_team_stream(params):
-                self.wfile.write(chunk.encode("utf-8"))
-                self.wfile.flush()
+            self._write_sse_stream(self.gateway_router.handle_team_stream(params))
             return
         elif path in (
             "/v1/team/github-subagents/maintenance",
@@ -222,6 +213,7 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 limit = int(qs.get("limit", ["100"])[0])
             except (ValueError, TypeError):
                 limit = 100
+            limit = max(1, min(500, limit))
             self._send_json(
                 200,
                 self.gateway_router.handle_memory_facts(persona, kind=kind, tag=tag, limit=limit),
@@ -232,6 +224,29 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, self.gateway_router.handle_saksee_status())
         else:
             self._send_error(404, f"Endpoint '{path}' not found")
+
+    def _write_sse_stream(self, chunks: Any) -> None:
+        """Send SSE headers and stream chunks, handling disconnects and errors."""
+        headers_sent = False
+        try:
+            iterator = iter(chunks)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self._send_cors_headers()
+            self.end_headers()
+            headers_sent = True
+            self.close_connection = True
+            for chunk in iterator:
+                self.wfile.write(chunk.encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            logger.debug("SSE client disconnected")
+        except Exception as exc:
+            logger.exception("Error during SSE stream")
+            if not headers_sent:
+                self._send_error(500, f"Internal streaming error: {exc}")
 
     def _send_mcp_result(self, result: Any) -> None:
         """Write an :class:`~sakthai.mcp.http.HttpResult` to the wire."""
@@ -305,11 +320,15 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 self._send_error(400, f"Malformed JSON request: {exc}")
                 return
 
-            headers = {k: v for k, v in self.headers.items()}
-            status_code, webhook_res = self.gateway_router.handle_webhook_huggingface(
-                body, headers=headers
-            )
-            self._send_json(status_code, webhook_res)
+            try:
+                headers = {k: v for k, v in self.headers.items()}
+                status_code, webhook_res = self.gateway_router.handle_webhook_huggingface(
+                    body, headers=headers
+                )
+                self._send_json(status_code, webhook_res)
+            except Exception as exc:
+                logger.exception("Error in webhook handler")
+                self._send_error(500, f"Internal execution error: {exc}")
             return
 
         if not self._check_auth():
@@ -335,10 +354,6 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             self._send_error(400, f"Malformed JSON request: {exc}")
             return
 
-        if path in MCP_ENDPOINTS:
-            self._handle_mcp_post(body)
-            return
-
         if path in ("/v1/chat/completions", "/chat/completions"):
             try:
                 headers = {k.lower(): v for k, v in self.headers.items()}
@@ -355,90 +370,65 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if is_stream:
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Connection", "close")
-                self._send_cors_headers()
-                self.end_headers()
-                self.close_connection = True
-                for chunk in res:
-                    self.wfile.write(chunk.encode("utf-8"))
-                    self.wfile.flush()
+                self._write_sse_stream(res)
             else:
                 self._send_json(200, res)  # type: ignore[arg-type]
-
-        elif path in ("/v1/tools/execute", "/v1/runtime/execute", "/tools/execute"):
-            res = self.gateway_router.handle_tools_execute(body)
-            status_code = 200 if res.get("status") in ("success", "blocked") else 400
-            self._send_json(status_code, res)
-
-        elif path in ("/v1/chat/ws", "/v1/voice/duplex", "/chat/ws"):
-            frames = self.gateway_router.handle_duplex_event(body)
-            self._send_json(200, {"ok": True, "frames": frames})
-
-        elif path in ("/v1/team/pipelines/stream", "/team/pipelines/stream"):
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "close")
-            self._send_cors_headers()
-            self.end_headers()
-            self.close_connection = True
-            for chunk in self.gateway_router.handle_team_stream(body):
-                self.wfile.write(chunk.encode("utf-8"))
-                self.wfile.flush()
             return
 
-        elif path in ("/v1/team/pipelines", "/v1/team/run", "/team/run"):
-            res = self.gateway_router.handle_team_run(body)
-            self._send_json(200 if res.get("ok") else 400, res)
-
-        elif path in (
-            "/v1/team/github-subagents/maintenance",
-            "/team/github-subagents/maintenance",
-        ):
-            self._send_json(200, self.gateway_router.handle_github_maintenance(body))
-
-        elif path in ("/v1/team/github-subagents/audit", "/team/github-subagents/audit"):
-            self._send_json(200, self.gateway_router.handle_github_audit())
-
-        elif path in ("/v1/team/github-subagents/security", "/team/github-subagents/security"):
-            self._send_json(200, self.gateway_router.handle_github_security())
-
-        elif path in ("/v1/memory/facts", "/memory/facts"):
-            res = self.gateway_router.handle_memory_add_fact(body)
-            status_code = 200 if res.get("ok") else 400
-            self._send_json(status_code, res)
-
-        elif path in ("/v1/memory/facts/delete", "/memory/facts/delete"):
-            res = self.gateway_router.handle_memory_delete_fact(body)
-            status_code = (
-                200 if res.get("ok") else (404 if res.get("status") == "not_found" else 400)
-            )
-            self._send_json(status_code, res)
-
-        elif path in ("/v1/memory/facts/edit", "/memory/facts/edit"):
-            res = self.gateway_router.handle_memory_edit_fact(body)
-            status_code = (
-                200 if res.get("ok") else (404 if res.get("status") == "not_found" else 400)
-            )
-            self._send_json(status_code, res)
-
-        elif path in ("/v1/memory/preview", "/memory/preview"):
-            res = self.gateway_router.handle_memory_preview(body)
-            self._send_json(200, res)
-
-        elif path in ("/v1/bench", "/bench"):
-            res = self.gateway_router.handle_benchmark(body)
-            self._send_json(200, res)
-
-        elif path == "/api/model/chat":
-            res = self.gateway_router.handle_model_chat(body)
-            self._send_json(200, res)
-
-        else:
-            self._send_error(404, f"Endpoint '{path}' not found")
+        try:
+            if path in MCP_ENDPOINTS:
+                self._handle_mcp_post(body)
+            elif path in ("/v1/tools/execute", "/v1/runtime/execute", "/tools/execute"):
+                res = self.gateway_router.handle_tools_execute(body)
+                status_code = 200 if res.get("status") in ("success", "blocked") else 400
+                self._send_json(status_code, res)
+            elif path in ("/v1/chat/ws", "/v1/voice/duplex", "/chat/ws"):
+                frames = self.gateway_router.handle_duplex_event(body)
+                self._send_json(200, {"ok": True, "frames": frames})
+            elif path in ("/v1/team/pipelines/stream", "/team/pipelines/stream"):
+                self._write_sse_stream(self.gateway_router.handle_team_stream(body))
+            elif path in ("/v1/team/pipelines", "/v1/team/run", "/team/run"):
+                res = self.gateway_router.handle_team_run(body)
+                self._send_json(200 if res.get("ok") else 400, res)
+            elif path in (
+                "/v1/team/github-subagents/maintenance",
+                "/team/github-subagents/maintenance",
+            ):
+                self._send_json(200, self.gateway_router.handle_github_maintenance(body))
+            elif path in ("/v1/team/github-subagents/audit", "/team/github-subagents/audit"):
+                self._send_json(200, self.gateway_router.handle_github_audit())
+            elif path in ("/v1/team/github-subagents/security", "/team/github-subagents/security"):
+                self._send_json(200, self.gateway_router.handle_github_security())
+            elif path in ("/v1/memory/facts", "/memory/facts"):
+                res = self.gateway_router.handle_memory_add_fact(body)
+                status_code = 200 if res.get("ok") else 400
+                self._send_json(status_code, res)
+            elif path in ("/v1/memory/facts/delete", "/memory/facts/delete"):
+                res = self.gateway_router.handle_memory_delete_fact(body)
+                status_code = (
+                    200 if res.get("ok") else (404 if res.get("status") == "not_found" else 400)
+                )
+                self._send_json(status_code, res)
+            elif path in ("/v1/memory/facts/edit", "/memory/facts/edit"):
+                res = self.gateway_router.handle_memory_edit_fact(body)
+                status_code = (
+                    200 if res.get("ok") else (404 if res.get("status") == "not_found" else 400)
+                )
+                self._send_json(status_code, res)
+            elif path in ("/v1/memory/preview", "/memory/preview"):
+                res = self.gateway_router.handle_memory_preview(body)
+                self._send_json(200, res)
+            elif path in ("/v1/bench", "/bench"):
+                res = self.gateway_router.handle_benchmark(body)
+                self._send_json(200, res)
+            elif path == "/api/model/chat":
+                res = self.gateway_router.handle_model_chat(body)
+                self._send_json(200, res)
+            else:
+                self._send_error(404, f"Endpoint '{path}' not found")
+        except Exception as exc:
+            logger.exception("Error handling POST %s", path)
+            self._send_error(500, f"Internal execution error: {exc}")
 
     def do_DELETE(self) -> None:
         """Handle DELETE endpoints."""
@@ -449,11 +439,17 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             self._send_error(401, "Unauthorized: Invalid or missing bearer token")
             return
 
+        if not self.gateway.allow_request():
+            self._send_error(429, "Too many requests: raise SAKTHAI_GATEWAY_RATE_LIMIT")
+            return
+
         if path in MCP_ENDPOINTS:
+            origin = self.headers.get("Origin")
+            delete_kwargs: dict[str, Any] = {"sessions": self.gateway.mcp_sessions}
+            if origin is not None:
+                delete_kwargs["origin"] = origin
             self._send_mcp_result(
-                handle_http_delete(
-                    self.headers.get(SESSION_HEADER), sessions=self.gateway.mcp_sessions
-                )
+                handle_http_delete(self.headers.get(SESSION_HEADER), **delete_kwargs)
             )
             return
 

@@ -181,3 +181,63 @@ def test_mcp_rejects_params_that_are_not_an_object(
     )
     assert resp.status_code == 400
     assert resp.json()["error"]["code"] == -32602
+
+
+def test_mcp_rejects_untrusted_origin(
+    test_client: TestClient, valid_auth_headers: dict[str, str]
+) -> None:
+    resp = test_client.post(
+        "/mcp",
+        headers={**valid_auth_headers, "Origin": "https://evil.example"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+    )
+    assert resp.status_code == 403
+    assert resp.json()["error"] == "forbidden"
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["http://localhost:3000", "http://127.0.0.1:8080", "https://mcp.example.com"],
+)
+def test_mcp_allows_loopback_and_public_host_origins(
+    test_client: TestClient, valid_auth_headers: dict[str, str], origin: str
+) -> None:
+    resp = test_client.post(
+        "/mcp",
+        headers={**valid_auth_headers, "Origin": origin},
+        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+    )
+    assert resp.status_code == 200
+
+
+def test_mcp_allows_configured_origin_allowlist(
+    test_client: TestClient,
+    valid_auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SAK_MCP_ALLOWED_ORIGINS", "app.trusted.example")
+    resp = test_client.post(
+        "/mcp",
+        headers={**valid_auth_headers, "Origin": "https://app.trusted.example"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+    )
+    assert resp.status_code == 200
+
+
+def test_mcp_rejects_oversized_request_body(
+    test_client: TestClient, valid_auth_headers: dict[str, str]
+) -> None:
+    from sak_mcp_gateway.gateway import MAX_MCP_BODY_BYTES
+
+    oversized = (
+        b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"pad":"'
+        + (b"x" * MAX_MCP_BODY_BYTES)
+        + b'"}}'
+    )
+    resp = test_client.post(
+        "/mcp",
+        headers={**valid_auth_headers, "Content-Type": "application/json"},
+        content=oversized,
+    )
+    assert resp.status_code == 413
+    assert resp.json()["error"] == "payload_too_large"

@@ -979,10 +979,14 @@ def mcp_tool_to_sakthai_tool(
     tool: Any,
     call_fn: Callable[[str, dict[str, Any]], str],
     prefix: str = "",
+    *,
+    requires_confirmation: bool = True,
 ) -> Tool:
     """Convert an official mcp.types.Tool or dictionary descriptor to a SakThai Tool."""
     raw_name = getattr(tool, "name", None) or (tool.get("name") if isinstance(tool, dict) else "")
     name = str(raw_name)
+    if not _REMOTE_TOOL_NAME_RE.match(name):
+        raise ValueError(f"Unsafe MCP tool name: {name!r}")
     description = (
         getattr(tool, "description", None)
         or (tool.get("description") if isinstance(tool, dict) else "")
@@ -1007,6 +1011,7 @@ def mcp_tool_to_sakthai_tool(
         ),
         input_schema=schema,
         handler=handler,
+        requires_confirmation=requires_confirmation,
     )
 
 

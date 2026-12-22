@@ -102,6 +102,8 @@ async def _reply_with_agent_result(
     *,
     skills: tuple[str, ...] = (),
 ) -> None:
+    if update.message is None:
+        return
     user = update.effective_user
     chat = getattr(update, "effective_chat", None)
     if not _is_authorized(user.id if user else None):
@@ -145,6 +147,7 @@ async def _reply_with_agent_result(
                 fast=sakthai_fast_mode(),
                 stateless=_env_bool("SAKTHAI_STATELESS", False),
                 system_prompt_prefix=system_prompt_prefix,
+                persona=session.persona,
                 # Nobody watches a Telegram run; bound it so a stuck one frees the worker.
                 max_seconds=DEFAULT_UNATTENDED_MAX_SECONDS,
             )
@@ -169,6 +172,12 @@ async def _reply_with_agent_result(
             "Sorry, the memory database is unavailable right now. Please try again."
         )
         return
+    except Exception:
+        logger.exception("Unexpected error handling Telegram message for chat %s", session_id)
+        await update.message.reply_text(
+            "Sorry, an unexpected error occurred while processing your request. Please try again."
+        )
+        return
     # Telegram rejects empty messages and anything over 4096 UTF-16 units.
     text = result.text.strip() or "(The agent returned no text.)"
     for start in range(0, len(text), 2048):
@@ -177,6 +186,8 @@ async def _reply_with_agent_result(
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Send a welcome message when the /start command is issued."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -194,6 +205,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def set_model(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Dynamically set the active LLM model for this chat session."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -215,6 +228,8 @@ async def set_model(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def set_persona(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Dynamically set the active agent persona for this chat session."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -244,6 +259,8 @@ async def set_persona(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 async def list_models(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """List recommended model choices."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -256,6 +273,8 @@ async def list_models(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 async def session_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Show current session settings (active model and persona)."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -270,16 +289,18 @@ async def session_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     current_persona = session.persona.capitalize() if session.persona else "SakThai (default)"
 
     msg = (
-        f"⚙️ **Chat Session Settings**\n"
-        f"• **Active Model**: `{current_model}`\n"
-        f"• **Active Persona**: `{current_persona}`\n\n"
-        f"Use `/model <name>` or `/persona <name>` to change at any time."
+        f"⚙️ Chat Session Settings\n"
+        f"• Active Model: {current_model}\n"
+        f"• Active Persona: {current_persona}\n\n"
+        f"Use /model <name> or /persona <name> to change at any time."
     )
-    await update.message.reply_text(msg, parse_mode="Markdown")
+    await update.message.reply_text(msg)
 
 
 async def workflow(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Run one workflow skill through the main agent loop."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -321,6 +342,8 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 async def workflows(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """List the available workflows."""
+    if update.message is None:
+        return
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
@@ -336,6 +359,12 @@ async def workflows(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Display instructions on how to use the bot."""
+    if update.message is None:
+        return
+    user = update.effective_user
+    if not _is_authorized(user.id if user else None):
+        await update.message.reply_text("Sorry, you are not authorized to use this bot.")
+        return
     await update.message.reply_text(
         "You can use the following commands:\n"
         "/start - Start interacting with the bot\n"

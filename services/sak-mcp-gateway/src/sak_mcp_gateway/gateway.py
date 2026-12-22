@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
+import os
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -16,6 +19,11 @@ from sak_mcp_gateway.tools import TOOL_DEFINITIONS, execute_tool
 
 logger = logging.getLogger(__name__)
 
+#: Maximum JSON-RPC request body size accepted on /mcp (1 MiB).
+MAX_MCP_BODY_BYTES = 1_048_576
+
+_LOOPBACK_NAMES = {"localhost", "localhost.localdomain"}
+
 #: Placeholder values documented in .env.example and the uppercase defaults.
 PLACEHOLDER_AUDIENCES = {
     "api://your_domain.example",
@@ -25,6 +33,32 @@ PLACEHOLDER_TENANT_IDS = {
     "your-entra-tenant-id",
     "your-entra-tenant-id-or-common",
 }
+_PLACEHOLDER_HOSTS = {"your_domain.example", "your-domain.example"}
+
+
+def _origin_is_allowed(origin: str | None, public_host: str = "") -> bool:
+    """Allow absent Origin, loopback hosts, configured public_host, or explicit allowlist."""
+    if origin is None or not origin.strip():
+        return True
+    host = (urlparse(origin).hostname or "").lower()
+    if not host:
+        return False
+    if host in _LOOPBACK_NAMES:
+        return True
+    try:
+        if ipaddress.ip_address(host).is_loopback:
+            return True
+    except ValueError:
+        pass
+    allowed = {
+        item.strip().lower()
+        for item in os.environ.get("SAK_MCP_ALLOWED_ORIGINS", "").replace(",", " ").split()
+        if item.strip()
+    }
+    clean_public = public_host.strip().lower()
+    if clean_public and clean_public not in _PLACEHOLDER_HOSTS:
+        allowed.add(clean_public)
+    return host in allowed
 
 
 def create_app(config: GatewayConfig | None = None) -> FastAPI:
@@ -81,8 +115,38 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
         request: Request,
         claims: dict[str, Any] = Depends(get_token_claims),  # noqa: B008
     ) -> Response:
+        if not _origin_is_allowed(request.headers.get("origin"), cfg.public_host):
+            return JSONResponse(
+                status_code=403,
+                content={"error": "forbidden", "message": "Origin not allowed."},
+            )
+
+        content_length_hdr = request.headers.get("content-length")
+        if content_length_hdr is not None:
+            try:
+                if int(content_length_hdr) > MAX_MCP_BODY_BYTES:
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "error": "payload_too_large",
+                            "message": "Request body too large.",
+                        },
+                    )
+            except ValueError:
+                pass
+
+        raw_body = await request.body()
+        if len(raw_body) > MAX_MCP_BODY_BYTES:
+            return JSONResponse(
+                status_code=413,
+                content={
+                    "error": "payload_too_large",
+                    "message": "Request body too large.",
+                },
+            )
+
         try:
-            body = await request.json()
+            body = json.loads(raw_body)
         except Exception:
             return JSONResponse(
                 status_code=400,

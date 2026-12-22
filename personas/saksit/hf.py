@@ -58,21 +58,22 @@ class TripleGateError(PermissionError):
     """Raised when a Hugging Face Hub write operation violates the Triple Gate safety contract."""
 
 
-def _is_charge_sufficient(current_charge: Any) -> bool:
-    """Check if charge meets or exceeds 50% (Active level)."""
+def _is_charge_sufficient(current_charge: Any, *, min_percent: float = 50.0) -> bool:
+    """Check if charge meets or exceeds the required minimum threshold."""
     if current_charge is None:
-        return True
+        return False
     if isinstance(current_charge, (int, float)):
-        return current_charge >= 50.0
+        return current_charge >= min_percent
     val = str(current_charge).lower().strip()
     if val.endswith("%"):
         try:
-            return float(val[:-1]) >= 50.0
+            return float(val[:-1]) >= min_percent
         except ValueError:
-            pass
-    if val in ("chargelevel.active", "active", "chargelevel.critical", "critical"):
-        return True
-    return val not in ("chargelevel.low", "low", "chargelevel.none", "none")
+            return False
+    allowed: tuple[str, ...] = ("chargelevel.active", "active", "chargelevel.full", "full")
+    if min_percent <= 20.0:
+        allowed = (*allowed, "chargelevel.low", "low")
+    return val in allowed
 
 
 def verify_deputy_break_glass_quorum(store: Any | None) -> bool:
@@ -108,8 +109,7 @@ def assert_hf_write_allowed(
     """
     # Gate 1: Charge requirement
     if emergency_proxy:
-        val = str(current_charge).strip().lower()
-        if val in ("chargelevel.none", "none", "critical", "chargelevel.critical"):
+        if not _is_charge_sufficient(current_charge, min_percent=20.0):
             raise TripleGateError(
                 f"Gate 1 violation: Emergency proxy requires Charge >= 20% (current: {current_charge})."
             )

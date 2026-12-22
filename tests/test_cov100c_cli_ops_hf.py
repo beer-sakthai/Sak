@@ -101,7 +101,7 @@ def test_cli_train_openenv_benchmark_json_non_json_stdout_fallback(
 
 
 def test_hf_charge_value_error_and_missing_card_metadata() -> None:
-    assert sak_hf._is_charge_sufficient("not-a-number%") is True
+    assert sak_hf._is_charge_sufficient("not-a-number%") is False
     ds = sak_hf.hf_validate_dataset_card_metadata("# No YAML frontmatter\n")
     assert ds["valid"] is False and ds["card_type"] == "dataset"
     sp = sak_hf.hf_validate_space_metadata("# No YAML frontmatter\n")

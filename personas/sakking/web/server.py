@@ -15,7 +15,7 @@ import json
 import logging
 import os
 import secrets
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
@@ -222,6 +222,10 @@ class _Handler(SimpleHTTPRequestHandler):
         # to prevent fallback file serving from the process's working directory.
         super().__init__(*args, directory=str(_STATIC_ROOT), **kwargs)
 
+    def setup(self) -> None:
+        super().setup()
+        self.connection.settimeout(30.0)
+
     def address_string(self) -> str:
         return self.client_address[0]
 
@@ -327,10 +331,18 @@ class _Handler(SimpleHTTPRequestHandler):
                     if k in ("token", "bearer_token"):
                         val = unquote(v)
                         if _token_matches(val, expected_token):
-                            self.send_header(
-                                "Set-Cookie",
-                                f"token={expected_token}; Path=/; HttpOnly; SameSite=Strict",
+                            cookie = f"token={expected_token}; Path=/; HttpOnly; SameSite=Strict"
+                            forwarded_proto = (
+                                self.headers.get("X-Forwarded-Proto", "")
+                                .split(",")[0]
+                                .strip()
+                                .lower()
                             )
+                            server_addr: Any = self.server.server_address
+                            server_host = str(server_addr[0])
+                            if forwarded_proto == "https" or not _is_loopback_host(server_host):
+                                cookie += "; Secure"
+                            self.send_header("Set-Cookie", cookie)
                             break
         super().end_headers()
 
@@ -562,7 +574,7 @@ class _Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
 
-def serve(host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> HTTPServer:
+def serve(host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> ThreadingHTTPServer:
     # API endpoints require a Bearer token, but the loopback default is
     # defense-in-depth: personal memory should not be reachable off-host by
     # default. Require an explicit opt-in for any non-loopback bind.
@@ -578,7 +590,7 @@ def serve(host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> HTTPServer:
     # endpoints still serve, and static requests fall through to 403/404.
     if _STATIC_ROOT.is_dir():
         os.chdir(str(_STATIC_ROOT))
-    server = HTTPServer((host, port), _Handler)
+    server = ThreadingHTTPServer((host, port), _Handler)
     logger.info("SakThai API listening on http://%s:%d (static=%s)", host, port, _STATIC_ROOT)
     return server
 

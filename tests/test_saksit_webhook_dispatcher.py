@@ -207,6 +207,34 @@ class TestWebhookDispatcher(unittest.TestCase):
         self.assertFalse(result.success)
         self.assertIn("Telegram connection reset", result.errors["telegram"])
 
+    @patch("httpx.post")
+    def test_dispatch_redacts_bot_token_and_webhook_from_exception_errors(
+        self, mock_post: MagicMock
+    ) -> None:
+        tg_token = "123456789:AAFakeTelegramSecretTokenXYZ"
+        discord_url = "https://discord.com/api/webhooks/999999/secret-webhook-part"
+
+        def _fail(url: str, **_: object) -> None:
+            raise RuntimeError(f"ConnectError while posting to {url}")
+
+        mock_post.side_effect = _fail
+        result = dispatch_social_post(
+            draft_id=self.draft_id,
+            content="Test post",
+            approval_token=self._token("Test post", ["telegram", "discord"]),
+            secret=self.secret,
+            channels=["telegram", "discord"],
+            dry_run=False,
+            telegram_bot_token=tg_token,
+            telegram_chat_id="-12345",
+            discord_webhook_url=discord_url,
+        )
+        self.assertFalse(result.success)
+        self.assertNotIn(tg_token, result.errors["telegram"])
+        self.assertIn("[REDACTED]", result.errors["telegram"])
+        self.assertNotIn(discord_url, result.errors["discord"])
+        self.assertIn("[REDACTED]", result.errors["discord"])
+
 
 if __name__ == "__main__":
     unittest.main()

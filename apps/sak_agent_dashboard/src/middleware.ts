@@ -26,13 +26,29 @@ export function middleware(request: NextRequest) {
 
   const authorization = request.headers.get("authorization") ?? "";
   const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  const cookie = request.cookies.get("sakthai_dashboard_token")?.value;
-  if (
-    (bearer !== undefined && timingSafeEqual(bearer, expected)) ||
-    (cookie !== undefined && timingSafeEqual(cookie, expected))
-  ) {
+  if (bearer !== undefined && timingSafeEqual(bearer, expected)) {
     return NextResponse.next();
   }
+
+  const cookie = request.cookies.get("sakthai_dashboard_token")?.value;
+  if (cookie !== undefined && timingSafeEqual(cookie, expected)) {
+    const isMutating = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
+    if (isMutating) {
+      const origin = request.headers.get("origin");
+      const fetchSite = request.headers.get("sec-fetch-site");
+      if (
+        (origin && origin !== request.nextUrl.origin) ||
+        (fetchSite && fetchSite !== "same-origin")
+      ) {
+        return NextResponse.json(
+          { ok: false, error: "Forbidden: cross-origin mutation" },
+          { status: 403 },
+        );
+      }
+    }
+    return NextResponse.next();
+  }
+
   return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 }
 
