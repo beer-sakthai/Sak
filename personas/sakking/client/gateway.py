@@ -141,17 +141,9 @@ class GatewayClient:
         resp.raise_for_status()
         return resp.json()  # type: ignore[no-any-return]
 
-    def run_team_pipeline(
-        self,
-        pipeline: str,
-        task: str,
-        *,
-        gateway_url: str | None = None,
-    ) -> dict[str, Any]:
+    def run_team_pipeline(self, pipeline: str, task: str) -> dict[str, Any]:
         """Execute a multi-agent team pipeline on the gateway."""
         payload: dict[str, Any] = {"pipeline": pipeline, "task": task}
-        if gateway_url:
-            payload["gateway_url"] = gateway_url
         resp = self.post("/v1/team/pipelines", json=payload)
         return resp.json()  # type: ignore[no-any-return]
 

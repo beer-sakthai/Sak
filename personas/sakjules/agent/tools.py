@@ -28,11 +28,11 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from ..config import register_secret, sakthai_home
+from ..config import egress_host_allowed, register_secret, sakthai_home
 from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
-from ..memory.store import MemoryStore
+from ..memory.store import PRIVATE_FACT_KIND, MemoryStore
 from ..netsafe import fetch_public
 
 logger = logging.getLogger(__name__)
@@ -164,6 +164,8 @@ def _learn(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("`value` is required and must be a non-empty string.")
     kind = args.get("kind") or "note"
+    if kind == PRIVATE_FACT_KIND:
+        raise ValueError(f"kind {kind!r} is reserved.")
     key = args.get("key")
     fact_id = store.add_fact(raw.strip(), kind=kind, key=key)
     return f"Stored fact id={fact_id} (kind={kind}, key={key or '-'})."
@@ -337,7 +339,7 @@ def _search_sessions(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(query, str) or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
     limit = _coerce_limit(args.get("limit"), 20)
-    matches = search_past_sessions(query, limit=limit)
+    matches = search_past_sessions(query, limit=limit, memory_db=store.db_path)
     if not matches:
         return f"No matching sessions found for '{query}'."
     lines = [f"Matching Sessions ({len(matches)}):"]
@@ -697,6 +699,29 @@ def _iter_workspace_files(root: Path, file_glob: str | None = None) -> list[Path
     return collected
 
 
+_GREP_TIMEOUT_SECONDS = 10.0
+_GREP_CHILD = """
+import json, re, sys
+pattern, flags, paths, limit = json.load(sys.stdin)
+regex, hits = re.compile(pattern, flags), []
+for path in paths:
+    try:
+        raw = open(path, "rb").read()
+    except OSError:
+        continue
+    if b"\\x00" in raw[:4096]:
+        continue
+    for n, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
+        if regex.search(line):
+            hits.append([path, n, line.strip()[:201]])
+            if len(hits) >= limit:
+                break
+    if len(hits) >= limit:
+        break
+print(json.dumps(hits))
+"""
+
+
 def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
     pattern = args.get("pattern")
     if not isinstance(pattern, str) or not pattern:
@@ -710,7 +735,7 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
 
     flags = 0 if case_sensitive else re.IGNORECASE
     try:
-        regex = re.compile(pattern, flags)
+        re.compile(pattern, flags)
     except re.error as exc:
         raise ValueError(f"Invalid regular expression {pattern!r}: {exc}") from exc
 
@@ -718,29 +743,29 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
     base_dir = Path.cwd().resolve()
     files = _iter_workspace_files(root, file_glob=file_glob.strip() if file_glob else None)
 
+    # `re` holds the GIL and cannot be interrupted, so a catastrophic pattern would
+    # freeze the whole process. Run it in a child that can be killed.
+    try:
+        proc = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [sys.executable, "-I", "-c", _GREP_CHILD],
+            input=json.dumps([pattern, flags, [str(f) for f in files], max_results]),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=_GREP_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Search timed out; use a simpler pattern or a narrower path.") from exc
+
     matches: list[str] = []
-    for fpath in files:
-        try:
-            raw_bytes = fpath.read_bytes()
-        except OSError:
-            continue
-        if b"\x00" in raw_bytes[:4096]:
-            continue  # Skip binary files
-        text = raw_bytes.decode("utf-8", errors="replace")
+    for name, line_no, line in json.loads(proc.stdout):
+        fpath = Path(name)
         try:
             rel_display = str(fpath.relative_to(base_dir))
         except ValueError:
             rel_display = str(fpath)
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            if regex.search(line):
-                snippet = line.strip()
-                if len(snippet) > 200:
-                    snippet = snippet[:199] + "…"
-                matches.append(f"{rel_display}:{line_no}: {snippet}")
-                if len(matches) >= max_results:
-                    break
-        if len(matches) >= max_results:
-            break
+        snippet = line if len(line) <= 200 else line[:199] + "…"
+        matches.append(f"{rel_display}:{line_no}: {snippet}")
 
     if not matches:
         return f"No matches found for pattern {pattern!r}."
@@ -1540,7 +1565,9 @@ def _generate_model_card_assets(args: dict[str, Any], store: MemoryStore) -> str
 
     output_dir_str = args.get("output_dir")
     if output_dir_str:
-        out_dir = Path(output_dir_str)
+        out_dir = Path(output_dir_str).expanduser()
+        for name in ("banner.svg", "README.md"):
+            _resolve_and_validate_write_path(str(out_dir / name))
     else:
         model_slug = model_id.replace("/", "_")
         out_dir = sakthai_home() / "assets" / model_slug
@@ -2055,7 +2082,7 @@ def _hf_scaffold_card(args: dict[str, Any], store: MemoryStore) -> str:
 
     output_path = args.get("output_path")
     if output_path:
-        output_path = str(output_path).strip()
+        output_path = str(_resolve_and_validate_write_path(str(output_path).strip()))
 
     content = hf_scaffold_card(
         repo_type=repo_type,
@@ -2165,6 +2192,7 @@ def _read_url_content(args: dict[str, Any], store: MemoryStore) -> str:
         headers={"User-Agent": "SakSee-Agent/2.0 (House of Sak; Web Specialist)"},
         timeout=15,
         allow_private=_allow_private_urls(store),
+        redirect_host_allowed=egress_host_allowed,
     )
     raw_text = page.body.decode("utf-8", errors="replace")
 
@@ -2781,6 +2809,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["persona", "task"],
         },
         handler=_delegate_to_persona,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True, open_world=True),
     ),
     Tool(
@@ -2882,6 +2911,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         },
         handler=_hf_scaffold_card,
         annotations=_annotations(destructive=True, idempotent=True),
+        requires_confirmation=True,
     ),
     Tool(
         name="resolve_family_conflict",
@@ -2904,6 +2934,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["resolution_note"],
         },
         handler=_resolve_family_conflict,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True),
     ),
     Tool(
@@ -2953,6 +2984,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["goal"],
         },
         handler=_decompose_and_dispatch,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True, open_world=True),
     ),
     Tool(
@@ -2991,6 +3023,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         },
         handler=_generate_model_card_assets,
         annotations=_annotations(destructive=True),
+        requires_confirmation=True,
     ),
     Tool(
         name="web_fetch_resilient",
@@ -3088,6 +3121,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             },
         },
         handler=_vacuum_family_databases,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True),
     ),
     Tool(

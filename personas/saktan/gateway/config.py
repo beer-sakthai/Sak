@@ -43,6 +43,8 @@ def resolve_gateway_config(
         SAKTHAI_GATEWAY_BEARER_TOKEN or SAKTHAI_GATEWAY_TOKEN: Optional API key.
         SAKTHAI_GATEWAY_CORS_ORIGIN: Allowed CORS origin.
         SAKTHAI_GATEWAY_TIMEOUT: Request timeout in seconds.
+        SAKTHAI_GATEWAY_RATE_LIMIT: Authenticated POSTs and working GETs per
+            minute (default: 120; 0 = no limit).
         SAKTHAI_GATEWAY_DEFAULT_PERSONA: Default persona name.
         HF_WEBHOOK_SECRET or WEBHOOK_SECRET: Secret for Hugging Face webhooks.
     """
@@ -76,6 +78,13 @@ def resolve_gateway_config(
         else (float(timeout_env) if timeout_env else 60.0)
     )
 
+    rate_env = os.environ.get("SAKTHAI_GATEWAY_RATE_LIMIT")
+    resolved_rate_limit = (
+        rate_limit_per_minute
+        if rate_limit_per_minute is not None
+        else (int(rate_env) if rate_env else 120)
+    )
+
     resolved_default_persona = (
         default_persona or os.environ.get("SAKTHAI_GATEWAY_DEFAULT_PERSONA") or "sakthai"
     )
@@ -90,7 +99,7 @@ def resolve_gateway_config(
         bearer_token=resolved_token,
         cors_origin=resolved_cors,
         request_timeout=resolved_timeout,
-        rate_limit_per_minute=rate_limit_per_minute if rate_limit_per_minute is not None else 120,
+        rate_limit_per_minute=resolved_rate_limit,
         max_request_body_bytes=(
             max_request_body_bytes if max_request_body_bytes is not None else 1_048_576
         ),

@@ -135,7 +135,8 @@ object format, matching `personas/<name>/config/mcp.json`):
 Dedicated (most common operations):
 
 - `list_channels(team_id)`
-- `send_channel_message(team_id, channel_id, content)`
+- `send_channel_message(team_id, channel_id, content)` — refused unless
+  `TEAMS_MCP_WRITE=1` is set
 - `list_calendar_events(user_id, top=25)`
 - `get_meeting_transcript(user_id, meeting_id, transcript_id)`
 - `copilot_retrieval_query(...)` — **not usable yet.** The Copilot Retrieval
@@ -150,11 +151,13 @@ Long tail (everything else in the curated catalog — teams, chats, meetings,
 users, presence — see `src/teams_copilot_mcp/catalog.py`):
 
 - `search_actions(query)` — find a catalog entry by keyword
-- `execute_action(action_id, path_params, query_params, body)` — run one
+- `execute_action(action_id, path_params, query_params, body)` — run one. Any
+  action that isn't a GET is refused unless `TEAMS_MCP_WRITE=1` is set
 
 Full escape hatch (anything not in the catalog at all):
 
-- `execute_raw(method, path, query_params, body)` — arbitrary Graph v1.0 call
+- `execute_raw(method, path, query_params, body)` — arbitrary Graph v1.0 call.
+  GET only, unless `TEAMS_MCP_RAW_WRITE=1` is set
 
 ## Known limitation: Copilot Retrieval requires delegated auth
 

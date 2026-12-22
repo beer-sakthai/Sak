@@ -2,11 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #     "torch==2.14.1",
-#     "transformers==5.19.0",
+#     "transformers==5.25.1",
 #     "trl==1.15.0",
 #     "peft==0.21.2",
 #     "accelerate==1.15.0",
-#     "datasets==5.0.1",
+#     "datasets==5.2.0",
 #     "bitsandbytes==0.50.2",
 #     "huggingface_hub",
 # ]

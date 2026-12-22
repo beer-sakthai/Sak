@@ -205,7 +205,9 @@ Non-obvious behavior:
 - **Persona flags.** `--persona` is a *group-level* option on `memory`
   (`sakthai memory --persona X stats`). `memory sync` and `memory pull` reject
   it.
-- **External MCP tools** join a run namespaced as `<server>__<tool>`.
+- **External MCP tools** join a run namespaced as `<server>__<tool>`. Without a
+  `tools` allowlist on the server they need confirmation, so unattended runs
+  refuse them.
 - **Slash commands.** A task starting `/plugin:command` resolves
   `<root>/<plugin>/commands/<command>.md` across the skill roots and injects it
   (`_parse_slash_command()` in `agent/loop.py`).
@@ -481,8 +483,12 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_WITH_SKILLS` | Comma- or space-separated |
 | `SAKTHAI_SHELL_ALLOW` / `SAKTHAI_READ_ALLOW` | Enable `run_command` / extra `read_file` paths (`os.pathsep`-separated) |
 | `SAKTHAI_MAIL_ALLOW` | Allowed `send_outlook_mail` recipients; **unset denies all** |
+| `SAKTHAI_EGRESS_ALLOW` | Hosts `read_url_content` and `web_fetch_resilient` may fetch, redirects included; `*` allows any; **unset denies all** |
+| `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any non-empty value also lets unattended runs call confirm-required tools (mail, shell, Telegram, calendar and delegation have their own opt-in) |
+| `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs, plus GETs of the team stream and `github-subagents`, per minute, all clients together (default 120; `0` = no limit) |
+| `A2A_BUS_TOKEN` | Bearer token for `scripts/a2a-bus.py`; **unset refuses every request** |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |
-| `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP: expose confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
+| `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP and gateway `/v1/tools/execute`: allow confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
 | `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind (same truthy set as `SAKTHAI_FAST`; `0` keeps it on loopback) / the single CORS origin |
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |
 | `SAKTHAI_DEFAULT_MODEL` / `SAKTHAI_DEFAULT_PROVIDER` | Written into provisioned client env files; the package never reads them |

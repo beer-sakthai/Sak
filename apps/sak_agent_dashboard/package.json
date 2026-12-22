@@ -13,7 +13,7 @@
     "test:all": "vitest run && python3 workflow_engine/verify.py"
   },
   "dependencies": {
-    "@launchdarkly/vercel-server-sdk": "^1.3.83",
+    "@launchdarkly/vercel-server-sdk": "^1.3.84",
     "@statsig/react-bindings": "^3.33.9",
     "@statsig/session-replay": "^3.33.9",
     "@statsig/web-analytics": "^3.33.9",

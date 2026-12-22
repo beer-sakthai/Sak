@@ -655,6 +655,104 @@ every command it ran inherited it, alongside an allow-list that included
   receives the real URL); `tests/test_cli.py::test_memory_sync_json_redacts_remote_credentials`,
   `::test_memory_pull_json_redacts_remote_credentials`.
 
+### 24. Findings of the 2026-12-22 security audit
+
+- **Where and fix:**
+  - `gateway/router.py`: `/v1/tools/execute` ran confirm-required tools for any
+    token holder; it now needs `SAKTHAI_MCP_HTTP_WRITE_ALLOW`. Team requests could
+    name a `gateway_url`, which received the gateway's own token; it is ignored.
+  - `gateway/server.py`: `request_timeout` and `rate_limit_per_minute` were
+    defined but never applied. Both are now.
+  - `agent/tools.py`: four delegating or family-write tools and two that
+    write files were not marked
+    `requires_confirmation`, so HTTP MCP exposed them.
+  - `agent/guardrails.py`, `agent/loop.py`: injected text could send memory out
+    in a URL, delete facts in an unattended run, or forge the untrusted-data
+    markers. See `SAKTHAI_EGRESS_ALLOW` and `SAKTHAI_WRITE_ALLOW`.
+  - `agent/coordinator.py`: a delegate that failed mid-run was run again.
+  - `telegram/bot.py`: `httpx` logged request URLs, which contain the bot token.
+  - `telegram/dispatcher.py`: an approval covered only the draft ID, so the
+    content could be swapped after approval.
+  - `scripts/a2a-bus.py` and the n8n issue webhook accepted unauthenticated
+    requests.
+  - `services/`: raw Graph writes and Entra tokens from any tenant were accepted.
+  - `comment-router.yml`: any commenter could start `/update`.
+  - Follow-ups: the rate limit also counts GETs that run agents or scans;
+    invisible characters no longer hide an untrusted-data marker;
+    `hf_scaffold_card` and `generate_model_card_assets` write only where
+    `write_file` may.
+- **Prevention pattern:** an HTTP route that runs a tool applies the same
+  `requires_confirmation` filter as the MCP endpoint; a destination chosen by a
+  model or a caller is checked against an allowlist that is empty by default.
+- **Regression tests:** `tests/test_security_audit_gateway.py`,
+  `tests/test_security_audit_agent.py`, `tests/test_security_audit_telegram.py`,
+  `tests/test_security_audit_integrations.py`,
+  `tests/test_comment_router.py::test_update_gate_requires_a_trusted_commenter`,
+  and `test_auth.py` / `test_server.py` in the two services.
+
+### 25. Findings of the second 2026-12-22 security audit
+
+- **What was found and fixed:**
+  - `learn` and the gateway's fact routes could store the reserved `web_auth`
+    kind, which planted a web or gateway bearer token for the next restart.
+  - A stored fact or observation could contain the end marker of the
+    untrusted-data block and continue as system prompt. Tool error text had no
+    markers at all.
+  - Tools from external MCP servers never asked for confirmation. They do now,
+    unless the server's `tools` list names them.
+  - A `grep_search` pattern with catastrophic backtracking froze the whole
+    process. The search runs in a child process with a 10-second limit.
+  - A remote MCP server's credentials were re-sent to a redirect target.
+  - Telegram handled one update at a time, and lost empty or long replies.
+- **Prevention pattern:** neutralize markers where text is rendered into a
+  prompt, not only where it enters; treat third-party tools as unsafe until an
+  operator lists them.
+- **Regression tests:** `tests/test_security_audit_injection.py`,
+  `tests/test_telegram_bot.py::test_every_agent_reply_is_one_telegram_accepts`,
+  `tests/test_telegram_bot.py::test_bot_processes_updates_concurrently`.
+
+### 26. A second argument to `eval` skipped the command-string scan
+
+- **Where and fix:** `agent/guardrails.py`, `_check_nested_wrapper_commands`.
+  `eval` joins all its arguments with spaces and re-parses them as shell, but
+  the check scanned the arguments as a command string only when exactly one
+  followed `eval`. With a second argument they went to the token check, which
+  read `'rm -rf .'` as one unknown program. `sh -c "eval 'rm -rf .' x"` passed
+  while `rm -rf .` was denied, and `run_command` would run it because `sh` is a
+  real program. Sensitive targets (`~`, `.env`) were still caught by the
+  sensitive-path scan of `-c` strings; deletes in the working directory
+  (`.`, `*`, `..`, `find . -delete`) were not. The check now scans the joined
+  arguments. Found in the 2026-12-22 coverage check, where it was pinned as a
+  strict xfail.
+- **Prevention pattern:** a wrapper that re-parses its arguments is checked on
+  the string the shell will actually parse, not on one of its tokens.
+- **Regression tests:** `tests/test_guardrails_eval_args.py`,
+  `tests/test_guardrails_parser_helpers.py::test_eval_multi_argument_command_string_is_scanned`.
+
+### 27. One chat's sessions, unapproved writes and shell-on-by-default
+
+- **What was found and fixed:**
+  - `search_sessions` returned every session on the machine, so one Telegram
+    chat could read another's. Each log now names its memory database, and the
+    tool returns only logs from the caller's own. Logs written before the label
+    count as the default database's. `sakthai sessions search` still covers all.
+  - The gateway's fact routes returned the token that approved the write they
+    had just blocked. They no longer return or accept one; an operator can
+    store such a fact with `sakthai learn`.
+  - In `services/teams-copilot-mcp`, `send_channel_message` and the write
+    actions of `execute_action` ran without an opt-in. They need
+    `TEAMS_MCP_WRITE=1`.
+  - The published image turned `run_command` on for every program. It is off
+    unless the deployment sets `SAKTHAI_SHELL_ALLOW`. `Dockerfile.sandbox` keeps
+    it on.
+- **Prevention pattern:** a tool that reads shared files filters them by the
+  store it was called with; the caller that was refused cannot be the one that
+  approves; an image or service ships with writes and shell access off.
+- **Regression tests:** `tests/test_security_audit_injection.py`,
+  `tests/test_dockerfile_pinning.py::test_published_image_leaves_run_command_off`,
+  `test_server.py::test_writes_are_refused_by_default` in the Teams service, and
+  `memory_studio.test.tsx` in the dashboard.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |

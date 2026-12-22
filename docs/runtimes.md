@@ -102,7 +102,10 @@ Sessions are issued on `initialize` via `Mcp-Session-Id` and ended with
 `SAKTHAI_MCP_HTTP_ORIGIN` to blunt DNS rebinding.
 
 Tools marked `requires_confirmation` — `run_command`, `write_file`, `edit_file`,
-`forget`, `send_telegram_message`, `run_agent_loop` — are **not exposed** over
+`forget`, `send_telegram_message`, `send_outlook_mail`, `create_calendar_event`,
+`run_agent_loop`, `delegate_to_persona`, `decompose_and_dispatch`,
+`resolve_family_conflict`, `vacuum_family_databases`, `hf_scaffold_card`,
+`generate_model_card_assets` — are **not exposed** over
 HTTP unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is `1`, `true`, `yes` or `on`. Over stdio the host that
 launched the server does the confirming; over a socket there is no such parent.
 

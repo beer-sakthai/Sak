@@ -96,6 +96,24 @@ describe("Memory Curation API: POST /api/gateway/memory/edit", () => {
     }
   });
 
+  it("returns the gateway's refusal instead of falling back", async () => {
+    const refusal = { ok: false, status: "blocked", error: "Destructive content detected" };
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(refusal), { status: 400 }));
+    try {
+      const req = new NextRequest("http://localhost:3000/api/gateway/memory/edit", {
+        method: "POST",
+        body: JSON.stringify({ id: 1, persona: "sakthai", value: "refused value" }),
+      });
+      const res = await editPOST(req);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual(refusal);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it("rejects malicious or unknown persona shard path with 400", async () => {
     const req = new NextRequest("http://localhost:3000/api/gateway/memory/edit", {
       method: "POST",

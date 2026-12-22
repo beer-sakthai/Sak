@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Family A2A Bus — agents send/receive messages"""
-import json, os, time
+import json, os, secrets, time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from threading import Lock
 
@@ -34,7 +34,18 @@ def save_tasks(tasks):
             json.dump(tasks, f, indent=2)
 
 class A2AHandler(BaseHTTPRequestHandler):
+    def _authorized(self):
+        # Requiring JSON makes a browser preflight cross-site requests, which fail.
+        token = os.environ.get('A2A_BUS_TOKEN', '')
+        sent = self.headers.get('Authorization', '')
+        return bool(token) and self.headers.get_content_type() == 'application/json' and (
+            secrets.compare_digest(sent.encode(), f'Bearer {token}'.encode())
+        )
+
     def do_POST(self):
+        if not self._authorized():
+            self.send_json({'status': 'error', 'message': 'unauthorized'}, 401)
+            return
         try:
             length = int(self.headers.get('Content-Length', 0))
             body = json.loads(self.rfile.read(length)) if length > 0 else {}
@@ -186,19 +197,17 @@ class A2AHandler(BaseHTTPRequestHandler):
         else:
             self.send_json({'status': 'error', 'message': 'unknown endpoint'})
     
-    def send_json(self, d):
-        self.send_response(200)
+    def send_json(self, d, status=200):
+        self.send_response(status)
         self.send_header('Content-type', 'application/json')
-        self.send_header('Access-Control-Allow-Origin', '*')
         self.end_headers()
         self.wfile.write(json.dumps(d).encode())
 
 if __name__ == '__main__':
     port = int(os.environ.get('A2A_BUS_PORT', '3005'))
-    # Loopback by default (bandit B104). This bus has no authentication of any
-    # kind and it reads/writes shared message and task files, so binding every
-    # interface publishes an unauthenticated read-write endpoint to whatever
-    # network the host sits on. That mirrors the rule the package's own web
+    # Every request needs the bearer token in A2A_BUS_TOKEN; without one set, all
+    # are refused. Loopback by default (bandit B104): the token crosses plain
+    # HTTP, so a wider bind exposes it to the network. That mirrors the rule the package's own web
     # server already applies (see `_is_loopback_host` in sakthai/web/server.py):
     # loopback needs no opt-in, anything wider does.
     #

@@ -17,6 +17,7 @@ from ..agent.tools import BUILTIN_TOOLS
 from ..agent_platform.agent_engine import MODEL_PRESETS
 from ..agent_platform.safety import DataLossGuardrail
 from ..config import redact_secrets
+from ..mcp.http import confirmation_tools_allowed
 from .config import GatewayConfig
 from .memory import GatewayMemoryManager
 
@@ -207,6 +208,17 @@ class GatewayRouter:
         target_tool = next((t for t in BUILTIN_TOOLS if t.name == tool_name), None)
         if target_tool is None:
             return {"status": "error", "error": f"Unknown tool '{tool_name}'"}
+
+        # Nobody is present to confirm over HTTP: same opt-in as the HTTP MCP transport.
+        if target_tool.requires_confirmation and not confirmation_tools_allowed():
+            return {
+                "status": "blocked",
+                "tool": tool_name,
+                "reason": (
+                    f"Tool '{tool_name}' requires confirmation; "
+                    "set SAKTHAI_MCP_HTTP_WRITE_ALLOW=1 to allow it over HTTP."
+                ),
+            }
 
         # Destructive-input check. A block is final: the gateway never issues a
         # token that lets the same caller approve its own blocked request.
@@ -500,12 +512,6 @@ class GatewayRouter:
         """Execute a multi-agent team pipeline."""
         from ..team.gateway import GatewayTeamOrchestrator
 
-        if "gateway_url" in body:
-            return {
-                "ok": False,
-                "status": "error",
-                "error": "Field 'gateway_url' is not accepted.",
-            }
         pipeline_name = str(body.get("pipeline") or body.get("name") or "")
         task = str(body.get("task") or body.get("prompt") or "")
         return GatewayTeamOrchestrator(router=self).execute_pipeline(
@@ -517,15 +523,6 @@ class GatewayRouter:
         """Stream a multi-agent team pipeline emitting SSE chunks."""
         from ..team.gateway import GatewayTeamOrchestrator
 
-        if "gateway_url" in body_or_params:
-            event = {
-                "event": "pipeline_error",
-                "ok": False,
-                "status": "error",
-                "error": "Field 'gateway_url' is not accepted.",
-            }
-            yield f"event: pipeline_error\ndata: {json.dumps(event)}\n\n"
-            return
         pipeline_name = str(body_or_params.get("pipeline") or body_or_params.get("name") or "")
         task = str(body_or_params.get("task") or body_or_params.get("prompt") or "")
 
@@ -553,14 +550,20 @@ class GatewayRouter:
 
         vacuum = _to_bool(body_or_params.get("vacuum", False))
         run_audit = _to_bool(body_or_params.get("audit", False))
-        report = asyncio.run(run_github_maintenance_pipeline(vacuum=vacuum, run_audit=run_audit))
-        return {
+        refused = vacuum and not confirmation_tools_allowed()
+        report = asyncio.run(
+            run_github_maintenance_pipeline(vacuum=vacuum and not refused, run_audit=run_audit)
+        )
+        result = {
             "workflow_id": report.workflow_id,
             "phases_completed": report.phases_completed,
             "open_prs_audited": report.open_prs_audited,
             "details": report.details,
             "auto_merge_blocked": report.auto_merge_blocked,
         }
+        if refused:
+            result["vacuum_refused"] = "Set SAKTHAI_MCP_HTTP_WRITE_ALLOW=1 to vacuum over HTTP."
+        return result
 
     def handle_github_audit(self) -> dict[str, Any]:
         """Execute pull request audit pipeline."""
@@ -612,14 +615,12 @@ class GatewayRouter:
         kind = str(body.get("kind") or "note")
         key = body.get("key")
         tags = body.get("tags")
-        approval_token = body.get("approval_token")
         return self.memory_manager.add_fact(
             persona=persona,
             value=value,
             kind=kind,
             key=str(key) if key else None,
             tags=list(tags) if isinstance(tags, list) else None,
-            approval_token=str(approval_token) if approval_token else None,
         )
 
     def handle_memory_delete_fact(self, body_or_params: dict[str, Any]) -> dict[str, Any]:
@@ -655,7 +656,6 @@ class GatewayRouter:
         clear_key = key_raw is None and "key" in body and body["key"] is None
         key = str(key_raw) if key_raw is not None else None
         tags = body.get("tags")
-        approval_token = body.get("approval_token")
         return self.memory_manager.edit_fact(
             persona=persona,
             fact_id=fact_id,
@@ -664,7 +664,6 @@ class GatewayRouter:
             clear_key=clear_key,
             kind=kind,
             tags=list(tags) if isinstance(tags, list) else None,
-            approval_token=str(approval_token) if approval_token else None,
         )
 
     def handle_memory_preview(self, body: dict[str, Any]) -> dict[str, Any]:

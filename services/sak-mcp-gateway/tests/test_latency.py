@@ -87,8 +87,11 @@ def test_health_reports_real_auth_with_placeholder_public_host() -> None:
     assert data["auth_configured"] is True
 
 
-def test_health_reports_placeholder_tenant_as_unauthenticated() -> None:
-    app = create_app(_cfg(entra_tenant_id="your-entra-tenant-id-or-common"))
+@pytest.mark.parametrize(
+    "tenant", ["your-entra-tenant-id-or-common", "your-entra-tenant-id", "common", "Organizations"]
+)
+def test_health_reports_unusable_tenant_as_unauthenticated(tenant: str) -> None:
+    app = create_app(_cfg(entra_tenant_id=tenant))
     with TestClient(app) as client:
         data = client.get("/health").json()
     assert data["auth_configured"] is False

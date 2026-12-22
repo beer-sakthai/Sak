@@ -167,6 +167,37 @@ def test_agent_run_is_time_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     assert update.message.replies == ["agent ran"]
 
 
+@pytest.mark.parametrize("text", ["", "  \n", "x" * 5000, "\U0001f600" * 5000])
+def test_every_agent_reply_is_one_telegram_accepts(
+    monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """Telegram refuses empty messages and anything over 4096 UTF-16 units."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    monkeypatch.setattr(bot, "run_agent", lambda *_, **__: type("Result", (), {"text": text})())
+    update = _Update(999)
+    asyncio.run(bot._reply_with_agent_result(update, _Context(), "hello"))
+
+    replies = update.message.replies
+    assert replies
+    assert all(r.strip() and len(r.encode("utf-16-le")) // 2 <= 4096 for r in replies)
+    if text.strip():
+        assert "".join(replies) == text
+
+
+def test_bot_processes_updates_concurrently(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One slow agent run must not hold up every other chat."""
+    built: list[object] = []
+
+    def capture(app: object, *_: object, **__: object) -> None:
+        built.append(app)
+
+    monkeypatch.setattr(bot, "telegram_bot_token", lambda: "123:test")
+    monkeypatch.setattr("telegram.ext.Application.run_polling", capture)
+    bot.main()
+    assert built[0].concurrent_updates > 1  # type: ignore[attr-defined]
+
+
 def test_agent_run_uses_store_from_worker_thread(
     sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -318,6 +349,7 @@ def test_bot_main_token_validation_and_handler_registration(
     fake_app = MagicMock()
     fake_builder = MagicMock()
     fake_builder.token.return_value = fake_builder
+    fake_builder.concurrent_updates.return_value = fake_builder
     fake_builder.build.return_value = fake_app
     monkeypatch.setattr(bot, "ApplicationBuilder", lambda: fake_builder)
     monkeypatch.setattr(bot, "_ensure_main_thread_event_loop", lambda: None)
@@ -338,6 +370,7 @@ def test_every_registered_handler_except_help_enforces_authorization(
     fake_app.add_handler.side_effect = registered.append
     fake_builder = MagicMock()
     fake_builder.token.return_value = fake_builder
+    fake_builder.concurrent_updates.return_value = fake_builder
     fake_builder.build.return_value = fake_app
 
     monkeypatch.setattr(bot, "telegram_bot_token", lambda: "test-tg-token")

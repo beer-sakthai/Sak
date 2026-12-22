@@ -34,6 +34,9 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
+# httpx logs every request URL at INFO, and the Bot API URL contains the token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
 
 SUPPORTED_PERSONAS = ("sakthai", "sakking", "saktan", "saksee", "saksit", "sakjules")
@@ -166,7 +169,10 @@ async def _reply_with_agent_result(
             "Sorry, the memory database is unavailable right now. Please try again."
         )
         return
-    await update.message.reply_text(result.text)
+    # Telegram rejects empty messages and anything over 4096 UTF-16 units.
+    text = result.text.strip() or "(The agent returned no text.)"
+    for start in range(0, len(text), 2048):
+        await update.message.reply_text(text[start : start + 2048])
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -350,7 +356,7 @@ def main() -> None:
         raise ValueError("TELEGRAM_BOT_TOKEN environment variable not set!")
 
     _ensure_main_thread_event_loop()
-    application = ApplicationBuilder().token(token).build()
+    application = ApplicationBuilder().token(token).concurrent_updates(True).build()
 
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("model", set_model))

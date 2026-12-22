@@ -33,6 +33,7 @@ def test_ml_execution_requires_immutable_revisions_and_rejects_remote_code() -> 
     assert "BASE_MODEL_REVISION" in converter
     assert "ADAPTER_MODEL_REVISION" in converter
     assert "LLAMA_CPP_REVISION" in converter
+    assert '"gguf==0.19.0"' in converter
     assert (
         "for revision in (BASE_MODEL_REVISION, ADAPTER_MODEL_REVISION, LLAMA_CPP_REVISION)"
         in converter
@@ -53,7 +54,23 @@ def test_n8n_webhook_verifies_github_signature_repository_and_delivery_replay() 
     assert "timingSafeEqual" in code
     assert "GITHUB_WEBHOOK_SECRET" in code
     assert "GITHUB_REPOSITORY" in code
-    assert "x-github-delivery" in code
-    assert "$getWorkflowStaticData('global')" in code
-    assert "Duplicate GitHub delivery" in code
-    assert "state.githubDeliveries[expected]" in code
+    assert "$getWorkflowStaticData('global')" not in code
+    redis_nodes = {
+        node["name"]: node for node in export["nodes"] if node["type"].endswith(".redis")
+    }
+    assert set(redis_nodes) == {
+        "Claim Payload",
+        "Mark Payload Complete",
+        "Refresh Payload Complete",
+        "Release Failed Claim",
+    }
+    assert all(
+        redis_nodes[name]["parameters"]["operation"] == "incr" for name in ("Claim Payload",)
+    )
+    assert redis_nodes["Release Failed Claim"]["parameters"]["operation"] == "delete"
+    assert (
+        "sak-triage:${"
+        in next(node for node in export["nodes"] if node["name"] == "Post Triage Comment")[
+            "parameters"
+        ]["jsonBody"]
+    )

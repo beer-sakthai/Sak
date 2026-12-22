@@ -10,6 +10,7 @@
 #     "sentencepiece==0.2.1",
 #     "protobuf==7.37.1",
 #     "numpy==2.5.5",
+#     "gguf==0.19.0",
 # ]
 # ///
 

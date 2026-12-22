@@ -122,6 +122,7 @@ jobs:
     # case-insensitive, as the script's own check is.
     if: >-
       github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
       (contains(github.event.comment.body, '/update') ||
        contains(github.event.comment.body, '/autoupdate') ||
        contains(github.event.comment.body, '@sakjules update'))

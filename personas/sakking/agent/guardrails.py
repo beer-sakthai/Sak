@@ -20,8 +20,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Literal
+from urllib.parse import urlparse
 
-from ..config import SECRET_PATTERN, mail_allowlist
+from ..config import SECRET_PATTERN, egress_host_allowed, mail_allowlist
 from ..memory.store import MemoryStore
 from .tools import Tool
 
@@ -1709,9 +1710,17 @@ def _check_nested_wrapper_commands(
         # 1b. eval "..." or exec "..."
         if _is_binary(part, ("eval", "exec")):
             rest = parts[i + 1 :]
-            # eval joins its arguments and re-parses them as shell, so a quoted
-            # command string is scanned for operators and substitutions too.
-            if len(rest) == 1 and " " in rest[0]:
+            # eval joins all its arguments with spaces and re-parses them as
+            # shell, so scan that joined string for operators and substitutions.
+            # Scanning only a lone quoted argument let `eval 'rm -rf .' x` pass.
+            if _is_binary(part, "eval") and rest:
+                res = _check_command_string(
+                    " ".join(rest),
+                    context_sensitive=context_sensitive,
+                    checked_makefiles=checked_makefiles,
+                    current_make_dir=current_make_dir,
+                )
+            elif len(rest) == 1 and " " in rest[0]:
                 res = _check_command_string(
                     rest[0],
                     context_sensitive=context_sensitive,
@@ -2358,10 +2367,34 @@ def _block_output_with_secrets(
     return GuardrailResult(GuardrailAction.ALLOW)
 
 
+def _block_unlisted_egress(
+    tool: Tool, args: dict[str, Any], _store: MemoryStore
+) -> GuardrailResult:
+    """Deny the URL-fetching tools unless the host is in SAKTHAI_EGRESS_ALLOW.
+
+    The URL comes from the model, so a prompt injection could otherwise carry
+    private memory out in a query string. ``*`` allows any host; unset denies all.
+    ``netsafe.fetch_public`` applies the same list to redirects.
+    """
+    if _base_name(tool) not in ("read_url_content", "web_fetch_resilient"):
+        return GuardrailResult(GuardrailAction.ALLOW)
+    try:
+        host = (urlparse(str(args.get("url", ""))).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if egress_host_allowed(host):
+        return GuardrailResult(GuardrailAction.ALLOW)
+    return GuardrailResult(
+        GuardrailAction.DENY,
+        reason=f"Host {host!r} is not in SAKTHAI_EGRESS_ALLOW, so this tool may not fetch it.",
+    )
+
+
 # Default set of rules to check *before* a tool is executed.
 DEFAULT_PRE_RULES: list[PreGuardrailRule] = [
     _block_run_command_if_not_allowed,
     _block_mail_to_unlisted_recipients,
+    _block_unlisted_egress,
     _block_dangerous_shell_commands,
     _block_sensitive_path_args,
     _enforce_verbose_listing,

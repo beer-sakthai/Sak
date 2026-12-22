@@ -4,17 +4,17 @@
 
 # Core ML stack (CUDA 13.0 wheels, matching the CUDA 13 base image). No
 # torchaudio: its last release (2.11.0) pins torch 2.11, and nothing here
-# imports it.
+# imports it. No torchvision or tensorboard: nothing here imports them, and
+# both pull in pillow, whose latest release (13.0.0) has an unfixed advisory
+# (GHSA-rr9w-vmjp-9cg9).
 torch==2.14.1+cu130
-torchvision==0.29.1+cu130
-transformers==5.19.0
-datasets==5.0.1
+transformers==5.25.1
+datasets==5.2.0
 accelerate==1.15.0
 peft==0.21.2
 bitsandbytes==0.50.2
 evaluate==0.4.3
 wandb==0.19.1
-tensorboard
 scipy
 scikit-learn
 ninja
@@ -29,5 +29,4 @@ protobuf
 certifi>=2026.10.18
 filelock>=4.3.0
 gitpython>=3.2.1
-pillow>=13.0.0
 setuptools>=84.1.0

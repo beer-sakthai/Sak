@@ -8,7 +8,12 @@ from typing import Any
 
 from ..agent_platform.safety import DataLossGuardrail
 from ..config import persona_memory_db_path, redact_secrets
-from ..memory.store import DEFAULT_FACT_LIMIT, DEFAULT_OBS_LIMIT, MemoryStore
+from ..memory.store import (
+    DEFAULT_FACT_LIMIT,
+    DEFAULT_OBS_LIMIT,
+    PRIVATE_FACT_KIND,
+    MemoryStore,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -266,7 +271,6 @@ class GatewayMemoryManager:
         kind: str = "fact",
         key: str | None = None,
         tags: list[str] | None = None,
-        approval_token: str | None = None,
     ) -> dict[str, Any]:
         """Safely record a new memory fact under DataLossGuardrail protection."""
         target = persona.lower().strip()
@@ -281,16 +285,17 @@ class GatewayMemoryManager:
                 "error": "Fact value must be a non-empty string",
             }
 
-        guardrail = DataLossGuardrail()
-        check = guardrail.verify_or_halt(value, approval_token=approval_token)
+        if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
+            return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
+
+        # No approval token here: the caller must not be able to approve its own write.
+        check = DataLossGuardrail().inspect(value)
         if check.blocked:
-            token = guardrail.generate_approval_token(value)
             return {
                 "ok": False,
                 "status": "blocked",
                 "error": f"Destructive content detected: {check.reason}",
                 "impact": check.impact,
-                "approval_token": token,
             }
 
         try:
@@ -373,7 +378,6 @@ class GatewayMemoryManager:
         clear_key: bool = False,
         kind: str | None = None,
         tags: list[str] | None = None,
-        approval_token: str | None = None,
     ) -> dict[str, Any]:
         """Safely edit an existing fact in a persona's shard under DataLossGuardrail."""
         target = persona.lower().strip()
@@ -388,22 +392,23 @@ class GatewayMemoryManager:
                 "error": "Fact value must be a non-empty string",
             }
 
-        guardrail = DataLossGuardrail()
-        check = guardrail.verify_or_halt(value, approval_token=approval_token)
+        if kind is not None and kind.strip() == PRIVATE_FACT_KIND:
+            return {"ok": False, "status": "error", "error": f"kind '{kind}' is reserved"}
+
+        # No approval token here: the caller must not be able to approve its own write.
+        check = DataLossGuardrail().inspect(value)
         if check.blocked:
-            token = guardrail.generate_approval_token(value)
             return {
                 "ok": False,
                 "status": "blocked",
                 "error": f"Destructive content detected: {check.reason}",
                 "impact": check.impact,
-                "approval_token": token,
             }
 
         try:
             with self.store_factory(actual_target) as store:
                 existing = store.get_fact(fact_id)
-                if existing is None:
+                if existing is None or existing.kind == PRIVATE_FACT_KIND:
                     return {
                         "ok": False,
                         "status": "not_found",

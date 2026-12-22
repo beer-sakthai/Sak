@@ -258,11 +258,6 @@ def test_interpreter_eval_flags_include_r_and_p(flag: str) -> None:
     assert _check_nested_wrapper_commands(parts, **_CTX).action is GuardrailAction.DENY
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap: eval joins its arguments and re-parses them, but a multi-argument "
-    "eval with a quoted command string skips the command-string scan.",
-)
 def test_eval_multi_argument_command_string_is_scanned() -> None:
     assert (
         _check_nested_wrapper_commands(["eval", "cat .env", "x"], **_CTX).action

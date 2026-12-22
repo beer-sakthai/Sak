@@ -50,7 +50,7 @@ These are exposed both to the agent loop (`sakthai run`) and over MCP
 | `stage_content_template` | Hydrate copy templates with live HF Hub downloads/likes & offline fallback | Live Hub API + 1-hr TTL cache |
 | `evaluate_editorial_quality` | Evaluate voice, precision, GEO readiness, and Thai/English bilingual tone | Unicode regexes + authenticity scoring |
 | `create_social_asset_bundle` | Package staged copy, multimodal prompts, and metadata into zip bundle | Python stdlib zipfile |
-| `dispatch_social_post` | Dispatch approved social post to Telegram broadcast and Discord webhook | Gated by HMAC SHA256 approval token |
+| `dispatch_social_post` | Dispatch approved social post to Telegram broadcast and Discord webhook | Gated by an HMAC SHA256 approval token bound to the draft, content, channels and an expiry |
 
 ## Memory operations
 
@@ -165,7 +165,7 @@ The `sakthai.gateway` subsystem provides a unified, multi-threaded HTTP server e
   - `/v1/chat/completions`: Supports standard message payloads, temperature, max tokens, and both buffered JSON and streaming Server-Sent Events (`stream: true`).
   - `/v1/models`: Enumerates available personas (`sakthai`, `sakking`, `saksee`, `sakjules`, `saksit`, `saktan`) and model tiers.
 - **Dynamic Persona Routing**: Requests targeting a specific persona model ID execute in that persona's identity context with access to their curated skills and memory shard.
-- **DataLossGuardrail Protection**: The `/v1/tools/execute` endpoint intercepts high-risk commands (`rm -rf`, `DROP TABLE`, destructive disk/network mutations) and requires an explicit HMAC approval token.
+- **DataLossGuardrail Protection**: The `/v1/tools/execute` endpoint intercepts high-risk commands (`rm -rf`, `DROP TABLE`, destructive disk/network mutations) and refuses tools marked `requires_confirmation` unless `SAKTHAI_MCP_HTTP_WRITE_ALLOW` is on.
 - **Filesystem Isolation**: File access tools enforce safe root isolation (`Path.cwd()`, `~/.sakthai`, `SAKTHAI_READ_ALLOW`) and block access to sensitive files.
 - **Constant-Time Authentication**: Bearer tokens are verified using `secrets.compare_digest` to prevent timing side-channels.
 - **External Client Integration**: Drop-in compatible with Cursor, Claude Code, Aider, OpenCode, and standard OpenAI SDKs (`OPENAI_BASE_URL="http://localhost:8080/v1"`).
