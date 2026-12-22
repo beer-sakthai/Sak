@@ -157,6 +157,7 @@ OPTIONAL_ENV_VARS: dict[str, str] = {
     "SAKTHAI_HOME": "Override the data directory (default: ~/.sakthai)",
     "SAKTHAI_READ_ALLOW": "Extra paths the read_file tool may read (os.pathsep-separated)",
     "SAKTHAI_MAIL_ALLOW": "Recipients send_outlook_mail may email: addresses or @domain, comma/space separated (unset = none)",
+    "SAKTHAI_EGRESS_ALLOW": "Hosts read_url_content and web_fetch_resilient may fetch, comma/space separated; * = any (unset = none)",
     "SAKTHAI_MCP_CONFIG": "Path to a per-persona mcp.json whose servers override the defaults",
     "SAKTHAI_PERSONA": "Which Sak Family persona a Telegram/systemd launch is running as",
     "SAKTHAI_MCP_TIMEOUT": "Seconds to wait for an external MCP server reply (default: 30)",
@@ -525,6 +526,16 @@ def mail_allowlist() -> list[str]:
     model, so an injected instruction must not be able to pick one.
     """
     raw = os.environ.get("SAKTHAI_MAIL_ALLOW", "")
+    return [item.strip().lower() for item in raw.replace(",", " ").split() if item.strip()]
+
+
+def egress_allowlist() -> list[str]:
+    """Return the hosts the URL-fetching tools may reach, lower-cased.
+
+    ``SAKTHAI_EGRESS_ALLOW`` takes comma- or space-separated host names; ``*``
+    allows any public host. Unset or blank means no host is allowed.
+    """
+    raw = os.environ.get("SAKTHAI_EGRESS_ALLOW", "")
     return [item.strip().lower() for item in raw.replace(",", " ").split() if item.strip()]
 
 

@@ -2631,8 +2631,15 @@ def test_tool_confirmation_approved(store: MemoryStore) -> None:
     assert res.tool_calls[0]["is_error"] is False
 
 
-def test_tool_confirmation_unattended_when_none(store: MemoryStore) -> None:
-    """When on_confirm is None, tool execution runs without gate interruption."""
+@pytest.mark.parametrize("opted_in", [False, True])
+def test_tool_confirmation_unattended_when_none(
+    store: MemoryStore, monkeypatch: pytest.MonkeyPatch, opted_in: bool
+) -> None:
+    """With nobody to confirm, a risky tool runs only under SAKTHAI_WRITE_ALLOW."""
+    if opted_in:
+        monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", "1")
+    else:
+        monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
     from sakthai.agent.tools import Tool
 
     handler_called = False
@@ -2669,8 +2676,8 @@ def test_tool_confirmation_unattended_when_none(store: MemoryStore) -> None:
         on_confirm=None,
     )
 
-    assert handler_called is True
-    assert res.tool_calls[0]["is_error"] is False
+    assert handler_called is opted_in
+    assert res.tool_calls[0]["is_error"] is not opted_in
 
 
 def test_eval_log_records_tool_error_count_and_names(
