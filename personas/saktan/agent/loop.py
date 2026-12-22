@@ -19,6 +19,7 @@ import time
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .. import config as _config
@@ -807,7 +808,7 @@ def run_agent(
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
                 )
-                _save_session_log(task, model, messages, result, persona)
+                _save_session_log(task, model, messages, result, persona, store.db_path)
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -825,7 +826,7 @@ def run_agent(
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
                 )
-                _save_session_log(task, model, messages, result, persona)
+                _save_session_log(task, model, messages, result, persona, store.db_path)
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -974,6 +975,7 @@ def _save_session_log(
     messages: list[Any],
     result: AgentResult,
     persona: str | None = None,
+    memory_db: Path | None = None,
 ) -> None:
     try:
         base = sessions_dir().resolve()
@@ -990,6 +992,9 @@ def _save_session_log(
             # None for an unscoped run; absent entirely in logs written before
             # persona attribution existed. Readers must treat both as unknown.
             "persona": persona,
+            # The search_sessions tool only returns a log to this same database,
+            # so one Telegram chat cannot read another's.
+            "memory_db": str(memory_db.resolve()) if memory_db else None,
             "messages": _serialize_messages(messages),
             "usage": result.usage,
             "result": {

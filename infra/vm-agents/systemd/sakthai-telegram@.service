@@ -19,8 +19,8 @@ ExecStartPre=-/usr/bin/docker pull ${IMAGE_NAME}
 ExecStartPre=-/usr/bin/docker stop ${CONTAINER_NAME}
 ExecStartPre=-/usr/bin/docker rm ${CONTAINER_NAME}
 
-# Run the agent inside a Docker container. The image turns run_command on
-# (SAKTHAI_SHELL_ALLOW=1); the empty value turns it off for a chat bot.
+# Run the agent inside a Docker container. The empty SAKTHAI_SHELL_ALLOW keeps
+# run_command off for a chat bot, on older images that default it to 1 too.
 ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   --env-file %h/.config/sak-family-agents/common.env \
   --env-file %h/.config/sak-family-agents/%i.env \

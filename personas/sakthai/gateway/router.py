@@ -615,14 +615,12 @@ class GatewayRouter:
         kind = str(body.get("kind") or "note")
         key = body.get("key")
         tags = body.get("tags")
-        approval_token = body.get("approval_token")
         return self.memory_manager.add_fact(
             persona=persona,
             value=value,
             kind=kind,
             key=str(key) if key else None,
             tags=list(tags) if isinstance(tags, list) else None,
-            approval_token=str(approval_token) if approval_token else None,
         )
 
     def handle_memory_delete_fact(self, body_or_params: dict[str, Any]) -> dict[str, Any]:
@@ -658,7 +656,6 @@ class GatewayRouter:
         clear_key = key_raw is None and "key" in body and body["key"] is None
         key = str(key_raw) if key_raw is not None else None
         tags = body.get("tags")
-        approval_token = body.get("approval_token")
         return self.memory_manager.edit_fact(
             persona=persona,
             fact_id=fact_id,
@@ -667,7 +664,6 @@ class GatewayRouter:
             clear_key=clear_key,
             kind=kind,
             tags=list(tags) if isinstance(tags, list) else None,
-            approval_token=str(approval_token) if approval_token else None,
         )
 
     def handle_memory_preview(self, body: dict[str, Any]) -> dict[str, Any]:

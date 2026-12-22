@@ -88,7 +88,6 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
   const [addKey, setAddKey] = useState<string>("");
   const [addValue, setAddValue] = useState<string>("");
   const [addTags, setAddTags] = useState<string>("");
-  const [approvalToken, setApprovalToken] = useState<string>("");
   const [guardrailBlockReason, setGuardrailBlockReason] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -268,7 +267,6 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
           key: addKey.trim() || undefined,
           value: addValue.trim(),
           tags: tagsArray,
-          approval_token: approvalToken.trim() || undefined,
         }),
       });
 
@@ -276,9 +274,6 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
       if (!res.ok || !data.ok) {
         if (data.status === "blocked") {
           setGuardrailBlockReason(data.error || "Blocked by DataLossGuardrail");
-          if (data.approval_token) {
-            setApprovalToken(data.approval_token);
-          }
         } else {
           setGuardrailBlockReason(data.error || "Failed to create fact");
         }
@@ -287,7 +282,6 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
         setAddValue("");
         setAddKey("");
         setAddTags("");
-        setApprovalToken("");
         fetchShards();
         fetchFactsForShard(selectedShard);
         setTimeout(() => {
@@ -1063,19 +1057,6 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
                 />
               </div>
 
-              {approvalToken && (
-                <div>
-                  <label htmlFor="add-approval-token-input" className="block text-[11px] text-rose-300 mb-1">Approval Authorization Token:</label>
-                  <input
-                    id="add-approval-token-input"
-                    type="text"
-                    value={approvalToken}
-                    onChange={(e) => setApprovalToken(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-canvas border border-rose-500/40 text-xs font-mono text-rose-200 focus:outline-hidden"
-                  />
-                </div>
-              )}
-
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
@@ -1089,7 +1070,7 @@ export function MemoryExplorer({ memory }: MemoryExplorerProps) {
                   disabled={isSubmitting || !addValue.trim()}
                   className="px-4 py-2 rounded-xl bg-hue-emerald-tint/70 text-hue-emerald border border-hue-emerald-line hover:bg-hue-emerald-tint transition-colors font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmitting ? "Writing..." : approvalToken ? "Authorize & Write" : "Save Fact"}
+                  {isSubmitting ? "Writing..." : "Save Fact"}
                 </button>
               </div>
             </form>

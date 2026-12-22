@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from teams_copilot_mcp import server
+from teams_copilot_mcp import catalog, server
 
 
 def test_resolve_path_fills_placeholders():
@@ -76,7 +76,42 @@ def test_execute_raw_passes_through_to_graph_client(monkeypatch):
     assert result == {"ok": True}
 
 
-def test_send_channel_message_builds_body():
+@pytest.fixture
+def writes_allowed(monkeypatch):
+    monkeypatch.setenv("TEAMS_MCP_WRITE", "1")
+
+
+@pytest.mark.parametrize("value", [None, "", "0"])
+def test_writes_are_refused_by_default(monkeypatch, value):
+    monkeypatch.delenv("TEAMS_MCP_WRITE", raising=False)
+    if value is not None:
+        monkeypatch.setenv("TEAMS_MCP_WRITE", value)
+    fake_client = MagicMock()
+    writes = [
+        s for s in catalog.CATALOG if s.method != "GET" and not s.requires_delegated_auth
+    ]
+    assert writes
+    with patch("teams_copilot_mcp.server.get_client", return_value=fake_client):
+        for spec in writes:
+            with pytest.raises(PermissionError, match="TEAMS_MCP_WRITE"):
+                server.execute_action(action_id=spec.id, path_params=dict.fromkeys(spec.params, "x"))
+        with pytest.raises(PermissionError, match="TEAMS_MCP_WRITE"):
+            server.send_channel_message(team_id="T1", channel_id="C1", content="hello")
+    fake_client.request.assert_not_called()
+
+
+def test_execute_action_writes_when_the_operator_opts_in(writes_allowed):
+    fake_client = MagicMock()
+    with patch("teams_copilot_mcp.server.get_client", return_value=fake_client):
+        server.execute_action(
+            action_id="create_calendar_event", path_params={"user_id": "U1"}, body={"subject": "s"}
+        )
+    fake_client.request.assert_called_once_with(
+        "POST", "/users/U1/calendar/events", params=None, json_body={"subject": "s"}
+    )
+
+
+def test_send_channel_message_builds_body(writes_allowed):
     fake_client = MagicMock()
     fake_client.request.return_value = {}
 

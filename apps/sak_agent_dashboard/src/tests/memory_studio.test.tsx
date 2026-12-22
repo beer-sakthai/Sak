@@ -171,6 +171,36 @@ describe("Memory Shard Studio & Endpoints", () => {
       expect(screen.getByText("Target Persona Shard:")).toBeInTheDocument();
     });
 
+    it("shows a guardrail refusal without offering to approve it", async () => {
+      const fetchMock = vi.spyOn(global, "fetch").mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ok: false,
+              status: "blocked",
+              error: "Destructive content detected",
+              approval_token: "APPROVE_123",
+            }),
+            { status: 400 }
+          )
+      );
+      render(<MemoryExplorer memory={MOCK_MEMORY} />);
+      fireEvent.click(screen.getByRole("button", { name: /Add Fact/i }));
+      fireEvent.change(screen.getByLabelText(/Fact Content/i), {
+        target: { value: "DROP TABLE users" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save Fact" }));
+
+      expect(await screen.findByText("Destructive content detected")).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole("button", { name: "Save Fact" }));
+      const writes = () =>
+        fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/memory/mutate"));
+      await vi.waitFor(() => expect(writes()).toHaveLength(2));
+      for (const [, init] of writes()) {
+        expect(String(init?.body)).not.toContain("approval_token");
+      }
+    });
+
     it("switches to Prompt Simulator sub-tab", () => {
       render(<MemoryExplorer memory={MOCK_MEMORY} />);
 
