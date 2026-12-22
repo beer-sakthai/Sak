@@ -5,8 +5,9 @@ Read-only analytics UI over the SakThai agent family's runtime state.
 ## Architecture
 
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript 6
-- **Styling:** Tailwind CSS 4 over a semantic token layer (below); Inter,
-  Outfit and JetBrains Mono via `next/font/google`, which self-hosts them
+- **Styling:** Tailwind CSS 4 over a semantic token layer (below); licensed
+  Inter, Outfit, JetBrains Mono, Space Mono, Orbitron and IBM Plex Mono assets
+  bundled locally through `next/font/local`, with no build-time font download
 - **Charts:** Recharts 3, coloured from the same tokens via `lib/chart-theme.ts`
 - **Tests:** Vitest 4 + React Testing Library — see [`TESTING.md`](./TESTING.md)
 
