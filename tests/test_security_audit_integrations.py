@@ -81,6 +81,141 @@ def test_a2a_bus_without_a_configured_token_refuses_everyone(
     assert _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer "}).status == 401
 
 
+def _raw_bus_post(port: int, path: str, content_length: str) -> int:
+    import socket
+
+    req = (
+        f"POST {path} HTTP/1.1\r\n"
+        f"Host: 127.0.0.1:{port}\r\n"
+        "Authorization: Bearer bus-token\r\n"
+        "Content-Type: application/json\r\n"
+        f"Content-Length: {content_length}\r\n"
+        "Connection: close\r\n\r\n"
+    ).encode("ascii")
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+        sock.sendall(req)
+        status_line = sock.recv(1024).split(b"\r\n", 1)[0].decode("ascii")
+    return int(status_line.split()[1])
+
+
+def _post_bus(port: int, path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    conn.request(
+        "POST",
+        path,
+        json.dumps(payload),
+        {**JSON_TYPE, "Authorization": "Bearer bus-token"},
+    )
+    resp = conn.getresponse()
+    body: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+    return resp.status, body
+
+
+def test_a2a_bus_rejects_oversized_content_length_with_413(bus_port: int) -> None:
+    assert _raw_bus_post(bus_port, "/send", "10000000") == 413
+
+
+@pytest.mark.parametrize("bad_length", ["-1", "not-a-number"])
+def test_a2a_bus_rejects_invalid_or_negative_content_length_with_400(
+    bus_port: int, bad_length: str
+) -> None:
+    assert _raw_bus_post(bus_port, "/send", bad_length) == 400
+
+
+def test_a2a_bus_rejects_cross_agent_task_overwrite_with_403(bus_port: int) -> None:
+    status, created = _post_bus(
+        bus_port,
+        "/task/create",
+        {"from": "sakthai", "task_id": "t-own", "description": "original", "shards": ["s0"]},
+    )
+    assert status == 200
+    assert created["status"] == "ok"
+
+    status, rejected = _post_bus(
+        bus_port,
+        "/task/create",
+        {"from": "sakjules", "task_id": "t-own", "description": "hijacked", "shards": []},
+    )
+    assert status == 403
+    assert rejected["status"] == "error"
+
+    status, current = _post_bus(bus_port, "/task/status", {"task_id": "t-own"})
+    assert status == 200
+    assert current["task"]["from"] == "sakthai"
+    assert current["task"]["description"] == "original"
+
+    status, updated = _post_bus(
+        bus_port,
+        "/task/create",
+        {"from": "sakthai", "task_id": "t-own", "description": "updated", "shards": ["s0"]},
+    )
+    assert status == 200
+    assert updated["status"] == "ok"
+
+
+def test_a2a_bus_serializes_concurrent_shard_claims(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from http.server import ThreadingHTTPServer
+
+    spec = importlib.util.spec_from_file_location(
+        "_audit_a2a_bus_threaded", REPO_ROOT / "scripts/a2a-bus.py"
+    )
+    assert spec and spec.loader
+    bus = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bus)
+    monkeypatch.setattr(bus, "MSG_FILE", str(tmp_path / "msgs.json"))
+    monkeypatch.setattr(bus, "TASKS_FILE", str(tmp_path / "tasks.json"))
+    monkeypatch.setenv("A2A_BUS_TOKEN", "bus-token")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), bus.A2AHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_port
+        status, _ = _post_bus(
+            port,
+            "/task/create",
+            {
+                "from": "sakthai",
+                "task_id": "race-task",
+                "shards": [{"shard_id": "s0", "input": "work"}],
+            },
+        )
+        assert status == 200
+
+        workers = 8
+        barrier = threading.Barrier(workers)
+        results: list[dict[str, Any]] = []
+        results_lock = threading.Lock()
+
+        def _claim(idx: int) -> None:
+            barrier.wait()
+            _, body = _post_bus(
+                port,
+                "/task/claim",
+                {"task_id": "race-task", "shard_id": "s0", "agent": f"worker-{idx}"},
+            )
+            with results_lock:
+                results.append(body)
+
+        threads = [threading.Thread(target=_claim, args=(i,)) for i in range(workers)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10)
+
+        assert len(results) == workers
+        winners = [r for r in results if r.get("status") == "ok"]
+        losers = [r for r in results if r.get("status") == "error"]
+        assert len(winners) == 1
+        assert len(losers) == workers - 1
+        assert all("already claimed" in r.get("message", "") for r in losers)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def _node(name: str) -> dict[str, Any]:
     nodes = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))["nodes"]
     return next(n for n in nodes if n["name"] == name)

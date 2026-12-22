@@ -6,11 +6,14 @@ without it installed; the CLI surfaces a clear install hint instead.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import click
 
 from .config import sakthai_home
+
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 def _hub() -> Any:
@@ -34,15 +37,21 @@ def hf_info(repo_id: str) -> str:
     return "\n".join(lines)
 
 
-def hf_download(repo_id: str) -> str:
-    """Download a model snapshot into the SakThai cache, protected against traversal."""
+def hf_download(repo_id: str, *, revision: str | None = None) -> str:
+    """Download a model snapshot into the SakThai cache, protected against traversal.
+
+    Requires an immutable 40-character hexadecimal commit SHA via ``revision``.
+    """
+    if not revision or not _COMMIT_SHA_RE.fullmatch(revision):
+        raise ValueError("revision must be a 40-character hexadecimal commit SHA.")
+
     root = (sakthai_home() / "hf").resolve()
     target = (root / repo_id).resolve()
 
     if not target.is_relative_to(root):
         raise ValueError(f"Invalid repo_id {repo_id!r}: path traversal detected.")
 
-    return str(_hub().snapshot_download(repo_id, local_dir=str(target)))
+    return str(_hub().snapshot_download(repo_id, revision=revision, local_dir=str(target)))
 
 
 class TripleGateError(PermissionError):

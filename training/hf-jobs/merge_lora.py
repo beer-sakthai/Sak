@@ -21,29 +21,41 @@ Knobs via env (all optional):
     BASE_MODEL    default Qwen/Qwen2.5-0.5B-Instruct
     BASE_REVISION default 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 (the immutable
                   commit of the base model the adapter was trained on)
-    ADAPTER_REPO  default Nanthasit/sakthai-context-0.5b-lora-v4
-    OUTPUT_REPO   default Nanthasit/sakthai-context-0.5b-merged-v4
-    PRIVATE       default 0 — set to 1 for a private repo
-    EVAL_REPORT   default "" — path to a v13-suite JSON report to embed in the
-                  repo's ``model-index`` metadata
+    ADAPTER_REPO     default Nanthasit/sakthai-context-0.5b-lora-v4
+    ADAPTER_REVISION required 40-char hex commit SHA for ADAPTER_REPO (or REVISION / --revision)
+    OUTPUT_REPO      default Nanthasit/sakthai-context-0.5b-merged-v4
+    PRIVATE          default 1 — set to 0 for a public repo
+    EVAL_REPORT      default "" — path to a v13-suite JSON report to embed in the
+                     repo's ``model-index`` metadata
 """
 
+import argparse
 import json
 import os
+import re
 from pathlib import Path
 
 import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 _DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 _DEFAULT_BASE_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
 BASE_MODEL = os.environ.get("BASE_MODEL", _DEFAULT_BASE_MODEL)
 BASE_REVISION = os.environ.get("BASE_REVISION", _DEFAULT_BASE_REVISION)
 ADAPTER_REPO = os.environ.get("ADAPTER_REPO", "Nanthasit/sakthai-context-0.5b-lora-v4")
+ADAPTER_REVISION = os.environ.get("ADAPTER_REVISION") or os.environ.get("REVISION")
 OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "Nanthasit/sakthai-context-0.5b-merged-v4")
-PRIVATE = os.environ.get("PRIVATE", "0") == "1"
+PRIVATE = os.environ.get("PRIVATE", "1") == "1"
 EVAL_REPORT = os.environ.get("EVAL_REPORT", "")
+
+
+def validate_revision(revision: str | None, label: str = "revision") -> str:
+    """Validate that a Hugging Face revision is a 40-character hex commit SHA."""
+    if not revision or not _COMMIT_SHA_RE.fullmatch(revision):
+        raise ValueError(f"{label} must be a 40-character hexadecimal commit SHA.")
+    return revision
 
 
 def build_model_index() -> dict:
@@ -99,8 +111,28 @@ def build_model_index() -> dict:
 
 
 def main() -> None:
-    print(f"== Base model: {BASE_MODEL} @ {BASE_REVISION}")
-    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=BASE_REVISION)
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--base-revision",
+        default=BASE_REVISION,
+        help="immutable 40-char hex commit SHA for BASE_MODEL",
+    )
+    ap.add_argument(
+        "--revision",
+        "--adapter-revision",
+        dest="adapter_revision",
+        default=ADAPTER_REVISION,
+        help="immutable 40-char hex commit SHA for ADAPTER_REPO (or set ADAPTER_REVISION/REVISION)",
+    )
+    args = ap.parse_args()
+    try:
+        base_revision = validate_revision(args.base_revision, "base_revision")
+        adapter_revision = validate_revision(args.adapter_revision, "adapter_revision")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+
+    print(f"== Base model: {BASE_MODEL} @ {base_revision}")
+    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=base_revision)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -109,13 +141,13 @@ def main() -> None:
     # "merged" name, which is not what the family publishes.
     model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
-        revision=BASE_REVISION,
+        revision=base_revision,
         dtype=torch.bfloat16,
         device_map="auto",
     )
 
-    print(f"== Adapter: {ADAPTER_REPO}")
-    model = PeftModel.from_pretrained(model, ADAPTER_REPO)
+    print(f"== Adapter: {ADAPTER_REPO} @ {adapter_revision}")
+    model = PeftModel.from_pretrained(model, ADAPTER_REPO, revision=adapter_revision)
     print("== Merging adapter into base weights")
     merged = model.merge_and_unload()
     merged.config.use_cache = True

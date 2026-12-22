@@ -335,3 +335,65 @@ def test_persist_skips_when_sender_has_no_store_and_default_is_none(tmp_path: Pa
             payload=Payload("no sender store"),
         )
         assert other_store.get_fact_by_key("handoff", envelope.handoff_id) is None
+
+
+def test_run_parallel_persona_tasks_preserves_delegation_depth_and_cycle_guards() -> None:
+    """SEC-06: ThreadPoolExecutor workers must inherit _DELEGATION_CHAIN depth/cycle guards."""
+    from sakthai.agent.coordinator import _DELEGATION_CHAIN, run_parallel_persona_tasks
+
+    token = _DELEGATION_CHAIN.set(("sakthai", "sakking"))
+    try:
+        results = run_parallel_persona_tasks(
+            [{"persona": "saksee", "task": "blocked by depth"}],
+            max_depth=2,
+        )
+    finally:
+        _DELEGATION_CHAIN.reset(token)
+
+    assert len(results) == 1
+    assert results[0].stop_reason == "error"
+    assert "Delegation depth 2 reached maximum limit of 2" in results[0].text
+
+    token = _DELEGATION_CHAIN.set(("sakthai",))
+    try:
+        cycle_results = run_parallel_persona_tasks(
+            [{"persona": "sakthai", "task": "blocked by cycle"}],
+            max_depth=2,
+        )
+    finally:
+        _DELEGATION_CHAIN.reset(token)
+
+    assert len(cycle_results) == 1
+    assert cycle_results[0].stop_reason == "error"
+    assert "Circular delegation detected" in cycle_results[0].text
+
+
+def test_run_persona_task_honors_sakthai_no_mcp_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SEC-02: SAKTHAI_NO_MCP prevents delegated runs from connecting MCP servers."""
+    from sakthai.agent import coordinator
+
+    monkeypatch.setenv("SAKTHAI_NO_MCP", "1")
+    connect_called = False
+
+    def _forbid_connect(*_args: object, **_kwargs: object) -> object:
+        nonlocal connect_called
+        connect_called = True
+        raise AssertionError("connect_servers must not be called when SAKTHAI_NO_MCP=1")
+
+    monkeypatch.setattr("sakthai.mcp.manager.connect_servers", _forbid_connect)
+    monkeypatch.setattr(
+        coordinator,
+        "run_agent",
+        lambda **_kw: AgentResult(text="ok", iterations=1, stop_reason="end_turn"),
+    )
+
+    res = coordinator.run_persona_task(
+        "saksee",
+        "check status",
+        allow_mcp=True,
+        store=MemoryStore(":memory:"),
+    )
+    assert res.text == "ok"
+    assert not connect_called

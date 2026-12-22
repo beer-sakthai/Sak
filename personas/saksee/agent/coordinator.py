@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
 import threading
 from collections.abc import Sequence
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
 from typing import Any
 
 from ..config import (
@@ -165,9 +166,8 @@ def run_persona_task(
 
     kwargs["max_seconds"] = max_seconds
 
-    if allow_mcp and not no_mcp:
-        import os
-
+    env_no_mcp = os.environ.get("SAKTHAI_NO_MCP", "").strip().lower() in {"1", "true", "yes", "on"}
+    if allow_mcp and not no_mcp and not env_no_mcp:
         from ..mcp.manager import connect_servers
         from .tools import BUILTIN_TOOLS
 
@@ -269,7 +269,7 @@ def run_parallel_persona_tasks(
             )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        futures = [executor.submit(_worker, t) for t in tasks]
+        futures = [executor.submit(copy_context().run, _worker, t) for t in tasks]
         return [f.result() for f in futures]
 
 

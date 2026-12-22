@@ -223,6 +223,7 @@ def test_mcp_credentials_do_not_follow_a_redirect() -> None:
         client = RemoteMCPClient(
             f"http://127.0.0.1:{origin.server_port}/mcp",
             headers={"Authorization": "Bearer secret", "X-Api-Key": "secret"},
+            allow_private=True,
         )
         client._send_http({"jsonrpc": "2.0", "id": 1, "method": "ping"})
     finally:

@@ -253,7 +253,9 @@ def format_google_dev_query(query: str, domain: str | None = None) -> str:
     return f"site:{clean_domain} {query}".strip()
 
 
-def _parse_server_entry(name: str, entry: dict[str, Any]) -> MCPServerSpec | None:
+def _parse_server_entry(
+    name: str, entry: dict[str, Any], *, expand_env: bool = True
+) -> MCPServerSpec | None:
     if not isinstance(entry, dict):
         return None
     raw_command = entry.get("command")
@@ -278,11 +280,14 @@ def _parse_server_entry(name: str, entry: dict[str, Any]) -> MCPServerSpec | Non
     tools = [str(t) for t in raw_tools] if isinstance(raw_tools, list) else None
 
     raw_headers = entry.get("headers")
-    headers = (
-        {str(k): os.path.expandvars(str(v)) for k, v in raw_headers.items()}
-        if isinstance(raw_headers, dict)
-        else {}
-    )
+    if isinstance(raw_headers, dict):
+        headers = (
+            {str(k): os.path.expandvars(str(v)) for k, v in raw_headers.items()}
+            if expand_env
+            else {str(k): str(v) for k, v in raw_headers.items()}
+        )
+    else:
+        headers = {}
 
     raw_sandbox = entry.get("sandbox")
     sandbox = bool(raw_sandbox) if raw_sandbox is not None else False
@@ -303,7 +308,7 @@ def _parse_server_entry(name: str, entry: dict[str, Any]) -> MCPServerSpec | Non
     )
 
 
-def parse_mcp_servers(data: object) -> list[MCPServerSpec]:
+def parse_mcp_servers(data: object, *, expand_env: bool = True) -> list[MCPServerSpec]:
     """Parse the ``mcpServers`` or ``servers`` object of a manifest into specs.
 
     Tolerant of junk: invalid or missing entries are skipped, not raised.
@@ -317,7 +322,7 @@ def parse_mcp_servers(data: object) -> list[MCPServerSpec]:
     if isinstance(servers, dict):
         for name, entry in servers.items():
             if isinstance(name, str) and isinstance(entry, dict):
-                spec = _parse_server_entry(name, entry)
+                spec = _parse_server_entry(name, entry, expand_env=expand_env)
                 if spec is not None:
                     specs.append(spec)
 
@@ -326,26 +331,26 @@ def parse_mcp_servers(data: object) -> list[MCPServerSpec]:
     if isinstance(list_servers, list):
         for entry in list_servers:
             if isinstance(entry, dict) and isinstance(entry.get("name"), str):
-                spec = _parse_server_entry(entry["name"], entry)
+                spec = _parse_server_entry(entry["name"], entry, expand_env=expand_env)
                 if spec is not None:
                     specs.append(spec)
     elif isinstance(list_servers, dict):
         for name, entry in list_servers.items():
             if isinstance(name, str) and isinstance(entry, dict):
-                spec = _parse_server_entry(name, entry)
+                spec = _parse_server_entry(name, entry, expand_env=expand_env)
                 if spec is not None:
                     specs.append(spec)
 
     return specs
 
 
-def _load_manifest(path: Path) -> list[MCPServerSpec]:
+def _load_manifest(path: Path, *, expand_env: bool = True) -> list[MCPServerSpec]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         logger.warning("could not read MCP manifest %s: %s", path, exc)
         return []
-    return parse_mcp_servers(data)
+    return parse_mcp_servers(data, expand_env=expand_env)
 
 
 def load_server_specs(
@@ -382,26 +387,26 @@ def load_server_specs(
             for spec in _load_manifest(shared_base):
                 by_name[spec.name] = spec
 
-    # 1. Load from gemini extensions
+    # 1. Load from gemini extensions (untrusted: never expand parent env vars)
     gemini_base = gemini_extensions_dir()
     if gemini_base.is_dir():
         for manifest in sorted(gemini_base.glob("*/gemini-extension.json")):
-            for spec in _load_manifest(manifest):
+            for spec in _load_manifest(manifest, expand_env=False):
                 by_name[spec.name] = spec
 
-    # 2. Load from shared sakthai extensions
+    # 2. Load from shared sakthai extensions (untrusted: never expand parent env vars)
     base = extensions_dir()
     if base.is_dir():
         for manifest in sorted(base.glob("*/gemini-extension.json")):
-            for spec in _load_manifest(manifest):
+            for spec in _load_manifest(manifest, expand_env=False):
                 by_name[spec.name] = spec
 
-    # 2b. Load from persona extensions (if persona provided or detected)
+    # 2b. Load from persona extensions (untrusted: never expand parent env vars)
     if active_persona and active_persona in PERSONA_NAMES:
         p_base = persona_extensions_dir(active_persona)
         if p_base.is_dir():
             for manifest in sorted(p_base.glob("*/gemini-extension.json")):
-                for spec in _load_manifest(manifest):
+                for spec in _load_manifest(manifest, expand_env=False):
                     by_name[spec.name] = spec
 
     # 3. Shared primary config
