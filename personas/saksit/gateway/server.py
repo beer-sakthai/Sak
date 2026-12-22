@@ -7,6 +7,8 @@ import logging
 import os
 import secrets
 import threading
+import time
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -51,6 +53,11 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
     """Handles incoming HTTP requests for the Runtime Gateway."""
 
     server: _GatewayHTTPServer
+
+    def setup(self) -> None:
+        """Bound every socket read, so a stalled client cannot hold its thread."""
+        super().setup()
+        self.connection.settimeout(self.gateway_config.request_timeout)
 
     @property
     def gateway(self) -> RuntimeGatewayServer:
@@ -283,6 +290,10 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             self._send_error(401, "Unauthorized: Invalid or missing bearer token")
             return
 
+        if not self.gateway.allow_request():
+            self._send_error(429, "Too many requests: rate_limit_per_minute exceeded")
+            return
+
         # Read JSON body
         try:
             content_length = int(self.headers.get("Content-Length", 0))
@@ -445,6 +456,8 @@ class RuntimeGatewayServer:
         self.config = config or GatewayConfig()
         self.router = router or GatewayRouter(config=self.config)
         self._httpd: _GatewayHTTPServer | None = None
+        self._recent_requests: deque[float] = deque()
+        self._rate_lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self.is_running = False
         self.port = self.config.port
@@ -454,6 +467,20 @@ class RuntimeGatewayServer:
         #: MCPSessionStore guards its own state with a lock. The *memory store*
         #: deliberately is not shared; see ``_handle_mcp_post``.
         self.mcp_sessions = MCPSessionStore()
+
+    def allow_request(self) -> bool:
+        """Count one authenticated POST; False once the last minute is full (0 = no limit)."""
+        limit = self.config.rate_limit_per_minute
+        if limit <= 0:
+            return True
+        with self._rate_lock:
+            now = time.monotonic()
+            while self._recent_requests and now - self._recent_requests[0] >= 60:
+                self._recent_requests.popleft()
+            if len(self._recent_requests) >= limit:
+                return False
+            self._recent_requests.append(now)
+            return True
 
     def start(self, background: bool = True) -> None:
         """Start the HTTP server."""

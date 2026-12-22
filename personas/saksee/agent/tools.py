@@ -2781,6 +2781,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["persona", "task"],
         },
         handler=_delegate_to_persona,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True, open_world=True),
     ),
     Tool(
@@ -2904,6 +2905,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["resolution_note"],
         },
         handler=_resolve_family_conflict,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True),
     ),
     Tool(
@@ -2953,6 +2955,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "required": ["goal"],
         },
         handler=_decompose_and_dispatch,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True, open_world=True),
     ),
     Tool(
@@ -3088,6 +3091,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             },
         },
         handler=_vacuum_family_databases,
+        requires_confirmation=True,
         annotations=_annotations(destructive=True),
     ),
     Tool(

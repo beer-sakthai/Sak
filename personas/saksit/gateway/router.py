@@ -17,6 +17,7 @@ from ..agent.tools import BUILTIN_TOOLS
 from ..agent_platform.agent_engine import MODEL_PRESETS
 from ..agent_platform.safety import DataLossGuardrail
 from ..config import redact_secrets
+from ..mcp.http import confirmation_tools_allowed
 from .config import GatewayConfig
 from .memory import GatewayMemoryManager
 
@@ -207,6 +208,17 @@ class GatewayRouter:
         target_tool = next((t for t in BUILTIN_TOOLS if t.name == tool_name), None)
         if target_tool is None:
             return {"status": "error", "error": f"Unknown tool '{tool_name}'"}
+
+        # Nobody is present to confirm over HTTP: same opt-in as the HTTP MCP transport.
+        if target_tool.requires_confirmation and not confirmation_tools_allowed():
+            return {
+                "status": "blocked",
+                "tool": tool_name,
+                "reason": (
+                    f"Tool '{tool_name}' requires confirmation; "
+                    "set SAKTHAI_MCP_HTTP_WRITE_ALLOW=1 to allow it over HTTP."
+                ),
+            }
 
         # Destructive-input check. A block is final: the gateway never issues a
         # token that lets the same caller approve its own blocked request.
@@ -502,11 +514,9 @@ class GatewayRouter:
 
         pipeline_name = str(body.get("pipeline") or body.get("name") or "")
         task = str(body.get("task") or body.get("prompt") or "")
-        gateway_url = body.get("gateway_url")
         return GatewayTeamOrchestrator(router=self).execute_pipeline(
             pipeline_name=pipeline_name,
             task=task,
-            gateway_url=str(gateway_url) if gateway_url else None,
         )
 
     def handle_team_stream(self, body_or_params: dict[str, Any]) -> Generator[str, None, None]:
@@ -515,13 +525,11 @@ class GatewayRouter:
 
         pipeline_name = str(body_or_params.get("pipeline") or body_or_params.get("name") or "")
         task = str(body_or_params.get("task") or body_or_params.get("prompt") or "")
-        gateway_url = body_or_params.get("gateway_url")
 
         orchestrator = GatewayTeamOrchestrator(router=self)
         events = orchestrator.stream_pipeline(
             pipeline_name=pipeline_name,
             task=task,
-            gateway_url=str(gateway_url) if gateway_url else None,
         )
         for evt in events:
             event_name = evt.get("event", "message")
