@@ -222,6 +222,41 @@ def fake_ml_stack(monkeypatch):
     return model
 
 
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], "pinned"),
+        (["--model", "other/model"], None),
+        (["--revision", "abc123"], "abc123"),
+        (["--model", "other/model", "--revision", "abc123"], "abc123"),
+    ],
+)
+def test_model_and_tokenizer_load_at_the_same_pinned_revision(
+    runner, tmp_path, fake_ml_stack, monkeypatch, argv, expected
+):
+    """The default model is pinned to a commit; that pin never leaks to another model."""
+    seen = []
+    transformers = sys.modules["transformers"]
+    for name in ("AutoTokenizer", "AutoModelForCausalLM"):
+        auto = getattr(transformers, name)
+        real = auto.from_pretrained
+        monkeypatch.setattr(
+            auto,
+            "from_pretrained",
+            lambda *a, _real=real, **k: seen.append(k.get("revision")) or _real(*a, **k),
+        )
+    monkeypatch.setattr(runner, "DEFAULT_MODEL", runner.PINNED_MODEL)
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys, "argv", ["eval_v13_suite.py", "--out", str(out), "--limit", "1", *argv]
+    )
+    runner.main()
+
+    want = runner.PINNED_REVISION if expected == "pinned" else expected
+    assert seen == [want, want]
+    assert len(runner.PINNED_REVISION) == 40
+
+
 def _seed_partial_report(path, model, rubric, prediction="already scored"):
     """Write a one-case checkpoint, the shape a killed run leaves behind."""
     first = TOOL_CALL_V13_SUITE[0]
