@@ -805,7 +805,7 @@ every command it ran inherited it, alongside an allow-list that included
     unit runs the container as the VM user, who owns the mounted memory.
     `Dockerfile.sandbox` still runs as root, because it mounts a single
     host-owned file.
-  - A delegated run labelled its session log with the persona's shard, which all
+  - A delegated run labeled its session log with the persona's shard, which all
     chats share, so one chat's delegate could read what another chat had asked.
     The log now belongs to the outermost run's memory database, and
     `search_sessions` reads by the same rule.
