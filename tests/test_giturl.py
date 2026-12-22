@@ -199,3 +199,34 @@ def test_error_messages_are_exact() -> None:
         with pytest.raises(ValueError) as exc:
             validate_git_url(url)
         assert str(exc.value) == message
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/repo.git\nfoo",
+        "https://example.com/a\rb",
+        "https://example.com/a\x00b",
+        "https://example.com/a\x7fb",
+        "git@github.com:user/re\tpo.git",
+    ],
+)
+def test_rejects_embedded_control_characters(url: str) -> None:
+    # Surrounding whitespace is stripped, but a control character inside the
+    # value is never part of a legitimate URL.
+    with pytest.raises(ValueError, match="control characters"):
+        validate_git_url(url)
+
+
+def test_control_character_error_message_is_exact() -> None:
+    url = "https://example.com/a\nb"
+    with pytest.raises(ValueError) as exc:
+        validate_git_url(url)
+    assert str(exc.value) == f"git URL must not contain control characters: {url!r}"
+
+
+@pytest.mark.parametrize("url", ["1ext::sh -c id", "9p::host", "0::x"])
+def test_rejects_digit_led_helper_transports(url: str) -> None:
+    # Git's own URL-scheme check accepts a digit as the first character.
+    with pytest.raises(ValueError, match="remote-helper"):
+        validate_git_url(url)
