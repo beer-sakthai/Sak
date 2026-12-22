@@ -30,7 +30,7 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
-- [x] 2026-12-22 **Clear the open code-scanning findings** — pin the Hub revision in `training/serving/eval_v13_suite.py` (Bandit B615 ×2); move the training image and the training scripts off `transformers` 5.19.0 (GHSA-p9cj-vqc4-6qf6, fixed in 5.25.0), which needs `datasets` ≥ 5.1. Pillow GHSA-rr9w-vmjp-9cg9 has no fixed release yet.
+- [x] 2026-12-22 **Clear the open code-scanning findings** — pin the Hub revision in `training/serving/eval_v13_suite.py` (Bandit B615 ×2); move the training image and the training scripts off `transformers` 5.19.0 (GHSA-p9cj-vqc4-6qf6, fixed in 5.25.0), which needs `datasets` ≥ 5.1. Pillow GHSA-rr9w-vmjp-9cg9 has no fixed release, so `torchvision` and `tensorboard` (its only consumers, both unused) leave the training image.
 - [x] 2026-12-22 **Fix the High and Medium findings of the 2026-12-22 security audit** — gateway confirmation gate and SSRF, egress allowlist, Telegram token logging, delegate double-run, A2A bus and n8n auth, service, CI and dashboard gates. Plan: [`docs/superpowers/plans/2026-12-22-security-audit-remediation.md`](./docs/superpowers/plans/2026-12-22-security-audit-remediation.md)
 - [x] 2026-12-22 **Fix the eight minor findings deferred from that work** — rate limit on working GETs, unused client `gateway_url`, tenant ID case, invisible characters in markers, write roots for the two card tools, and three doc or template gaps.
 - [x] 2026-12-22 **Make the Telegram systemd unit start the bot** — it passed the image no command, so the container printed help, exited and restarted forever.
