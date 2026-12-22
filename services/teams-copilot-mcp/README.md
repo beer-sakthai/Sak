@@ -154,7 +154,8 @@ users, presence — see `src/teams_copilot_mcp/catalog.py`):
 
 Full escape hatch (anything not in the catalog at all):
 
-- `execute_raw(method, path, query_params, body)` — arbitrary Graph v1.0 call
+- `execute_raw(method, path, query_params, body)` — arbitrary Graph v1.0 call.
+  GET only, unless `TEAMS_MCP_RAW_WRITE=1` is set
 
 ## Known limitation: Copilot Retrieval requires delegated auth
 
