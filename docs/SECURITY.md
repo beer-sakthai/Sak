@@ -54,6 +54,7 @@ The first rule to deny wins. Rules run in this order:
 |------|--------|
 | `_block_run_command_if_not_allowed` | Denies `run_command` unless `SAKTHAI_SHELL_ALLOW` is set. |
 | `_block_mail_to_unlisted_recipients` | `send_outlook_mail` only to a **single bare address** in `SAKTHAI_MAIL_ALLOW`. Unset denies every recipient. `a@x.test,b@y.test`, `Name <a@x.test>` and anything containing whitespace are rejected. |
+| `_block_unlisted_egress` | `read_url_content` and `web_fetch_resilient` only to hosts in `SAKTHAI_EGRESS_ALLOW` (`*` = any). Unset denies every host. |
 | `_block_dangerous_shell_commands` | Scans a `run_command` string for destructive commands, exfiltration binaries and sensitive paths. See below. |
 | `_block_sensitive_path_args` | For every other tool: denies an argument that names a sensitive path. |
 | `_enforce_verbose_listing` | Rewrites a bare `ls` to `ls -l`. |

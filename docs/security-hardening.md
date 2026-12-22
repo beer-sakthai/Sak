@@ -655,6 +655,36 @@ every command it ran inherited it, alongside an allow-list that included
   receives the real URL); `tests/test_cli.py::test_memory_sync_json_redacts_remote_credentials`,
   `::test_memory_pull_json_redacts_remote_credentials`.
 
+### 24. Findings of the 2026-12-22 security audit
+
+- **Where and fix:**
+  - `gateway/router.py`: `/v1/tools/execute` ran confirm-required tools for any
+    token holder; it now needs `SAKTHAI_MCP_HTTP_WRITE_ALLOW`. Team requests could
+    name a `gateway_url`, which received the gateway's own token; it is ignored.
+  - `gateway/server.py`: `request_timeout` and `rate_limit_per_minute` were
+    defined but never applied. Both are now.
+  - `agent/tools.py`: four delegating or family-write tools were not marked
+    `requires_confirmation`, so HTTP MCP exposed them.
+  - `agent/guardrails.py`, `agent/loop.py`: injected text could send memory out
+    in a URL, delete facts in an unattended run, or forge the untrusted-data
+    markers. See `SAKTHAI_EGRESS_ALLOW` and `SAKTHAI_WRITE_ALLOW`.
+  - `agent/coordinator.py`: a delegate that failed mid-run was run again.
+  - `telegram/bot.py`: `httpx` logged request URLs, which contain the bot token.
+  - `telegram/dispatcher.py`: an approval covered only the draft ID, so the
+    content could be swapped after approval.
+  - `scripts/a2a-bus.py` and the n8n issue webhook accepted unauthenticated
+    requests.
+  - `services/`: raw Graph writes and Entra tokens from any tenant were accepted.
+  - `comment-router.yml`: any commenter could start `/update`.
+- **Prevention pattern:** an HTTP route that runs a tool applies the same
+  `requires_confirmation` filter as the MCP endpoint; a destination chosen by a
+  model or a caller is checked against an allowlist that is empty by default.
+- **Regression tests:** `tests/test_security_audit_gateway.py`,
+  `tests/test_security_audit_agent.py`, `tests/test_security_audit_telegram.py`,
+  `tests/test_security_audit_integrations.py`,
+  `tests/test_comment_router.py::test_update_gate_requires_a_trusted_commenter`,
+  and `test_auth.py` / `test_server.py` in the two services.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |
