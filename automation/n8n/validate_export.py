@@ -6,7 +6,7 @@ data = json.loads(path.read_text())
 nodes = data["nodes"]
 assert data["active"] is False
 assert data["settings"]["executionOrder"] == "v1"
-assert len(nodes) == 19
+assert len(nodes) == 18
 names = {node["name"] for node in nodes}
 assert len(names) == len(nodes)
 assert {
@@ -25,7 +25,6 @@ assert {
     "Post Triage Comment",
     "Mark Payload Complete",
     "Refresh Payload Complete",
-    "Release Failed Claim",
     "Request Webhook Retry",
     "Acknowledge Triage",
     "Acknowledge Ignored Event",
@@ -59,7 +58,7 @@ for node_name in ("Claim Payload",):
     assert node["type"] == "n8n-nodes-base.redis"
     assert node["parameters"]["operation"] == "incr"
     assert node["parameters"]["expire"] is True
-    assert node["parameters"]["ttl"] == 600
+    assert node["parameters"]["ttl"] == 7200
 
 for node_name in ("Mark Payload Complete", "Refresh Payload Complete"):
     node = next(node for node in nodes if node["name"] == node_name)
@@ -69,8 +68,6 @@ for node_name in ("Mark Payload Complete", "Refresh Payload Complete"):
     assert node["parameters"]["expire"] is True
     assert node["parameters"]["ttl"] == 604800
 
-release = next(node for node in nodes if node["name"] == "Release Failed Claim")
-assert release["parameters"]["operation"] == "delete"
 retry = next(node for node in nodes if node["name"] == "Request Webhook Retry")
 assert retry["parameters"]["options"]["responseCode"] == 503
 

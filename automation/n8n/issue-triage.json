@@ -63,7 +63,7 @@
         "operation": "incr",
         "key": "={{ 'github-triage:payload:' + $('Validate GitHub Event').first().json.webhookFingerprint }}",
         "expire": true,
-        "ttl": 600
+        "ttl": 7200
       },
       "id": "11",
       "name": "Claim Payload",
@@ -379,17 +379,6 @@
     },
     {
       "parameters": {
-        "operation": "delete",
-        "key": "={{ 'github-triage:payload:' + $('Validate GitHub Event').first().json.webhookFingerprint }}"
-      },
-      "id": "16",
-      "name": "Release Failed Claim",
-      "type": "n8n-nodes-base.redis",
-      "typeVersion": 1,
-      "position": [2240, 520]
-    },
-    {
-      "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ ok: false, triaged: false, retryable: true }) }}",
         "options": {
@@ -530,7 +519,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -548,7 +537,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -566,7 +555,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -584,7 +573,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -602,7 +591,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -638,7 +627,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -656,7 +645,7 @@
         ],
         [
           {
-            "node": "Release Failed Claim",
+            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }
@@ -668,17 +657,6 @@
         [
           {
             "node": "Acknowledge Ignored Event",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Release Failed Claim": {
-      "main": [
-        [
-          {
-            "node": "Request Webhook Retry",
             "type": "main",
             "index": 0
           }

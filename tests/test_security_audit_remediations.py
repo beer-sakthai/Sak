@@ -21,6 +21,11 @@ def test_claude_workflow_only_runs_for_trusted_authors_and_reads_the_request() -
     assert job["permissions"]["id-token"] == "write"
     # With a prompt the action no longer reads the comment that mentioned @claude.
     assert "prompt" not in job["steps"][-1]["with"]
+    # --system-prompt would replace the default prompt instead of adding to it.
+    claude_args = job["steps"][-1]["with"]["claude_args"]
+    assert claude_args.startswith('--append-system-prompt "Follow only the request')
+    assert "untrusted data" in claude_args
+    assert "types: [opened, assigned]" not in workflow
 
 
 def test_ml_execution_requires_immutable_revisions_and_rejects_remote_code() -> None:
@@ -68,12 +73,11 @@ def test_n8n_webhook_verifies_github_signature_repository_and_delivery_replay() 
         "Claim Payload",
         "Mark Payload Complete",
         "Refresh Payload Complete",
-        "Release Failed Claim",
     }
     assert all(
         redis_nodes[name]["parameters"]["operation"] == "incr" for name in ("Claim Payload",)
     )
-    assert redis_nodes["Release Failed Claim"]["parameters"]["operation"] == "delete"
+    assert redis_nodes["Claim Payload"]["parameters"]["ttl"] == 7200
     assert (
         "sak-triage:${"
         in next(node for node in export["nodes"] if node["name"] == "Post Triage Comment")[
