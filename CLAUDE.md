@@ -469,8 +469,9 @@ below are relative to `personas/sakthai/`.
 - Add or update unit/integration tests for every bug fix, auth check, and input-validation boundary.
 - Before finishing any task, run the project's linter, type-checker, and test suite (see "Commands"), and inspect `git diff` and `git status` for unintended files.
 
-Run `/audit` for an on-demand check of the branch before pushing. Secret files are
-blocked by the `Read` deny rules in `.claude/settings.json`; Claude Code ignores
+Run `/audit` for an on-demand check of the branch before pushing. `Read` deny
+rules in `.claude/settings.json` stop direct reads of secret files. They do not
+stop a subprocess such as `uv run python` from opening them. Claude Code ignores
 `.claudeignore`.
 
 ## Workflow: Plan First
