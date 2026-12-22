@@ -16,12 +16,16 @@ import pytest
 
 from sakthai.agent import tools
 from sakthai.agent.guardrails import DEFAULT_POLICY
-from sakthai.agent.loop import _execute_tool_with_guardrails, _process_tool_uses
+from sakthai.agent.loop import _execute_tool_with_guardrails, _process_tool_uses, run_agent
 from sakthai.agent.registry import ToolRegistry
 from sakthai.agent.tools import tool_by_name
+from sakthai.agent_platform.safety import DataLossGuardrail
+from sakthai.config import sessions_dir, telegram_session_db_path
 from sakthai.gateway.memory import GatewayMemoryManager
+from sakthai.gateway.router import GatewayRouter
 from sakthai.mcp.client import RemoteMCPClient, StdioMCPClient
 from sakthai.memory.merged import FamilyMemoryView
+from sakthai.memory.session_search import search_sessions
 from sakthai.memory.store import MemoryStore
 
 END_MARKER = "END UNTRUSTED DATA"
@@ -241,3 +245,84 @@ def test_catastrophic_regex_is_stopped(tmp_path: Path, monkeypatch: pytest.Monke
     with MemoryStore(":memory:") as store, pytest.raises(ValueError, match="timed out"):
         tool_by_name("grep_search").handler({"pattern": "(a+)+$", "glob": "f.txt"}, store)
     assert time.monotonic() - started < 10
+
+
+# --- Session logs stay with the memory database that produced them ---
+
+
+def _run_and_log(task: str, db: Path) -> None:
+    """A real run_agent() call, so the log is written the way production writes it."""
+    reply = SimpleNamespace(
+        content=[SimpleNamespace(type="text", text="ok")],
+        stop_reason="end_turn",
+        usage=SimpleNamespace(input_tokens=1, output_tokens=1),
+    )
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **_: reply))
+    with MemoryStore(db) as store:
+        run_agent(task, client=client, store=store, provider="anthropic")
+
+
+def _search_as(db: Path | None, query: str = "umbrella") -> str:
+    with MemoryStore(db) as store:
+        return tool_by_name("search_sessions").handler({"query": query}, store)
+
+
+def test_a_chat_cannot_search_another_chats_sessions() -> None:
+    chat_a = telegram_session_db_path(-1001234567890)
+    chat_b = telegram_session_db_path(987654321)
+    _run_and_log("my umbrella pin", chat_a)
+    assert "umbrella pin" in _search_as(chat_a)
+    assert "No matching sessions" in _search_as(chat_b)
+    assert "No matching sessions" in _search_as(None)
+
+
+def test_unlabelled_sessions_are_visible_only_to_the_default_database() -> None:
+    """Logs written before the label existed may belong to any chat."""
+    sessions_dir().mkdir(parents=True)
+    (sessions_dir() / "old.json").write_text(json.dumps({"timestamp": 1, "task": "umbrella"}))
+    assert "umbrella" in _search_as(None)
+    assert "No matching sessions" in _search_as(telegram_session_db_path(5))
+
+
+def test_operator_search_still_spans_every_session() -> None:
+    _run_and_log("my umbrella pin", telegram_session_db_path(5))
+    assert len(search_sessions("umbrella")) == 1
+
+
+# --- The gateway does not let a caller approve its own blocked write ---
+
+DESTRUCTIVE = "DROP TABLE users"
+
+
+def test_gateway_add_fact_cannot_be_self_approved(
+    gateway: tuple[GatewayMemoryManager, Path],
+) -> None:
+    router = GatewayRouter(memory_manager=gateway[0])
+    body = {"persona": "sakthai", "value": DESTRUCTIVE}
+    blocked = router.handle_memory_add_fact(body)
+    assert blocked["status"] == "blocked"
+    assert "approval_token" not in blocked
+    # The token is an unsalted hash of the text, so a caller can compute it.
+    forged = DataLossGuardrail().generate_approval_token(DESTRUCTIVE)
+    again = router.handle_memory_add_fact({**body, "approval_token": forged})
+    assert again["status"] == "blocked"
+
+
+def test_gateway_edit_fact_cannot_be_self_approved(
+    gateway: tuple[GatewayMemoryManager, Path],
+) -> None:
+    manager, db = gateway
+    router = GatewayRouter(memory_manager=manager)
+    with MemoryStore(db) as store:
+        fact_id = store.add_fact("safe")
+    body = {"persona": "sakthai", "id": fact_id, "value": DESTRUCTIVE}
+    blocked = router.handle_memory_edit_fact(body)
+    assert blocked["status"] == "blocked"
+    assert "approval_token" not in blocked
+    forged = DataLossGuardrail().generate_approval_token(DESTRUCTIVE)
+    again = router.handle_memory_edit_fact({**body, "approval_token": forged})
+    assert again["status"] == "blocked"
+    with MemoryStore(db) as store:
+        fact = store.get_fact(fact_id)
+        assert fact is not None
+        assert fact.value == "safe"

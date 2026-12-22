@@ -137,3 +137,9 @@ def test_gateway_installs_from_the_lock_not_the_version_ranges() -> None:
     assert "uv export" in text and "--frozen" in text
     assert "--require-hashes" in text
     assert (GATEWAY_DOCKERFILE.parent / "uv.lock").is_file()
+
+
+def test_published_image_leaves_run_command_off() -> None:
+    """CircleCI publishes ``Dockerfile`` as ``sak:stable``; the sandbox image is separate."""
+    text = "\n".join(_logical_lines(REPO_ROOT / "Dockerfile"))
+    assert "SAKTHAI_SHELL_ALLOW" not in text

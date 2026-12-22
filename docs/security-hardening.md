@@ -711,6 +711,30 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_telegram_bot.py::test_every_agent_reply_is_one_telegram_accepts`,
   `tests/test_telegram_bot.py::test_bot_processes_updates_concurrently`.
 
+### 27. One chat's sessions, unapproved writes and shell-on-by-default
+
+- **What was found and fixed:**
+  - `search_sessions` returned every session on the machine, so one Telegram
+    chat could read another's. Each log now names its memory database, and the
+    tool returns only logs from the caller's own. Logs written before the label
+    count as the default database's. `sakthai sessions search` still covers all.
+  - The gateway's fact routes returned the token that approved the write they
+    had just blocked. They no longer return or accept one; an operator can
+    store such a fact with `sakthai learn`.
+  - In `services/teams-copilot-mcp`, `send_channel_message` and the write
+    actions of `execute_action` ran without an opt-in. They need
+    `TEAMS_MCP_WRITE=1`.
+  - The published image turned `run_command` on for every program. It is off
+    unless the deployment sets `SAKTHAI_SHELL_ALLOW`. `Dockerfile.sandbox` keeps
+    it on.
+- **Prevention pattern:** a tool that reads shared files filters them by the
+  store it was called with; the caller that was refused cannot be the one that
+  approves; an image or service ships with writes and shell access off.
+- **Regression tests:** `tests/test_security_audit_injection.py`,
+  `tests/test_dockerfile_pinning.py::test_published_image_leaves_run_command_off`,
+  `test_server.py::test_writes_are_refused_by_default` in the Teams service, and
+  `memory_studio.test.tsx` in the dashboard.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |
