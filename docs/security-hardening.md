@@ -707,6 +707,26 @@ every command it ran inherited it, alongside an allow-list that included
   the string the shell will actually parse, not on one of its tokens.
 - **Regression tests:** `tests/test_guardrails_eval_args.py`,
   `tests/test_guardrails_parser_helpers.py::test_eval_multi_argument_command_string_is_scanned`.
+### 25. Findings of the second 2026-12-22 security audit
+
+- **What was found and fixed:**
+  - `learn` and the gateway's fact routes could store the reserved `web_auth`
+    kind, which planted a web or gateway bearer token for the next restart.
+  - A stored fact or observation could contain the end marker of the
+    untrusted-data block and continue as system prompt. Tool error text had no
+    markers at all.
+  - Tools from external MCP servers never asked for confirmation. They do now,
+    unless the server's `tools` list names them.
+  - A `grep_search` pattern with catastrophic backtracking froze the whole
+    process. The search runs in a child process with a 10-second limit.
+  - A remote MCP server's credentials were re-sent to a redirect target.
+  - Telegram handled one update at a time, and lost empty or long replies.
+- **Prevention pattern:** neutralize markers where text is rendered into a
+  prompt, not only where it enters; treat third-party tools as unsafe until an
+  operator lists them.
+- **Regression tests:** `tests/test_security_audit_injection.py`,
+  `tests/test_telegram_bot.py::test_every_agent_reply_is_one_telegram_accepts`,
+  `tests/test_telegram_bot.py::test_bot_processes_updates_concurrently`.
 
 ## CI / supply-chain hardening
 

@@ -40,6 +40,12 @@ tools (`create_scoped_google_dev_tools`), scoped to `GOOGLE_DEV_DOMAINS`
 (`developer.chrome.com`, `web.dev`, `developers.google.com`, `antigravity.google`,
 `adk.dev`), alongside the raw tools the remote server advertises.
 
+None of the four has a `tools` allowlist, so their raw tools need confirmation
+and unattended runs refuse them (see
+[Confirmation for external tools](plugins.md#confirmation-for-external-tools)).
+The domain-scoped Google search tools above are not affected. To use the others
+unattended, configure the same server in `mcp.json` with a `tools` list.
+
 ## Per-persona loadout
 
 `PERSONA_DEFAULT_MCP_SERVERS` decides which built-ins a persona loads. A persona
