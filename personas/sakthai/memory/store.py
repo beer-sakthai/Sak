@@ -321,6 +321,24 @@ def _rank_by_relevance(
     return [c for _, c in scored][:limit]
 
 
+#: Characters that render as nothing, so a marker split by them still reads as one.
+_INVISIBLE = (
+    r"\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f"
+    r"\ufe00-\ufe0f\ufeff\U000e0000-\U000e01ef"
+)
+_BEGIN, _END, _UNTRUSTED, _DATA = (
+    f"[{_INVISIBLE}]*".join(word) for word in ("BEGIN", "END", "UNTRUSTED", "DATA")
+)
+_UNTRUSTED_MARKER_RE = re.compile(
+    rf"(?:{_BEGIN}|{_END})[\s{_INVISIBLE}]+{_UNTRUSTED}[\s{_INVISIBLE}]+{_DATA}", re.IGNORECASE
+)
+
+
+def strip_untrusted_markers(text: str) -> str:
+    """Neutralize text that imitates the BEGIN/END UNTRUSTED DATA delimiters."""
+    return _UNTRUSTED_MARKER_RE.sub("[marker removed]", text)
+
+
 def _render_facts(facts: Iterable[Fact]) -> list[str]:
     lines: list[str] = []
     for f in facts or []:
@@ -810,6 +828,7 @@ class MemoryStore:
         if obs:
             lines.append("### Observations")
             lines.extend(f"- {o.summary}" for o in obs)
+        lines[1:] = [strip_untrusted_markers(line) for line in lines[1:]]
         lines.append("⚠️ END UNTRUSTED DATA")
         return "\n".join(lines)
 

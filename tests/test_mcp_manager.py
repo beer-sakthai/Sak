@@ -9,6 +9,7 @@ whole plugin path: discover -> connect -> namespaced tools -> registry dispatch
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -100,7 +101,8 @@ def test_agent_run_dispatches_to_external_mcp_tool(tmp_path: Path) -> None:
         ]
     )
     with (
-        connect_servers([_spec(server_home)], timeout=15.0) as mcp_tools,
+        # Allowlisted: an unattended run refuses external tools the operator did not list.
+        connect_servers([replace(_spec(server_home), tools=["learn"])], timeout=15.0) as mcp_tools,
         MemoryStore(tmp_path / "local.db") as local,
     ):
         result = run_agent(

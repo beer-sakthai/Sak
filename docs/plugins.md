@@ -63,6 +63,16 @@ Besides the servers you configure, four ship **in code** — `genkit`,
 their credentials. `sakthai run` loads them automatically; `sakthai mcp list`
 shows them only with `--builtins`. See [`mcp-builtin-servers.md`](mcp-builtin-servers.md).
 
+### Confirmation for external tools
+
+A tool from a server with no `tools` allowlist needs confirmation before every
+call. `sakthai chat` asks; an unattended run (`sakthai run`, Telegram,
+delegation) refuses it. To let unattended runs use a tool, name it in that
+server's `tools` list. A non-empty `SAKTHAI_WRITE_ALLOW` also lifts the refusal,
+but for every tool that needs confirmation. The allowlist is the operator's
+consent, so do not list a browser-navigation tool for a persona that can read
+private data: `SAKTHAI_EGRESS_ALLOW` does not cover external tools.
+
 ### Discovering servers
 
 `sakthai mcp registry sync` caches the MCP Registry's catalog, and

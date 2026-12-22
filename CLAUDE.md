@@ -205,7 +205,9 @@ Non-obvious behavior:
 - **Persona flags.** `--persona` is a *group-level* option on `memory`
   (`sakthai memory --persona X stats`). `memory sync` and `memory pull` reject
   it.
-- **External MCP tools** join a run namespaced as `<server>__<tool>`.
+- **External MCP tools** join a run namespaced as `<server>__<tool>`. Without a
+  `tools` allowlist on the server they need confirmation, so unattended runs
+  refuse them.
 - **Slash commands.** A task starting `/plugin:command` resolves
   `<root>/<plugin>/commands/<command>.md` across the skill roots and injects it
   (`_parse_slash_command()` in `agent/loop.py`).

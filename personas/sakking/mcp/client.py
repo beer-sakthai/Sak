@@ -545,6 +545,8 @@ class StdioMCPClient:
                     if isinstance(schema, dict)
                     else {"type": "object", "properties": {}},
                     handler=self._make_handler(remote_name),
+                    # No operator allowlist for this server: ask before every call.
+                    requires_confirmation=allowed_tools is None,
                 )
             )
         return wrapped
@@ -817,6 +819,8 @@ class RemoteMCPClient:
                     if isinstance(schema, dict)
                     else {"type": "object", "properties": {}},
                     handler=self._make_handler(remote_name),
+                    # No operator allowlist for this server: ask before every call.
+                    requires_confirmation=allowed_tools is None,
                 )
             )
         return wrapped
@@ -886,23 +890,22 @@ class RemoteMCPClient:
 
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         session = {_SESSION_HEADER: self._session_id} if self._session_id else {}
-        req = urllib.request.Request(
-            self.url,
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-                "User-Agent": f"{CLIENT_NAME}/{PROTOCOL_VERSION}",
-                # Required on Streamable HTTP from 2025-06-18 onward. It was
-                # absent entirely: the only hint of our version on the wire was
-                # the User-Agent, which no server is expected to parse. Carries
-                # the negotiated revision once the handshake has settled one.
-                protocol.PROTOCOL_VERSION_HEADER: self._protocol_version,
-                **session,
-                **self._headers,
-            },
-            method="POST",
-        )
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            "User-Agent": f"{CLIENT_NAME}/{PROTOCOL_VERSION}",
+            # Required on Streamable HTTP from 2025-06-18 onward. It was
+            # absent entirely: the only hint of our version on the wire was
+            # the User-Agent, which no server is expected to parse. Carries
+            # the negotiated revision once the handshake has settled one.
+            protocol.PROTOCOL_VERSION_HEADER: self._protocol_version,
+            **session,
+            **self._headers,
+        }
+        req = urllib.request.Request(self.url, data=body, method="POST")
+        # Unredirected: urllib must not replay credentials to a redirect target.
+        for key, value in headers.items():
+            req.add_unredirected_header(key, value)
         try:
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:  # nosec B310
                 self._session_id = resp.headers.get(_SESSION_HEADER) or self._session_id
