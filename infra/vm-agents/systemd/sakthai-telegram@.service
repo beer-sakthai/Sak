@@ -18,14 +18,21 @@ Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:stable"
 ExecStartPre=-/usr/bin/docker pull ${IMAGE_NAME}
 ExecStartPre=-/usr/bin/docker stop ${CONTAINER_NAME}
 ExecStartPre=-/usr/bin/docker rm ${CONTAINER_NAME}
+# Docker would create a missing mount directory as root, and the agent could not
+# write to it.
+ExecStartPre=/usr/bin/mkdir -p %h/.sakthai/%i
 
 # Run the agent inside a Docker container. The empty SAKTHAI_SHELL_ALLOW keeps
 # run_command off for a chat bot, on older images that default it to 1 too.
 # Only this agent's own memory is mounted, and SAKTHAI_HOME is set here so that it
 # always points inside that mount, whatever the env files say.
+# The container runs as the VM user, who owns that directory. The image has no
+# home for that user, so HOME is the container's own /tmp.
 ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   --env-file %h/.config/sak-family-agents/common.env \
   --env-file %h/.config/sak-family-agents/%i.env \
+  --user %U:%G \
+  -e HOME=/tmp \
   -e SAKTHAI_SHELL_ALLOW= \
   -e SAKTHAI_HOME=%h/.sakthai/%i \
   -v %h/Sak:%h/Sak:ro \

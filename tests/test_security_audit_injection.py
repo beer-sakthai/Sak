@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -20,7 +21,7 @@ from sakthai.agent.loop import _execute_tool_with_guardrails, _process_tool_uses
 from sakthai.agent.registry import ToolRegistry
 from sakthai.agent.tools import tool_by_name
 from sakthai.agent_platform.safety import DataLossGuardrail
-from sakthai.config import sessions_dir, telegram_session_db_path
+from sakthai.config import persona_memory_db_path, sessions_dir, telegram_session_db_path
 from sakthai.gateway.memory import GatewayMemoryManager
 from sakthai.gateway.router import GatewayRouter
 from sakthai.mcp.client import RemoteMCPClient, StdioMCPClient
@@ -274,6 +275,60 @@ def test_a_chat_cannot_search_another_chats_sessions() -> None:
     assert "umbrella pin" in _search_as(chat_a)
     assert "No matching sessions" in _search_as(chat_b)
     assert "No matching sessions" in _search_as(None)
+
+
+def test_a_delegated_run_belongs_to_the_chat_that_asked() -> None:
+    """Every chat's delegate uses the same persona shard, so that cannot be the label."""
+    chat_a = telegram_session_db_path(1)
+    chat_b = telegram_session_db_path(2)
+    seen: dict[str, str] = {}
+
+    def ask_delegate(chat: Path, name: str) -> None:
+        """The chat's agent delegates once; the delegate searches past sessions once."""
+
+        def reply(*blocks: SimpleNamespace, stop: str) -> SimpleNamespace:
+            usage = SimpleNamespace(input_tokens=1, output_tokens=1)
+            return SimpleNamespace(content=list(blocks), stop_reason=stop, usage=usage)
+
+        def call(tool: str, **tool_input: str) -> SimpleNamespace:
+            block = SimpleNamespace(type="tool_use", id=tool, name=tool, input=tool_input)
+            return reply(block, stop="tool_use")
+
+        done = reply(SimpleNamespace(type="text", text="ok"), stop="end_turn")
+        turns = iter(
+            [
+                call("delegate_to_persona", persona="saksee", task=f"umbrella of {name}"),
+                call("search_sessions", query="umbrella"),
+                done,
+                done,
+            ]
+        )
+
+        def create(**kwargs: Any) -> SimpleNamespace:
+            last = kwargs["messages"][-1]["content"]
+            if isinstance(last, list) and last[0].get("tool_use_id") == "search_sessions":
+                seen[name] = str(last[0]["content"])
+            return next(turns)
+
+        client = SimpleNamespace(messages=SimpleNamespace(create=create))
+        with (
+            MemoryStore(chat) as store,
+            patch("sakthai.agent.loop._build_client", return_value=client),
+            patch(
+                "sakthai.agent.coordinator.persona_model_defaults",
+                return_value=("anthropic", "claude-test"),
+            ),
+        ):
+            run_agent(
+                f"ask for {name}", store=store, provider="anthropic", on_confirm=lambda *_: True
+            )
+
+    ask_delegate(chat_a, "alice")
+    ask_delegate(chat_b, "bob")
+    assert "No matching sessions" in seen["bob"]
+    assert "umbrella of alice" in _search_as(chat_a)
+    assert "umbrella of alice" not in _search_as(chat_b)
+    assert "No matching sessions" in _search_as(persona_memory_db_path("saksee"))
 
 
 def test_unlabelled_sessions_are_visible_only_to_the_default_database() -> None:

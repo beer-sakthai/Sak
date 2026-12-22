@@ -12,6 +12,7 @@ The goal is a clean, repeatable, and robust deployment.
 - **Bootstrap Script**: The `scripts/setup_vm_telegram_agents.py` script is a command-line helper that gathers all necessary credentials and generates the complete set of `.env` files and a copy of the `systemd` unit, creating a self-contained deployment bundle.
 
 - **Memory**: Each container mounts only its own agent's directory, `~/.sakthai/<agent>`, and the unit sets `SAKTHAI_HOME` to it. Bundles made before 2026-12-22 pointed all six agents at `~/.sakthai`. To keep chat memory from one of those, stop the services and copy it before you install the new unit: `mkdir -p ~/.sakthai/<agent> && cp -a ~/.sakthai/telegram ~/.sakthai/<agent>/`.
+- **User**: The container runs as the VM user, not as root. Older units ran as root, so the files they wrote belong to root and the agent cannot open them. Before you install the new unit, stop the services and take the files back: `sudo chown -R "$(id -u):$(id -g)" ~/.sakthai`. Do this before the memory copy above.
 - **Key Vault launcher**: `sakthai-agent-run.sh` runs an agent without Docker and reads its secrets from Azure Key Vault. It needs `~/.config/sak-family-agents/vm.env` (see `env-templates/vm.env.example`) and stops with an error without it.
 
 ## Deployment Flow

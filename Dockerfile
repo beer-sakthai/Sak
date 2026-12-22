@@ -2,7 +2,6 @@
 # `sakthai run --sandbox` uses Dockerfile.sandbox, not this image.
 #
 # checkov:skip=CKV_DOCKER_2: Ephemeral task container, not a service — HEALTHCHECK is meaningless here
-# checkov:skip=CKV_DOCKER_3: Runs as root so the bind-mounted memory.db keeps host-writable ownership
 # Pinned by digest (Scorecard Pinned-Dependencies). The tag is kept alongside
 # the digest so Dependabot's docker ecosystem can bump both together.
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
@@ -24,12 +23,16 @@ COPY personas/sakthai/ ./personas/sakthai/
 COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /bin/uv
 RUN uv pip install --system --no-cache -e "."
 
-# Memory store mount point; host binds memory.db here at runtime
-RUN mkdir -p /root/.sakthai
+# Unprivileged user. A deployment that mounts host files runs the container as
+# their owner instead (`--user`), as infra/vm-agents/ does.
+RUN useradd --uid 10001 --create-home sakthai && \
+    install -d -o sakthai -g sakthai -m 700 /home/sakthai/.sakthai
 
 # run_command stays off: deployments mount host files and pass credentials in.
 # Opt in per deployment with `-e SAKTHAI_SHELL_ALLOW=<programs>`.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
+
+USER sakthai
 
 ENTRYPOINT ["sakthai"]

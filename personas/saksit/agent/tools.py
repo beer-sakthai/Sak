@@ -339,7 +339,10 @@ def _search_sessions(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(query, str) or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
     limit = _coerce_limit(args.get("limit"), 20)
-    matches = search_past_sessions(query, limit=limit, memory_db=store.db_path)
+    from .runstate import session_owner_db
+
+    owner = session_owner_db() or store.db_path
+    matches = search_past_sessions(query, limit=limit, memory_db=owner)
     if not matches:
         return f"No matching sessions found for '{query}'."
     lines = [f"Matching Sessions ({len(matches)}):"]

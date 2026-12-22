@@ -147,6 +147,13 @@ def test_published_image_leaves_run_command_off() -> None:
     assert "SAKTHAI_SHELL_ALLOW" not in text
 
 
+def test_published_image_does_not_run_as_root() -> None:
+    """``Dockerfile.sandbox`` stays root: it bind-mounts a single host-owned file."""
+    lines = _logical_lines(REPO_ROOT / "Dockerfile")
+    users = [line.split()[1] for line in lines if line.startswith("USER ")]
+    assert users and users[-1] not in {"root", "0"}
+
+
 @pytest.mark.parametrize(
     "path", ["Dockerfile", "Dockerfile.sandbox", "infra/servicequotebot/docker/Dockerfile"]
 )

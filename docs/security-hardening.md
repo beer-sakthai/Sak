@@ -798,6 +798,26 @@ every command it ran inherited it, alongside an allow-list that included
   and `test_server.py::test_check_permissions_flags_a_grant_no_action_needs` in
   the Teams service.
 
+### 30. Root in the published image, delegated logs and a dead command router
+
+- **What was found and fixed:**
+  - The published image ran as root. It has its own user now, and the Telegram
+    unit runs the container as the VM user, who owns the mounted memory.
+    `Dockerfile.sandbox` still runs as root, because it mounts a single
+    host-owned file.
+  - A delegated run labelled its session log with the persona's shard, which all
+    chats share, so one chat's delegate could read what another chat had asked.
+    The log now belongs to the outermost run's memory database, and
+    `search_sessions` reads by the same rule.
+  - Any commenter could start `agentic_commands.yml`, which held write
+    permissions and dispatched two workflows that no longer exist. It is removed.
+- **Prevention pattern:** label shared data with who asked, not with who did the
+  work; delete a trigger when its target goes.
+- **Regression tests:** `tests/test_dockerfile_pinning.py::test_published_image_does_not_run_as_root`,
+  `tests/test_security_audit_integrations.py::test_telegram_unit_runs_as_the_vm_user`,
+  `tests/test_security_audit_injection.py::test_a_delegated_run_belongs_to_the_chat_that_asked`,
+  `tests/test_ci_consolidation_guards.py::test_issue_comment_workflows_are_allowlisted`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |

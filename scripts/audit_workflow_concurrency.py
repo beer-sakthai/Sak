@@ -54,7 +54,7 @@ def read_workflows(root: Path) -> list[Workflow]:
             for line_no, line in enumerate(text.splitlines(), 1)
             if WRITE_MARKERS.search(line)
         )
-        generated = path.name.endswith(".lock.yml") or path.name == "agentic_commands.yml"
+        generated = path.name.endswith(".lock.yml")
         result.append(Workflow(path.name, name, groups, cancels, markers, generated))
     return result
 
@@ -135,7 +135,6 @@ def render(workflows: list[Workflow], repo: str) -> str:
             "2. Do not use `cancel-in-progress: true` for workflows that publish releases, push commits, update branches, or perform non-idempotent external mutations unless the operation is demonstrably safe to interrupt.",
             "3. Keep generated `.lock.yml` files derived from their `.md` sources. The reconstruction workflow validates this boundary and reports generated files separately.",
             "4. Re-run this audit after adding or renaming a writer. A concurrency group is not a substitute for idempotency, API-level conditional updates, or a shared queue when two different workflows can target the same resource.",
-            "5. gh-aw currently generates the centralized `agentic_commands.yml` router without a project-config field for workflow-level concurrency. This repository applies `scripts/patch_agentic_commands_concurrency.py` immediately after compilation and fails audits if regeneration removes that patch.",
             "",
         ]
     )

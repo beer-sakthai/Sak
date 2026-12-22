@@ -14,6 +14,7 @@ this package writes it anymore.
 from __future__ import annotations
 
 from contextvars import ContextVar, Token
+from pathlib import Path
 
 _agent_active: ContextVar[bool] = ContextVar("sakthai_agent_active", default=False)
 
@@ -31,3 +32,25 @@ def mark_agent_active() -> Token[bool]:
 def reset_agent_active(token: Token[bool]) -> None:
     """Restore the prior agent-active state from the token set by :func:`mark_agent_active`."""
     _agent_active.reset(token)
+
+
+_session_owner_db: ContextVar[Path | None] = ContextVar("sakthai_session_owner_db", default=None)
+
+
+def session_owner_db() -> Path | None:
+    """Memory database of the outermost run in this context; None outside a run.
+
+    Session logs belong to it, not to the store a delegated run uses: all chats
+    share one shard per persona.
+    """
+    return _session_owner_db.get()
+
+
+def claim_session_owner(db_path: Path) -> Token[Path | None]:
+    """Make ``db_path`` the session owner unless an outer run already is one."""
+    return _session_owner_db.set(_session_owner_db.get() or db_path)
+
+
+def reset_session_owner(token: Token[Path | None]) -> None:
+    """Restore the prior owner from the token set by :func:`claim_session_owner`."""
+    _session_owner_db.reset(token)

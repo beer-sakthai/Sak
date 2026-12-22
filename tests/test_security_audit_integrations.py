@@ -178,6 +178,16 @@ def test_telegram_unit_mounts_only_its_own_agents_memory() -> None:
     assert "-e SAKTHAI_HOME=%h/.sakthai/%i " in unit
 
 
+def test_telegram_unit_runs_as_the_vm_user() -> None:
+    """The image's own user could not write the VM user's 0700 memory directory."""
+    unit = TELEGRAM_UNIT.read_text(encoding="utf-8")
+    assert "--user %U:%G " in unit
+    # That uid has no passwd entry in the image, so HOME would be `/`.
+    assert "-e HOME=/tmp " in unit
+    # Docker creates a missing mount source as root, which that user cannot write.
+    assert unit.index("ExecStartPre=/usr/bin/mkdir -p %h/.sakthai/%i") < unit.index("ExecStart=")
+
+
 @needs_node
 def test_n8n_triage_comment_is_plain_text() -> None:
     hostile = (
