@@ -349,8 +349,32 @@ def test_claude_review_cannot_run_code_or_see_forks() -> None:
     options = dict(zip(args[::2], args[1::2], strict=True))
     assert options["--permission-mode"] == "dontAsk"
     # .claude/settings.json allows `uv run`, `git` and `gh`; only a deny overrides it.
-    assert {"Bash", "Edit", "Write"} <= set(options["--disallowedTools"].split(","))
-    assert not any(t.startswith("Bash") for t in options["--allowedTools"].split(","))
+    # The action writes the job token into `.git/config`, inside the readable checkout.
+    assert {
+        "Read(./.git/**)",
+        "Bash",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "WebFetch",
+        "WebSearch",
+        "Agent",
+    } <= set(options["--disallowedTools"].split(","))
+    assert set(options["--allowedTools"].split(",")) == {
+        "Read(./**)",
+        "mcp__github__get_pull_request_diff",
+        "mcp__github__get_pull_request_files",
+        "mcp__github__add_issue_comment",
+        "mcp__github_inline_comment__create_inline_comment",
+    }
+
+
+def test_claude_review_failure_is_visible() -> None:
+    """A review that never ran must not show green."""
+    job = _workflows()["claude-code-review.yml"]["jobs"]["claude-review"]
+    step = next(s for s in job["steps"] if s.get("id") == "claude-review")
+    assert not job.get("continue-on-error")
+    assert not step.get("continue-on-error")
 
 
 # ---------------------------------------------------------------------------
