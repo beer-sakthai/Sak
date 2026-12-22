@@ -32,7 +32,8 @@
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
   <a href="#-the-six-personas"><img alt="484 skills" src="https://img.shields.io/badge/skills-484%20on--disk-10B981"></a>
-  <a href="#-development--verification"><img alt="344 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-344%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
+  <a href="#-development--verification"><img alt="354 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-354%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
+  <a href=".github/workflows/"><img alt="139 GitHub Actions workflows" src="https://img.shields.io/badge/workflows-139%20SHA--pinned-0EA5E9"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
 
@@ -43,20 +44,20 @@
 
 | Subsystem | Scope / Target | Live Status | Architectural Invariant |
 | :--- | :--- | :---: | :--- |
-| **Core Loop** | Local-first tool loop (`agent/loop.py`) | `🟢 ACTIVE` | Provider-agnostic retries, preflight & streaming |
-| **Personas** | 6 Family Agents (`personas/<name>/`) | `🟢 6/6 ONLINE` | `SakThai` · `SakSee` · `SakJules` · `SakKing` · `SakSit` · `SakTan` |
-| **Skills Catalog** | 484 On-Disk Skills (460 persona overlays + 24 shared) | `🟢 STANDARDIZED`| Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
-| **Memory Store** | SQLite per Persona (`~/.sakthai/`) | `🟢 PERSISTENT` | Sharded persistence, Memory Studio & `sakthai memory family` |
-| **Interactive TUI** | Live Textual terminal (`sak chat --tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
-| **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
-| **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| **Test Quality** | 344 pytest files (`tests/`, 6,305 tests collected) + 29 dashboard suites | `🟢 PASS (≥98%)` | Enforced strict coverage floor (`--cov-fail-under=98`) |
-| **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
-| **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
-| **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
-| **Evaluation Framework** | 5-Pillar Persona Readiness & Fleet Audit (`sakthai eval`) | `🟢 5-PILLAR PARITY` | Soul, Skills, Memory, Safety & Audit composite scoring |
-| **Optimizer & Graders** | Evaluator-Optimizer Engine & Unified Graders (`sakthai run --optimize`, `eval bench`) | `🟢 INTEGRATED` | Iterative refinement rubrics, CodeGrader & ModelGrader |
-| **CI/CD Automation** | SHA-Pinned Workflows, AutoHeal-CI, Daily Dependabot & PR Automations | `⚙️ HARDENED` | Zero-secret native scanners, daily dependency updates (`interval: "daily"`) & manual user review |
+| 🔁 **Core Loop** | Local-first tool loop (`agent/loop.py`) | `🟢 ACTIVE` | Provider-agnostic retries, preflight & streaming |
+| 👥 **Personas** | 6 Family Agents (`personas/<name>/`) | `🟢 6/6 ONLINE` | `SakThai` · `SakSee` · `SakJules` · `SakKing` · `SakSit` · `SakTan` |
+| 🧩 **Skills Catalog** | 484 On-Disk Skills (460 persona overlays + 24 shared) | `🟢 STANDARDIZED` | Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
+| 🧠 **Memory Store** | SQLite per Persona (`~/.sakthai/`) | `🟢 PERSISTENT` | Sharded persistence, Memory Studio & `sakthai memory family` |
+| 🖥️ **Interactive TUI** | Live Textual terminal (`sak chat --ui tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
+| ⏱️ **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
+| 🌈 **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
+| 🧪 **Test Quality** | 354 pytest files (`tests/`, 6,685 tests collected) + 29 dashboard suites | `🟢 PASS (≥98%)` | Enforced strict coverage floor (`--cov-fail-under=98`) |
+| 🛡️ **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
+| 🏋️ **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
+| 🚪 **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
+| 🧭 **Evaluation Framework** | 5-Pillar Persona Readiness & Fleet Audit (`sakthai eval`) | `🟢 5-PILLAR PARITY` | Soul, Skills, Memory, Safety & Audit composite scoring |
+| 🎯 **Optimizer & Graders** | Evaluator-Optimizer Engine & Unified Graders (`sakthai run --optimize`, `eval bench`) | `🟢 INTEGRATED` | Iterative refinement rubrics, CodeGrader & ModelGrader |
+| ⚙️ **CI/CD Automation** | 139 SHA-Pinned Workflows, AutoHeal-CI, Daily Dependabot & PR Automations | `⚙️ HARDENED` | Zero-secret native scanners, daily dependency updates (`interval: "daily"`) & manual user review |
 
 ---
 
@@ -68,13 +69,13 @@
 >
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
 
-### Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
+### 🧪 Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
 
 - **Tool-Call Benchmark**: Validates JSON tool argument extraction and exact-match dispatch.
 - **Context Benchmark**: Tests long-context retrieval and summarization cohesion.
 - **Math Reasoning Dataset**: Prompts require a `<scratchpad>` trace and an exact final numeric answer (for example, the muffin arithmetic check).
 
-### 25-Round Generative AI Self-Improving Loop (planned)
+### 🔄 25-Round Generative AI Self-Improving Loop (planned)
 
 The repository currently ships the evaluation harness and benchmark datasets only.
 The loop below is planned work, not implemented behaviour.
@@ -97,7 +98,7 @@ The loop below is planned work, not implemented behaviour.
 - **Runtime Gateway (OpenAI-Compatible & REST API)** — Built-in multi-threaded HTTP gateway (`sakthai.gateway`, `sakthai gateway`, `scripts/serve_gateway.py`) exposing `/v1/chat/completions` (streaming SSE and non-streaming), `/v1/models`, `/v1/personas`, `/v1/tools/execute`, distributed multi-agent pipeline streaming (`/v1/team/pipelines/stream`), and Memory Shard Studio endpoints (`/v1/memory/shards`, `/v1/memory/facts`, `/v1/memory/preview`) with DataLossGuardrail security, constant-time bearer authentication, and seamless compatibility with Cursor, Claude Code, Aider, and standard OpenAI SDKs.
 - **Persistent memory & Memory Shard Studio** — SQLite-backed facts and observations stored under `~/.sakthai`, with semantic search, tagging, consolidation, versioned JSON snapshots ([format](data/README.md)), sharded per-persona databases, and Next.js Memory Shard Studio with prompt injection simulator.
 - **Free-Tier Quota Sentinel & Adaptive Rate Limiter** — Sliding window in-memory rate limiter + Pacific Time midnight SQLite persistence (`~/.sakthai/quota_sentinel.db`), adaptive model cascading (`gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-decision-1`), and `sakthai quota status` CLI.
-- **Interactive TUI & Live Tool Execution Terminal (`sak chat --tui`)** — Full-screen Textual interface featuring two-phase tool logging (`tool_call_start` and `tool_call` with elapsed duration), live running timers, and `ConfirmModalScreen` risk permission gates (`[y]es / [n]o / [a]lways` session caching) for safe operations.
+- **Interactive TUI & Live Tool Execution Terminal (`sak chat --ui tui`)** — Full-screen Textual interface featuring two-phase tool logging (`tool_call_start` and `tool_call` with elapsed duration), live running timers, and `ConfirmModalScreen` risk permission gates (`[y]es / [n]o / [a]lways` session caching) for safe operations.
 - **Multiple providers** — Anthropic, Google Gemini (**Gemini 4 Neon** flagship default; **Gemini 4 Hydrogen** free-tier fallback via `GEMINI_FREE_ONLY=true`), OpenAI-compatible endpoints, Ollama, gateways, and Hugging Face inference providers.
 - **MCP & Remote Servers** — dependency-light stdio server, remote HTTP/SSE client support with Streamable HTTP (`RemoteMCPClient`), resource and prompt exposing, plus discovery, tool allowlisting, and namespaced connections to external MCP servers (including Microsoft 365, Microsoft Learn, and Gemini API Docs).
 - **Six personas & resilience architecture** — SakThai, SakSee, SakJules, SakKing, SakSit, and SakTan, each with its own identity, curated skills (484 on-disk skills under the searchable `Sak<Agent>-<domain>-<topic>` taxonomy), default model, memory shard, and multi-tier resilience:
@@ -110,7 +111,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (344 pytest files, 6,305 tests collected + 29 dashboard suites, coverage floor ≥ 98%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (354 pytest files, 6,685 tests collected + 29 dashboard suites, coverage floor ≥ 98%).
 
 ---
 
@@ -142,7 +143,7 @@ Every persona directory (`personas/<name>/`) carries the **6 core working files*
 
 `sakthai run --persona <name>` loads that persona's `SOUL.md`, skills, MCP servers, and memory shard (`~/.sakthai/<name>/memory.db`), and runs on its default model unless you pass `--provider` or `--model`. The first five run through the Hugging Face router and require `HF_TOKEN`. SakTan requires no external API key: it operates locally via Ollama at `127.0.0.1:11434` (configurable via `OLLAMA_HOST`).
 
-### Multi-Agent Coordination & Deputy Chain
+### 🤝 Multi-Agent Coordination & Deputy Chain
 
 Each persona maintains its own isolated memory shard, and `sakthai memory family` reads across all six concurrently. Sibling agents coordinate work through durable handoffs: when SakThai exhausts charge, **SakKing** steps in as first deputy, followed by **SakTan**, then **SakSee**.
 
@@ -248,14 +249,14 @@ flowchart TD
 
 House of Sak features a unified, multi-threaded **Runtime Gateway** (`sakthai.gateway`) that exposes an OpenAI-compatible API and comprehensive REST endpoints across all six family personas (`sakthai`, `sakking`, `saksee`, `sakjules`, `saksit`, `saktan`), model tiers, and built-in agent tools.
 
-### Architecture & How It Works
+### 🏗️ Architecture & How It Works
 
 - **Concurrency Without Overhead**: Built directly upon Python's standard library `socketserver.ThreadingHTTPServer` (`RuntimeGatewayServer`). It requires zero external web framework dependencies (no FastAPI or Uvicorn overhead) and delivers immediate, multi-threaded request processing.
 - **Dynamic Persona & Model Routing**: The `/v1/chat/completions` endpoint dynamically routes requests to the requested persona's specialized toolset, memory shard, and model preset (e.g. `model: "sakjules"`, `model: "sakthai"`, or tier presets like `model: "gemini-4-neon"`).
 - **Streaming Server-Sent Events (SSE)**: Full support for real-time SSE streaming (`stream: true`) returning chunked `chat.completion.chunk` events and concluding with `data: [DONE]`.
 - **Tool Execution Interception**: Exposes all registered `BUILTIN_TOOLS` (`learn`, `recall`, `search`, `read_file`, `run_command`, etc.) over `/v1/tools` with structured schemas, allowing external AI systems to invoke local runtime tools safely.
 
-### Security Architecture
+### 🛡️ Security Architecture
 
 The Runtime Gateway enforces rigorous multi-layered defense-in-depth:
 
@@ -265,7 +266,7 @@ The Runtime Gateway enforces rigorous multi-layered defense-in-depth:
 4. **Shell Execution Opt-In Gate**: Command execution via `run_command` is disabled by default, requiring explicit operator enablement via `SAKTHAI_SHELL_ALLOW=1`.
 5. **CORS Enforcement**: Cross-Origin Resource Sharing is controlled via `--cors` / `SAKTHAI_GATEWAY_CORS_ORIGIN` with automatic preflight `OPTIONS` handling.
 
-### Endpoints Reference
+### 📡 Endpoints Reference
 
 | Method | Endpoint | Auth | Purpose |
 | :--- | :--- | :---: | :--- |
@@ -283,7 +284,7 @@ The Runtime Gateway enforces rigorous multi-layered defense-in-depth:
 | `GET` | `/api/status` | Bearer | System status and memory health diagnostic |
 | `GET` | `/api/saksee/status` | Bearer | SakSee web and dashboard compatibility status |
 
-### Connecting External Clients
+### 🔌 Connecting External Clients
 
 Target the gateway from any OpenAI-compatible client, IDE, or tool:
 
@@ -308,7 +309,7 @@ curl http://localhost:8080/v1/chat/completions \
 
 Compatible with **Cursor**, **Claude Code**, **Aider**, **OpenCode**, and official **OpenAI SDKs** (Python, TypeScript, Go).
 
-### Gateway CLI Commands
+### 💻 Gateway CLI Commands
 
 ```bash
 sakthai gateway serve --port 8080 --token "$TOKEN"          # start the HTTP gateway server
@@ -321,13 +322,13 @@ sakthai gateway chat "Audit PR" --model sakjules --stream  # interactive complet
 
 ## 🏁 Quick Start
 
-### Prerequisites
+### 📋 Prerequisites
 
 - Python **3.11 or 3.12** (`requires-python = ">=3.11,<3.13"`)
 - [`uv`](https://docs.astral.sh/uv/)
 - Node.js **22 or newer** (for the Next.js 16 dashboard)
 
-### Quick install (new machine)
+### ⚡ Quick install (new machine)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/beer-sakthai/Sak/main/install.sh | bash
@@ -345,7 +346,7 @@ shell win. Then type `sak` to chat. Re-run `sak setup` any time to switch.
 Options: `install.sh --skip-setup`; `SAK_INSTALL_DIR`, `SAK_BRANCH` and
 `SAK_REPO_URL` change where and what it clones.
 
-### Setup & Installation (development)
+### 🛠️ Setup & Installation (development)
 
 ```bash
 # Sync the environment. The root pyproject.toml maps the installable package
@@ -359,7 +360,7 @@ uv run sak setup
 
 > **Note:** `personas/sakthai/pyproject.toml` is a *different* project — `sak-agent-self-evolution`, the DSPy/GEPA self-evolution engine (`packages.find` includes only `evolution*`). Running `pip install -e personas/sakthai` therefore does **not** install the `sak` / `sakthai` CLI. Install from the repository root instead: `uv sync --all-extras --group dev` (recommended) or `pip install -e .`.
 
-### Modern Agent CLI Experience (AGY, Claude Code & Gemini CLI Parity)
+### ✨ Modern Agent CLI Experience (AGY, Claude Code & Gemini CLI Parity)
 
 The repository provides both `sakthai` and the fast alias `sak` as modern agent CLI entrypoints:
 
@@ -388,7 +389,7 @@ The repository provides both `sakthai` and the fast alias `sak` as modern agent 
   - `/clear` & `/reset`: Clear screen or reset conversation history
   - `!<cmd>`: Execute local shell commands directly from REPL (e.g. `!git status`, `!ls -la`)
 
-### CLI Output Contract & Vibrant Rainbow UI (`sak.cli/v1`)
+### 🌈 CLI Output Contract & Vibrant Rainbow UI (`sak.cli/v1`)
 
 The `sak` / `sakthai` CLI adheres to a deterministic output contract across JSON-capable commands and passthrough/server subcommands ([`docs/cli-output-contract.md`](docs/cli-output-contract.md)):
 
@@ -415,7 +416,7 @@ The `sak` / `sakthai` CLI adheres to a deterministic output contract across JSON
   - `3`: Subsystem unready or dependency missing (`EXIT_NOT_READY`)
   - `130`: Command interrupted via SIGINT/Ctrl+C (`EXIT_INTERRUPTED`)
 
-### Essential Commands
+### ⌨️ Essential Commands
 
 ```bash
 sak                                                        # launch modern interactive agent REPL
@@ -425,7 +426,7 @@ sakthai doctor --json                                      # comprehensive syste
 sakthai run "summarize docs/architecture.md"               # run default agent instruction
 sakthai run "review latest memory" --persona sakking       # run instruction as SakKing
 sakthai chat --persona sakthai                             # start interactive chat session (terminal or TUI)
-sak chat --tui --persona sakthai                           # start full-screen Textual TUI with live tool timers & risk modal
+sak chat --ui tui --persona sakthai                        # start full-screen Textual TUI with live tool timers & risk modal
 sakthai quota status                                       # inspect Free-Tier Quota Sentinel limits & Pacific Time resets
 sakthai quota status --json                                # dump quota telemetry and remaining model tokens in JSON
 sakthai repo map                                           # repository coverage map across all 10 areas
@@ -462,7 +463,7 @@ sakthai gateway chat "Hello" --model sakjules --stream     # stream chat complet
 agent-workflow list                                        # list registered durable agent workflows
 ```
 
-### Run the Dashboard
+### 🖥️ Run the Dashboard
 
 ```bash
 # Start Next.js dashboard and Python API concurrently:
@@ -498,9 +499,9 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (344 files, 6,305 tests collected; coverage floor ≥ 98% across Python 3.11 & 3.12)
+tests/                         Pytest suite (354 files, 6,685 tests collected; coverage floor ≥ 98% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
-.github/workflows/             140 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
+.github/workflows/             139 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
 
 > Shared skills live in `personas/shared/skills/`; the old `library/` skill directory has been removed.
