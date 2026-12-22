@@ -1710,9 +1710,17 @@ def _check_nested_wrapper_commands(
         # 1b. eval "..." or exec "..."
         if _is_binary(part, ("eval", "exec")):
             rest = parts[i + 1 :]
-            # eval joins its arguments and re-parses them as shell, so a quoted
-            # command string is scanned for operators and substitutions too.
-            if len(rest) == 1 and " " in rest[0]:
+            # eval joins all its arguments with spaces and re-parses them as
+            # shell, so scan that joined string for operators and substitutions.
+            # Scanning only a lone quoted argument let `eval 'rm -rf .' x` pass.
+            if _is_binary(part, "eval") and rest:
+                res = _check_command_string(
+                    " ".join(rest),
+                    context_sensitive=context_sensitive,
+                    checked_makefiles=checked_makefiles,
+                    current_make_dir=current_make_dir,
+                )
+            elif len(rest) == 1 and " " in rest[0]:
                 res = _check_command_string(
                     rest[0],
                     context_sensitive=context_sensitive,
