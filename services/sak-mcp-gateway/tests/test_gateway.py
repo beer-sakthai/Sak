@@ -160,3 +160,24 @@ def test_mcp_unknown_method(test_client: TestClient, valid_auth_headers: dict[st
     assert resp.status_code == 200
     data = resp.json()
     assert data["error"]["code"] == -32601
+
+
+@pytest.mark.parametrize("body", [[], [1], "text", 5, None])
+def test_mcp_rejects_a_body_that_is_not_an_object(
+    test_client: TestClient, valid_auth_headers: dict[str, str], body: object
+) -> None:
+    resp = test_client.post("/mcp", headers=valid_auth_headers, content=json.dumps(body))
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == -32600
+
+
+def test_mcp_rejects_params_that_are_not_an_object(
+    test_client: TestClient, valid_auth_headers: dict[str, str]
+) -> None:
+    resp = test_client.post(
+        "/mcp",
+        headers=valid_auth_headers,
+        json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": [1]},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == -32602

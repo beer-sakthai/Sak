@@ -190,8 +190,24 @@ def test_router_stream_sse_on_done_exception_logged() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_voice_handler_profiles_and_duplex_events() -> None:
+def _echo(prompt: str, persona: str, **_: Any) -> str:
+    """A stand-in model backend."""
+    return f"{persona} heard: {prompt}"
+
+
+def test_voice_and_team_report_a_missing_chat_backend() -> None:
     router = GatewayRouter()
+    frames = router.handle_duplex_event({"type": "message", "content": "hi"})
+    assert [f["type"] for f in frames] == ["start", "error"]
+    assert "no model backend" in frames[-1]["error"]
+
+    run = router.handle_team_run({"pipeline": "daily-sync", "task": "check"})
+    assert run["ok"] is False
+    assert "no model backend" in run["steps"][0]["error"]
+
+
+def test_voice_handler_profiles_and_duplex_events() -> None:
+    router = GatewayRouter(chat_executor=_echo)
     vh = GatewayVoiceHandler(router=router)
 
     profiles = vh.list_voice_profiles()
@@ -281,7 +297,7 @@ def test_voice_handler_ignores_malformed_sse_lines() -> None:
 
 
 def test_team_orchestrator_list_and_execute_local() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=_echo)
     orch = GatewayTeamOrchestrator(router=router)
 
     catalog = orch.list_pipelines()
@@ -438,6 +454,7 @@ def test_cli_gateway_bench_command() -> None:
 def test_server_and_client_new_endpoints_e2e() -> None:
     cfg = GatewayConfig(host="127.0.0.1", port=0, bearer_token="test-e2e-token")
     server = RuntimeGatewayServer(config=cfg)
+    server.router.chat_executor = _echo
     server.start()
     try:
         base_url = f"http://127.0.0.1:{server.port}"

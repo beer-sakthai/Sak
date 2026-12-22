@@ -75,6 +75,10 @@ PERSONA_METADATA: dict[str, dict[str, Any]] = {
 }
 
 
+class ChatBackendUnavailable(RuntimeError):
+    """No ``chat_executor`` is configured, so there is no model to answer a chat."""
+
+
 class GatewayRouter:
     """Dispatches HTTP requests to runtime components."""
 
@@ -305,6 +309,11 @@ class GatewayRouter:
             clean_model if clean_model in PERSONA_METADATA else self.config.default_persona
         )
 
+        if self.chat_executor is None:
+            raise ChatBackendUnavailable(
+                "Chat is not available: this gateway has no model backend (chat_executor)."
+            )
+
         # Extract last user message as prompt
         prompt = ""
         for m in reversed(messages):
@@ -347,25 +356,18 @@ class GatewayRouter:
             if not disable_mem and text.strip():
                 self.memory_manager.record_turn(target_persona, prompt, text)
 
-        if self.chat_executor is not None:
-            raw_output = self.chat_executor(
-                prompt=prompt,
-                persona=target_persona,
-                model=model,
-                messages=messages_to_use,
-                stream=stream,
-            )
-            if stream and isinstance(raw_output, Generator):
-                return self._stream_sse(
-                    completion_id, created, model, raw_output, on_done=_on_finish
-                ), True
-            response_text = str(raw_output)
-        else:
-            # Fallback simulated response acknowledging persona and request
-            response_text = (
-                f"[{PERSONA_METADATA.get(target_persona, {}).get('name', 'SakThai')}] "
-                f"Received request for '{model}': {prompt}"
-            )
+        raw_output = self.chat_executor(
+            prompt=prompt,
+            persona=target_persona,
+            model=model,
+            messages=messages_to_use,
+            stream=stream,
+        )
+        if stream and isinstance(raw_output, Generator):
+            return self._stream_sse(
+                completion_id, created, model, raw_output, on_done=_on_finish
+            ), True
+        response_text = str(raw_output)
 
         if stream:
             # Emit token stream

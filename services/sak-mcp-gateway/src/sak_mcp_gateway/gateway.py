@@ -93,9 +93,31 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                 },
             )
 
+        if not isinstance(body, dict):
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {
+                        "code": -32600,
+                        "message": "Invalid Request: body must be a JSON object",
+                    },
+                },
+            )
+
         req_id = body.get("id")
         method = body.get("method")
         params = body.get("params") or {}
+        if not isinstance(params, dict):
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": -32602, "message": "Invalid params: must be a JSON object"},
+                },
+            )
 
         if not method:
             return JSONResponse(

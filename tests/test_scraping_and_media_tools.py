@@ -190,7 +190,7 @@ def test_resilient_web_fetcher_primary_and_open_fallback() -> None:
         mock_prim.assert_not_called()
 
 
-def test_generate_model_card_assets_default_benchmarks(tmp_path: Any, monkeypatch: Any) -> None:
+def test_generate_model_card_assets_invents_no_benchmarks(tmp_path: Any, monkeypatch: Any) -> None:
     monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", str(tmp_path))
     store = MemoryStore(tmp_path / "memory.db")
     tool = tool_by_name("generate_model_card_assets")
@@ -204,8 +204,9 @@ def test_generate_model_card_assets_default_benchmarks(tmp_path: Any, monkeypatc
         store,
     )
     data = json.loads(out)
-    assert "MMLU" in data["model_card_markdown"]
-    assert "Frontier" in data["model_card_markdown"]
+    assert "Benchmark" not in data["model_card_markdown"]
+    assert "MMLU" not in data["model_card_markdown"]
+    assert "## Quickstart Usage" in data["model_card_markdown"]
 
 
 def test_web_fetch_resilient_tool_validation(tmp_path: Any) -> None:

@@ -1599,17 +1599,16 @@ def _generate_model_card_assets(args: dict[str, Any], store: MemoryStore) -> str
     banner_svg_path = out_dir / "banner.svg"
     banner_svg_path.write_text(banner_svg, encoding="utf-8")
 
-    benchmark_lines = [
-        "| Evaluation Benchmark | Score | Target Standard | Status |",
-        "|---|---|---|---|",
-    ]
+    benchmark_section = ""
     if benchmarks:
+        benchmark_lines = [
+            "## Evaluation & Benchmarks",
+            "| Evaluation Benchmark | Score | Target Standard | Status |",
+            "|---|---|---|---|",
+        ]
         for k, v in benchmarks.items():
             benchmark_lines.append(f"| **{k}** | `{v}` | Standard Base | 🟢 Verified |")
-    else:
-        benchmark_lines.append("| **MMLU** | `70.5` | 65.0 | 🟢 Frontier |")
-        benchmark_lines.append("| **GSM8K** | `76.2` | 70.0 | 🟢 Frontier |")
-    benchmark_table = "\n".join(benchmark_lines)
+        benchmark_section = "\n".join(benchmark_lines) + "\n\n"
 
     tags_yaml = "\n".join(f"- {t}" for t in tags)
     card_md = f"""---
@@ -1629,10 +1628,7 @@ tags:
 ## Model Overview
 `{model_id}` is an advanced open model released under the House of Sak family architecture.
 
-## Evaluation & Benchmarks
-{benchmark_table}
-
-## Quickstart Usage
+{benchmark_section}## Quickstart Usage
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -3012,7 +3008,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "benchmarks": {
                     "type": "object",
-                    "description": "Dictionary of benchmark names and scores (e.g. {'MMLU': 72.1, 'GSM8K': 76.5}).",
+                    "description": "Dictionary of benchmark names and scores (e.g. {'MMLU': 72.1, 'GSM8K': 76.5}). Omit for no benchmark table.",
                 },
                 "output_dir": {
                     "type": "string",

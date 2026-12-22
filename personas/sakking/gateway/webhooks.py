@@ -1,10 +1,10 @@
 """Hugging Face Hub Webhook ingestion and event dispatching engine.
 
 Implements automated handlers for:
-1. Auto-retrain: Triggers dataset fine-tuning / training runs on repository content updates.
-2. Discussion bot: Responds to community questions / PR discussions via LLM reasoning.
+1. Auto-retrain: Recognizes dataset content updates (no training run is started yet).
+2. Discussion bot: Recognizes discussions addressed to it (no reply is posted yet).
 3. Metadata review: Validates README metadata YAML frontmatter on model/dataset updates.
-4. Bucket jobs: Coordinates data bucket file transformations (e.g. CSV/JSON to optimized Parquet).
+4. Bucket jobs: Recognizes CSV/JSON files to convert to Parquet (no job is started yet).
 """
 
 from __future__ import annotations
@@ -149,7 +149,7 @@ def handle_auto_retrain(
     target_dataset: str | None = None,
     base_model: str = "microsoft/resnet-50",
 ) -> dict[str, Any]:
-    """React to dataset updates by scheduling a model retraining / fine-tuning run.
+    """Recognize dataset updates that should retrain a model. No training is started yet.
 
     Triggered when:
     - event.action == "update"
@@ -178,20 +178,20 @@ def handle_auto_retrain(
 
     head_sha = payload.repo.headSha or "latest"
     logger.info(
-        "Auto-retrain triggered for dataset %s (headSha=%s) using base model %s",
+        "Dataset %s updated (headSha=%s, base model %s); auto-retrain is not implemented",
         payload.repo.name,
         head_sha,
         base_model,
     )
 
     return {
-        "processed": True,
+        "processed": False,
         "handler": "auto_retrain",
-        "action": "training_scheduled",
         "dataset": payload.repo.name,
         "head_sha": head_sha,
         "base_model": base_model,
-        "status": "queued",
+        "status": "not_implemented",
+        "reason": "No training backend is connected; nothing was started",
     }
 
 
@@ -200,7 +200,7 @@ def handle_discussion_bot(
     bot_username: str = "@sakthai_agent_bot",
     bot_author_id: str | None = None,
 ) -> dict[str, Any]:
-    """Respond to community questions or PR discussions via LLM reasoning.
+    """Recognize discussions addressed to the bot. No reply is posted yet.
 
     Triggered when:
     - event.scope in ("discussion", "discussion.comment")
@@ -249,26 +249,19 @@ def handle_discussion_bot(
             "reason": f"Bot username '{bot_username}' not mentioned",
         }
 
-    title = disc.title if disc else "Discussion"
-    reply_text = (
-        f"Hello from **House of Sak**! Thank you for opening: *{title}*.\n\n"
-        f"Our lead agent SakThai has received your request and queued analysis. "
-        f"For automated model info or dataset inquiries, feel free to mention {bot_username}."
-    )
-
     logger.info(
-        "Discussion bot reply generated for repo %s discussion #%s",
+        "Discussion bot addressed in repo %s discussion #%s; replying is not implemented",
         payload.repo.name,
         num,
     )
 
     return {
-        "processed": True,
+        "processed": False,
         "handler": "discussion_bot",
-        "action": "comment_queued",
         "repo": payload.repo.name,
         "discussion_num": num,
-        "reply": reply_text,
+        "status": "not_implemented",
+        "reason": "Replying to discussions is not connected; nothing was posted",
     }
 
 
@@ -343,7 +336,7 @@ def handle_metadata_review(
 
 
 def handle_bucket_job(payload: WebhookPayload) -> dict[str, Any]:
-    """Coordinate bucket storage batch operations (e.g. Parquet optimization).
+    """Recognize bucket files to convert to Parquet. No conversion job is started yet.
 
     Triggered when:
     - repo.type == "bucket" or updatedFiles list is present
@@ -372,14 +365,14 @@ def handle_bucket_job(payload: WebhookPayload) -> dict[str, Any]:
     )
 
     return {
-        "processed": True,
+        "processed": False,
         "handler": "bucket_jobs",
-        "action": "batch_job_dispatched",
         "bucket": payload.repo.name,
         "total_files": len(files),
         "transformable_count": len(transformable_files),
         "target_format": "parquet",
-        "status": "dispatched" if transformable_files else "no_op",
+        "status": "not_implemented" if transformable_files else "no_op",
+        "reason": "No batch-job backend is connected; nothing was started",
     }
 
 

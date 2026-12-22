@@ -38,10 +38,9 @@ clean checkout fails.
 
 **It uses real files, not mocks.** `fixtures.ts` writes an actual temp runtime
 root and an actual SQLite database. That is not incidental: `src/lib/db.ts`
-previously called CommonJS `require("better-sqlite3")` inside an ESM module,
-which throws under Vitest and was swallowed into a demo-data fallback — so the
-SQLite read path had never executed under test. Breaking `db.ts` now turns
-about a dozen tests red.
+was once an in-memory mock that read JSON fixtures, so the suite was green while
+every real shard showed 0 facts. Breaking `db.ts` now turns about a dozen tests
+red.
 
 **It has no escape hatch.** The previous `api.test.ts` and `components.test.tsx`
 wrapped every assertion in:
