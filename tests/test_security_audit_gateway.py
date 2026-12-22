@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import inspect
 import json
 import socket
 from collections.abc import Iterator
@@ -12,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from sakthai.client.gateway import GatewayClient
 from sakthai.gateway.config import resolve_gateway_config
 from sakthai.gateway.router import GatewayRouter
 from sakthai.gateway.server import RuntimeGatewayServer
@@ -160,3 +162,24 @@ def test_operator_can_change_the_rate_limit(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("SAKTHAI_GATEWAY_RATE_LIMIT", "0")
     assert resolve_gateway_config().rate_limit_per_minute == 0
     assert resolve_gateway_config(rate_limit_per_minute=3).rate_limit_per_minute == 3
+
+
+@pytest.mark.parametrize(
+    "path", ["/v1/team/pipelines/stream", "/team/github-subagents/audit", "/v1/models"]
+)
+def test_rate_limit_counts_gets_that_do_work(
+    monkeypatch: pytest.MonkeyPatch, gateway: RuntimeGatewayServer, path: str
+) -> None:
+    monkeypatch.setattr(gateway, "allow_request", lambda: False)
+    monkeypatch.setattr(GatewayRouter, "handle_team_stream", lambda *_a: iter(()))
+    monkeypatch.setattr(GatewayRouter, "handle_github_audit", lambda *_a: {})
+    conn = http.client.HTTPConnection("127.0.0.1", gateway.port, timeout=5)
+    conn.request("GET", path, headers={"Authorization": f"Bearer {gateway.config.bearer_token}"})
+    status = conn.getresponse().status
+    conn.close()
+    # Plain reads stay free, so dashboard polling cannot use up the budget.
+    assert status == (200 if path == "/v1/models" else 429)
+
+
+def test_client_does_not_offer_a_gateway_url_the_server_ignores() -> None:
+    assert "gateway_url" not in inspect.signature(GatewayClient.run_team_pipeline).parameters

@@ -20,9 +20,9 @@ class EntraJWTValidator:
 
     def __init__(self, config: GatewayConfig) -> None:
         self.config = config
-        self._jwks_url = (
-            f"https://login.microsoftonline.com/{config.entra_tenant_id}/discovery/v2.0/keys"
-        )
+        # Entra writes the tenant GUID in lowercase in every issuer.
+        self._tenant = config.entra_tenant_id.strip().lower()
+        self._jwks_url = f"https://login.microsoftonline.com/{self._tenant}/discovery/v2.0/keys"
         self._jwks_client: PyJWKClient | None = None
 
     @property
@@ -55,8 +55,8 @@ class EntraJWTValidator:
             self._verify_scopes(claims)
             return claims
 
-        tenant = self.config.entra_tenant_id.strip()
-        if not tenant or tenant.lower() in MULTI_TENANT_ALIASES:
+        tenant = self._tenant
+        if not tenant or tenant in MULTI_TENANT_ALIASES:
             raise AuthenticationError("ENTRA_TENANT_ID must be a single tenant ID")
 
         try:

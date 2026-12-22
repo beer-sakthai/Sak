@@ -137,3 +137,11 @@ def test_multi_tenant_alias_is_refused(monkeypatch: pytest.MonkeyPatch, tenant: 
     token = _access_token(key, f"https://login.microsoftonline.com/{tenant}/v2.0")
     with pytest.raises(AuthenticationError, match="ENTRA_TENANT_ID"):
         validator.validate_token(token)
+
+
+def test_tenant_id_case_and_spaces_do_not_matter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Entra issues tokens with a lowercase tenant GUID, however the operator typed it."""
+    validator, key = _signed_validator(monkeypatch, " TENANT-A ")
+    issuer = "https://login.microsoftonline.com/tenant-a/v2.0"
+    assert validator.validate_token(_access_token(key, issuer))["iss"] == issuer
+    assert "/tenant-a/discovery" in validator._jwks_url

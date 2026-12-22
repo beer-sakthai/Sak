@@ -1540,7 +1540,9 @@ def _generate_model_card_assets(args: dict[str, Any], store: MemoryStore) -> str
 
     output_dir_str = args.get("output_dir")
     if output_dir_str:
-        out_dir = Path(output_dir_str)
+        out_dir = Path(output_dir_str).expanduser()
+        for name in ("banner.svg", "README.md"):
+            _resolve_and_validate_write_path(str(out_dir / name))
     else:
         model_slug = model_id.replace("/", "_")
         out_dir = sakthai_home() / "assets" / model_slug
@@ -2055,7 +2057,7 @@ def _hf_scaffold_card(args: dict[str, Any], store: MemoryStore) -> str:
 
     output_path = args.get("output_path")
     if output_path:
-        output_path = str(output_path).strip()
+        output_path = str(_resolve_and_validate_write_path(str(output_path).strip()))
 
     content = hf_scaffold_card(
         repo_type=repo_type,

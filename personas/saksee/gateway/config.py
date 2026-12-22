@@ -43,7 +43,8 @@ def resolve_gateway_config(
         SAKTHAI_GATEWAY_BEARER_TOKEN or SAKTHAI_GATEWAY_TOKEN: Optional API key.
         SAKTHAI_GATEWAY_CORS_ORIGIN: Allowed CORS origin.
         SAKTHAI_GATEWAY_TIMEOUT: Request timeout in seconds.
-        SAKTHAI_GATEWAY_RATE_LIMIT: Authenticated POSTs per minute (default: 120; 0 = no limit).
+        SAKTHAI_GATEWAY_RATE_LIMIT: Authenticated POSTs and working GETs per
+            minute (default: 120; 0 = no limit).
         SAKTHAI_GATEWAY_DEFAULT_PERSONA: Default persona name.
         HF_WEBHOOK_SECRET or WEBHOOK_SECRET: Secret for Hugging Face webhooks.
     """

@@ -677,6 +677,10 @@ every command it ran inherited it, alongside an allow-list that included
     requests.
   - `services/`: raw Graph writes and Entra tokens from any tenant were accepted.
   - `comment-router.yml`: any commenter could start `/update`.
+  - Follow-ups: the rate limit also counts GETs that run agents or scans;
+    invisible characters no longer hide an untrusted-data marker;
+    `hf_scaffold_card` and `generate_model_card_assets` write only where
+    `write_file` may.
 - **Prevention pattern:** an HTTP route that runs a tool applies the same
   `requires_confirmation` filter as the MCP endpoint; a destination chosen by a
   model or a caller is checked against an allowlist that is empty by default.

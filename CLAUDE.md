@@ -483,7 +483,7 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_MAIL_ALLOW` | Allowed `send_outlook_mail` recipients; **unset denies all** |
 | `SAKTHAI_EGRESS_ALLOW` | Hosts `read_url_content` and `web_fetch_resilient` may fetch, redirects included; `*` allows any; **unset denies all** |
 | `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any non-empty value also lets unattended runs call confirm-required tools (mail, shell, Telegram, calendar and delegation have their own opt-in) |
-| `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs per minute, all clients together (default 120; `0` = no limit) |
+| `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs, plus GETs of the team stream and `github-subagents`, per minute, all clients together (default 120; `0` = no limit) |
 | `A2A_BUS_TOKEN` | Bearer token for `scripts/a2a-bus.py`; **unset refuses every request** |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |
 | `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP and gateway `/v1/tools/execute`: allow confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
