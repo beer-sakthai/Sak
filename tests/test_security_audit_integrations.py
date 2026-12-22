@@ -181,6 +181,33 @@ def test_n8n_webhook_uses_atomic_redis_claims_and_completion_markers() -> None:
 
 
 @needs_node
+def test_n8n_classifier_reads_the_issue_not_the_redis_reply() -> None:
+    """The node before it is Redis, so ``$json`` holds only the claim counter."""
+    expression = _node("Classify Issue with AI")["parameters"]["jsonBody"]
+    harness = """
+const [code, event] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const node = (name) => ({ first: () => ({ json: name === 'Validate GitHub Event' ? event : {} }) });
+const body = new Function('$json', '$env', '$', 'return (' + code + ')')({ claim: 1 }, {}, node);
+console.log(JSON.parse(body).messages[1].content);
+"""
+    event = {
+        "issue": {"title": "Crash", "body": "It broke", "user": {"login": "ann"}},
+        "repository": {"full_name": "beer-sakthai/Sak"},
+    }
+    code = expression.removeprefix("={{").removesuffix("}}")
+    done = subprocess.run(
+        ["node", "-e", harness], input=json.dumps([code, event]), capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {
+        "title": "Crash",
+        "body": "It broke",
+        "author": "ann",
+        "repository": "beer-sakthai/Sak",
+    }
+
+
+@needs_node
 def test_n8n_webhook_reconciles_an_existing_triage_comment() -> None:
     harness = """
 const [code, input] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
