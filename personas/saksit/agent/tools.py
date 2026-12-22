@@ -514,7 +514,12 @@ def _compute_unified_diff(
             added += 1
         elif line.startswith("-") and not line.startswith("---"):
             removed += 1
-    diff_text = "".join(diff_lines)
+    # difflib leaves a last line without its newline, which glued "-b" onto
+    # "+c". Mark it the way GNU diff does, so a newline-only change still shows.
+    diff_text = "".join(
+        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n"
+        for line in diff_lines
+    )
     if not diff_text and old_content != new_content:
         diff_text = f"--- a/{display_path}\n+++ b/{display_path}\n@@ -1 +1 @@\n-{old_content}\n+{new_content}\n"
         added = max(1, len(new_lines))
