@@ -89,6 +89,11 @@ class GatewayTelemetryTracker:
         }
 
 
+def _stub_executor(prompt: str, **_: Any) -> str:
+    """Stand in for a model, so a benchmark measures only the gateway's own overhead."""
+    return f"Benchmark stub reply to: {prompt}"
+
+
 def run_gateway_benchmark(
     router: GatewayRouter | None = None,
     *,
@@ -98,8 +103,13 @@ def run_gateway_benchmark(
     stream: bool = True,
     prompt: str = "Benchmark probe: verify runtime throughput and TTFT.",
 ) -> dict[str, Any]:
-    """Execute a high-concurrency benchmark suite against the GatewayRouter."""
+    """Execute a high-concurrency benchmark suite against the GatewayRouter.
+
+    A router without a model backend is benchmarked with a stub reply.
+    """
     active_router = router or GatewayRouter()
+    if active_router.chat_executor is None:
+        active_router = GatewayRouter(config=active_router.config, chat_executor=_stub_executor)
     concurrency = max(1, min(100, int(concurrency)))
     num_requests = max(1, min(2000, int(num_requests)))
 

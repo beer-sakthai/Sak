@@ -192,3 +192,38 @@ def test_convenience_tools_reject_control_characters():
 
     with pytest.raises(ValueError, match="ASCII control characters are not allowed"):
         server.get_meeting_transcript(user_id="u1", meeting_id="m1", transcript_id="t1\t")
+
+
+def _run_check(granted):
+    fake_client = MagicMock()
+    fake_client.granted_permissions.return_value = granted
+    with (
+        patch("teams_copilot_mcp.server.get_client", return_value=fake_client),
+        patch("sys.argv", ["teams-copilot-mcp", "--check-permissions"]),
+        patch.object(server.mcp, "run") as run,
+        pytest.raises(SystemExit) as exc_info,
+    ):
+        server.main()
+    run.assert_not_called()
+    return exc_info.value.code
+
+
+def test_check_permissions_flags_a_grant_no_action_needs(capsys):
+    assert _run_check({"Team.ReadBasic.All", "Mail.ReadWrite"}) == 1
+    out = capsys.readouterr().out
+    assert "Team.ReadBasic.All: list_teams_in_org" in out
+    assert "Mail.ReadWrite: NOT NEEDED" in out
+
+
+def test_check_permissions_passes_when_every_grant_is_used(capsys):
+    assert _run_check({"Team.ReadBasic.All"}) == 0
+    assert "NOT NEEDED" not in capsys.readouterr().out
+
+
+def test_main_serves_without_the_flag():
+    with (
+        patch("sys.argv", ["teams-copilot-mcp"]),
+        patch.object(server.mcp, "run") as run,
+    ):
+        server.main()
+    run.assert_called_once_with()

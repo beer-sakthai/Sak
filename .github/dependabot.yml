@@ -198,6 +198,12 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      # Installs the root package, so it has the same support window as `/`.
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
 
   - package-ecosystem: docker
     directory: /services/sak-mcp-gateway

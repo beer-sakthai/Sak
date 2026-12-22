@@ -82,10 +82,10 @@ public bind on a whim.
   serves a stale reading as a live one. The `functions` block caps them at
   15s and 1GB — an `ApiSource` request already gives up after 10s, so a
   function outliving that is hung rather than slow.
-- `better-sqlite3` is a native addon and stays out of the bundle
-  (`serverExternalPackages` in `next.config.mjs`). It is only ever imported by
-  `LocalFsSource`, behind a dynamic `import()`, so a hosted deploy that never
-  reaches the local source never loads it.
+- SQLite comes from Node itself (`node:sqlite`), so the server needs Node 22.13 or
+  newer. It is only ever imported by `LocalFsSource`, behind a dynamic
+  `import()`, so a hosted deploy that never reaches the local source never loads
+  it.
 - Dashboard API routes require `SAKTHAI_DASHBOARD_TOKEN`; `/api/health` remains
   public for uptime monitors. Deployment protection is still recommended.
 - Crawlers are refused twice over. The page metadata carries

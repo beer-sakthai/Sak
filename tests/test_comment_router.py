@@ -17,6 +17,7 @@ WORKFLOWS_DIR = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
 UPDATE_GATE_SUBSTRINGS = ["/update", "/autoupdate", "@sakjules update"]
 SCRIPT_UPDATE_TOKENS = ["/update", "/update-branch", "/autoupdate", "@sakjules update"]
+TRUSTED = """contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), """
 GEMINI_GATE = (
     "github.event.issue.pull_request && "
     "contains(github.event.comment.body, '/gemini-review') && "
@@ -93,7 +94,7 @@ def test_moderate_job() -> None:
 
 def test_ci_bot_comment_only() -> None:
     job = _router()["jobs"]["ci-bot"]
-    assert job["if"] == "github.event_name == 'issue_comment'"
+    assert job["if"].startswith("github.event_name == 'issue_comment' &&")
     uses = [step.get("uses", "") for step in job["steps"]]
     assert any(
         u.startswith("wzshiming/gh-ci-bot@91068dab3f3130054b3569e2b0dd2db07cd53c2a") for u in uses
@@ -139,3 +140,26 @@ def test_update_gate_requires_a_trusted_commenter() -> None:
     gate = _router()["jobs"]["update-branch"]["if"]
     trusted = """contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), """
     assert f"{trusted}github.event.comment.author_association) &&" in gate
+
+
+def test_ci_bot_requires_a_trusted_commenter() -> None:
+    """The bot's own role check is third-party code; its token can write to PRs."""
+    gate = _router()["jobs"]["ci-bot"]["if"]
+    assert gate.endswith(f"&& {TRUSTED}github.event.comment.author_association)")
+
+
+def test_claude_requires_a_trusted_author_on_every_event() -> None:
+    """`@claude` starts a run that holds the OAuth token."""
+    workflow = _load("claude.yml")
+    subjects = {
+        "issue_comment": "comment",
+        "pull_request_review_comment": "comment",
+        "pull_request_review": "review",
+        "issues": "issue",
+    }
+    assert set(_on(workflow)) == set(subjects)
+    branches = workflow["jobs"]["claude"]["if"].strip().split(" ||\n")
+    assert len(branches) == len(subjects)
+    for branch, (event, subject) in zip(branches, subjects.items(), strict=True):
+        assert branch.strip().startswith(f"(github.event_name == '{event}' && ")
+        assert f"&& {TRUSTED}github.event.{subject}.author_association) &&" in branch

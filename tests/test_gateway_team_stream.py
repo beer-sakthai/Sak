@@ -62,7 +62,7 @@ def test_stream_pipeline_empty_task() -> None:
 
 
 def test_stream_pipeline_lifecycle() -> None:
-    router = GatewayRouter()
+    router = GatewayRouter(chat_executor=lambda prompt, **_: f"echo {prompt}")
     orchestrator = GatewayTeamOrchestrator(router=router)
     events = list(orchestrator.stream_pipeline("code-review", "Refactor user authentication"))
 

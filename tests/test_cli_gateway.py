@@ -10,6 +10,7 @@ from click.testing import CliRunner
 
 from sakthai.cli import main
 from sakthai.gateway.config import GatewayConfig
+from sakthai.gateway.router import PERSONA_METADATA
 from sakthai.gateway.server import RuntimeGatewayServer
 
 
@@ -17,6 +18,9 @@ from sakthai.gateway.server import RuntimeGatewayServer
 def test_server() -> RuntimeGatewayServer:
     cfg = GatewayConfig(host="127.0.0.1", port=0, bearer_token="cli-test-token")
     server = RuntimeGatewayServer(config=cfg)
+    server.router.chat_executor = lambda prompt, persona, **_: (
+        f"[{PERSONA_METADATA[persona]['name']}] {prompt}"
+    )
     server.start(background=True)
     yield server
     server.shutdown()

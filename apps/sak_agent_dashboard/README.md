@@ -59,7 +59,7 @@ flowchart TD
 - **Styling**: Tailwind CSS v4, Lucide React icons
 - **Visualizations**: Recharts data visualizations & interactive SVG DAG canvas
 - **Real-Time Streaming**: Server-Sent Events (SSE) and duplex WebSockets
-- **Local Persistence**: `better-sqlite3` and sharded SQLite per persona (`~/.sakthai/<persona>/memory.db`)
+- **Local Persistence**: read-only `node:sqlite` over the sharded SQLite per persona (`~/.sakthai/<persona>/memory.db`)
 - **Embedded Workflow Engine**: Python 3.11+ durable workflow execution engine (`workflow_engine/`)
 - **Testing**: Vitest (24 test suites), React Testing Library, Fast-Check property testing, and workflow verification (`verify.py`)
 

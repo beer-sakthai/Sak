@@ -1,8 +1,4 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { openWritableDb } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -20,16 +16,6 @@ const ALLOWED_PERSONAS = [
 ] as const;
 
 type AllowedPersona = (typeof ALLOWED_PERSONAS)[number];
-
-const PERSONA_SHARD_REL_PATH: Record<AllowedPersona, string> = {
-  sakthai: path.join("sakthai", "memory.db"),
-  sakking: path.join("sakking", "memory.db"),
-  saksee: path.join("saksee", "memory.db"),
-  sakjules: path.join("sakjules", "memory.db"),
-  saksit: path.join("saksit", "memory.db"),
-  saktan: path.join("saktan", "memory.db"),
-  shared: "memory.db",
-};
 
 function redactSecrets(text: string): string {
   return text
@@ -50,15 +36,6 @@ function getGatewayConfig() {
     process.env.SAKTHAI_GATEWAY_BEARER_TOKEN ||
     "";
   return { baseUrl, token };
-}
-
-async function fileAccessible(filePath: string): Promise<boolean> {
-  try {
-    await fs.promises.access(filePath, fs.constants.R_OK | fs.constants.W_OK);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export async function POST(request: NextRequest) {
@@ -109,7 +86,6 @@ export async function POST(request: NextRequest) {
     ? body.tags.map((t) => redactSecrets(String(t).trim())).filter(Boolean)
     : undefined;
 
-  // 1. Attempt to proxy to Gateway daemon if reachable
   const { baseUrl, token } = getGatewayConfig();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -132,101 +108,13 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(1500),
     });
 
-    // A refusal (guardrail, auth, not found) is the answer, not a reason to fall back.
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {
-    // Gateway offline or endpoint unavailable: gracefully fall back to direct SQLite shard mutation
-  }
-
-  // 2. Direct SQLite shard mutation fallback
-  try {
-    const home = process.env.SAKTHAI_HOME ? path.resolve(process.env.SAKTHAI_HOME) : path.join(os.homedir(), ".sakthai");
-    const relShard = PERSONA_SHARD_REL_PATH[persona];
-    const shardFile = path.resolve(home, relShard);
-
-    // Strict boundary enforcement: verify shardFile is strictly contained within home directory
-    if (!shardFile.startsWith(home + path.sep)) {
-      return NextResponse.json(
-        { ok: false, status: "error", error: "Invalid path traversal attempt" },
-        { status: 400 }
-      );
-    }
-
-    let targetShard = shardFile;
-    if (!(await fileAccessible(targetShard))) {
-      const sharedShard = path.resolve(home, "memory.db");
-      if (await fileAccessible(sharedShard)) {
-        targetShard = sharedShard;
-      } else {
-        return NextResponse.json(
-          { ok: false, status: "not_found", error: `Memory shard not found for persona '${persona}'` },
-          { status: 404 }
-        );
-      }
-    }
-
-    const mutationResult = openWritableDb(targetShard, (db) => {
-      const existing = db.prepare("SELECT * FROM facts WHERE id = ?").get(id);
-      if (!existing) {
-        return { notFound: true, updatedRow: null };
-      }
-
-      const now = Math.floor(Date.now() / 1000);
-      const targetKey = cleanKey !== undefined ? cleanKey : existing.key;
-      const targetKind = cleanKind !== undefined ? cleanKind : (existing.kind || "note");
-      const targetTags = cleanTags !== undefined ? JSON.stringify(cleanTags) : (existing.tags || "[]");
-
-      const updateResult = db.prepare(
-        "UPDATE facts SET value = ?, key = ?, kind = ?, tags = ?, updated_at = ? WHERE id = ?"
-      ).run(cleanValue, targetKey, targetKind, targetTags, now, id);
-
-      if (updateResult.changes === 0) {
-        return { notFound: true, updatedRow: null };
-      }
-
-      const updatedRow = db.prepare("SELECT * FROM facts WHERE id = ?").get(id);
-      return { notFound: false, updatedRow };
-    });
-
-    if (!mutationResult || mutationResult.notFound || !mutationResult.updatedRow) {
-      return NextResponse.json(
-        { ok: false, status: "not_found", error: `Fact with ID ${id} not found in ${persona} shard` },
-        { status: 404 }
-      );
-    }
-
-    const r = mutationResult.updatedRow;
-    let finalTags: string[] = [];
-    try {
-      if (typeof r.tags === "string") {
-        const parsed = JSON.parse(r.tags);
-        if (Array.isArray(parsed)) finalTags = parsed.map(String);
-      }
-    } catch {
-      finalTags = [];
-    }
-
-    return NextResponse.json({
-      ok: true,
-      status: "success",
-      source: "sqlite_direct",
-      fact: {
-        id: Number(r.id),
-        persona,
-        kind: String(r.kind || "note"),
-        key: r.key ? String(r.key) : null,
-        value: String(r.value),
-        tags: finalTags,
-        updated_at: Number(r.updated_at),
-        created_at: Number(r.created_at || r.updated_at),
-      },
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    // Only the gateway applies the memory guardrails, so there is no direct write.
     return NextResponse.json(
-      { ok: false, status: "error", error: message },
-      { status: 500 }
+      { ok: false, status: "unavailable", error: "The gateway is not reachable, so the fact was not changed." },
+      { status: 503 }
     );
   }
 }
