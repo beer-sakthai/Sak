@@ -54,7 +54,7 @@ class QuotaSentinel:
         visited: set[str] = set()
 
         # 1. Daily RPD quota check & model cascading
-        while target_model not in visited:
+        while True:
             visited.add(target_model)
             spec = get_model_quota_spec(target_model)
             daily = self.store.get_daily_usage(target_model)

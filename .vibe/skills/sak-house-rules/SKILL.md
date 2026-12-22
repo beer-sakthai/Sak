@@ -11,7 +11,7 @@ Full details: `AGENTS.md` (root), `CLAUDE.md`, `PLAN.md`. This file is the quick
 
 - Python deps: `uv sync --all-extras --group dev`
 - Dashboard deps: `npm install` (workspaces under `apps/*`)
-- Test: `make test` (pytest, `--cov-fail-under=98` on core package)
+- Test: `make test` (pytest, `--cov-fail-under=99.8` on core package)
 - Lint: `make lint` (ruff line-length 100, rules `E,F,W,I,UP,B,SIM`; mypy strict on `personas/sakthai`; bandit)
 - Typecheck: `uv run mypy personas/sakthai`
 - Persona trees must stay in sync: `make sync-personas`, `make compose-personas`, `make contract-types`, `make readme-metrics` — CI fails on stale generated output

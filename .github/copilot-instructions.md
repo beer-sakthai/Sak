@@ -12,7 +12,7 @@ When editing `.github/`, also read `.github/CLAUDE.md`.
 
 - Full test suite:
   - `uv run pytest tests/`
-  - `uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=98`
+  - `uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=99.8`
 
 - Run a single test file or test:
   - `uv run pytest tests/test_memory_store.py`
@@ -39,7 +39,7 @@ When editing `.github/`, also read `.github/CLAUDE.md`.
 
 - Notes:
   - `pyproject.toml` already sets pytest `addopts = "-q"`; do not add another `-q`.
-  - Coverage measures branches, and CI fails below `--cov-fail-under=98`.
+  - Coverage measures branches, and CI fails below `--cov-fail-under=99.8`.
   - Use `uv run sakthai ...` for CLI commands inside the managed environment.
   - Use `-m "not integration"` for guaranteed offline tests.
 

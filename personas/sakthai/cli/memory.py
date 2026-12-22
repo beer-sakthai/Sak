@@ -116,8 +116,7 @@ def learn(
                 and line.split(".", 1)[1].startswith(" ")
             ):
                 line = line.split(".", 1)[1].strip()
-            if line:
-                learned.append(store.add_fact(line, kind=kind, key=key, tags=tag_list))
+            learned.append(store.add_fact(line, kind=kind, key=key, tags=tag_list))
 
     def _render_file() -> None:
         if not learned:
@@ -853,7 +852,6 @@ def memory_sync(
                             },
                             exit_code=EXIT_ERROR,
                         )
-                        return
                     raise click.ClickException(msg)
             else:
                 subprocess.run(cmd, check=True)

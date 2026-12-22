@@ -950,7 +950,6 @@ def eval_bench(
                     },
                     exit_code=mapped_exit,
                 )
-                return
             parsed_report: Any = None
             if proc.stdout.strip():
                 try:

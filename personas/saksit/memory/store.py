@@ -997,9 +997,7 @@ class MemoryStore:
             bin_query, (limit, start_ts, start_ts, start_ts + days * 86400)
         ).fetchall()
         for r in rows:
-            idx = r["bin"]
-            if 0 <= idx < days:
-                bins[idx] = r["n"]
+            bins[r["bin"]] = r["n"]
         res["bins"] = bins
         return res
 

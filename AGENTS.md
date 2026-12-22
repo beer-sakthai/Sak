@@ -47,7 +47,7 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm test
 ```
 
 - `make lint` = `ruff check` + `ruff format --check` over `personas/sakthai tests` — same ruff scope as the CI lint job, which additionally runs mypy, bandit and the README-metrics check. `make test` = pytest **without** coverage.
-- The CI coverage gate is `uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=98 tests/`. Keep the CLI flag and `pyproject.toml`'s `fail_under` in step; `precision = 4` makes the comparison exact.
+- The CI coverage gate is `uv run --locked pytest --cov=sakthai --cov-report=xml --cov-fail-under=99.8 tests/`. Keep the CLI flag and `pyproject.toml`'s `fail_under` in step; `precision = 4` makes the comparison exact.
 - `branch = true` is already set in `[tool.coverage.run]`, so `--cov-branch` on the CLI is redundant.
 - `pyproject.toml` sets `addopts = "-q"`. Adding another `-q` yields `-qq` and hides the pass/fail summary line.
 - Ruff excludes `scripts/`, `personas/*/skills`, `personas/*/evolution`, `personas/*/tests` — those trees are not linted. mypy covers `packages = ["sakthai"]` only; `sakthai.telegram.*` has `ignore_errors`.

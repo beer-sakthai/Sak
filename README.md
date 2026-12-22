@@ -51,7 +51,7 @@
 | 🖥️ **Interactive TUI** | Live Textual terminal (`sak chat --ui tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | ⏱️ **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | 🌈 **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| 🧪 **Test Quality** | 354 pytest files (`tests/`, 6,685 tests collected) + 29 dashboard suites | `🟢 PASS (≥98%)` | Enforced strict coverage floor (`--cov-fail-under=98`) |
+| 🧪 **Test Quality** | 354 pytest files (`tests/`, 6,685 tests collected) + 29 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
 | 🛡️ **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | 🏋️ **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | 🚪 **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |

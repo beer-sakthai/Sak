@@ -56,7 +56,7 @@ def test_direct_test_run_and_coverage_gate_are_configured() -> None:
     text = CONFIG.read_text()
     assert "circleci testsuite" not in text
     assert "uv run --locked pytest tests/" in text
-    assert "--cov-fail-under=98" in text
+    assert "--cov-fail-under=99.8" in text
 
 
 def test_matrix_names_match_gate_names(ci: dict[str, dict]) -> None:
