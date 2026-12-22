@@ -96,9 +96,11 @@ jobs:
         run: |
           set -euo pipefail
           runs_file="${RUNNER_TEMP}/synchronization-runs.json"
+          since=$(date -u -d '7 days ago' +%F)
           gh run list \
             --repo "${REPOSITORY}" \
             --workflow update-pr-branches-from-main.yml \
+            --created ">=${since}" \
             --limit 25 \
             --json databaseId,status,conclusion,event,createdAt,url \
             > "${runs_file}"
