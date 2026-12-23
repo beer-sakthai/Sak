@@ -687,7 +687,7 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 ### 52. Unused Code Cleanup (2026-12-23)
 
 - [x] 2026-12-23 **Remove modules only tests import** — `agent/browser_reaper.py`, `agent_platform/media_presets.py`, `telegram/digest.py`, `telegram/config.py` and the one-off `generate_report.py`, with their tests, the five copies, and the `reportlab` dependency.
-- [ ] **Decide SakSit's toolkit (Beer)** — `agent/{stager,bundler,editorial_eval}.py` and `telegram/dispatcher.py` have no caller in code, but `docs/capabilities.md` and SakSit's notes list them as tools. Register them as agent tools, or retire both code and docs.
+- [x] 2026-12-23 **Remove SakSit's uncalled toolkit** — `agent/{stager,bundler,editorial_eval}.py` and `telegram/dispatcher.py`, with their tests, the five copies and the docs that list them. Beer chose removal over registering them as tools.
 
 ## 📋 Sub-Plans
 

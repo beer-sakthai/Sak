@@ -672,7 +672,7 @@ every command it ran inherited it, alongside an allow-list that included
   - `agent/coordinator.py`: a delegate that failed mid-run was run again.
   - `telegram/bot.py`: `httpx` logged request URLs, which contain the bot token.
   - `telegram/dispatcher.py`: an approval covered only the draft ID, so the
-    content could be swapped after approval.
+    content could be swapped after approval. (Module removed 2026-12-23.)
   - `scripts/a2a-bus.py` and the n8n issue webhook accepted unauthenticated
     requests.
   - `services/`: raw Graph writes and Entra tokens from any tenant were accepted.
