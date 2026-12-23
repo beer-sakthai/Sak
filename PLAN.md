@@ -663,6 +663,7 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 - [x] 2026-12-22 **Step 1: truthful results** — `hf_portfolio_summary` (and the shared `PortfolioCacheEngine`) reads the Hub instead of returning hard-coded totals; `synthesize_ci_feedback` matches real tool output; `resolve_family_conflict` works across every shard and reports the true count; `list_calendar_events` returns upcoming events; Graph, Telegram and Hub failures are reported as errors; read-only hints match behavior.
 - [x] 2026-12-22 **Step 2: input validation** — blank `new_text`/`content` accepted; unknown arguments, unsupported choices and malformed `stages` rejected; limits and enums declared in the schemas (numbers out of range are still clamped); `verbose` works and the dead `force_fallback` is gone.
 - [x] 2026-12-23 **Step 3: pagination** — `read_file`, `recall` and `search` return long results in parts; external MCP tools accept blank required text.
+- [x] 2026-12-23 **Step 3b: pagination for the rest** — `search_sessions`, `grep_search`, `glob_files`, `family_recall` and `family_search`.
 
 ## 📋 Sub-Plans
 

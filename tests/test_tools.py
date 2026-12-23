@@ -27,7 +27,7 @@ from sakthai.agent.tools import (
     _path_under_any_root,
     tool_by_name,
 )
-from sakthai.config import sessions_dir
+from sakthai.config import persona_memory_db_path, sessions_dir
 from sakthai.memory.store import MemoryStore
 
 
@@ -2059,3 +2059,68 @@ def test_memory_tools_page_through_every_entry(name: str, args: dict, store: Mem
     assert call({**args, "limit": 3, "offset": 9}, store).startswith("No more ")
     # Exactly one full page is not "more"
     assert "continue with" not in call({**args, "limit": 7}, store)
+
+
+def _read_all_pages(name: str, args: dict, store: MemoryStore, found: str) -> list[str]:
+    """Follow the offsets a tool gives until it stops, collecting ``found`` on each page."""
+    seen: list[str] = []
+    offset = 0
+    for _ in range(50):
+        out, is_error = tool_by_name(name).safe_call({**args, "offset": offset}, store)
+        assert not is_error, out
+        seen += re.findall(found, out)
+        more = re.search(r"continue with offset=(\d+)\.$", out)
+        if more is None:
+            past_end = tool_by_name(name).handler({**args, "offset": 10_000}, store)
+            assert past_end.startswith("No more ")
+            return seen
+        assert int(more[1]) > offset
+        offset = int(more[1])
+    raise AssertionError("paging never ended")
+
+
+def test_file_searches_page_through_every_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    for i in range(4):
+        (tmp_path / f"f{i}.txt").write_text(f"hit-{i}a\nno\nhit-{i}b\n", encoding="utf-8")
+    hits = [f"hit-{i}{c}" for i in range(4) for c in "ab"]
+    names = [f"f{i}.txt" for i in range(4)]
+
+    grep = {"pattern": "hit"}
+    assert _read_all_pages("grep_search", {**grep, "max_results": 3}, store, r"hit-\w+") == hits
+    glob = {"pattern": "*.txt", "max_results": 3}
+    assert _read_all_pages("glob_files", glob, store, r"f\d\.txt") == names
+
+    # Exactly one full page is complete, and is not marked "+"
+    assert "Matches (8):" in tool_by_name("grep_search").handler({**grep, "max_results": 8}, store)
+    # Output cut by size rather than count must not skip the matches left out
+    monkeypatch.setattr(_tools_mod, "MAX_FILE_READ_CHARS", 40)
+    assert _read_all_pages("grep_search", grep, store, r"hit-\w+") == hits
+
+
+def test_search_sessions_pages_through_every_match(sakthai_home: Path, store: MemoryStore) -> None:
+    sessions_dir().mkdir(parents=True, exist_ok=True)
+    for i in range(5):  # same timestamp: the order must still be fixed
+        record = {"task": f"needle {i}", "timestamp": 1.0, "memory_db": str(store.db_path)}
+        (sessions_dir() / f"s{i}.json").write_text(json.dumps(record), encoding="utf-8")
+    args = {"query": "needle", "limit": 2}
+    seen = _read_all_pages("search_sessions", args, store, r"(?m)^  (s\d)  ")
+    assert seen == ["s4", "s3", "s2", "s1", "s0"]
+
+
+@pytest.mark.parametrize(
+    ("name", "args"), [("family_recall", {}), ("family_search", {"query": "item"})]
+)
+def test_family_tools_page_through_every_entry(name: str, args: dict, store: MemoryStore) -> None:
+    for persona in ("sakking", "saksee"):
+        path = persona_memory_db_path(persona)
+        path.parent.mkdir(parents=True)
+        with MemoryStore(path) as shard:
+            for i in range(4):
+                shard.add_fact(f"item-{persona}-{i}")
+            shard.add_observation(f"item-{persona}-obs")
+    seen = _read_all_pages(name, {**args, "limit": 3}, store, r"item-\w+-\w+")
+    expected = [f"item-{p}-{i}" for p in ("sakking", "saksee") for i in (0, 1, 2, 3, "obs")]
+    assert sorted(seen) == sorted(expected)

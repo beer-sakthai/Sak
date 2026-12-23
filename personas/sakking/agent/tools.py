@@ -195,6 +195,12 @@ def _coerce_offset(raw: Any) -> int:
     return max(0, raw) if isinstance(raw, int) else 0
 
 
+def _page(items: list[Any], offset: int, limit: int) -> tuple[list[Any], bool]:
+    """Return one page of ``items`` and whether anything follows it."""
+    end = offset + limit
+    return items[offset:end], len(items) > end
+
+
 def _format_facts(facts: list[Any]) -> list[str]:
     lines = []
     for f in facts:
@@ -405,11 +411,17 @@ def _search_sessions(args: dict[str, Any], store: MemoryStore) -> str:
     from .runstate import session_owner_db
 
     owner = session_owner_db() or store.db_path
-    matches = search_past_sessions(query, limit=limit, memory_db=owner)
+    offset = _coerce_offset(args.get("offset"))
+    found = search_past_sessions(query, limit=offset + limit + 1, memory_db=owner)
+    matches, more = _page(found, offset, limit)
     if not matches:
+        if offset:
+            return f"No more matching sessions for '{query}' at offset {offset}."
         return f"No matching sessions found for '{query}'."
     lines = [f"Matching Sessions ({len(matches)}):"]
     lines.extend(f"  {m.session_id}  {m.task}  — {m.matched_snippet}" for m in matches)
+    if more:
+        lines.append(f"More sessions available: continue with offset={offset + limit}.")
     return "\n".join(lines)
 
 
@@ -813,6 +825,7 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
         raise ValueError("`glob` must be a string if provided.")
     case_sensitive = bool(args.get("case_sensitive", True))
     max_results = _coerce_limit(args.get("max_results"), 50)
+    offset = _coerce_offset(args.get("offset"))
 
     flags = 0 if case_sensitive else re.IGNORECASE
     try:
@@ -829,7 +842,7 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
     try:
         proc = subprocess.run(  # nosec B603 - fixed argv, no shell
             [sys.executable, "-I", "-c", _GREP_CHILD],
-            input=json.dumps([pattern, flags, [str(f) for f in files], max_results]),
+            input=json.dumps([pattern, flags, [str(f) for f in files], offset + max_results + 1]),
             capture_output=True,
             text=True,
             check=True,
@@ -839,22 +852,30 @@ def _grep_search(args: dict[str, Any], store: MemoryStore) -> str:
         raise ValueError("Search timed out; use a simpler pattern or a narrower path.") from exc
 
     matches: list[str] = []
-    for name, line_no, line in json.loads(proc.stdout):
+    hits, more = _page(json.loads(proc.stdout), offset, max_results)
+    size = 0
+    for name, line_no, line in hits:
         fpath = Path(name)
         try:
             rel_display = str(fpath.relative_to(base_dir))
         except ValueError:
             rel_display = str(fpath)
         snippet = line if len(line) <= 200 else line[:199] + "…"
-        matches.append(f"{rel_display}:{line_no}: {snippet}")
+        match = f"{rel_display}:{line_no}: {snippet}"
+        size += len(match) + 1
+        if matches and size > MAX_FILE_READ_CHARS:
+            more = True  # stop at a whole line, so the next offset is exact
+            break
+        matches.append(match)
 
     if not matches:
+        if offset:
+            return f"No more matches for pattern {pattern!r} at offset {offset}."
         return f"No matches found for pattern {pattern!r}."
-    header = f"Matches ({len(matches)}{'+' if len(matches) >= max_results else ''}):"
-    out = "\n".join([header, *matches])
-    if len(out) > MAX_FILE_READ_CHARS:
-        out = out[:MAX_FILE_READ_CHARS] + "\n... [truncated]"
-    return out
+    lines = [f"Matches ({len(matches)}{'+' if more else ''}):", *matches]
+    if more:
+        lines.append(f"More matches available: continue with offset={offset + len(matches)}.")
+    return "\n".join(lines)
 
 
 def _glob_files(args: dict[str, Any], store: MemoryStore) -> str:
@@ -863,6 +884,7 @@ def _glob_files(args: dict[str, Any], store: MemoryStore) -> str:
         raise ValueError("`pattern` is required and must be a non-empty string.")
     raw_path = args.get("path")
     max_results = _coerce_limit(args.get("max_results"), 100)
+    offset = _coerce_offset(args.get("offset"))
 
     root = _resolve_search_root(raw_path if isinstance(raw_path, str) else None)
     if not root.is_dir():
@@ -894,15 +916,18 @@ def _glob_files(args: dict[str, Any], store: MemoryStore) -> str:
             except ValueError:
                 display = str(fpath)
             matched_paths.append(display)
-            if len(matched_paths) >= max_results:
+            if len(matched_paths) > offset + max_results:
                 break
 
+    matched_paths, more = _page(matched_paths, offset, max_results)
     if not matched_paths:
+        if offset:
+            return f"No more files matched pattern {clean_pattern!r} at offset {offset}."
         return f"No files matched pattern {clean_pattern!r}."
-    header = (
-        f"Matched files ({len(matched_paths)}{'+' if len(matched_paths) >= max_results else ''}):"
-    )
-    return "\n".join([header, *matched_paths])
+    lines = [f"Matched files ({len(matched_paths)}{'+' if more else ''}):", *matched_paths]
+    if more:
+        lines.append(f"More files available: continue with offset={offset + max_results}.")
+    return "\n".join(lines)
 
 
 # Values of SAKTHAI_SHELL_ALLOW that keep the legacy "gate only" behavior: once
@@ -1307,13 +1332,14 @@ def _family_recall(args: dict[str, Any], store: MemoryStore) -> str:
     from ..memory.merged import FamilyMemoryView
 
     limit = _coerce_limit(args.get("limit"), 20)
+    offset = _coerce_offset(args.get("offset"))
     raw_personas = args.get("personas")
     personas = tuple(raw_personas) if isinstance(raw_personas, list) else None
     with FamilyMemoryView(personas=personas) as view:
-        facts = view.list_facts(limit=limit)
-        obs = view.top_observations(limit=limit)
+        facts, more_facts = _page(view.list_facts(limit=offset + limit + 1), offset, limit)
+        obs, more_obs = _page(view.top_observations(limit=offset + limit + 1), offset, limit)
     if not facts and not obs:
-        return "Family memory is empty."
+        return f"No more entries at offset {offset}." if offset else "Family memory is empty."
     lines: list[str] = []
     if facts:
         lines.append(f"Family Facts ({len(facts)}):")
@@ -1330,6 +1356,8 @@ def _family_recall(args: dict[str, Any], store: MemoryStore) -> str:
             lines.append(
                 f"  {so.observation.id}  [{so.persona}] ({so.observation.weight:.2f}) {so.observation.summary}"
             )
+    if more_facts or more_obs:
+        lines.append(f"More entries available: continue with offset={offset + limit}.")
     return "\n".join(lines)
 
 
@@ -1340,11 +1368,16 @@ def _family_search(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(query, str) or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
     limit = _coerce_limit(args.get("limit"), 20)
+    offset = _coerce_offset(args.get("offset"))
     raw_personas = args.get("personas")
     personas = tuple(raw_personas) if isinstance(raw_personas, list) else None
     with FamilyMemoryView(personas=personas) as view:
-        facts, obs = view.search(query.strip(), limit=limit)
+        all_facts, all_obs = view.search(query.strip(), limit=offset + limit + 1)
+    facts, more_facts = _page(all_facts, offset, limit)
+    obs, more_obs = _page(all_obs, offset, limit)
     if not facts and not obs:
+        if offset:
+            return f"No more family memory matches for '{query}' at offset {offset}."
         return f"No family memory matches found for '{query}'."
     lines: list[str] = []
     if facts:
@@ -1362,6 +1395,8 @@ def _family_search(args: dict[str, Any], store: MemoryStore) -> str:
             lines.append(
                 f"  {so.observation.id}  [{so.persona}] ({so.observation.weight:.2f}) {so.observation.summary}"
             )
+    if more_facts or more_obs:
+        lines.append(f"More matches available: continue with offset={offset + limit}.")
     return "\n".join(lines)
 
 
@@ -2517,6 +2552,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "description": "Maximum sessions to return.",
                     "default": 20,
                 },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Results to skip; use the value given when more are available.",
+                    "default": 0,
+                },
             },
             "required": ["query"],
         },
@@ -2669,6 +2710,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "description": "Maximum number of matching lines to return (default: 50, max: 200).",
                     "default": 50,
                 },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Results to skip; use the value given when more are available.",
+                    "default": 0,
+                },
             },
             "required": ["pattern"],
         },
@@ -2699,6 +2746,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum number of file paths to return (default: 100, max: 200).",
                     "default": 100,
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Results to skip; use the value given when more are available.",
+                    "default": 0,
                 },
             },
             "required": ["pattern"],
@@ -2925,6 +2978,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
                 },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entries to skip per section; use the value given when more are available.",
+                    "default": 0,
+                },
             },
         },
         handler=_family_recall,
@@ -2955,6 +3014,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entries to skip per section; use the value given when more are available.",
+                    "default": 0,
                 },
             },
             "required": ["query"],
