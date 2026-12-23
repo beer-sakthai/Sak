@@ -33,7 +33,6 @@ EXPECTED_PERSONA_ITEMS = {
     "evolve_agent.sh",
     "extensions",
     "gateway",
-    "generate_report.py",
     "giturl.py",
     "hf.py",
     "lead",

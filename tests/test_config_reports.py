@@ -426,3 +426,15 @@ def test_sakthai_persona_unknown_value_returns_none(monkeypatch: pytest.MonkeyPa
     """An invalid/typo'd SAKTHAI_PERSONA is ignored rather than trusted blindly."""
     monkeypatch.setenv("SAKTHAI_PERSONA", "not-a-real-persona")
     assert config.sakthai_persona() is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("tok-123", "tok-123"), ("  tok-123\n", "tok-123"), ("   ", None), ("", None), (None, None)],
+)
+def test_telegram_bot_token(monkeypatch, value, expected) -> None:
+    if value is None:
+        monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    else:
+        monkeypatch.setenv("TELEGRAM_BOT_TOKEN", value)
+    assert config.telegram_bot_token() == expected

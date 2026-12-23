@@ -54,20 +54,3 @@ def test_get_available_workflows_falls_back_without_sakthai_persona(
     monkeypatch.delenv("SAKTHAI_PERSONA", raising=False)
 
     assert workflow_executor.get_available_workflows() == ["alpha"]
-
-
-def test_config_reexports_central_values(monkeypatch) -> None:
-    """telegram/config.py re-exports the central config accessors at import time."""
-    import importlib
-
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "tok-123")
-    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1,2,3")
-
-    from sakthai.telegram import config as tg_config
-
-    importlib.reload(tg_config)
-    try:
-        assert tg_config.TELEGRAM_BOT_TOKEN == "tok-123"
-        assert tg_config.ALLOWED_USER_IDS == [1, 2, 3]
-    finally:
-        importlib.reload(tg_config)

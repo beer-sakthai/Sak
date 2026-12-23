@@ -67,6 +67,5 @@ Review `pyproject.toml` `[tool.coverage.run]` for canonical omissions:
 - `*/tests/*` (test infrastructure)
 - `*/skills/*` (documentation & prompt files)
 - `*/evolution/*` (evolution subpackage)
-- `*/generate_report.py`
 
 Do not add new omissions without explicit maintainer approval; always prefer adding unit tests.

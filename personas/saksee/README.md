@@ -66,9 +66,7 @@ flowchart TD
     Tier2 --> Check2{"Execution Healthy?"}
     Check2 -->|Yes| Extract["Extract Dynamic Content"]
     Extract --> Markdown
-    Check2 -->|Timeout / Leak| Tier3["Tier 3: Browser Reaper (browser_reaper.py)"]
-    Tier3 --> Cleanup["Kill Leaked Chromium PIDs & Reclaim RAM"]
-    Cleanup --> Fallback["Graceful Fallback Response"]
+    Check2 -->|Timeout / Leak| Fallback["Graceful Fallback Response"]
 ```
 
 Every evolved variant must pass:

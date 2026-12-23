@@ -73,7 +73,6 @@ omit = [
     "*/tests/*",
     "*/skills/*",
     "*/evolution/*",
-    "*/generate_report.py",
 ]
 # Measure branch coverage too: line coverage alone hides untested conditional
 # paths (one side of an if/else). Setting it here rather than on the command
@@ -119,7 +118,6 @@ packages = ["sakthai"]
 mypy_path = "personas"
 exclude = [
     "^personas/.*/(evolution|tests|skills|datasets)/",
-    "generate_report\\.py$",
 ]
 
 # The Telegram bot is an early-stage, standalone prototype (see CLAUDE.md); it is
