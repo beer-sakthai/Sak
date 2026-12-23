@@ -304,7 +304,9 @@ def test_all_required_checks_live_in_ci_yml_with_tested_change_detector() -> Non
 # claude-code-review.yml); see PLAN.md §39.
 # Lowered 24 -> 18 in §39 Phase 4 (ready-for-beer folded into labeler.yml; five
 # label-only workflows and github-ci-bot's PR trigger removed).
-PR_FANOUT_BUDGET = 18
+# Lowered 18 -> 17 in §39 Phase 1b (root npm workspace and
+# dependabot-lockfile-fixer.yml removed).
+PR_FANOUT_BUDGET = 17
 
 
 def _pr_fanout() -> list[str]:
@@ -396,10 +398,6 @@ BRANCH_WRITE_ALLOWLIST = {
     "daily-workspace-status.yml": (
         "Calls update-branch only for dirty or conflicting PRs, which GitHub refuses "
         "to update, so it never pushes."
-    ),
-    "dependabot-lockfile-fixer.yml": (
-        "Pushes a lockfile refresh to Dependabot PRs; pending PLAN.md §39 Phase 1b "
-        "(single dashboard lockfile)."
     ),
 }
 

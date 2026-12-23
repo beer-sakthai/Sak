@@ -6,11 +6,11 @@ House of Sak — six-persona agent workspace. The installable core package is `s
 
 ```bash
 uv sync --locked --all-extras --dev                              # Python
-cd apps/sak_agent_dashboard && npm ci --no-workspaces             # dashboard (Node 22+)
+cd apps/sak_agent_dashboard && npm ci                            # dashboard (Node 22+)
 ```
 
 - `--all-extras` is required: `hypothesis` lives in the `dev` **extra**, and tests fail to collect without it. `--dev` installs the `dev` **dependency group** (`pytest`, `pytest-asyncio`, `pytest-cov`). The two are different sets — CI uses both.
-- Dashboard deps install **inside `apps/sak_agent_dashboard`** with `--no-workspaces`. The root `package-lock.json` is a workspace lock that CI never uses; `npm install` at the root is not the CI path.
+- Dashboard deps install **inside `apps/sak_agent_dashboard`** using its standalone `package-lock.json` (there is no root npm workspace).
 - `sakthai` is only on `PATH` inside the venv. Use `uv run sakthai …`, or `source .venv/bin/activate` (the repo's install snippet appends `.venv/bin` to `~/.bashrc`).
 - `personas/sakthai/pyproject.toml` is a **different project** (`sak-agent-self-evolution`). `pip install -e personas/sakthai` does not install the CLI.
 - CLI flag is `--ui tui`, not `--tui` — `sakthai chat --tui` errors out, and README still shows the broken form. Bare `sak` on a TTY runs `setup` (when unconfigured) then `chat`; non-interactive it prints help.
@@ -43,7 +43,7 @@ uv run ruff check personas/sakthai tests                        # == CI lint
 uv run ruff format --check personas/sakthai tests
 uv run mypy                                                     # == CI typecheck (bare: uses packages=["sakthai"])
 uv run bandit -c pyproject.toml -r personas/sakthai
-cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm test
+cd apps/sak_agent_dashboard && npm ci && npm test
 ```
 
 - `make lint` = `ruff check` + `ruff format --check` over `personas/sakthai tests` — same ruff scope as the CI lint job, which additionally runs mypy, bandit and the README-metrics check. `make test` = pytest **without** coverage.
@@ -55,7 +55,7 @@ cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm test
 - CI runs integration tests without `-m "not integration"`; they self-skip when credentials are absent — but a set `OLLAMA_HOST` makes the suite call a real local model.
 - Scripts under `scripts/` that import `sakthai` must `sys.path.insert(0, str(REPO_ROOT / "personas"))` (and the package dir). `tests/test_scripts_sys_path.py` enforces it.
 - Other test trees run only on path changes: `services/teams-copilot-mcp` and `services/sak-mcp-gateway` are path-filtered (`subprojects.yml`); `services/patchflow/tests` runs every time; dashboard + workflow-engine suites run only when the `apps` scope changed — `apps/`, `web/contracts.py`, `package*.json`, `tsconfig*.json`, `scripts/gen_dashboard_types.py`, `docs/images/personas/`, `.github/apps-requirements.*` (`scripts/ci_changes.py`). A green `test` job says nothing about them.
-- `make dashboard-test` = `npm ci --no-workspaces` → lint → **build** → typecheck → test. Build precedes typecheck because `next-env.d.ts` imports `./.next/types/*.d.ts`, which only exists after a build.
+- `make dashboard-test` = `npm ci` → lint → **build** → typecheck → test. Build precedes typecheck because `next-env.d.ts` imports `./.next/types/*.d.ts`, which only exists after a build.
 
 ## Generated output that gates CI
 

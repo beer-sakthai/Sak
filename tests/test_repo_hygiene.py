@@ -39,8 +39,11 @@ class TestRepoHygiene(unittest.TestCase):
         install = data.get("install")
         self.assertIsInstance(install, str)
         self.assertIn("uv sync --locked --all-extras --dev", install)
-        self.assertIn("npm ci --no-workspaces", install)
+        self.assertIn("npm ci --no-audit --no-fund", install)
+        self.assertNotIn("--no-workspaces", install)
         self.assertNotIn(".env.example", install)
+        self.assertFalse((REPO_ROOT / "package.json").exists())
+        self.assertFalse((REPO_ROOT / "package-lock.json").exists())
 
     def test_gitignore_blocks_subproject_agents_and_workflow_runs(self) -> None:
         gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")

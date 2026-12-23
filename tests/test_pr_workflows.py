@@ -129,15 +129,6 @@ def test_skipped_workflows_unblocked() -> None:
         "ci.yml autoheal must be restricted to trusted pushes"
     )
 
-    # 3. dependabot-lockfile-fixer.yml must only process Dependabot PRs.
-    lockfile_fixer = yaml.safe_load(
-        (WORKFLOWS_DIR / "dependabot-lockfile-fixer.yml").read_text(encoding="utf-8")
-    )
-    fix_job = lockfile_fixer["jobs"]["fix-lockfiles"]
-    assert "github.event.pull_request.user.login == 'dependabot[bot]'" in fix_job.get("if", ""), (
-        "dependabot-lockfile-fixer.yml must be restricted to Dependabot PRs"
-    )
-
 
 def test_labeler_runs_on_pull_request_target_for_every_pr() -> None:
     """labeler.yml labels every PR, forks and Dependabot's included. GitHub refuses
