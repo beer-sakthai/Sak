@@ -694,6 +694,10 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 - [x] 2026-12-23 **Step 1: test the guardrail decisions** — add the six guardrail test files the mutation job left out, and test the allow/deny decisions that survivors in `agent/guardrails.py` show are unchecked.
 - [ ] **Step 2: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
 
+### 54. Guardrail Option Bypasses (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: parse options as `bash`, `make` and `env` do** — block `bash -ce`, `make --file=`, `env -S` and similar forms that skipped the shell guardrail, with a regression test for each.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

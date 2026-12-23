@@ -299,6 +299,59 @@ _SHELL_BINARIES: tuple[str, ...] = (
     "tcsh",
 )
 
+# bash also accepts its long options with a single dash (``bash -norc``).
+_SHELL_LONG_OPTIONS: frozenset[str] = frozenset(
+    {
+        "debugger",
+        "dump-po-strings",
+        "dump-strings",
+        "help",
+        "login",
+        "noediting",
+        "noprofile",
+        "norc",
+        "posix",
+        "pretty-print",
+        "restricted",
+        "verbose",
+        "version",
+    }
+)
+_SHELL_LONG_OPTIONS_WITH_VALUE: frozenset[str] = frozenset({"rcfile", "init-file", "emulate"})
+
+# Options that take a value, as each program's own getopt table lists them.
+_FISH_VALUE_OPTIONS: tuple[str, tuple[str, ...]] = (
+    "cCdfDop",
+    (
+        "--command",
+        "--init-command",
+        "--debug",
+        "--debug-output",
+        "--features",
+        "--profile",
+        "--profile-startup",
+    ),
+)
+_ENV_VALUE_OPTIONS: tuple[str, tuple[str, ...]] = (
+    "uCSaP",
+    ("--unset", "--chdir", "--split-string", "--argv0"),
+)
+_MAKE_VALUE_OPTIONS: tuple[str, tuple[str, ...]] = (
+    "CfIoWE",
+    (
+        "--directory",
+        "--file",
+        "--makefile",
+        "--include-dir",
+        "--old-file",
+        "--assume-old",
+        "--what-if",
+        "--new-file",
+        "--assume-new",
+        "--eval",
+    ),
+)
+
 _INTERPRETERS_WITH_EVAL_FLAG: tuple[str, ...] = (
     "python",
     "node",
@@ -1403,6 +1456,11 @@ def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
         return False
 
     next_idx = idx + 1
+    if _is_binary(cmd, "env"):
+        try:
+            return _tokens_invoke_interpreter(_env_command(tokens[next_idx:]))
+        except ValueError:
+            return True
     if _is_binary(cmd, _SUBCOMMAND_WRAPPERS):
         sub_idx = next(
             (j for j in range(next_idx, n) if tokens[j] in ("run", "eval", "exec", "node")),
@@ -1426,9 +1484,6 @@ def _tokens_invoke_interpreter(tokens: Sequence[str]) -> bool:
         ):
             next_idx += 1
 
-    if _is_binary(cmd, "env"):
-        while next_idx < n and "=" in tokens[next_idx] and not tokens[next_idx].startswith("-"):
-            next_idx += 1
     if (
         _is_binary(cmd, ("timeout", "chroot"))
         and next_idx < n
@@ -1562,6 +1617,102 @@ def _check_command_string(
     return GuardrailResult(GuardrailAction.ALLOW)
 
 
+def _read_value_options(
+    args: Sequence[str], options: tuple[str, tuple[str, ...]], *, permute: bool = False
+) -> tuple[list[tuple[str, str, int]], int]:
+    """Read ``args`` as getopt_long does, keeping only the options that take a value.
+
+    Handles clusters (``-sf x``), attached values (``-fx``, ``--file=x``) and
+    abbreviated long options (``--fil x``). Returns ``(name, value, next index)``
+    for each option and the index of the first operand. With ``permute``,
+    options after an operand are read too, as GNU make does.
+    """
+    short, long = options
+    found: list[tuple[str, str, int]] = []
+    idx = 0
+    while idx < len(args):
+        arg = args[idx]
+        if arg == "--":
+            return found, idx + 1
+        if arg == "-" or not arg.startswith("-"):
+            if not permute:
+                return found, idx
+            idx += 1
+            continue
+        idx += 1
+        value: str | None
+        if arg.startswith("--"):
+            prefix, sep, attached = arg.partition("=")
+            name = next((opt for opt in long if opt.startswith(prefix)), "")
+            value = attached if sep else None
+        else:
+            pos = next((k for k, ch in enumerate(arg) if k and ch in short), 0)
+            name = f"-{arg[pos]}" if pos else ""
+            value = arg[pos + 1 :] or None
+        if not name:
+            continue
+        if value is None:
+            if idx >= len(args):
+                break
+            value = args[idx]
+            idx += 1
+        found.append((name, value, idx))
+    return found, idx
+
+
+def _shell_scripts(shell: str, args: Sequence[str]) -> list[str]:
+    """Return the command strings that ``shell`` runs when given ``args`` (its ``-c`` script)."""
+    if _is_binary(shell, "fish"):
+        found, _ = _read_value_options(args, _FISH_VALUE_OPTIONS)
+        script_options = ("-c", "--command", "-C", "--init-command")
+        return [value for name, value, _ in found if name in script_options]
+
+    # zsh and ksh read '-opipefail' as one option; bash and dash take the next argument.
+    attaches_value = _is_binary(shell, ("zsh", "ksh"))
+    runs_command = False
+    idx = 0
+    while idx < len(args):
+        arg = args[idx]
+        if arg in ("-", "--"):
+            idx += 1
+            break
+        if len(arg) < 2 or arg[0] not in "-+":
+            break
+        idx += 1
+        name = arg.lstrip("-")
+        if name in _SHELL_LONG_OPTIONS_WITH_VALUE:
+            idx += 1
+            continue
+        if arg.startswith("--") or name in _SHELL_LONG_OPTIONS:
+            continue
+        flags = arg[1:]
+        if attaches_value:
+            flags, sep, attached = flags.partition("o")
+            idx += bool(sep and not attached)
+        else:
+            idx += flags.count("o") + flags.count("O")
+        runs_command = runs_command or "c" in flags
+    # The script is the first operand, not the argument after '-c'.
+    return [args[idx]] if runs_command and idx < len(args) else []
+
+
+def _env_command(args: Sequence[str]) -> list[str]:
+    """Return the command that ``env`` runs when given ``args``.
+
+    Raises ``ValueError`` when a ``-S`` string has unbalanced quotes.
+    """
+    found, idx = _read_value_options(args, _ENV_VALUE_OPTIONS)
+    for name, value, next_idx in found:
+        if name in ("-S", "--split-string"):
+            return _env_command([*shlex.split(value), *args[next_idx:]])
+    # A lone '-' means '-i'.
+    if idx < len(args) and args[idx] == "-":
+        idx += 1
+    while idx < len(args) and "=" in args[idx]:
+        idx += 1
+    return list(args[idx:])
+
+
 def _check_make_invocation(
     parts: list[str],
     i: int,
@@ -1572,25 +1723,13 @@ def _check_make_invocation(
 ) -> GuardrailResult:
     """Inspect a ``make`` invocation and recursively scan its Makefile recipes."""
     make_dir = current_make_dir
-    makefile_path = None
-
-    idx = i + 1
-    while idx < len(parts):
-        arg = parts[idx]
-        if arg in ("-C", "--directory") and idx + 1 < len(parts):
-            make_dir = parts[idx + 1]
-            idx += 2
-        elif arg.startswith("-C"):
-            make_dir = arg[2:]
-            idx += 1
-        elif arg in ("-f", "--file", "--makefile") and idx + 1 < len(parts):
-            makefile_path = parts[idx + 1]
-            idx += 2
-        elif arg.startswith("-f"):
-            makefile_path = arg[2:]
-            idx += 1
-        else:
-            idx += 1
+    makefiles: list[str] = []
+    for name, value, _ in _read_value_options(parts[i + 1 :], _MAKE_VALUE_OPTIONS, permute=True)[0]:
+        if name in ("-f", "--file", "--makefile"):
+            makefiles.append(value)
+        elif name in ("-C", "--directory"):
+            # Each -C is relative to the one before it.
+            make_dir = value if make_dir == "." else os.path.join(make_dir, value)
 
     if _is_sensitive_path(make_dir, allow_local=True) and not _is_local_make_dir(make_dir):
         return GuardrailResult(
@@ -1598,18 +1737,31 @@ def _check_make_invocation(
             reason=f"Potentially dangerous 'make' command in sensitive directory {make_dir!r} blocked.",
         )
 
-    if not makefile_path:
-        for name in ("GNUmakefile", "makefile", "Makefile"):
-            candidate = os.path.join(make_dir, name)
-            if os.path.isfile(candidate):
-                makefile_path = candidate
-                break
-    elif not os.path.isabs(makefile_path):
-        makefile_path = os.path.join(make_dir, makefile_path)
+    if not makefiles:
+        defaults = ("GNUmakefile", "makefile", "Makefile")
+        makefiles = [n for n in defaults if os.path.isfile(os.path.join(make_dir, n))][:1]
 
-    if not makefile_path:
-        return GuardrailResult(GuardrailAction.ALLOW)
+    # make reads every -f file, so each one is checked.
+    for makefile in makefiles:
+        res = _check_makefile(
+            os.path.join(make_dir, makefile),
+            context_sensitive=context_sensitive,
+            checked_makefiles=checked_makefiles,
+            make_dir=make_dir,
+        )
+        if res.action == GuardrailAction.DENY:
+            return res
+    return GuardrailResult(GuardrailAction.ALLOW)
 
+
+def _check_makefile(
+    makefile_path: str,
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    make_dir: str,
+) -> GuardrailResult:
+    """Scan one Makefile's text and recipes."""
     checked = set() if checked_makefiles is None else checked_makefiles
     abs_makefile_path = os.path.abspath(makefile_path)
     if abs_makefile_path in checked:
@@ -1678,27 +1830,11 @@ def _check_nested_wrapper_commands(
             if res.action == GuardrailAction.DENY:
                 return res
 
-        # 1a. bash -c "..." or sh -c "..." (including combined flags like -xc)
-        # Search backwards for the shell binary to handle intermediate flags (e.g. bash -v -c).
-        if (
-            part.startswith("-")
-            and not part.startswith("--")
-            and part.endswith("c")
-            and i > 0
-            and i + 1 < len(parts)
-        ):
-            shell_idx = -1
-            for j in range(i - 1, -1, -1):
-                if parts[j].startswith("-"):
-                    continue
-                if _is_binary(parts[j], _SHELL_BINARIES):
-                    shell_idx = j
-                    break
-                break  # Not a flag and not a shell
-
-            if shell_idx != -1:
+        # 1a. bash -c "..." or sh -c "...", with any other options around the -c
+        if _is_binary(part, _SHELL_BINARIES):
+            for script in _shell_scripts(part, parts[i + 1 :]):
                 res = _check_command_string(
-                    parts[i + 1],
+                    script,
                     context_sensitive=context_sensitive,
                     checked_makefiles=checked_makefiles,
                     current_make_dir=current_make_dir,
@@ -1964,6 +2100,18 @@ def _check_transparent_wrapper(
     part = parts[i]
     start_idx = i + 1
 
+    if _is_binary(part, "env"):
+        try:
+            command = _env_command(parts[start_idx:])
+        except ValueError:
+            return GuardrailResult(GuardrailAction.DENY, reason="Malformed shell command.")
+        return _check_destructive_tokens(
+            command,
+            context_sensitive=context_sensitive,
+            checked_makefiles=checked_makefiles,
+            current_make_dir=current_make_dir,
+        )
+
     # If the wrapper is uv, pipx, bun, deno, poetry, pipenv, conda, pnpm, yarn, npm, cargo, or composer, we want to look for subcommands.
     if _is_binary(part, _SUBCOMMAND_WRAPPERS):
         run_idx = -1
@@ -2030,11 +2178,6 @@ def _check_transparent_wrapper(
                             reason=f"potentially dangerous '{binary_name} {flag_name}' on {arg_val!r} blocked.",
                         )
                 start_idx += 1
-
-    # env might have arguments like VAR=VAL before the command.
-    if _is_binary(part, "env"):
-        while start_idx < len(parts) and "=" in parts[start_idx]:
-            start_idx += 1
 
     # timeout has a duration argument that is NOT a flag.
     if (
