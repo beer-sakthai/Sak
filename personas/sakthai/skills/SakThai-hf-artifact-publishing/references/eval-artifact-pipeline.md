@@ -75,7 +75,7 @@ if non_zero == 0:
 An adapter with non-zero `lora_A` but zero `lora_B` is the signature of this bug: `lora_A`
 is randomly initialized and stays that way when training never moves `lora_B`.
 
-## 4. Merge, then score the merged artefact
+## 4. Merge, then score the merged artifact
 
 The deployed scorer loads with `AutoModelForCausalLM.from_pretrained`, so it cannot load an
 adapter repo. Merge first:
