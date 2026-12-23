@@ -695,6 +695,11 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 - [x] 2026-12-23 **Step 2: stop the drift** — two full runs differed by up to 3 mutants per module. Count "suspicious" mutants as undetected and run Hypothesis with fixed examples.
 - [x] 2026-12-23 **Step 3: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
 
+### 54. Guardrail Option Bypasses (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: parse options as `bash`, `make` and `env` do** — block `bash -ce`, `make --file=`, `env -S` and similar forms that skipped the shell guardrail, with a regression test for each.
+- [x] 2026-12-23 **Step 2: scan more makefile text** — check `make --eval` strings and recipes on the rule line (`all: ; cmd`).
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

@@ -332,7 +332,7 @@ def test_transparent_wrappers_allow_safe_or_unmatched_commands(parts: list[str],
     [
         (["unshare", "--root=/etc=x", "ls"], "'unshare --root' on '/etc=x'"),
         (["unshare", "--root=x=/etc", "ls"], "'unshare --root' on 'x=/etc'"),
-        (["env", "-u", "cat", ".env"], "'cat' command on '.env'"),
+        (["env", "-u", "X", "cat", ".env"], "'cat' command on '.env'"),
     ],
 )
 def test_transparent_wrappers_split_flag_values_on_first_equals_only(
