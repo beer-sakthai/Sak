@@ -72,5 +72,7 @@ jobs:
         # personas/sakthai) + its tests. Other co-located trees (infra/*,
         # the other personas' package copies) carry their own quality bars and
         # are not held to this repo's pylint thresholds.
-        uv run --locked pylint --fail-under=7.0 $(git ls-files | grep -E '^(personas/sakthai/|tests/|scripts/).*\.py$' | grep -vE 'personas/sakthai/(evolution|tests|skills)/')
-        uv run --locked pylint $(git ls-files 'personas/sakthai/*.py' 'personas/sakthai/*/*.py' | grep -vE 'personas/sakthai/(evolution|tests|skills)/') --disable=R0801,R0401 --fail-under=9.0
+        mapfile -t all_files < <(git ls-files | grep -E '^(personas/sakthai/|tests/|scripts/).*\.py$' | grep -vE 'personas/sakthai/(evolution|tests|skills)/')
+        mapfile -t package_files < <(git ls-files 'personas/sakthai/*.py' 'personas/sakthai/*/*.py' | grep -vE 'personas/sakthai/(evolution|tests|skills)/')
+        uv run --locked pylint --fail-under=7.0 "${all_files[@]}"
+        uv run --locked pylint "${package_files[@]}" --disable=R0801,R0401 --fail-under=9.0
