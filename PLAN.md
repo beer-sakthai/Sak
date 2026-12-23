@@ -689,6 +689,11 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 - [x] 2026-12-23 **Remove modules only tests import** — `agent/browser_reaper.py`, `agent_platform/media_presets.py`, `telegram/digest.py`, `telegram/config.py` and the one-off `generate_report.py`, with their tests, the five copies, and the `reportlab` dependency.
 - [x] 2026-12-23 **Remove SakSit's uncalled toolkit** — `agent/{stager,bundler,editorial_eval}.py` and `telegram/dispatcher.py`, with their tests, the five copies and the docs that list them. Beer chose removal over registering them as tools.
 
+### 53. Guardrail Mutation Survivors (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: test the guardrail decisions** — add the six guardrail test files the mutation job left out, and test the allow/deny decisions that survivors in `agent/guardrails.py` show are unchecked.
+- [ ] **Step 2: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
