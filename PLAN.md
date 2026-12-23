@@ -678,6 +678,11 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 - [/] **Step 1: working baseline and ratchet** — get the clean run passing (`test_check_fleet_drift_tool`, registered secrets leaking between tests), add the core `test_cov*` files to the selection, and fail only when a module's survivors rise above `scripts/mutation_baseline.json`.
 - [x] 2026-12-23 **Step 2: gateway tests** — pin the webhook secret env vars and the arguments the gateway passes to tools and to the post-execution guardrail.
 
+### 51. Dashboard Coverage Floor (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: measure and gate** — add `@vitest/coverage-v8`, `npm run test:coverage` with thresholds at the measured numbers, and run it in `ci.yml`'s `dashboard` job.
+- [x] 2026-12-23 **Step 2: weakest components** — test the behavior of `RunnerDrawer.tsx` and `GatewayPlayground.tsx`, then raise the floor (81% lines, 73% branches). Fixed chat text lost when an SSE event spans two network chunks.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

@@ -105,11 +105,11 @@ docs-lint:
 docs-links:
 	@python3 scripts/check_markdown_links.py
 
-# The same sequence .github/workflows/apps.yml runs. Build precedes typecheck
+# The same sequence as ci.yml's dashboard job. Build precedes typecheck
 # because next-env.d.ts imports ./.next/types/*.d.ts, which only exists after
 # a build.
 dashboard-test:
-	@cd $(DASHBOARD_DIR) && npm ci && npm run lint && npm run build && npx tsc --noEmit && npm test
+	@cd $(DASHBOARD_DIR) && npm ci && npm run lint && npm run build && npx tsc --noEmit && npm run test:coverage
 
 # End-to-end locally: the Python API on :3001 and the Next.js app on :3000
 # talking to it. Without SAKTHAI_API_URL the dashboard reads ~/.sakthai

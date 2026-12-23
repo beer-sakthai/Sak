@@ -408,10 +408,10 @@ jobs:
         working-directory: apps/sak_agent_dashboard
         run: npx -p typescript tsc --noEmit
 
-      - name: Test
+      - name: Test with coverage floor
         if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
         working-directory: apps/sak_agent_dashboard
-        run: npm test
+        run: npm run test:coverage
 
   workflow-framework:
     name: agent_workflow_framework

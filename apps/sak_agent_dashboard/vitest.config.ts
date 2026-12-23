@@ -12,6 +12,15 @@ export default defineConfig({
     pool: "threads",
     maxWorkers: 1,
     fileParallelism: false,
+    coverage: {
+      provider: "v8",
+      // List every source file, so one that no test imports counts as 0%.
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/tests/**", "src/**/*.d.ts"],
+      reporter: ["text", "json-summary"],
+      // A ratchet: raise these when coverage rises, never lower them to pass.
+      thresholds: { statements: 79, branches: 73, functions: 77, lines: 81 },
+    },
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@launchdarkly/vercel-server-sdk": fileURLToPath(

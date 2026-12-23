@@ -99,31 +99,31 @@ async function readStreamDeltas(
 ): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
+  let buffer = "";
+
+  const readLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return;
+    try {
+      const parsed = JSON.parse(trimmed.slice(5));
+      text += parsed.choices?.[0]?.delta?.content || "";
+      onUpdate(text);
+    } catch {
+      // Ignore non-JSON events, such as [DONE]
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
 
-    const chunk = decoder.decode(value, { stream: true });
-    const lines = chunk.split("\n");
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || !trimmed.startsWith("data:")) continue;
-      const dataStr = trimmed.replace(/^data:\s*/, "");
-      if (dataStr === "[DONE]") {
-        break;
-      }
-      try {
-        const parsed = JSON.parse(dataStr);
-        const delta = parsed.choices?.[0]?.delta?.content || "";
-        text += delta;
-        onUpdate(text);
-      } catch {
-        // Ignore non-json chunks
-      }
-    }
+    // A network chunk can end mid-event, so keep the unfinished line for the next one.
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    lines.forEach(readLine);
   }
+  readLine(buffer);
   return text;
 }
 

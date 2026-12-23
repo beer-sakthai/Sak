@@ -12,10 +12,15 @@ npm run lint      # eslint (flat config; `next lint` was removed in Next 16)
 npm run build     # must precede the typecheck -- see below
 npx tsc --noEmit
 npm test          # vitest run
+npm run test:coverage   # the same suite with the coverage floor, as CI runs it
 ```
 
-`.github/workflows/apps.yml` runs exactly this sequence, path-filtered to
-`apps/**`.
+The `dashboard` job in `.github/workflows/ci.yml` runs lint, build, typecheck and
+`test:coverage`, on pull requests only when `apps/` or `web/contracts.py` changes.
+
+The floor is `coverage.thresholds` in `vitest.config.ts`. Every file under `src/`
+counts, including ones no test imports. Raise the floor when coverage rises; do
+not lower it to get a green build.
 
 **Build before typecheck.** `next-env.d.ts` imports `./.next/types/routes.d.ts`,
 which only exists once a build has generated it, so a cold `tsc --noEmit` on a
