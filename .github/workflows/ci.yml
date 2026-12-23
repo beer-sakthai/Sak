@@ -390,7 +390,7 @@ jobs:
       - name: Install
         if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'
         working-directory: apps/sak_agent_dashboard
-        run: npm ci --no-workspaces
+        run: npm ci
 
       - name: Lint
         if: needs.changes.outputs.apps == 'true' || github.event_name != 'pull_request'

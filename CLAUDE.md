@@ -113,7 +113,7 @@ uv run bandit -c pyproject.toml -r personas/sakthai
 uv run python .claude/skills/run-sakthai-agent-v2/driver.py
 
 # Dashboard (Node 22+)
-cd apps/sak_agent_dashboard && npm ci --no-workspaces && npm run lint && npm test
+cd apps/sak_agent_dashboard && npm ci && npm run lint && npm test
 ```
 
 - `pyproject.toml` already sets `addopts = "-q"`. Adding another `-q` makes it
