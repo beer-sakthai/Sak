@@ -122,6 +122,16 @@ def test_evaluate_results_ratchets_each_module(
     assert run_mutation.evaluate_results(*paths) == expected
 
 
+def test_evaluate_results_counts_suspicious_as_undetected(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    paths = _write_run(
+        tmp_path, "    sakthai.giturl.x_f__mutmut_1: suspicious\n", total=1, suspicious=1
+    )
+    assert run_mutation.evaluate_results(*paths) == 1
+    assert "sakthai.giturl: 1 undetected" in capsys.readouterr().err
+
+
 def test_evaluate_results_update_writes_a_baseline_that_passes(tmp_path: Path) -> None:
     paths = _write_run(tmp_path, _TWO_UNDETECTED, total=9, survived=1, no_tests=1)
     assert run_mutation.evaluate_results(*paths, update_baseline=True) == 0
@@ -216,6 +226,17 @@ def test_main_results_only_and_failure_paths(tmp_path: Path) -> None:
     exported = json.loads((repo / "mutants" / "mutmut-cicd-stats.json").read_text(encoding="utf-8"))
     assert exported == {"killed": 1, "survived": 1, "total": 2}
     assert [c[-1] for c in calls] == ["results", "export-cicd-stats"]
+
+
+def test_main_runs_mutmut_with_fixed_hypothesis_examples(tmp_path: Path) -> None:
+    """Hypothesis picks random examples unless ``CI`` is set, which makes the counts drift."""
+    repo = _write_sample_repo(tmp_path)
+    failed = subprocess.CompletedProcess([], 3, stdout="")
+    with patch("scripts.run_mutation.subprocess.run", return_value=failed) as run:
+        assert run_mutation.main(["--repo-root", str(repo)]) == 3
+    mutmut_run = run.call_args_list[0]
+    assert mutmut_run.args[0][-1] == "run"
+    assert mutmut_run.kwargs["env"]["CI"] == "true"
 
 
 def test_stage_workspace_accepts_canonical_absolute_and_dotslash_paths(tmp_path: Path) -> None:

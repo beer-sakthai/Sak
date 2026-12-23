@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import urllib.error
 import urllib.parse
@@ -297,6 +298,42 @@ def test_head_response_carries_no_body(static_server: tuple[str, str, str]) -> N
     _, _, served = _head(f"{base_url}/{name}", {"Authorization": f"Bearer {token}"})
     assert rejected == b""
     assert served == b""
+
+
+@pytest.mark.parametrize(
+    ("request_line", "header", "status", "body"),
+    [
+        ("GET /bundle.js", "", 401, b"Unauthorized: Missing or invalid bearer token"),
+        ("HEAD /bundle.js", "", 401, b""),
+        ("GET /api/stages", "", 401, b"Missing Authorization header"),
+        ("HEAD /api/stages", "", 401, b""),
+        (
+            "GET /api/stages",
+            "Authorization: Basic x\r\n",
+            401,
+            b"must be in 'Bearer <token>' format",
+        ),
+        ("GET /api/stages", "Authorization: Bearer x\r\n", 403, b"Invalid Bearer token"),
+    ],
+)
+def test_nothing_follows_a_rejection(
+    static_server: tuple[str, str, str], request_line: str, header: str, status: int, body: bytes
+) -> None:
+    """The server must stop after rejecting a request, not go on to serve it.
+
+    An HTTP client stops at the first response, so it can miss content sent
+    after the 401. Read the raw connection to its end instead.
+    """
+    address = urllib.parse.urlparse(static_server[0])
+    with socket.create_connection((address.hostname, address.port), timeout=5) as conn:
+        conn.sendall(f"{request_line} HTTP/1.0\r\n{header}\r\n".encode())
+        with conn.makefile("rb") as stream:
+            raw = stream.read()
+    assert raw.count(b"HTTP/1.") == 1
+    head, _, sent = raw.partition(b"\r\n\r\n")
+    assert head.split()[1] == str(status).encode()
+    assert (body in sent) if body else (sent == b"")
+    assert b"secret bundle" not in raw
 
 
 # ---------------------------------------------------------------------------

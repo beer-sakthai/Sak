@@ -675,7 +675,7 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 
 Package coverage is 100%, so mutation testing is what shows untested behavior. Its weekly job has never produced a result.
 
-- [/] **Step 1: working baseline and ratchet** — get the clean run passing (`test_check_fleet_drift_tool`, registered secrets leaking between tests), add the core `test_cov*` files to the selection, and fail only when a module's survivors rise above `scripts/mutation_baseline.json`.
+- [x] 2026-12-23 **Step 1: working baseline and ratchet** — get the clean run passing (`test_check_fleet_drift_tool`, registered secrets leaking between tests), add the core `test_cov*` files to the selection, and fail only when a module's survivors rise above `scripts/mutation_baseline.json`.
 - [x] 2026-12-23 **Step 2: gateway tests** — pin the webhook secret env vars and the arguments the gateway passes to tools and to the post-execution guardrail.
 
 ### 51. Dashboard Coverage Floor (2026-12-23)
@@ -692,12 +692,14 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 ### 53. Guardrail Mutation Survivors (2026-12-23)
 
 - [x] 2026-12-23 **Step 1: test the guardrail decisions** — add the six guardrail test files the mutation job left out, and test the allow/deny decisions that survivors in `agent/guardrails.py` show are unchecked.
-- [ ] **Step 2: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
+- [x] 2026-12-23 **Step 2: stop the drift** — two full runs differed by up to 3 mutants per module. Count "suspicious" mutants as undetected and run Hypothesis with fixed examples.
+- [x] 2026-12-23 **Step 3: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
 
 ### 54. Guardrail Option Bypasses (2026-12-23)
 
 - [x] 2026-12-23 **Step 1: parse options as `bash`, `make` and `env` do** — block `bash -ce`, `make --file=`, `env -S` and similar forms that skipped the shell guardrail, with a regression test for each.
 - [x] 2026-12-23 **Step 2: scan more makefile text** — check `make --eval` strings and recipes on the rule line (`all: ; cmd`).
+- [x] 2026-12-23 **Step 3: test the new parsers** — the new code raised undetected mutants to 260 against a baseline of 236; add tests that bring it to about 210.
 
 ## 📋 Sub-Plans
 
