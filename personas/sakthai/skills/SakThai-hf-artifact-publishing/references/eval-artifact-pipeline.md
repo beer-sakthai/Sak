@@ -93,7 +93,7 @@ Watch the base. An adapter's `base_model_name_or_path` is not always the raw ups
 one 0.5B adapter is based on a full merged SakThai model, not on Qwen directly. Read
 `adapter_config.json` and use the base it names.
 
-Assert the merged artefact reloads before spending GPU time on it.
+Assert the merged artifact reloads before spending GPU time on it.
 
 ## 5. One model per cell
 
