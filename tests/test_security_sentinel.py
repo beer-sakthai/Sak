@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import os
+import traceback
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from sakthai.agent.tools import _send_telegram_message
 from sakthai.memory.store import MemoryStore
@@ -18,9 +21,11 @@ def test_telegram_token_leak_in_error() -> None:
     os.environ["TELEGRAM_BOT_TOKEN"] = "INVALID TOKEN WITH SECRET 12345"
 
     store = MagicMock(spec=MemoryStore)
-    result = _send_telegram_message({"message": "hello"}, store)
+    with pytest.raises(RuntimeError) as failure:
+        _send_telegram_message({"message": "hello"}, store)
+    result = str(failure.value)
 
-    assert "Error: Invalid TELEGRAM_BOT_TOKEN format" in result
+    assert "Invalid TELEGRAM_BOT_TOKEN format" in result
     assert "INVALID TOKEN" not in result
     assert "SECRET" not in result
     assert "12345" not in result
@@ -34,15 +39,21 @@ def test_telegram_unexpected_exception_token_redaction() -> None:
 
     store = MagicMock(spec=MemoryStore)
 
-    with patch(
-        "urllib.request.urlopen",
-        side_effect=RuntimeError(
-            f"Connection failed to https://api.telegram.org/bot{sensitive_token}/sendMessage"
+    with (
+        patch(
+            "urllib.request.urlopen",
+            side_effect=RuntimeError(
+                f"Connection failed to https://api.telegram.org/bot{sensitive_token}/sendMessage"
+            ),
         ),
+        pytest.raises(RuntimeError) as failure,
     ):
-        result = _send_telegram_message({"message": "hello"}, store)
+        _send_telegram_message({"message": "hello"}, store)
+    result = str(failure.value)
 
     assert sensitive_token not in result
+    # A traceback must not print the original message, which holds the token.
+    assert sensitive_token not in "".join(traceback.format_exception(failure.value))
     assert "Unexpected Error" in result
 
 

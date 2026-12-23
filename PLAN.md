@@ -656,6 +656,14 @@ Design and test plan from the 2026-12-04 session: one PR push fans out into ~40 
 - [x] 2026-12-22 **Three-layer Claude review setup** — custom security/quality prompt and a no-shell tool allowlist in `claude-code-review.yml`, "Security & Code Quality Standards" in `CLAUDE.md`, `/audit` in `.claude/commands/audit.md`, and `Read` deny rules for secret files in `.claude/settings.json` (`.claudeignore` has no effect in Claude Code). Repins `claude-code-action` from a tag object to its commit SHA.
 - [x] 2026-12-22 **Review follow-up to #249** — deny `.git/` reads (the action writes the job token there), drop `continue-on-error` so a review that never ran shows red, pin both tool lists in the guard test, and correct the secret-file wording in `CLAUDE.md`.
 
+### 48. MCP Tool Audit Remediation (2026-12-22)
+
+Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
+
+- [x] 2026-12-22 **Step 1: truthful results** — `hf_portfolio_summary` (and the shared `PortfolioCacheEngine`) reads the Hub instead of returning hard-coded totals; `synthesize_ci_feedback` matches real tool output; `resolve_family_conflict` works across every shard and reports the true count; `list_calendar_events` returns upcoming events; Graph, Telegram and Hub failures are reported as errors; read-only hints match behavior.
+- [x] 2026-12-22 **Step 2: input validation** — blank `new_text`/`content` accepted; unknown arguments, unsupported choices and malformed `stages` rejected; limits and enums declared in the schemas (numbers out of range are still clamped); `verbose` works and the dead `force_fallback` is gone.
+- [ ] **Step 3: pagination** — `read_file`, `recall` and `search` first.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

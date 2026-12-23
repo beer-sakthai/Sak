@@ -37,6 +37,38 @@ def hf_info(repo_id: str) -> str:
     return "\n".join(lines)
 
 
+def fetch_portfolio(owner: str, *, top: int = 5) -> dict[str, Any]:
+    """Live totals for ``owner``'s public Hub repositories.
+
+    Anonymous on purpose: the result is cached in shared memory, so an ambient
+    token must not pull private repository names into it. Hub errors propagate.
+    """
+    api = _hub().HfApi(token=False)
+    models = list(api.list_models(author=owner))
+    datasets = list(api.list_datasets(author=owner))
+    spaces = list(api.list_spaces(author=owner))
+
+    def total(repos: list[Any], field: str) -> int:
+        return sum(getattr(repo, field, None) or 0 for repo in repos)
+
+    def top_ids(repos: list[Any], field: str) -> list[str]:
+        ranked = sorted(repos, key=lambda repo: getattr(repo, field, None) or 0, reverse=True)
+        return [str(repo.id) for repo in ranked[:top]]
+
+    return {
+        "total_models": len(models),
+        "total_datasets": len(datasets),
+        "total_spaces": len(spaces),
+        "total_repos": len(models) + len(datasets) + len(spaces),
+        # The Hub counts downloads over the last 30 days, and not for Spaces.
+        "total_downloads": total(models + datasets, "downloads"),
+        "total_likes": total(models + datasets + spaces, "likes"),
+        "top_models": top_ids(models, "downloads"),
+        "top_datasets": top_ids(datasets, "downloads"),
+        "top_spaces": top_ids(spaces, "likes"),
+    }
+
+
 def hf_download(repo_id: str, *, revision: str | None = None) -> str:
     """Download a model snapshot into the SakThai cache, protected against traversal.
 

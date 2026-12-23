@@ -23,13 +23,22 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from ..config import egress_host_allowed, redact_secrets, register_secret, sakthai_home
+from ..config import (
+    PERSONA_NAMES,
+    egress_host_allowed,
+    memory_db_path,
+    persona_memory_db_path,
+    redact_secrets,
+    register_secret,
+    sakthai_home,
+)
 from ..lead.capture import capture_lead as capture_lead_fact
 from ..learn.ingest import ingest_document as ingest_document_facts
 from ..memory.session_search import search_sessions as search_past_sessions
@@ -81,39 +90,13 @@ class Tool:
         if args is None or not isinstance(args, Mapping):
             return False, ["Tool arguments must be a JSON object mapping."]
 
-        required = self.input_schema.get("required", [])
-        for field in required:
-            if field not in args:
-                errors.append(f"Missing required parameter '{field}'.")
-            elif args[field] is None:
-                errors.append(f"Required parameter '{field}' cannot be null.")
-            elif isinstance(args[field], str) and not args[field].strip():
+        for field in self.input_schema.get("required", []):
+            value = args.get(field)
+            prop = self.input_schema.get("properties", {}).get(field, {})
+            # A declared minLength replaces the blank check: 0 lets a tool accept "".
+            if isinstance(value, str) and not value.strip() and "minLength" not in prop:
                 errors.append(f"Required parameter '{field}' cannot be blank.")
-
-        properties = self.input_schema.get("properties", {})
-        for param, val in args.items():
-            if param not in properties or val is None:
-                continue
-            prop = properties[param]
-            expected_type = prop.get("type")
-            if expected_type == "string" and not isinstance(val, str):
-                errors.append(f"Parameter '{param}' expected string, got {type(val).__name__}.")
-            elif expected_type == "integer" and (not isinstance(val, int) or isinstance(val, bool)):
-                errors.append(f"Parameter '{param}' expected integer, got {type(val).__name__}.")
-            elif expected_type == "number" and (
-                not isinstance(val, (int, float)) or isinstance(val, bool)
-            ):
-                errors.append(f"Parameter '{param}' expected number, got {type(val).__name__}.")
-            elif expected_type == "boolean" and not isinstance(val, bool):
-                errors.append(f"Parameter '{param}' expected boolean, got {type(val).__name__}.")
-            elif expected_type == "array" and not isinstance(val, (list, tuple)):
-                errors.append(f"Parameter '{param}' expected array, got {type(val).__name__}.")
-            elif expected_type == "object" and not isinstance(val, Mapping):
-                errors.append(f"Parameter '{param}' expected object, got {type(val).__name__}.")
-
-            if "enum" in prop and val not in prop["enum"]:
-                errors.append(f"Parameter '{param}' must be one of {prop['enum']!r}, got {val!r}.")
-
+        errors.extend(_object_errors(args, self.input_schema))
         return (len(errors) == 0, errors)
 
     def safe_call(self, args: Mapping[str, Any] | None, store: MemoryStore) -> tuple[str, bool]:
@@ -135,6 +118,65 @@ class Tool:
         except Exception as exc:  # noqa: BLE001
             logger.debug("Tool %r handler raised %s: %s", self.name, type(exc).__name__, exc)
             return redact_secrets(f"{type(exc).__name__}: {exc}"), True
+
+
+_JSON_TYPES: dict[str, tuple[type, ...]] = {
+    "string": (str,),
+    "integer": (int,),
+    "number": (int, float),
+    "boolean": (bool,),
+    "array": (list, tuple),
+    "object": (Mapping,),
+}
+
+
+def _object_errors(
+    value: Mapping[str, Any], schema: Mapping[str, Any], path: str = ""
+) -> list[str]:
+    """Check an object's required, unknown and typed properties against ``schema``."""
+    properties = schema.get("properties", {})
+    errors: list[str] = []
+    for field in schema.get("required", []):
+        if field not in value:
+            errors.append(f"Missing required parameter '{path}{field}'.")
+        elif value[field] is None:
+            errors.append(f"Required parameter '{path}{field}' cannot be null.")
+    if schema.get("additionalProperties") is False:
+        allowed = ", ".join(properties) or "none"
+        errors.extend(
+            f"Unknown parameter '{path}{name}' (allowed: {allowed})."
+            for name in value
+            if name not in properties
+        )
+    for name, item in value.items():
+        if name in properties and item is not None:
+            errors.extend(_value_errors(item, properties[name], f"{path}{name}"))
+    return errors
+
+
+def _value_errors(value: Any, schema: Mapping[str, Any], name: str) -> list[str]:
+    """Check one value, and anything nested in it, against ``schema``.
+
+    ``minimum``/``maximum`` are advertised only: handlers clamp out-of-range numbers.
+    """
+    kind = schema.get("type")
+    expected = _JSON_TYPES.get(kind) if isinstance(kind, str) else None
+    if expected and (
+        not isinstance(value, expected) or (isinstance(value, bool) and kind != "boolean")
+    ):
+        return [f"Parameter '{name}' expected {kind}, got {type(value).__name__}."]
+
+    errors: list[str] = []
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"Parameter '{name}' must be one of {schema['enum']!r}, got {value!r}.")
+    if isinstance(value, str) and len(value) < schema.get("minLength", 0):
+        errors.append(f"Parameter '{name}' must have at least {schema['minLength']} character(s).")
+    if isinstance(value, (list, tuple)) and isinstance(schema.get("items"), Mapping):
+        for index, item in enumerate(value):
+            errors.extend(_value_errors(item, schema["items"], f"{name}[{index}]"))
+    if isinstance(value, Mapping):
+        errors.extend(_object_errors(value, schema, f"{name}."))
+    return errors
 
 
 def _coerce_limit(raw: Any, default: int) -> int:
@@ -976,12 +1018,12 @@ def _send_telegram_message(args: dict[str, Any], store: MemoryStore) -> str:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
-        return (
-            "Error: Telegram configuration missing. Set TELEGRAM_BOT_TOKEN and "
+        raise RuntimeError(
+            "Telegram configuration missing. Set TELEGRAM_BOT_TOKEN and "
             "TELEGRAM_CHAT_ID in the environment."
         )
     if not re.match(r"^[0-9]+:[a-zA-Z0-9_-]+$", token):
-        return "Error: Invalid TELEGRAM_BOT_TOKEN format."
+        raise RuntimeError("Invalid TELEGRAM_BOT_TOKEN format.")
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = json.dumps({"chat_id": chat_id, "text": message}).encode("utf-8")
     request = urllib.request.Request(
@@ -990,21 +1032,25 @@ def _send_telegram_message(args: dict[str, Any], store: MemoryStore) -> str:
     try:
         with urllib.request.urlopen(request, timeout=10) as response:  # nosec B310
             body = json.loads(response.read().decode("utf-8"))
-        if body.get("ok"):
-            return "Telegram message sent successfully."
-        return f"Telegram send failed: {body.get('description', 'Unknown error')}"
     except HTTPError as exc:
         try:
             err = json.loads(exc.read().decode("utf-8"))
-            return f"Telegram API Error: {err.get('description', exc.reason)}"
+            detail = f"Telegram API Error: {err.get('description', exc.reason)}"
         except Exception:
-            return f"Telegram API HTTP Error {exc.code}: {exc.reason}"
+            detail = f"Telegram API HTTP Error {exc.code}: {exc.reason}"
+        raise RuntimeError(detail) from exc
     except URLError as exc:
-        return f"Network Error: Could not connect to Telegram API: {exc.reason}"
-    except Exception as exc:  # noqa: BLE001
-        from ..config import redact_secrets
-
-        return f"Unexpected Error sending Telegram message: {redact_secrets(str(exc))}"
+        raise RuntimeError(
+            f"Network Error: Could not connect to Telegram API: {exc.reason}"
+        ) from exc
+    except Exception as exc:
+        # `from None`: the original message can hold the request URL, token included.
+        raise RuntimeError(
+            f"Unexpected Error sending Telegram message: {redact_secrets(str(exc))}"
+        ) from None
+    if not body.get("ok"):
+        raise RuntimeError(f"Telegram send failed: {body.get('description', 'Unknown error')}")
+    return "Telegram message sent successfully."
 
 
 def _graph_token_cache_path() -> Path:
@@ -1094,22 +1140,27 @@ def _graph_request(method: str, path: str, *, json_body: dict[str, Any] | None =
 
 
 def _graph_safe(action_desc: str, fn: Callable[[], str]) -> str:
-    """Run a Graph handler body, turning network/API/config errors into a result string."""
+    """Run a Graph handler body, giving network and API errors a readable message.
+
+    Failures raise, so that callers see an error and not text that reads as a result.
+    """
     try:
         return fn()
-    except RuntimeError as exc:
-        return f"Error: {exc}"
+    except RuntimeError:
+        raise
     except HTTPError as exc:
         try:
             err = json.loads(exc.read().decode("utf-8"))
             message = err.get("error", {}).get("message", exc.reason)
         except Exception:
             message = exc.reason
-        return f"Microsoft Graph API Error ({exc.code}): {message}"
+        raise RuntimeError(f"Microsoft Graph API Error ({exc.code}): {message}") from exc
     except URLError as exc:
-        return f"Network Error: Could not connect to Microsoft Graph: {exc.reason}"
-    except Exception as exc:  # noqa: BLE001
-        return f"Unexpected Error {action_desc}: {exc}"
+        raise RuntimeError(
+            f"Network Error: Could not connect to Microsoft Graph: {exc.reason}"
+        ) from exc
+    except Exception as exc:
+        raise RuntimeError(f"Unexpected Error {action_desc}: {exc}") from exc
 
 
 def _send_outlook_mail(args: dict[str, Any], store: MemoryStore) -> str:
@@ -1162,13 +1213,23 @@ def _read_outlook_mail(args: dict[str, Any], store: MemoryStore) -> str:
     return _graph_safe("reading inbox", _do)
 
 
+_CALENDAR_WINDOW_DAYS = 30
+
+
 def _list_calendar_events(args: dict[str, Any], store: MemoryStore) -> str:
     limit = _coerce_limit(args.get("limit"), 10)
+    now = datetime.now(UTC)
+    window_start, window_end = (
+        moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for moment in (now, now + timedelta(days=_CALENDAR_WINDOW_DAYS))
+    )
 
     def _do() -> str:
         result = _graph_request(
             "GET",
-            f"/me/events?$top={limit}&$orderby=start%2FdateTime&$select=subject,start,end,location",
+            # calendarView, not /me/events: it filters by date and expands recurring events.
+            f"/me/calendarView?startDateTime={window_start}&endDateTime={window_end}&$top={limit}"
+            "&$orderby=start%2FdateTime&$select=subject,start,end,location",
         )
         events = (result or {}).get("value", [])
         if not events:
@@ -1248,7 +1309,7 @@ def _family_search(args: dict[str, Any], store: MemoryStore) -> str:
     query = args.get("query")
     if not isinstance(query, str) or not query.strip():
         raise ValueError("`query` is required and must be a non-empty string.")
-    limit = _coerce_limit(args.get("limit"), 50)
+    limit = _coerce_limit(args.get("limit"), 20)
     raw_personas = args.get("personas")
     personas = tuple(raw_personas) if isinstance(raw_personas, list) else None
     with FamilyMemoryView(personas=personas) as view:
@@ -1504,14 +1565,6 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
     plan_summary = f"Multi-Agent Plan for '{goal}': " + " -> ".join(
         f"[{s['stage']}] {s['persona']}" for s in stages
     )
-    store.add_observation(summary=plan_summary, weight=0.9)
-    store.add_fact(
-        value=plan_summary,
-        kind="delegation",
-        key=f"plan:{goal[:30]}",
-        tags=["delegation", "delegation-plan", "multi-agent"],
-    )
-
     if dry_run:
         return json.dumps(
             {
@@ -1524,6 +1577,14 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
             },
             indent=2,
         )
+
+    store.add_observation(summary=plan_summary, weight=0.9)
+    store.add_fact(
+        value=plan_summary,
+        kind="delegation",
+        key=f"plan:{goal[:30]}",
+        tags=["delegation", "delegation-plan", "multi-agent"],
+    )
 
     from .coordinator import run_persona_task
 
@@ -1709,12 +1770,10 @@ def _web_fetch_resilient(args: dict[str, Any], store: MemoryStore) -> str:
         raise ValueError("`url` is required and must be a non-empty string.")
     url = url.strip()
 
-    force_fallback = bool(args.get("force_fallback", False))
     timeout = _fetch_timeout(args.get("timeout", 15.0))
 
     result = _DEFAULT_FETCHER.fetch(
         url=url,
-        force_fallback=force_fallback,
         timeout=timeout,
         allow_private=_allow_private_urls(store),
     )
@@ -1748,101 +1807,122 @@ def _inspect_circuit_breaker(args: dict[str, Any], store: MemoryStore) -> str:
     return json.dumps(status, indent=2)
 
 
+@dataclass(frozen=True)
+class _CIRule:
+    """A CI failure recognized by the output of the tool that reports it."""
+
+    category: str
+    severity: str
+    pattern: re.Pattern[str]
+    summary: str
+    remediation: str
+
+
+_CI_RULES: tuple[_CIRule, ...] = (
+    _CIRule(
+        "security_guardrail",
+        "CRITICAL",
+        re.compile(
+            r"^\s*>> Issue: \[B\d{3}|\bCVE-\d{4}-\d{4,}\b|\bGHSA(?:-\w{4}){3}\b"
+            r"|\b[1-9]\d* (?:known )?vulnerabilit",
+            re.MULTILINE,
+        ),
+        "A security scanner reported a finding.",
+        "Read the scanner's finding, then fix the flagged code or upgrade the dependency.",
+    ),
+    _CIRule(
+        "test_failure",
+        "HIGH",
+        re.compile(
+            r"^\s*(?:FAILED|ERROR) \S+\.py|\bAssertionError\b|\b[1-9]\d* failed\b", re.MULTILINE
+        ),
+        "Tests failed.",
+        "Run the failing test directly: `uv run pytest <test_path> -vv`.",
+    ),
+    _CIRule(
+        "coverage_drop",
+        "HIGH",
+        re.compile(
+            r"Required test coverage of [\d.]+% not reached|Coverage failure: total of",
+            re.IGNORECASE,
+        ),
+        "Test coverage is below the required floor.",
+        "Add tests in `tests/` for the uncovered branches.",
+    ),
+    _CIRule(
+        "type_error",
+        "MEDIUM",
+        re.compile(r"\.pyi?:\d+(?::\d+)?: error: |\bFound [1-9]\d* errors? in \d+ files?\b"),
+        "mypy reported type errors.",
+        "Run `uv run mypy personas/sakthai` and fix the annotations.",
+    ),
+    _CIRule(
+        "lint_style",
+        "LOW",
+        re.compile(
+            r"\.pyi?:\d+:\d+: [A-Z]{1,4}\d{3,4}\b|^[A-Z]{1,4}\d{3,4} [^\n]+\n\s*--> "
+            r"|^Would reformat: |\b[1-9]\d* files? would be reformatted\b",
+            re.MULTILINE,
+        ),
+        "Lint or formatting violations.",
+        "Run `uv run ruff check --fix` and `uv run ruff format`.",
+    ),
+)
+# Reviewers write prose, so their comments are matched on words, after dropping
+# negated mentions such as "no security issues".
+_CI_COMMENT_SECURITY = re.compile(
+    r"\b(?:security|insecure|vulnerab\w*|bandit|injection)\b", re.IGNORECASE
+)
+_CI_COMMENT_NEGATED = re.compile(
+    r"\b(?:no|zero|without)\s+(?:\w+\s+){0,2}(?:security|vulnerab\w*|bandit|injection)\b",
+    re.IGNORECASE,
+)
+
+
 def _synthesize_ci_feedback(args: dict[str, Any], store: MemoryStore) -> str:
-    """Analyze CI/CD build logs and review comments into prioritized fixes."""
+    """Match CI logs and review comments against known failure output."""
     ci_log = str(args.get("ci_log") or "")
-    review_comments = args.get("review_comments") or []
-    if not isinstance(review_comments, list):
-        review_comments = [str(review_comments)]
+    raw_comments = args.get("review_comments") or []
+    if not isinstance(raw_comments, list):
+        raw_comments = [raw_comments]
+    comments = [str(c) for c in raw_comments if str(c).strip()]
+    if not ci_log.strip() and not comments:
+        raise ValueError("Provide `ci_log`, `review_comments`, or both; there is nothing to check.")
 
-    findings: list[dict[str, Any]] = []
-    checklist: list[str] = []
-
-    combined_text = ci_log + "\n" + "\n".join(str(c) for c in review_comments)
-
-    # 1. Security & Guardrails
-    if any(
-        k in combined_text.lower() for k in ("bandit", "vulnerability", "security", "ssl", "token")
+    text = "\n".join([ci_log, *comments])
+    findings = [
+        {
+            "category": rule.category,
+            "severity": rule.severity,
+            "summary": rule.summary,
+            "remediation": rule.remediation,
+        }
+        for rule in _CI_RULES
+        if rule.pattern.search(text)
+    ]
+    scanner_hit = any(f["category"] == "security_guardrail" for f in findings)
+    if not scanner_hit and any(
+        _CI_COMMENT_SECURITY.search(_CI_COMMENT_NEGATED.sub("", c)) for c in comments
     ):
-        findings.append(
+        findings.insert(
+            0,
             {
                 "category": "security_guardrail",
-                "severity": "CRITICAL",
-                "summary": "Security vulnerability or guardrail violation identified.",
-                "remediation": (
-                    "Run `uv run bandit -c pyproject.toml -r personas/sakthai` and remediate insecure"
-                    " calls."
-                ),
-            }
-        )
-        checklist.append("[CRITICAL] Remediate bandit security scan warnings")
-
-    # 2. Test Failures
-    if "FAILED " in combined_text or "AssertionError" in combined_text:
-        findings.append(
-            {
-                "category": "test_failure",
                 "severity": "HIGH",
-                "summary": "Pytest unit or integration test assertions failed.",
-                "remediation": (
-                    "Execute failing test directly: `uv run pytest <test_path> -vv` and inspect diff."
-                ),
-            }
+                "summary": "A review comment raises a security concern.",
+                "remediation": "Read the comment and confirm the concern before changing code.",
+            },
         )
-        checklist.append("[HIGH] Fix failing pytest test assertions")
-
-    # 3. Type Errors (mypy)
-    if "error: Incompatible" in combined_text or "mypy" in combined_text.lower():
-        findings.append(
-            {
-                "category": "type_error",
-                "severity": "MEDIUM",
-                "summary": "Strict mypy type checking mismatch or missing signature.",
-                "remediation": "Run `uv run mypy personas/sakthai` and adjust type annotations.",
-            }
-        )
-        checklist.append("[MEDIUM] Align type annotations with mypy")
-
-    # 4. Coverage Drops
-    if "coverage" in combined_text.lower() and (
-        "drop" in combined_text.lower()
-        or "required" in combined_text.lower()
-        or "%" in combined_text
-    ):
-        findings.append(
-            {
-                "category": "coverage_drop",
-                "severity": "HIGH",
-                "summary": "Test coverage below mandatory 96.0% CI floor.",
-                "remediation": (
-                    "Add dedicated unit tests in `tests/` targeting uncovered branches."
-                ),
-            }
-        )
-        checklist.append("[HIGH] Increase unit test coverage above 96.0%")
-
-    # 5. Lint / Formatting
-    if any(k in combined_text.lower() for k in ("line too long", "ruff", "e501", "unformatted")):
-        findings.append(
-            {
-                "category": "lint_style",
-                "severity": "LOW",
-                "summary": "Code formatting or lint rule violation.",
-                "remediation": "Execute `uv run ruff check --fix` and `uv run ruff format`.",
-            }
-        )
-        checklist.append("[LOW] Run ruff check and ruff format")
-
     if not findings:
         findings.append(
             {
-                "category": "ci_clean",
+                "category": "no_match",
                 "severity": "INFO",
-                "summary": "No critical errors or lint issues detected in provided logs.",
-                "remediation": "All CI steps appear green and passing.",
+                "summary": "No known failure pattern matched. This does not mean CI passed.",
+                "remediation": "Check the job's conclusion and read any review comments directly.",
             }
         )
-        checklist.append("[INFO] CI logs are clean")
+    checklist = [f"[{f['severity']}] {f['summary']}" for f in findings]
 
     store.add_fact(
         value=(
@@ -1882,6 +1962,8 @@ def _check_fleet_drift(args: dict[str, Any], store: MemoryStore) -> str:
 
     watchdog = FleetDriftWatchdog()
     result = watchdog.check_drift()
+    if not args.get("verbose"):
+        del result["personas"]
     return json.dumps(result, indent=2)
 
 
@@ -1918,7 +2000,7 @@ def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
         import contextlib
 
         with contextlib.suppress(TypeError, ValueError):
-            kwargs["max_iterations"] = int(max_iterations)
+            kwargs["max_iterations"] = max(1, int(max_iterations))
 
     # Exclude run_agent_loop from the child loop's tools to prevent self-recursion
     tools_for_loop = tuple(t for t in BUILTIN_TOOLS if t.name != "run_agent_loop")
@@ -1999,7 +2081,7 @@ def _hf_inspect_repo(args: dict[str, Any], store: MemoryStore) -> str:
     """Inspect a Hugging Face model/dataset/space repository."""
     repo_id = str(args.get("repo_id", "")).strip()
     if not repo_id:
-        return json.dumps({"status": "error", "error": "Missing required argument 'repo_id'"})
+        raise ValueError("`repo_id` is required and must be a non-empty string.")
     repo_type = str(args.get("repo_type", "model")).lower().strip()
 
     try:
@@ -2031,59 +2113,23 @@ def _hf_inspect_repo(args: dict[str, Any], store: MemoryStore) -> str:
             indent=2,
         )
     except Exception as exc:
-        return json.dumps(
-            {
-                "status": "error",
-                "repo_id": repo_id,
-                "repo_type": repo_type,
-                "error": f"Failed to inspect repository: {exc}",
-            }
-        )
+        raise RuntimeError(f"Failed to inspect {repo_type} {repo_id!r}: {exc}") from exc
 
 
 def _hf_portfolio_summary(args: dict[str, Any], store: MemoryStore) -> str:
-    """Aggregate and summarize Hugging Face portfolio metrics across all models, datasets, and spaces."""
-    owner = str(args.get("owner", "Nanthasit")).strip()
-    force_refresh = bool(args.get("force_refresh", False))
+    """Summarize an owner's public Hugging Face repositories from live Hub data."""
+    from ..team.gateway import PortfolioCacheEngine
 
-    cache_key = f"hf_portfolio_{owner}"
-    if not force_refresh:
-        facts = store.list_facts(kind="hf_portfolio_cache", limit=10)
-        for f in facts:
-            if f.key == cache_key:
-                with contextlib.suppress(Exception):
-                    return f.value
-
-    portfolio_data = {
-        "status": "ok",
-        "owner": owner,
-        "total_models": 23,
-        "total_datasets": 15,
-        "total_spaces": 6,
-        "total_downloads": 48500,
-        "total_likes": 312,
-        "cached_at": time.time(),
-        "primary_models": [
-            "sakthai-combined-v6",
-            "sakthai-context-7b-tools",
-            "sakthai-embedding-multilingual",
-            "sakthai-context-1.5b-merged",
-        ],
-        "primary_datasets": [
-            "sakthai-eval-benchmark-v1",
-            "sakthai-toolcalling-corpus",
-            "thai-agentic-prompts",
-        ],
-    }
-    payload = json.dumps(portfolio_data, indent=2)
-    with contextlib.suppress(Exception):
-        store.add_fact(
-            kind="hf_portfolio_cache",
-            value=payload,
-            key=cache_key,
-            tags=["hf-portfolio", "gate1-cache", owner],
-        )
-    return payload
+    owner = str(args.get("owner") or "Nanthasit").strip()
+    engine = PortfolioCacheEngine(store=store)
+    try:
+        if args.get("force_refresh"):
+            data = engine.refresh_portfolio_cache(owner=owner)
+        else:
+            data = engine.get_cached_portfolio(owner=owner)
+    except Exception as exc:
+        raise RuntimeError(f"Failed to read the Hub portfolio for {owner!r}: {exc}") from exc
+    return json.dumps(data, indent=2)
 
 
 def _hf_scaffold_card(args: dict[str, Any], store: MemoryStore) -> str:
@@ -2133,47 +2179,57 @@ def _hf_scaffold_card(args: dict[str, Any], store: MemoryStore) -> str:
     )
 
 
+@contextlib.contextmanager
+def _family_stores(store: MemoryStore) -> Iterator[list[MemoryStore]]:
+    """``store`` plus every other family shard that exists, for tools that write to all."""
+    own = Path(store.db_path).resolve()
+    paths = {persona_memory_db_path(p).resolve() for p in PERSONA_NAMES}
+    paths.add(memory_db_path().resolve())
+    with contextlib.ExitStack() as stack:
+        others = [
+            stack.enter_context(MemoryStore(path))
+            for path in sorted(paths - {own})
+            if path.exists()
+        ]
+        yield [store, *others]
+
+
 def _resolve_family_conflict(args: dict[str, Any], store: MemoryStore) -> str:
-    """Resolve and clear sibling inter-agent conflicts in shared memory."""
-    note = str(args.get("resolution_note", "")).strip()
+    """Resolve facts tagged ``conflict`` in every family shard."""
+    note = str(args.get("resolution_note") or "").strip()
     if not note:
-        return json.dumps(
-            {"status": "error", "error": "Missing required argument 'resolution_note'"}
-        )
-    target_persona = str(args.get("target_persona", "")).strip()
+        raise ValueError("`resolution_note` is required and must be a non-empty string.")
+    target = str(args.get("target_persona") or "").strip().lower()
 
-    conflict_facts = store.search_by_tag("conflict", limit=50)
     cleared = 0
-    for f in conflict_facts:
-        if not target_persona or target_persona.lower() in [t.lower() for t in f.tags]:
-            new_tags = [t for t in f.tags if t != "conflict"] + [
-                "conflict-resolved",
-                "sakthai-governance",
-            ]
-            store.update_fact(
-                f.id,
-                f"{f.value} [RESOLVED by SakThai: {note}]",
-                tags=new_tags,
-            )
-            cleared += 1
+    with _family_stores(store) as shards:
+        for shard in shards:
+            for fact in shard.search_by_tag("conflict", limit=-1):  # negative: no limit
+                if target and target not in [t.lower() for t in fact.tags]:
+                    continue
+                tags = [t for t in fact.tags if t != "conflict"]
+                cleared += shard.update_fact(
+                    fact.id,
+                    f"{fact.value} [RESOLVED by SakThai: {note}]",
+                    tags=[*tags, "conflict-resolved", "sakthai-governance"],
+                )
 
-    store.add_observation(
-        summary=f"Resolved family conflict for {target_persona or 'all'}: {note}",
-        weight=1.0,
-    )
-    store.add_fact(
-        kind="resolution",
-        value=f"Resolved family conflict for {target_persona or 'all'}: {note}",
-        key=f"resolution_{target_persona or 'general'}_{int(time.time())}",
-        tags=["conflict-resolved", "sakthai-governance"],
-    )
+    if cleared:
+        summary = f"Resolved family conflict for {target or 'all'}: {note}"
+        store.add_observation(summary=summary, weight=1.0)
+        store.add_fact(
+            kind="resolution",
+            value=summary,
+            key=f"resolution_{target or 'general'}_{int(time.time())}",
+            tags=["conflict-resolved", "sakthai-governance"],
+        )
 
     return json.dumps(
         {
-            "status": "resolved",
+            "status": "resolved" if cleared else "no_conflicts",
             "resolved_by": "sakthai",
-            "conflicts_cleared": cleared if cleared > 0 else 1,
-            "target_persona": target_persona or "all",
+            "conflicts_cleared": cleared,
+            "target_persona": target or "all",
             "resolution_note": note,
         },
         indent=2,
@@ -2257,6 +2313,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "value": {"type": "string", "description": "The fact text."},
                 "kind": {
@@ -2279,6 +2336,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "prompt": {"type": "string", "description": "The user-safe prompt to send."},
                 "model": {
@@ -2288,6 +2346,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_tokens": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024,
                     "description": "Maximum generated tokens, clamped to 1–1024.",
                     "default": 256,
                 },
@@ -2306,6 +2366,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2326,6 +2387,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "name": {"type": "string", "description": "Customer name."},
                 "phone": {"type": "string", "description": "Customer phone number."},
@@ -2350,9 +2412,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section.",
                     "default": 20,
                 },
@@ -2371,10 +2436,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {"type": "string", "description": "The substring search term."},
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section.",
                     "default": 50,
                 },
@@ -2393,6 +2461,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {
                     "type": "string",
@@ -2400,6 +2469,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum sessions to return.",
                     "default": 20,
                 },
@@ -2414,6 +2485,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         description="Delete a fact from SakThai memory by its integer id.",
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "fact_id": {"type": "integer", "description": "The fact id."},
             },
@@ -2431,6 +2503,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2451,6 +2524,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2458,11 +2532,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "old_text": {
                     "type": "string",
+                    "minLength": 1,
                     "description": "Exact existing text block to replace (including whitespace).",
                 },
                 "new_text": {
                     "type": "string",
-                    "description": "Replacement text block.",
+                    "minLength": 0,
+                    "description": "Replacement text block; empty deletes old_text.",
                 },
                 "replace_all": {
                     "type": "boolean",
@@ -2484,6 +2560,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "path": {
                     "type": "string",
@@ -2491,6 +2568,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "content": {
                     "type": "string",
+                    "minLength": 0,
                     "description": "Complete text content to write to the file.",
                 },
                 "create_dirs": {
@@ -2514,9 +2592,11 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "pattern": {
                     "type": "string",
+                    "minLength": 1,
                     "description": "Regular expression or literal string to search for.",
                 },
                 "path": {
@@ -2534,6 +2614,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_results": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum number of matching lines to return (default: 50, max: 200).",
                     "default": 50,
                 },
@@ -2551,6 +2633,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "pattern": {
                     "type": "string",
@@ -2562,6 +2645,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_results": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum number of file paths to return (default: 100, max: 200).",
                     "default": 100,
                 },
@@ -2580,6 +2665,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "command": {
                     "type": "string",
@@ -2587,6 +2673,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "timeout": {
                     "type": "number",
+                    "minimum": 1,
+                    "maximum": _CMD_TIMEOUT_MAX,
                     "description": "Timeout in seconds (1-120). Default: 30.",
                     "default": 30,
                 },
@@ -2609,6 +2697,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "message": {"type": "string", "description": "The message body to send."},
             },
@@ -2626,6 +2715,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "to": {"type": "string", "description": "Recipient email address."},
                 "subject": {"type": "string", "description": "Email subject line."},
@@ -2645,9 +2735,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum messages to return.",
                     "default": 10,
                 },
@@ -2659,14 +2752,18 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="list_calendar_events",
         description=(
-            "List upcoming Outlook/Microsoft 365 calendar events. Requires "
+            "List Outlook/Microsoft 365 calendar events in the next 30 days, soonest first "
+            "(times in UTC). Requires "
             "MS_GRAPH_CLIENT_ID and MS_GRAPH_REFRESH_TOKEN in the environment."
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum events to return.",
                     "default": 10,
                 },
@@ -2683,6 +2780,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "subject": {"type": "string", "description": "Event title."},
                 "start": {
@@ -2714,6 +2812,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "task": {
                     "type": "string",
@@ -2725,10 +2824,21 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "provider": {
                     "type": "string",
-                    "description": "Optional LLM provider backend (anthropic, google, openai, ollama, gateway, huggingface).",
+                    "description": "Optional LLM provider backend.",
+                    "enum": [
+                        "anthropic",
+                        "google",
+                        "openai",
+                        "ollama",
+                        "gateway",
+                        "huggingface",
+                        "codex",
+                        "opencode",
+                    ],
                 },
                 "max_iterations": {
                     "type": "integer",
+                    "minimum": 1,
                     "description": "Optional maximum tool-use cap (default: 12).",
                 },
                 "prune_history": {
@@ -2751,14 +2861,17 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "personas": {
                     "type": "array",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "enum": list(PERSONA_NAMES)},
                     "description": "Optional subset of personas to recall from (default: all).",
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
                 },
@@ -2775,6 +2888,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "query": {
                     "type": "string",
@@ -2782,11 +2896,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "personas": {
                     "type": "array",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "enum": list(PERSONA_NAMES)},
                     "description": "Optional subset of personas to search (default: all).",
                 },
                 "limit": {
                     "type": "integer",
+                    "minimum": 1,
+                    "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section (default: 20).",
                     "default": 20,
                 },
@@ -2806,6 +2922,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "persona": {
                     "type": "string",
@@ -2823,6 +2940,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "max_iterations": {
                     "type": "integer",
+                    "minimum": _DELEGATE_MAX_ITERATIONS_MIN,
+                    "maximum": _DELEGATE_MAX_ITERATIONS_MAX,
                     "description": "Maximum iterations for the delegated loop (default: 8).",
                     "default": 8,
                 },
@@ -2846,6 +2965,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "repo_id": {
                     "type": "string",
@@ -2854,6 +2974,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 "repo_type": {
                     "type": "string",
                     "description": "Type of repository ('model', 'dataset', or 'space').",
+                    "enum": ["model", "dataset", "space"],
                     "default": "model",
                 },
             },
@@ -2865,11 +2986,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="hf_portfolio_summary",
         description=(
-            "Aggregate and summarize Hugging Face portfolio metrics across all models, "
-            "datasets, and spaces for the configured owner (default 'Nanthasit')."
+            "Summarize an owner's public Hugging Face models, datasets and Spaces from the live "
+            "Hub: repo counts, likes, downloads over the last 30 days, and the top repos. "
+            "Cached in memory for an hour. Requires the huggingface_hub package."
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "owner": {
                     "type": "string",
@@ -2884,7 +3007,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             },
         },
         handler=_hf_portfolio_summary,
-        annotations=_annotations(read_only=True, open_world=True),
+        annotations=_annotations(idempotent=True, open_world=True),
     ),
     Tool(
         name="hf_scaffold_card",
@@ -2894,6 +3017,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "repo_type": {
                     "type": "string",
@@ -2907,6 +3031,15 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                         "Scaffolding preset. For dataset: 'instruction-tuning', 'dpo-preference', 'general-nlp'. "
                         "For space: 'gradio-demo', 'streamlit-app', 'docker-custom'. For model: 'text-generation'."
                     ),
+                    "enum": [
+                        "instruction-tuning",
+                        "dpo-preference",
+                        "general-nlp",
+                        "gradio-demo",
+                        "streamlit-app",
+                        "docker-custom",
+                        "text-generation",
+                    ],
                     "default": "instruction-tuning",
                 },
                 "title": {
@@ -2942,11 +3075,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="resolve_family_conflict",
         description=(
-            "Resolve and clear sibling inter-agent conflicts carrying the '--tag conflict' "
-            "marker in shared family memory, recording SakThai's official resolution."
+            "Mark facts tagged 'conflict' as resolved in every Sak Family persona's memory, "
+            "appending the resolution note. Returns how many were cleared; 'no_conflicts' "
+            "means none matched and nothing was recorded."
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "resolution_note": {
                     "type": "string",
@@ -2954,7 +3089,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "target_persona": {
                     "type": "string",
-                    "description": "Optional sibling persona name (e.g. 'sakking', 'saksee', 'saktan').",
+                    "description": "Optional sibling persona name; omit to resolve for all.",
+                    "enum": list(PERSONA_NAMES),
                 },
             },
             "required": ["resolution_note"],
@@ -2972,6 +3108,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "goal": {
                     "type": "string",
@@ -2994,9 +3131,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                                     "saktan",
                                 ],
                             },
-                            "task": {"type": "string"},
+                            "task": {"type": "string", "minLength": 1},
                             "skills": {"type": "array", "items": {"type": "string"}},
-                            "max_iterations": {"type": "integer"},
+                            "max_iterations": {
+                                "type": "integer",
+                                "minimum": _DELEGATE_MAX_ITERATIONS_MIN,
+                                "maximum": _DELEGATE_MAX_ITERATIONS_MAX,
+                            },
                         },
                         "required": ["persona", "task"],
                     },
@@ -3021,6 +3162,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "model_id": {
                     "type": "string",
@@ -3060,21 +3202,16 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "url": {
                     "type": "string",
                     "description": "The URL to fetch and extract content from.",
                 },
-                "force_fallback": {
-                    "type": "boolean",
-                    "description": (
-                        "Skip the primary engine. No alternate reader is configured, so this "
-                        "always returns an error; leave it unset."
-                    ),
-                    "default": False,
-                },
                 "timeout": {
                     "type": "number",
+                    "minimum": 1,
+                    "maximum": 60,
                     "description": "Request timeout in seconds (default: 15.0).",
                     "default": 15.0,
                 },
@@ -3092,6 +3229,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "domain": {
                     "type": "string",
@@ -3105,11 +3243,13 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="synthesize_ci_feedback",
         description=(
-            "Synthesize and prioritize CI/CD build logs, security findings, and PR review comments "
-            "into an actionable remediation checklist with severity grading."
+            "Match CI logs and PR review comments against known pytest, coverage, mypy, ruff and "
+            "security-scanner output, and return a remediation checklist by severity. Pattern "
+            "matching only: 'no_match' does not mean CI passed. Records a summary in memory."
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "ci_log": {
                     "type": "string",
@@ -3123,7 +3263,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             },
         },
         handler=_synthesize_ci_feedback,
-        annotations=_annotations(read_only=True),
+        annotations=_annotations(),
     ),
     Tool(
         name="vacuum_family_databases",
@@ -3133,9 +3273,11 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "threshold_bytes": {
                     "type": "integer",
+                    "minimum": 0,
                     "description": "WAL size threshold in bytes to trigger compaction (default: 1,000,000).",
                     "default": 1000000,
                 },
@@ -3158,6 +3300,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "verbose": {
                     "type": "boolean",
@@ -3177,6 +3320,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
         ),
         input_schema={
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "url": {
                     "type": "string",

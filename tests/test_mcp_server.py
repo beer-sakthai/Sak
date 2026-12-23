@@ -408,6 +408,24 @@ def test_every_builtin_tool_advertises_annotations(store: MemoryStore) -> None:
         ("recall", {"readOnlyHint": True, "openWorldHint": False}),
         ("read_file", {"readOnlyHint": True, "openWorldHint": False}),
         ("list_calendar_events", {"readOnlyHint": True, "openWorldHint": True}),
+        (  # writes its cache entry to memory
+            "hf_portfolio_summary",
+            {
+                "readOnlyHint": False,
+                "destructiveHint": False,
+                "idempotentHint": True,
+                "openWorldHint": True,
+            },
+        ),
+        (  # records a summary fact on every call
+            "synthesize_ci_feedback",
+            {
+                "readOnlyHint": False,
+                "destructiveHint": False,
+                "idempotentHint": False,
+                "openWorldHint": False,
+            },
+        ),
         (
             "forget",
             {

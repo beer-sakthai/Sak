@@ -6,7 +6,6 @@ local or remote networked Gateway instances with DAG execution traces.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
 import time
@@ -400,12 +399,12 @@ class GatewayTeamOrchestrator:
         }
 
 
-class PortfolioCacheEngine:
-    """Automated Gate 1 portfolio cache engine.
+_PORTFOLIO_CACHE_KIND = "hf_portfolio_cache"
+_PORTFOLIO_SOURCE = "huggingface_hub"
 
-    Pre-caches Beer's 23 models, 15 datasets, and 6 spaces in SQLite memory,
-    providing sibling personas with sub-millisecond, zero-failure metadata.
-    """
+
+class PortfolioCacheEngine:
+    """Caches live Hub portfolio totals as a fact in SQLite memory."""
 
     def __init__(self, store: Any | None = None) -> None:
         self._store = store
@@ -421,60 +420,57 @@ class PortfolioCacheEngine:
         self._store = MemoryStore(path)
         return self._store
 
+    @staticmethod
+    def _parse_entry(value: str) -> dict[str, Any] | None:
+        """A cache entry fetched from the Hub, or None.
+
+        Entries without ``source`` predate live lookups and hold made-up totals.
+        """
+        try:
+            data = json.loads(value)
+        except ValueError:
+            return None
+        if isinstance(data, dict) and data.get("source") == _PORTFOLIO_SOURCE:
+            return data
+        return None
+
     def get_cached_portfolio(
         self, owner: str = "Nanthasit", max_age_seconds: float = 3600.0
     ) -> dict[str, Any]:
-        """Retrieve portfolio summary with sub-millisecond local cache hit."""
-        store = self._get_store()
-        cache_key = f"hf_portfolio_{owner}"
-        facts = store.list_facts(kind="hf_portfolio_cache", limit=10)
-        for f in facts:
-            if f.key == cache_key:
-                with contextlib.suppress(Exception):
-                    data = json.loads(f.value)
-                    if (
-                        isinstance(data, dict)
-                        and time.time() - data.get("cached_at", 0) < max_age_seconds
-                    ):
-                        return dict(data)
+        """Return the cached summary while it is fresh, else fetch a new one."""
+        # Match on the entry's own owner: the store redacts keys shaped like an hf_ token.
+        for fact in self._get_store().list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100):
+            data = self._parse_entry(fact.value)
+            if (
+                data is not None
+                and data.get("owner") == owner
+                and time.time() - data.get("cached_at", 0) < max_age_seconds
+            ):
+                return data
 
         return self.refresh_portfolio_cache(owner=owner)
 
     def refresh_portfolio_cache(self, owner: str = "Nanthasit") -> dict[str, Any]:
-        """Aggregate and refresh portfolio metadata into the SQLite cache."""
-        store = self._get_store()
-        cache_key = f"hf_portfolio_{owner}"
+        """Fetch ``owner``'s totals from the Hub and cache them. Hub errors propagate."""
+        from ..hf import fetch_portfolio
+
         data = {
             "status": "ok",
+            "source": _PORTFOLIO_SOURCE,
             "owner": owner,
-            "total_models": 23,
-            "total_datasets": 15,
-            "total_spaces": 6,
-            "total_downloads": 48500,
-            "total_likes": 312,
+            **fetch_portfolio(owner),
             "cached_at": time.time(),
-            "models": [
-                "sakthai-combined-v6",
-                "sakthai-context-7b-tools",
-                "sakthai-embedding-multilingual",
-                "sakthai-context-1.5b-merged",
-            ],
-            "datasets": [
-                "sakthai-eval-benchmark-v1",
-                "sakthai-toolcalling-corpus",
-                "thai-agentic-prompts",
-            ],
-            "spaces": [
-                "sakthai-chat",
-                "sakthai-agent-playground",
-            ],
         }
-        payload = json.dumps(data, indent=2)
         try:
+            store = self._get_store()
+            for fact in store.list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100):
+                old = self._parse_entry(fact.value)
+                if old is None or old.get("owner") == owner:
+                    store.forget_fact(fact.id)
             store.add_fact(
-                kind="hf_portfolio_cache",
-                value=payload,
-                key=cache_key,
+                kind=_PORTFOLIO_CACHE_KIND,
+                value=json.dumps(data, indent=2),
+                key=f"portfolio:{owner}",
                 tags=["hf-portfolio", "gate1-cache", owner],
             )
         except Exception as exc:
