@@ -21,6 +21,7 @@ personas/*/datasets/**/*.json
 /skills/
 .coverage
 coverage.xml
+apps/sak_agent_dashboard/coverage/
 apps/*/node_modules
 node_modules/
 apps/*/.next

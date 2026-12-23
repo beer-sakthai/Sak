@@ -9,6 +9,7 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:workflows": "python3 workflow_engine/verify.py",
     "test:all": "vitest run && python3 workflow_engine/verify.py"
   },
@@ -21,10 +22,10 @@
     "botid": "^1.5.16",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "postcss": "^8.5.35",
     "react": "^19.3.0",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.3",
-    "postcss": "^8.5.35"
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -34,6 +35,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "fast-check": "^5.0.1",

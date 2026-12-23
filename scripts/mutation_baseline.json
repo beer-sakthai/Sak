@@ -1,0 +1,15 @@
+{
+  "sakthai.agent.guardrails": 800,
+  "sakthai.agent.loop": 608,
+  "sakthai.agent.registry": 12,
+  "sakthai.agent.tools": 1429,
+  "sakthai.auth": 216,
+  "sakthai.config": 271,
+  "sakthai.giturl": 2,
+  "sakthai.mcp.client": 544,
+  "sakthai.mcp.http": 82,
+  "sakthai.mcp.server": 131,
+  "sakthai.memory.store": 381,
+  "sakthai.sandbox": 90,
+  "sakthai.web.server": 395
+}

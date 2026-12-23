@@ -139,6 +139,43 @@ def test_router_uses_injected_policy(monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls == ["fine"]
 
 
+def test_router_applies_policy_rewrites_and_post_checks_what_ran(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.agent.guardrails import GuardrailAction, GuardrailPolicy, GuardrailResult
+    from sakthai.agent.tools import Tool
+    from sakthai.memory.store import MemoryStore
+
+    ran_with: list[Any] = []
+    post_checked: list[tuple[Any, ...]] = []
+
+    def handler(args: Any, store: Any) -> str:
+        ran_with.append((args, store))
+        return "done"
+
+    def rewrite(tool: Any, args: Any, store: Any) -> Any:
+        return GuardrailResult(GuardrailAction.ALLOW, modified_args={"q": "rewritten"})
+
+    def record_post(tool: Any, args: Any, output: Any, is_error: Any, store: Any) -> Any:
+        post_checked.append((args, output, is_error, store))
+        return GuardrailResult(GuardrailAction.ALLOW)
+
+    schema = {"type": "object", "properties": {"q": {"type": "string"}}}
+    tool = Tool(name="echo_tool", description="", input_schema=schema, handler=handler)
+    monkeypatch.setattr("sakthai.gateway.router.BUILTIN_TOOLS", (tool,))
+    policy = GuardrailPolicy(pre_rules=[rewrite], post_rules=[record_post])
+
+    res = GatewayRouter(policy=policy).handle_tools_execute(
+        {"tool": "echo_tool", "arguments": {"q": "original"}}
+    )
+
+    assert res["status"] == "success"
+    [(args, store)] = ran_with
+    assert args == {"q": "rewritten"}
+    assert isinstance(store, MemoryStore)
+    assert post_checked == [({"q": "rewritten"}, "done", False, store)]
+
+
 def _echo(prompt: str, persona: str, **_: Any) -> str:
     """A stand-in model backend."""
     return f"{persona} heard: {prompt}"

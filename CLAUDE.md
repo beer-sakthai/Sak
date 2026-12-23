@@ -130,7 +130,9 @@ cd apps/sak_agent_dashboard && npm ci && npm run lint && npm test
   - `system-snapshot` — regenerates the dashboard System view's data. Not a CI
     gate.
   - `readme-metrics`.
-  - `mutation` — mutmut. Slow, local only.
+  - `mutation` — mutmut. Slow; runs weekly, not on PRs. Fails when a module has
+    more undetected mutants than `scripts/mutation_baseline.json`. After a full
+    run that lowers the counts, rerun `scripts/run_mutation.py --update-baseline`.
   - `dashboard-test` — npm lint → `next build` → tsc → test. `next build` uses
     `next/font/google`, so it needs network.
   - `dashboard-dev` — API on :3001 plus `next dev` on :3000, with CORS and the

@@ -4,14 +4,19 @@
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 from typing import Any
+
+_RESULT_LINE = re.compile(r"^\s*(?P<module>[\w.]+)\.x\S*__mutmut_\d+: (?P<status>.+?)\s*$")
+_UNDETECTED = ("survived", "no tests")
 
 _COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 
@@ -157,17 +162,62 @@ def stage_workspace(
     return stage_dir
 
 
-def evaluate_stats(stats_path: Path) -> int:
-    """Return 0 when stats exist with zero surviving mutants, else 1."""
-    if not stats_path.is_file():
-        print(f"mutmut did not produce {stats_path}", file=sys.stderr)
+def _undetected_by_module(results: str) -> tuple[dict[str, int], int]:
+    """Count mutants no test detected per module, and mutants that were never checked."""
+    undetected: collections.Counter[str] = collections.Counter()
+    unchecked = 0
+    for line in results.splitlines():
+        match = _RESULT_LINE.match(line)
+        if match is None:
+            continue
+        if match["status"] in _UNDETECTED:
+            undetected[match["module"]] += 1
+        elif match["status"] == "not checked":
+            unchecked += 1
+    return dict(sorted(undetected.items())), unchecked
+
+
+def evaluate_results(
+    stats_path: Path, results_path: Path, baseline_path: Path, *, update_baseline: bool = False
+) -> int:
+    """Return 0 when no module has more undetected mutants than its baseline, else 1.
+
+    A module missing from the baseline is allowed none.
+    """
+    if not stats_path.is_file() or not results_path.is_file():
+        print(f"mutmut did not produce {stats_path} and {results_path}", file=sys.stderr)
         return 1
-    data = json.loads(stats_path.read_text(encoding="utf-8"))
-    survived = int(data.get("survived", 0))
-    if survived > 0:
-        print(f"mutmut found {survived} surviving mutant(s)", file=sys.stderr)
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    undetected, unchecked = _undetected_by_module(results_path.read_text(encoding="utf-8"))
+    if not stats.get("total") or unchecked:
+        print(f"mutation run is incomplete: {unchecked} mutant(s) not checked", file=sys.stderr)
         return 1
-    return 0
+    # If mutmut changes its output format, parsing nothing must not read as "no survivors".
+    expected = int(stats.get("survived", 0)) + int(stats.get("no_tests", 0))
+    if sum(undetected.values()) != expected:
+        print(
+            f"parsed {sum(undetected.values())} undetected mutant(s) but mutmut reports {expected}",
+            file=sys.stderr,
+        )
+        return 1
+
+    if update_baseline:
+        baseline_path.write_text(json.dumps(undetected, indent=2) + "\n", encoding="utf-8")
+        print(f"wrote {baseline_path}")
+        return 0
+
+    baseline: dict[str, int] = {}
+    if baseline_path.is_file():
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    regressed = False
+    for module, count in undetected.items():
+        allowed = baseline.get(module, 0)
+        if count > allowed:
+            regressed = True
+            print(f"{module}: {count} undetected mutant(s), baseline {allowed}", file=sys.stderr)
+        elif count < allowed:
+            print(f"{module}: {count} undetected mutant(s), baseline {allowed}; lower the baseline")
+    return 1 if regressed else 0
 
 
 def _export_results(stage_dir: Path, mutants_out_dir: Path, *, print_stdout: bool) -> None:
@@ -231,7 +281,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Export mutmut results and stats from existing mutants/_stage without running.",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="Write this run's undetected counts to scripts/mutation_baseline.json (full runs only).",
+    )
+    args = parser.parse_args(argv)
+    if args.update_baseline and args.source:
+        parser.error("--update-baseline needs a full run, so it cannot be combined with --source")
+    if args.update_baseline and args.results_only:
+        parser.error("--update-baseline cannot be combined with --results-only")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -253,7 +313,12 @@ def main(argv: list[str] | None = None) -> int:
         _export_results(stage_dir, mutants_out_dir, print_stdout=True)
         if run_proc.returncode != 0:
             return run_proc.returncode
-        return evaluate_stats(mutants_out_dir / "mutmut-cicd-stats.json")
+        return evaluate_results(
+            mutants_out_dir / "mutmut-cicd-stats.json",
+            mutants_out_dir / "mutmut-results.txt",
+            repo_root / "scripts" / "mutation_baseline.json",
+            update_baseline=args.update_baseline,
+        )
 
     _export_results(stage_dir, mutants_out_dir, print_stdout=False)
     return 0

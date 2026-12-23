@@ -99,32 +99,54 @@ async function readStreamDeltas(
 ): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
+  let buffer = "";
+
+  const readLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return;
+    try {
+      const parsed = JSON.parse(trimmed.slice(5));
+      text += parsed.choices?.[0]?.delta?.content || "";
+      onUpdate(text);
+    } catch {
+      // Ignore non-JSON events, such as [DONE]
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
 
-    const chunk = decoder.decode(value, { stream: true });
-    const lines = chunk.split("\n");
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || !trimmed.startsWith("data:")) continue;
-      const dataStr = trimmed.replace(/^data:\s*/, "");
-      if (dataStr === "[DONE]") {
-        break;
-      }
-      try {
-        const parsed = JSON.parse(dataStr);
-        const delta = parsed.choices?.[0]?.delta?.content || "";
-        text += delta;
-        onUpdate(text);
-      } catch {
-        // Ignore non-json chunks
-      }
-    }
+    // A network chunk can end mid-event, so keep the unfinished line for the next one.
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    lines.forEach(readLine);
   }
+  readLine(buffer);
   return text;
+}
+
+/** The error a gateway route reported, whether from the network, the proxy or the gateway. */
+function errorOf(result: Record<string, unknown>): string | null {
+  if (typeof result.error === "string" && result.error) return result.error;
+  // A pipeline that fails partway names the step, and that step carries the error.
+  if (typeof result.failed_step === "string") {
+    const steps = (Array.isArray(result.steps) ? result.steps : []) as { error?: string }[];
+    const reason = steps.find((step) => step.error)?.error ?? "no reason given";
+    return `Step "${result.failed_step}" failed: ${reason}`;
+  }
+  // A benchmark is `ok: false` with an error count when only some requests failed.
+  if (result.ok === false && typeof result.errors !== "number") return "Request failed.";
+  return null;
+}
+
+function PanelError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="break-words text-rose-300">
+      Error: {message}
+    </p>
+  );
 }
 
 export function GatewayPlayground() {
@@ -208,6 +230,11 @@ export function GatewayPlayground() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages]);
+
+  const memoryError = memoryData && errorOf(memoryData);
+  const teamError = teamResult && errorOf(teamResult);
+  const benchError = benchResult && errorOf(benchResult);
+  const benchFailures = Number(benchResult?.errors ?? 0);
 
   const effectiveModel =
     selectedTier === "persona-default"
@@ -621,10 +648,14 @@ export function GatewayPlayground() {
             </p>
             {memoryData && (
               <div className="mt-2 rounded-xl border border-line-subtle bg-surface-base p-2.5 text-[11px]">
-                <div className="flex justify-between font-mono text-purple-300">
-                  <span>Facts: {String(memoryData.facts_count ?? 0)}</span>
-                  <span>Observations: {String(memoryData.observations_count ?? 0)}</span>
-                </div>
+                {memoryError ? (
+                  <PanelError message={memoryError} />
+                ) : (
+                  <div className="flex justify-between font-mono text-purple-300">
+                    <span>Facts: {String(memoryData.facts_count ?? 0)}</span>
+                    <span>Observations: {String(memoryData.observations_count ?? 0)}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -657,10 +688,14 @@ export function GatewayPlayground() {
             </select>
             {teamResult && (
               <div className="mt-2 rounded-xl border border-line-subtle bg-surface-base p-2.5 text-[11px]">
-                <div className="font-mono text-emerald-300">
-                  Status: {String(teamResult.status ?? "completed")} · Steps:{" "}
-                  {String(teamResult.steps_completed ?? 0)}
-                </div>
+                {teamError ? (
+                  <PanelError message={teamError} />
+                ) : (
+                  <div className="font-mono text-emerald-300">
+                    Status: {String(teamResult.status ?? "completed")} · Steps:{" "}
+                    {String(teamResult.steps_completed ?? 0)}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -682,8 +717,19 @@ export function GatewayPlayground() {
             </div>
             {benchResult && (
               <div className="mt-2 rounded-xl border border-line-subtle bg-surface-base p-2.5 font-mono text-[11px] text-content-secondary">
-                <div>RPS: {String(benchResult.requests_per_sec ?? 0)} req/s</div>
-                <div>TPS: {String(benchResult.tokens_per_sec ?? 0)} tok/s</div>
+                {benchError ? (
+                  <PanelError message={benchError} />
+                ) : (
+                  <>
+                    <div>RPS: {String(benchResult.requests_per_sec ?? 0)} req/s</div>
+                    <div>TPS: {String(benchResult.tokens_per_sec ?? 0)} tok/s</div>
+                    {benchFailures > 0 && (
+                      <PanelError
+                        message={`${benchFailures} of ${String(benchResult.requests)} requests failed`}
+                      />
+                    )}
+                  </>
+                )}
               </div>
             )}
           </div>

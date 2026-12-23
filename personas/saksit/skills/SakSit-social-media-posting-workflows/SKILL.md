@@ -47,7 +47,7 @@ Brief / Topic ──► Decode Intent & Check Stored Context (Drive/Memory)
           Media Generation (FLUX/LTX or Approved Staged Assets)
                          │
                          ▼
-          Editorial Gate Evaluation (editorial_eval.py >= 85)
+          Editorial Review (voice, accuracy, Beer's approval)
                          │
                          ▼
           Execute Broadcast (Instagram + Story, LinkedIn, Facebook)
@@ -59,7 +59,7 @@ Brief / Topic ──► Decode Intent & Check Stored Context (Drive/Memory)
    - **Instagram Feed**: Clean visual hero, punchy caption, engagement hooks, hashtag packs.
    - **Instagram Story**: Ephemeral progress updates, behind-the-scenes build moments.
    - **Facebook**: Community updates, full-length narrative storytelling, direct links.
-3. **Editorial Validation**: Confirm score $\ge 85/100$ on authentic voice and brand truthfulness.
+3. **Editorial Validation**: Check the draft for authentic voice and brand truthfulness, and get a positive draft review before posting.
 4. **Publishing / Staging**: Dispatch via available platform MCP tools or stage in `drafts/`.
 
 ---

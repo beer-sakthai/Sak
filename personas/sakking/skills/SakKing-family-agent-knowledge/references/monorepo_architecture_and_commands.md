@@ -47,4 +47,4 @@ Sak/
 3. **SakTan**: Second Deputy; daily briefings, ops daemon, local Ollama execution, rate-limit tally.
 4. **SakSee**: Third Deputy; web scraping, Playwright automation, Chrome DevTools, Web Sentinel.
 5. **SakJules**: CI/CD automation master, GitHub workflows, release orchestration, PR gatekeeper.
-6. **SakSit**: Social media broadcasting, brand storytelling, editorial evaluation, media presets.
+6. **SakSit**: Social media broadcasting, brand storytelling.

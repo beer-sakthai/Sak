@@ -1,5 +1,5 @@
 {
-  "dashboard_suites": 29,
+  "dashboard_suites": 30,
   "package_version": "2.8.0",
   "per_persona_skills": {
     "sakjules": 48,
@@ -10,7 +10,7 @@
     "sakthai": 175
   },
   "personas": 6,
-  "pytest_files": 355,
+  "pytest_files": 347,
   "shared_skills": 24,
   "skills": 461,
   "workflows": 138

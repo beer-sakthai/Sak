@@ -671,6 +671,29 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 - [x] 2026-12-23 **Deploy and rollback scripts** — retry the uv download, remove the duplicated blocks in `rollback.yml`, `release_signal.sh` and `release_smoke.sh`, with regression tests.
 - [ ] **Registry credentials (Beer)** — `deploy-image` fails at `GHCR_USER is required`. Set `GHCR_USER` and `GHCR_TOKEN` in the CircleCI project settings, then rerun the job on `main`.
 
+### 50. Mutation Testing That Reports (2026-12-23)
+
+Package coverage is 100%, so mutation testing is what shows untested behavior. Its weekly job has never produced a result.
+
+- [/] **Step 1: working baseline and ratchet** — get the clean run passing (`test_check_fleet_drift_tool`, registered secrets leaking between tests), add the core `test_cov*` files to the selection, and fail only when a module's survivors rise above `scripts/mutation_baseline.json`.
+- [x] 2026-12-23 **Step 2: gateway tests** — pin the webhook secret env vars and the arguments the gateway passes to tools and to the post-execution guardrail.
+
+### 51. Dashboard Coverage Floor (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: measure and gate** — add `@vitest/coverage-v8`, `npm run test:coverage` with thresholds at the measured numbers, and run it in `ci.yml`'s `dashboard` job.
+- [x] 2026-12-23 **Step 2: weakest components** — test the behavior of `RunnerDrawer.tsx` and `GatewayPlayground.tsx`, then raise the floor (81% lines, 73% branches). Fixed chat text lost when an SSE event spans two network chunks.
+- [x] 2026-12-23 **Step 3: panel errors** — the memory, team pipeline and benchmark panels show the error when a request fails, not zeros or "completed".
+
+### 52. Unused Code Cleanup (2026-12-23)
+
+- [x] 2026-12-23 **Remove modules only tests import** — `agent/browser_reaper.py`, `agent_platform/media_presets.py`, `telegram/digest.py`, `telegram/config.py` and the one-off `generate_report.py`, with their tests, the five copies, and the `reportlab` dependency.
+- [x] 2026-12-23 **Remove SakSit's uncalled toolkit** — `agent/{stager,bundler,editorial_eval}.py` and `telegram/dispatcher.py`, with their tests, the five copies and the docs that list them. Beer chose removal over registering them as tools.
+
+### 53. Guardrail Mutation Survivors (2026-12-23)
+
+- [x] 2026-12-23 **Step 1: test the guardrail decisions** — add the six guardrail test files the mutation job left out, and test the allow/deny decisions that survivors in `agent/guardrails.py` show are unchecked.
+- [ ] **Step 2: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

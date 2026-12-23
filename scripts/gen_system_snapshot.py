@@ -124,7 +124,6 @@ def _package() -> list[dict[str, Any]]:
         "datasets",
         "reports",
         "config",
-        "generate_report.py",
         "evolve_agent.sh",
         "sakthai_agent.egg-info",
     }

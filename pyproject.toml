@@ -73,7 +73,6 @@ omit = [
     "*/tests/*",
     "*/skills/*",
     "*/evolution/*",
-    "*/generate_report.py",
 ]
 # Measure branch coverage too: line coverage alone hides untested conditional
 # paths (one side of an if/else). Setting it here rather than on the command
@@ -119,7 +118,6 @@ packages = ["sakthai"]
 mypy_path = "personas"
 exclude = [
     "^personas/.*/(evolution|tests|skills|datasets)/",
-    "generate_report\\.py$",
 ]
 
 # The Telegram bot is an early-stage, standalone prototype (see CLAUDE.md); it is
@@ -195,9 +193,13 @@ pytest_add_cli_args_test_selection = [
     "tests/test_sentinel_ssh_tools.py",
     "tests/test_registry.py",
     "tests/test_guardrails.py",
+    "tests/test_guardrails_operator_split.py",
     "tests/test_guardrails_parser_helpers.py",
+    "tests/test_guardrails_parser_mutations.py",
     "tests/test_guardrails_containers.py",
+    "tests/test_guardrails_decisions.py",
     "tests/test_guardrails_env_leak.py",
+    "tests/test_guardrails_eval_args.py",
     "tests/test_guardrails_mail_allowlist.py",
     "tests/test_guardrails_mcp_namespace.py",
     "tests/test_guardrails_nested_args.py",
@@ -208,8 +210,11 @@ pytest_add_cli_args_test_selection = [
     "tests/test_guardrails_relative_roots.py",
     "tests/test_guardrails_sentinel.py",
     "tests/test_guardrails_sentinel_bypasses.py",
+    "tests/test_guardrails_shell_parser.py",
     "tests/test_guardrails_shell_structure.py",
     "tests/test_guardrails_wrappers.py",
+    "tests/test_security_audit_agent.py",
+    "tests/test_security_audit_injection.py",
     "tests/test_security_sentinel.py",
     "tests/test_sentinel_gap_repro.py",
     "tests/test_sentinel_new_gaps.py",
@@ -242,6 +247,13 @@ pytest_add_cli_args_test_selection = [
     "tests/test_giturl.py",
     "tests/test_auth.py",
     "tests/test_sandbox.py",
+    "tests/test_cov_guardrails.py",
+    "tests/test_cov_mcp_client.py",
+    "tests/test_cov_oauth_auth.py",
+    "tests/test_cov_tools.py",
+    "tests/test_cov100_mcp_config.py",
+    "tests/test_cov100_tools.py",
+    "tests/test_cov100c_guardrails_core.py",
     "--deselect=tests/test_tools.py::test_read_file_within_cwd",
     "--deselect=tests/test_tools.py::test_read_file_truncates_large_file",
     "--deselect=tests/test_tools.py::test_read_file_missing_file_raises",
@@ -251,6 +263,7 @@ pytest_add_cli_args_test_selection = [
     "--deselect=tests/test_tools.py::TestReadFileSymlink::test_symlink_within_root_is_allowed",
     "--deselect=tests/test_coding_tools.py::test_allowed_write_roots_and_search_root_guards",
     "--deselect=tests/test_ops_and_ci_tools.py::test_fleet_drift_watchdog",
+    "--deselect=tests/test_ops_and_ci_tools.py::test_check_fleet_drift_tool",
     "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_creates_httpserver_with_correct_args",
     "--deselect=tests/test_web_server.py::TestServeFunction::test_serve_custom_host_port",
     "--deselect=tests/test_web_server.py::TestMainBlock::test_main_block_starts_server_and_exits_on_interrupt",

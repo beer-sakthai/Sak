@@ -86,19 +86,100 @@ def test_stage_workspace_rewrites_paths_and_avoids_personas_dir(tmp_path: Path) 
     assert parsed["tool"]["pytest"]["ini_options"]["testpaths"] == ["tests"]
 
 
-def test_evaluate_stats_enforces_survivor_and_presence_gates(
+def _write_run(tmp_path: Path, results: str, **stats: int) -> tuple[Path, Path, Path]:
+    stats_path = tmp_path / "mutmut-cicd-stats.json"
+    results_path = tmp_path / "mutmut-results.txt"
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+    results_path.write_text(results, encoding="utf-8")
+    return stats_path, results_path, tmp_path / "mutation_baseline.json"
+
+
+_TWO_UNDETECTED = (
+    "    sakthai.giturl.x_f__mutmut_1: survived\n"
+    "    sakthai.web.server.xǁ_Handlerǁdo_GET__mutmut_2: no tests\n"
+    "    sakthai.giturl.x_f__mutmut_3: timeout\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("baseline", "expected"),
+    [
+        ({"sakthai.giturl": 1, "sakthai.web.server": 1}, 0),
+        ({"sakthai.giturl": 5, "sakthai.web.server": 1}, 0),
+        ({"sakthai.giturl": 0, "sakthai.web.server": 1}, 1),
+        # One module improving does not pay for another getting worse.
+        ({"sakthai.giturl": 5, "sakthai.web.server": 0}, 1),
+        ({"sakthai.giturl": 1}, 1),
+        (None, 1),
+    ],
+)
+def test_evaluate_results_ratchets_each_module(
+    tmp_path: Path, baseline: dict[str, int] | None, expected: int
+) -> None:
+    paths = _write_run(tmp_path, _TWO_UNDETECTED, total=9, survived=1, no_tests=1, timeout=1)
+    if baseline is not None:
+        paths[2].write_text(json.dumps(baseline), encoding="utf-8")
+    assert run_mutation.evaluate_results(*paths) == expected
+
+
+def test_evaluate_results_update_writes_a_baseline_that_passes(tmp_path: Path) -> None:
+    paths = _write_run(tmp_path, _TWO_UNDETECTED, total=9, survived=1, no_tests=1)
+    assert run_mutation.evaluate_results(*paths, update_baseline=True) == 0
+    assert json.loads(paths[2].read_text(encoding="utf-8")) == {
+        "sakthai.giturl": 1,
+        "sakthai.web.server": 1,
+    }
+    assert run_mutation.evaluate_results(*paths) == 0
+
+
+@pytest.mark.parametrize("update", [False, True])
+@pytest.mark.parametrize(
+    ("results", "stats", "message"),
+    [
+        ("", {"total": 0}, "incomplete"),
+        ("    sakthai.giturl.x_f__mutmut_1: not checked\n", {"total": 1}, "incomplete"),
+        ("unknown format\n", {"total": 9, "survived": 3}, "parsed 0"),
+    ],
+)
+def test_evaluate_results_rejects_unusable_runs(
+    tmp_path: Path,
+    results: str,
+    stats: dict[str, int],
+    message: str,
+    update: bool,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    paths = _write_run(tmp_path, results, **stats)
+    assert run_mutation.evaluate_results(*paths, update_baseline=update) == 1
+    assert message in capsys.readouterr().err
+    assert not paths[2].exists()
+
+
+def test_evaluate_results_requires_mutmut_output(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    stats = tmp_path / "mutmut-cicd-stats.json"
-    assert run_mutation.evaluate_stats(stats) == 1
+    missing = tmp_path / "missing"
+    assert run_mutation.evaluate_results(missing, missing, tmp_path / "baseline.json") == 1
     assert "did not produce" in capsys.readouterr().err
 
-    stats.write_text(json.dumps({"killed": 10, "survived": 2}), encoding="utf-8")
-    assert run_mutation.evaluate_stats(stats) == 1
-    assert "2 surviving mutant(s)" in capsys.readouterr().err
 
-    stats.write_text(json.dumps({"killed": 12, "survived": 0}), encoding="utf-8")
-    assert run_mutation.evaluate_stats(stats) == 0
+@pytest.mark.parametrize("extra", [["--source", "personas/sakthai/giturl.py"], ["--results-only"]])
+def test_update_baseline_needs_a_full_run(extra: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        run_mutation.parse_args(["--update-baseline", *extra])
+
+
+def test_baseline_covers_only_mutated_modules() -> None:
+    """A baseline entry for a module outside ``source_paths`` would never be checked."""
+    root = Path(run_mutation.__file__).resolve().parents[1]
+    config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    mutated = {
+        p.removeprefix("personas/").removesuffix(".py").replace("/", ".")
+        for p in config["tool"]["mutmut"]["source_paths"]
+    }
+    baseline = json.loads((root / "scripts" / "mutation_baseline.json").read_text(encoding="utf-8"))
+    assert baseline
+    assert set(baseline) <= mutated
 
 
 def test_main_results_only_and_failure_paths(tmp_path: Path) -> None:
