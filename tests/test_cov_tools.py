@@ -137,15 +137,14 @@ def test_graph_safe_error_branches() -> None:
             fp=io.BytesIO(b"not-json"),
         )
 
-    assert (
+    with pytest.raises(RuntimeError, match=r"^Microsoft Graph API Error \(502\): Bad Gateway$"):
         tools._graph_safe("reading mail", _http_bad_json)
-        == "Microsoft Graph API Error (502): Bad Gateway"
-    )
 
     def _unexpected() -> str:
         raise ValueError("boom")
 
-    assert tools._graph_safe("reading mail", _unexpected) == "Unexpected Error reading mail: boom"
+    with pytest.raises(RuntimeError, match="^Unexpected Error reading mail: boom$"):
+        tools._graph_safe("reading mail", _unexpected)
 
 
 def test_generate_model_card_assets_validation_and_default_dir(

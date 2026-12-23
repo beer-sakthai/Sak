@@ -341,23 +341,29 @@ def test_execute_gateway_url_builds_a_remote_client(monkeypatch: pytest.MonkeyPa
     assert res["final_output"] == "exec remote"
 
 
-def test_portfolio_cache_skips_other_owner_and_refreshes_stale_entry() -> None:
+def test_portfolio_cache_skips_other_owner_and_refreshes_stale_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from sakthai.memory.store import MemoryStore
     from sakthai.team.gateway import PortfolioCacheEngine
 
     with MemoryStore(":memory:") as store:
         store.add_fact(
-            json.dumps({"owner": "OtherOwner", "cached_at": 9_999_999_999.0}),
+            json.dumps(
+                {"source": "huggingface_hub", "owner": "OtherOwner", "cached_at": 9_999_999_999.0}
+            ),
             kind="hf_portfolio_cache",
             key="hf_portfolio_OtherOwner",
         )
         store.add_fact(
-            json.dumps({"owner": "Nanthasit", "cached_at": 0.0}),
+            json.dumps({"source": "huggingface_hub", "owner": "Nanthasit", "cached_at": 0.0}),
             kind="hf_portfolio_cache",
             key="hf_portfolio_Nanthasit",
         )
+        monkeypatch.setattr("sakthai.hf.fetch_portfolio", lambda owner: {"total_repos": 1})
         engine = PortfolioCacheEngine(store=store)
         result = engine.get_cached_portfolio(owner="Nanthasit", max_age_seconds=60.0)
+        assert len(store.list_facts(kind="hf_portfolio_cache")) == 2
 
     assert result["owner"] == "Nanthasit"
     assert result["status"] == "ok"

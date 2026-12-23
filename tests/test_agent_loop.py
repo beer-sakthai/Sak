@@ -2696,7 +2696,7 @@ def test_eval_log_records_tool_error_count_and_names(
                 "tool_use",
                 [
                     _Block(type="tool_use", id="t1", name="ghost", input={}),
-                    _Block(type="tool_use", id="t2", name="recall", input={"query": "x"}),
+                    _Block(type="tool_use", id="t2", name="recall", input={"limit": 5}),
                 ],
             ),
             _Resp("end_turn", [_Block(type="text", text="done")]),

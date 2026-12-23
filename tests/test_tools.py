@@ -8,7 +8,9 @@ import shlex
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -26,6 +28,13 @@ from sakthai.agent.tools import (
 )
 from sakthai.config import sessions_dir
 from sakthai.memory.store import MemoryStore
+
+
+def _failed_call(name: str, args: dict, store: MemoryStore) -> str:
+    """Call a tool the way the MCP server does, and require it to report an error."""
+    out, is_error = tool_by_name(name).safe_call(args, store)
+    assert is_error, out
+    return out
 
 
 def test_registry_names_unique_and_schemas_valid() -> None:
@@ -372,7 +381,7 @@ def test_run_command_allowlist_listed_path_does_not_admit_bare_name(
 def test_telegram_missing_config(monkeypatch: pytest.MonkeyPatch, store) -> None:
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "configuration missing" in out
 
 
@@ -522,7 +531,7 @@ def test_send_telegram_http_error(monkeypatch: pytest.MonkeyPatch, store) -> Non
         raise exc
 
     monkeypatch.setattr(urllib.request, "urlopen", _raise)
-    out = tool_by_name("send_telegram_message").handler({"message": "test"}, store)
+    out = _failed_call("send_telegram_message", {"message": "test"}, store)
     assert "Telegram API Error" in out
     assert "Unauthorized" in out
 
@@ -535,7 +544,7 @@ def test_send_telegram_url_error(monkeypatch: pytest.MonkeyPatch, store) -> None
         raise urllib.error.URLError("connection refused")
 
     monkeypatch.setattr(urllib.request, "urlopen", _raise)
-    out = tool_by_name("send_telegram_message").handler({"message": "test"}, store)
+    out = _failed_call("send_telegram_message", {"message": "test"}, store)
     assert "Network Error" in out
     assert "connection refused" in out
 
@@ -703,7 +712,7 @@ def test_send_telegram_api_reports_not_ok(monkeypatch: pytest.MonkeyPatch, store
         "urlopen",
         lambda _req, timeout=None: _FakeResponse(b'{"ok": false, "description": "blocked"}'),
     )
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Telegram send failed" in out
     assert "blocked" in out
 
@@ -719,7 +728,7 @@ def test_send_telegram_http_error_unparseable_body(monkeypatch: pytest.MonkeyPat
         "urlopen",
         lambda _req, timeout=None: (_ for _ in ()).throw(exc),
     )
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Telegram API HTTP Error 500" in out
 
 
@@ -731,7 +740,7 @@ def test_send_telegram_unexpected_error(monkeypatch: pytest.MonkeyPatch, store) 
         raise RuntimeError("kaboom")
 
     monkeypatch.setattr(urllib.request, "urlopen", _boom)
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Unexpected Error" in out
     assert "kaboom" in out
 
@@ -833,8 +842,8 @@ def test_graph_missing_config_returns_error(
 ) -> None:
     monkeypatch.delenv("MS_GRAPH_CLIENT_ID", raising=False)
     monkeypatch.delenv("MS_GRAPH_REFRESH_TOKEN", raising=False)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Graph configuration missing" in out
 
@@ -898,8 +907,8 @@ def test_graph_token_refresh_failure_reports_error(
         "urlopen",
         _graph_urlopen_stub(b'{"error_description": "bad token"}', b""),
     )
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Graph token refresh failed" in out
     assert "bad token" in out
@@ -920,8 +929,8 @@ def test_graph_http_error_reports_api_message(
         raise exc
 
     monkeypatch.setattr(urllib.request, "urlopen", _stub)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Microsoft Graph API Error (403)" in out
     assert "Insufficient privileges" in out
@@ -939,8 +948,8 @@ def test_graph_url_error_reports_network_error(
         raise urllib.error.URLError("no route to host")
 
     monkeypatch.setattr(urllib.request, "urlopen", _stub)
-    out = tool_by_name("send_outlook_mail").handler(
-        {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
+    out = _failed_call(
+        "send_outlook_mail", {"to": "a@b.com", "subject": "hi", "body": "hello"}, store
     )
     assert "Network Error" in out
 
@@ -1024,6 +1033,27 @@ def test_list_calendar_events_empty(
     )
     out = tool_by_name("list_calendar_events").handler({}, store)
     assert out == "No upcoming events found."
+
+
+def test_list_calendar_events_asks_only_for_upcoming_events(
+    monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    """It used to list /me/events oldest first, with no date filter."""
+    paths: list[str] = []
+    monkeypatch.setattr(
+        "sakthai.agent.tools._graph_request", lambda method, path: paths.append(path)
+    )
+    before = datetime.now(UTC).replace(microsecond=0)
+
+    tool_by_name("list_calendar_events").handler({"limit": 5}, store)
+
+    url = urllib.parse.urlparse(paths[0])
+    query = urllib.parse.parse_qs(url.query)
+    start, end = (datetime.fromisoformat(query[k][0]) for k in ("startDateTime", "endDateTime"))
+    assert url.path == "/me/calendarView"
+    assert before <= start <= datetime.now(UTC)
+    assert end - start == timedelta(days=30)
+    assert query["$top"] == ["5"]
 
 
 def test_create_calendar_event_requires_fields(store) -> None:
@@ -1279,7 +1309,7 @@ class TestSendTelegramPartialConfig:
     ) -> None:
         monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:my-token")
         monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
-        out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+        out = _failed_call("send_telegram_message", {"message": "hi"}, store)
         assert "configuration missing" in out
 
     def test_only_chat_id_set_returns_config_missing(
@@ -1287,7 +1317,7 @@ class TestSendTelegramPartialConfig:
     ) -> None:
         monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
         monkeypatch.setenv("TELEGRAM_CHAT_ID", "123456")
-        out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+        out = _failed_call("send_telegram_message", {"message": "hi"}, store)
         assert "configuration missing" in out
 
 
@@ -1462,7 +1492,7 @@ def test_send_telegram_invalid_token_format(
 ) -> None:
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "not-a-token")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "123")
-    out = tool_by_name("send_telegram_message").handler({"message": "hi"}, store)
+    out = _failed_call("send_telegram_message", {"message": "hi"}, store)
     assert "Invalid TELEGRAM_BOT_TOKEN format" in out
 
 
@@ -1864,3 +1894,96 @@ def test_tool_registry_validate_all_catches_flaws() -> None:
     assert stats["total_tools"] == 4
     assert stats["valid_tools"] == 0
     assert stats["healthy"] is False
+
+
+# ---------------------------------------------------------------------------
+# input schemas: every built-in tool states, and enforces, what it accepts
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("tool", BUILTIN_TOOLS, ids=lambda t: t.name)
+def test_builtin_tools_reject_unknown_arguments(tool: Tool, store: MemoryStore) -> None:
+    """A misspelled argument used to be dropped, and the call ran with the default."""
+    assert tool.input_schema["additionalProperties"] is False
+    ok, errors = tool.validate_args({"no_such_argument": 1})
+    assert not ok
+    assert any("Unknown parameter 'no_such_argument' (allowed: " in e for e in errors)
+
+
+@pytest.mark.parametrize("tool", BUILTIN_TOOLS, ids=lambda t: t.name)
+def test_builtin_limits_are_declared_and_defaults_are_valid(tool: Tool) -> None:
+    props = tool.input_schema["properties"]
+    for name in {"limit", "max_results", "timeout", "max_tokens"} & set(props):
+        assert props[name]["minimum"] >= 1
+        assert props[name]["maximum"] >= props[name]["default"]
+    ok, errors = tool.validate_args({k: v["default"] for k, v in props.items() if "default" in v})
+    assert ok or all("Missing required" in e for e in errors), errors
+
+
+def test_unknown_arguments_are_allowed_when_the_schema_does_not_forbid_them() -> None:
+    """External MCP tools keep their own contract."""
+    tool = Tool("ext", "An external tool.", {"type": "object", "properties": {}}, lambda a, s: "ok")
+    assert tool.validate_args({"extra": 1}) == (True, [])
+
+
+def test_nested_blank_strings_are_left_to_the_tool() -> None:
+    """External tools take nested edits such as ``{"newText": ""}``."""
+    item = {"type": "object", "properties": {"new": {"type": "string"}}, "required": ["new"]}
+    schema = {"type": "object", "properties": {"edits": {"type": "array", "items": item}}}
+    tool = Tool("ext", "An external tool.", schema, lambda a, s: "ok")
+    assert tool.validate_args({"edits": [{"new": ""}]}) == (True, [])
+
+
+def test_out_of_range_limit_is_clamped_not_rejected(store: MemoryStore) -> None:
+    assert tool_by_name("recall").safe_call({"limit": 10_000}, store) == ("Memory is empty.", False)
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("hf_inspect_repo", {"repo_id": "o/r", "repo_type": "bucket"}),
+        ("hf_scaffold_card", {"preset": "nope"}),
+        ("run_agent_loop", {"task": "t", "provider": "nope"}),
+        ("resolve_family_conflict", {"resolution_note": "n", "target_persona": "nope"}),
+        ("family_recall", {"personas": ["sakthai", "nope"]}),
+    ],
+)
+def test_unsupported_choices_are_rejected(name: str, args: dict, store: MemoryStore) -> None:
+    """Unknown choices used to fall back to a default without saying so."""
+    assert "must be one of" in _failed_call(name, args, store)
+
+
+@pytest.mark.parametrize(
+    ("stage", "message"),
+    [
+        ({"persona": "sakking"}, "Missing required parameter 'stages[0].task'"),
+        ({"persona": "sakking", "task": ""}, "'stages[0].task' must have at least 1"),
+        ({"persona": "nope", "task": "t"}, "'stages[0].persona' must be one of"),
+        ("build it", "'stages[0]' expected object, got str"),
+    ],
+)
+def test_malformed_stages_are_rejected(stage: object, message: str, store: MemoryStore) -> None:
+    """They used to be dropped, and the default plan was dispatched instead."""
+    args = {"goal": "build", "stages": [stage], "dry_run": True}
+    assert message in _failed_call("decompose_and_dispatch", args, store)
+
+
+def test_edit_and_write_accept_blank_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """Deleting text, matching whitespace and emptying a file were all refused."""
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / "f.txt"
+    target.write_text("a\n\n\nb", encoding="utf-8")
+    edit, write = tool_by_name("edit_file"), tool_by_name("write_file")
+
+    _, is_error = edit.safe_call({"path": "f.txt", "old_text": "\n\n\n", "new_text": "\n"}, store)
+    assert not is_error and target.read_text(encoding="utf-8") == "a\nb"
+    _, is_error = edit.safe_call({"path": "f.txt", "old_text": "\nb", "new_text": ""}, store)
+    assert not is_error and target.read_text(encoding="utf-8") == "a"
+    _, is_error = write.safe_call({"path": "f.txt", "content": ""}, store)
+    assert not is_error and target.read_text(encoding="utf-8") == ""
+
+    assert "at least 1 character" in _failed_call(
+        "edit_file", {"path": "f.txt", "old_text": "", "new_text": "x"}, store
+    )

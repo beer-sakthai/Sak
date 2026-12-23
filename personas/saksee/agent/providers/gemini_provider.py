@@ -185,6 +185,14 @@ def call_gemini(
             cleaned = schema.copy()
             cleaned.pop("$schema", None)
             cleaned.pop("$id", None)
+            # The Gemini Developer API rejects this keyword; safe_call still enforces it.
+            cleaned.pop("additionalProperties", None)
+            if isinstance(cleaned.get("properties"), dict):
+                cleaned["properties"] = {
+                    name: _clean_schema(prop) for name, prop in cleaned["properties"].items()
+                }
+            if "items" in cleaned:
+                cleaned["items"] = _clean_schema(cleaned["items"])
             return cleaned
         return schema
 

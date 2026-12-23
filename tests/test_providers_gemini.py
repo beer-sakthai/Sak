@@ -8,7 +8,7 @@ import pytest
 
 from sakthai.agent.providers.base import AgentError
 from sakthai.agent.providers.gemini_provider import call_gemini, to_gemini_contents
-from sakthai.agent.tools import Tool
+from sakthai.agent.tools import BUILTIN_TOOLS, Tool
 
 
 def _tool(name: str = "recall") -> Tool:
@@ -204,6 +204,25 @@ def test_call_gemini_non_dict_schema_passed_through() -> None:
     _, kwargs = client.models.generate_content.call_args
     decl = kwargs["config"].tools[0].function_declarations[0]
     assert decl.parameters is None
+
+
+def test_call_gemini_drops_additional_properties_at_every_level() -> None:
+    """The Gemini Developer API rejects a request whose schemas contain the keyword."""
+    client = MagicMock()
+    client.models.generate_content.return_value = _gemini_resp([_candidate(text="ok")])
+    leaf = {"type": "object", "additionalProperties": False, "properties": {}}
+    schema = {
+        **leaf,
+        "properties": {"nested": leaf, "list": {"type": "array", "items": leaf}},
+    }
+    tool = Tool("t", "a tool", schema, lambda args, store: "ok")
+    with patch("sakthai.agent.providers.gemini_provider.to_gemini_contents", return_value=[]):
+        call_gemini(client, "gemini-2.0-flash", "sys", (tool, *BUILTIN_TOOLS), [], 0)
+
+    config = client.models.generate_content.call_args.kwargs["config"]
+    assert "additional_properties" not in config.model_dump_json(exclude_none=True)
+    assert config.tools[0].function_declarations[0].parameters.properties["list"].items is not None
+    assert "additionalProperties" in schema  # the tool's own schema is untouched
 
 
 def test_call_gemini_max_tokens_finish_reason() -> None:

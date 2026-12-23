@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import socket
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -196,20 +197,16 @@ def test_resolve_conflict_only_clears_facts_tagged_for_target(store: MemoryStore
 
 
 def test_portfolio_cache_scan_skips_other_owners_entries(store: MemoryStore) -> None:
-    store.add_fact(
-        json.dumps({"cached": "other"}),
-        kind="hf_portfolio_cache",
-        key="hf_portfolio_ZedOwner",
-    )
-    store.add_fact(
-        json.dumps({"cached": "mine"}),
-        kind="hf_portfolio_cache",
-        key="hf_portfolio_Nanthasit",
-    )
+    entries = [
+        {"source": "huggingface_hub", "owner": owner, "cached_at": time.time()}
+        for owner in ("Nanthasit", "ZedOwner")
+    ]
+    for entry in entries:
+        store.add_fact(json.dumps(entry), kind="hf_portfolio_cache")
 
     out = tools._hf_portfolio_summary({}, store)
 
-    assert json.loads(out) == {"cached": "mine"}
+    assert json.loads(out) == entries[0]
 
 
 # --- URL SSRF guard ----------------------------------------------------------

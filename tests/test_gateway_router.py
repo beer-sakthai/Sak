@@ -332,11 +332,11 @@ def test_router_handle_tools_execute_non_string_arguments(
     monkeypatch.chdir(tmp_path)
     (tmp_path / "hello_int.txt").write_text("Integer arg test", encoding="utf-8")
     router = GatewayRouter()
-    # Path is string, but timeout is int (exercises non-string argument branch in safety check)
+    # max_results is an int (exercises non-string argument branch in safety check)
     res = router.handle_tools_execute(
         {
-            "tool": "read_file",
-            "arguments": {"path": "hello_int.txt", "offset": 0},
+            "tool": "grep_search",
+            "arguments": {"pattern": "Integer", "path": "hello_int.txt", "max_results": 5},
         }
     )
     assert res["status"] == "success"
