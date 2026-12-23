@@ -243,3 +243,55 @@ def test_every_run_step_is_valid_bash(config_path: Path) -> None:
             broken.append(f"{label}: {proc.stderr.strip()}")
 
     assert not broken, "shell syntax errors in CircleCI run steps:\n" + "\n".join(broken)
+
+
+@pytest.mark.parametrize("path", [CONFIG, ROLLBACK], ids=lambda p: p.name)
+def test_no_step_defines_the_same_key_twice(path: Path) -> None:
+    """PyYAML silently keeps the last duplicate, so a bad merge can hide one."""
+
+    def _check(node: yaml.Node) -> None:
+        if isinstance(node, yaml.MappingNode):
+            keys = [key.value for key, _ in node.value]
+            assert len(keys) == len(set(keys)), f"line {node.start_mark.line + 1}: {keys}"
+            for _, value in node.value:
+                _check(value)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                _check(item)
+
+    _check(yaml.compose(path.read_text(encoding="utf-8")))
+
+
+def _fake_command(directory: Path, name: str, script: str) -> dict[str, str]:
+    command = directory / name
+    command.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    command.chmod(0o755)
+    return {**os.environ, "PATH": f"{directory}{os.pathsep}{os.environ['PATH']}"}
+
+
+def test_release_signal_is_sent_once(tmp_path: Path) -> None:
+    calls = tmp_path / "calls"
+    env = _fake_command(tmp_path, "curl", f'echo call >> "{calls}"; printf 200')
+    env |= {"CIRCLECI_DEPLOY_HOOK_SECRET": "placeholder", "CIRCLECI_DEPLOY_ORG_ID": "org"}
+    result = subprocess.run(
+        [str(SIGNAL), "resolved", "sak-mcp", "production", "abc1234"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "HTTP 200" in result.stdout
+    assert calls.read_text().splitlines() == ["call"]
+
+
+def test_smoke_failure_reason_is_one_line_without_image_output(tmp_path: Path) -> None:
+    env = _fake_command(tmp_path, "docker", "echo from-the-image; echo second-line; exit 1")
+    result = subprocess.run(
+        [str(SMOKE), "sak:test"], cwd=tmp_path, env=env, capture_output=True, text=True
+    )
+    assert result.returncode == 1
+    assert "from-the-image" in result.stderr
+    marker = (tmp_path / "failure_reason.env").read_text()
+    assert marker.count("\n") == 1
+    assert "from-the-image" not in marker
+    assert marker.count("--version exited non-zero") == 1
