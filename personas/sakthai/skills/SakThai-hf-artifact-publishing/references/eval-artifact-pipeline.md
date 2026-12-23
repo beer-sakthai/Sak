@@ -73,7 +73,7 @@ if non_zero == 0:
 ```
 
 An adapter with non-zero `lora_A` but zero `lora_B` is the signature of this bug: `lora_A`
-is randomly initialised and stays that way when training never moves `lora_B`.
+is randomly initialized and stays that way when training never moves `lora_B`.
 
 ## 4. Merge, then score the merged artefact
 
