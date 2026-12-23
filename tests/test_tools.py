@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -561,8 +562,57 @@ def test_read_file_truncates_large_file(
     out = tool_by_name("read_file").handler({"path": "big.txt"}, store)
     assert "[truncated]" in out
     # The content portion before the truncation marker must not exceed the cap.
-    content_part = out.replace("\n... [truncated]", "")
-    assert len(content_part) <= _tools_mod.MAX_FILE_READ_CHARS
+    content_part, _, note = out.partition("\n... [truncated]")
+    assert len(content_part) == _tools_mod.MAX_FILE_READ_CHARS
+    assert note == f" Continue with offset={_tools_mod.MAX_FILE_READ_CHARS}."
+
+
+def test_read_file_pages_cover_the_whole_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(_tools_mod, "MAX_FILE_READ_CHARS", 10)
+    text = "line one\nline two\nline 3!!\nab"
+    (tmp_path / "f.txt").write_text(text, encoding="utf-8")
+    read = tool_by_name("read_file").handler
+
+    pages, offset = [], 0
+    while True:
+        page, cut, note = read({"path": "f.txt", "offset": offset}, store).partition(
+            "\n... [truncated] Continue with offset="
+        )
+        pages.append(page)
+        if not cut:
+            break
+        offset = int(note.rstrip("."))
+    assert "".join(pages) == text
+    assert len(pages) == 3
+
+    out = _failed_call("read_file", {"path": "f.txt", "offset": len(text)}, store)
+    assert "past the last readable character" in out
+
+
+def test_read_file_offset_cannot_split_a_secret_past_redaction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    """Starting inside a token hides its prefix, so output redaction alone misses the rest."""
+    monkeypatch.chdir(tmp_path)
+    tail = "Zz9" * 12
+    (tmp_path / "f.txt").write_text(f"key hf_{tail} end", encoding="utf-8")
+    for offset in range(1, 15):
+        out, _ = tool_by_name("read_file").safe_call({"path": "f.txt", "offset": offset}, store)
+        assert "Zz9" not in out
+
+
+def test_read_file_says_when_the_rest_is_out_of_reach(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(_tools_mod, "_READ_SCAN_CHARS", 50)
+    (tmp_path / "f.txt").write_text("x" * 60, encoding="utf-8")
+    out = tool_by_name("read_file").handler({"path": "f.txt"}, store)
+    assert out.startswith("x" * 50 + "\n... [truncated]")
+    assert "use grep_search" in out
 
 
 def test_read_file_sakthai_read_allow(
@@ -1987,3 +2037,25 @@ def test_edit_and_write_accept_blank_text(
     assert "at least 1 character" in _failed_call(
         "edit_file", {"path": "f.txt", "old_text": "", "new_text": "x"}, store
     )
+
+
+@pytest.mark.parametrize(("name", "args"), [("recall", {}), ("search", {"query": "item"})])
+def test_memory_tools_page_through_every_entry(name: str, args: dict, store: MemoryStore) -> None:
+    """Entries written in the same second must neither repeat nor go missing."""
+    for i in range(7):
+        store.add_fact(f"item-fact-{i}")
+    for i in range(4):
+        store.add_observation(f"item-obs-{i}")
+    call = tool_by_name(name).handler
+
+    seen: list[str] = []
+    for offset in (0, 3, 6):
+        out = call({**args, "limit": 3, "offset": offset}, store)
+        seen += re.findall(r"item-\w+-\d", out)
+        assert (f"continue with offset={offset + 3}." in out) == (offset < 6)
+    assert sorted(seen) == sorted(
+        [f"item-fact-{i}" for i in range(7)] + [f"item-obs-{i}" for i in range(4)]
+    )
+    assert call({**args, "limit": 3, "offset": 9}, store).startswith("No more ")
+    # Exactly one full page is not "more"
+    assert "continue with" not in call({**args, "limit": 7}, store)

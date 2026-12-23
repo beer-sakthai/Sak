@@ -48,6 +48,8 @@ from ..netsafe import fetch_public
 logger = logging.getLogger(__name__)
 
 MAX_FILE_READ_CHARS = 20_000  # read_file output cap
+_READ_SCAN_CHARS = 5_000_000  # how far into a file read_file can page
+_READ_SCAN_MARGIN = 10_000  # read past that, so a secret on the edge is still recognized
 MAX_CMD_OUTPUT_CHARS = 20_000  # run_command output cap
 _RECALL_LIMIT_MAX = 200  # cap on recall/search limit
 _CMD_TIMEOUT_DEFAULT = 30.0
@@ -71,6 +73,8 @@ class Tool:
     # openWorldHint) advertised in ``tools/list`` so clients can gate approvals.
     annotations: Mapping[str, bool] | None = None
     requires_confirmation: bool = False
+    # Accept "" for required strings. Set for external MCP tools, whose servers decide.
+    allow_blank: bool = False
 
     def schema(self) -> dict[str, Any]:
         """The model-facing tool definition."""
@@ -90,7 +94,7 @@ class Tool:
         if args is None or not isinstance(args, Mapping):
             return False, ["Tool arguments must be a JSON object mapping."]
 
-        for field in self.input_schema.get("required", []):
+        for field in () if self.allow_blank else self.input_schema.get("required", []):
             value = args.get(field)
             prop = self.input_schema.get("properties", {}).get(field, {})
             # A declared minLength replaces the blank check: 0 lets a tool accept "".
@@ -185,6 +189,10 @@ def _coerce_limit(raw: Any, default: int) -> int:
     except (TypeError, ValueError):
         limit = default
     return max(1, min(limit, _RECALL_LIMIT_MAX))
+
+
+def _coerce_offset(raw: Any) -> int:
+    return max(0, raw) if isinstance(raw, int) else 0
 
 
 def _format_facts(facts: list[Any]) -> list[str]:
@@ -345,10 +353,13 @@ def _capture_lead(args: dict[str, Any], store: MemoryStore) -> str:
 
 def _recall(args: dict[str, Any], store: MemoryStore) -> str:
     limit = _coerce_limit(args.get("limit"), 20)
-    facts = store.list_facts(limit=limit)
-    obs = store.top_observations(limit=limit)
+    offset = _coerce_offset(args.get("offset"))
+    facts = store.list_facts(limit=limit + 1, offset=offset)  # one extra: is there more?
+    obs = store.top_observations(limit=limit + 1, offset=offset)
+    more = max(len(facts), len(obs)) > limit
+    facts, obs = facts[:limit], obs[:limit]
     if not facts and not obs:
-        return "Memory is empty."
+        return f"No more entries at offset {offset}." if offset else "Memory is empty."
     lines: list[str] = []
     if facts:
         lines.append("Facts:")
@@ -356,6 +367,8 @@ def _recall(args: dict[str, Any], store: MemoryStore) -> str:
     if obs:
         lines.append("Observations:")
         lines.extend(_format_observations(obs))
+    if more:
+        lines.append(f"More entries available: continue with offset={offset + limit}.")
     return "\n".join(lines)
 
 
@@ -364,8 +377,13 @@ def _search(args: dict[str, Any], store: MemoryStore) -> str:
     if not isinstance(query, str) or not query:
         raise ValueError("`query` is required and must be a non-empty string.")
     limit = _coerce_limit(args.get("limit"), 50)
-    facts, obs = store.search_memory(query, limit=limit)
+    offset = _coerce_offset(args.get("offset"))
+    facts, obs = store.search_memory(query, limit=limit + 1, offset=offset)
+    more = max(len(facts), len(obs)) > limit
+    facts, obs = facts[:limit], obs[:limit]
     if not facts and not obs:
+        if offset:
+            return f"No more matches for '{query}' at offset {offset}."
         return f"No matches found for '{query}'."
     lines: list[str] = []
     if facts:
@@ -374,6 +392,8 @@ def _search(args: dict[str, Any], store: MemoryStore) -> str:
     if obs:
         lines.append(f"Matching Observations ({len(obs)}):")
         lines.extend(_format_observations(obs))
+    if more:
+        lines.append(f"More matches available: continue with offset={offset + limit}.")
     return "\n".join(lines)
 
 
@@ -439,12 +459,22 @@ def _read_file(args: dict[str, Any], store: MemoryStore) -> str:
     raw = args.get("path")
     if not isinstance(raw, str) or not raw:
         raise ValueError("`path` is required and must be a non-empty string.")
+    offset = _coerce_offset(args.get("offset"))
     resolved = _resolve_and_validate_path(raw)
     with resolved.open(encoding="utf-8", errors="replace") as fh:
-        text = fh.read(MAX_FILE_READ_CHARS + 1)
-    if len(text) > MAX_FILE_READ_CHARS:
-        text = text[:MAX_FILE_READ_CHARS] + "\n... [truncated]"
-    return text
+        text = fh.read(_READ_SCAN_CHARS + _READ_SCAN_MARGIN)
+    # Redact before slicing: a page starting inside a secret would hide its shape from
+    # the redaction in safe_call. Offsets therefore count characters of the redacted text.
+    text = redact_secrets(text)[:_READ_SCAN_CHARS]
+    if offset and offset >= len(text):
+        raise ValueError(f"`offset` {offset} is past the last readable character ({len(text)}).")
+    end = offset + MAX_FILE_READ_CHARS
+    page = text[offset:end]
+    if end < len(text):
+        page += f"\n... [truncated] Continue with offset={end}."
+    elif len(text) == _READ_SCAN_CHARS:
+        page += "\n... [truncated] The rest is out of reach; use grep_search to find text in it."
+    return page
 
 
 _SENSITIVE_WRITE_DIRS: frozenset[str] = frozenset(
@@ -2408,7 +2438,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "List facts and observations currently stored in this persona's SakThai "
             "memory (this agent's own shard, not the whole family—use family_recall "
             "to span every persona). Use to check what is already known before asking "
-            "the user or answering a question that depends on prior context."
+            "the user or answering a question that depends on prior context. Long results "
+            "say which offset to continue from."
         ),
         input_schema={
             "type": "object",
@@ -2421,6 +2452,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "description": "Maximum entries per section.",
                     "default": 20,
                 },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entries to skip per section; use the value given when more are available.",
+                    "default": 0,
+                },
             },
         },
         handler=_recall,
@@ -2432,7 +2469,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
             "Search this persona's SakThai facts and observations for matching substrings "
             "(this agent's own shard, not the whole family—use family_search to span "
             "every persona). Use when you need specific entries about a topic rather than "
-            "a broad recall of everything."
+            "a broad recall of everything. Long results say which offset to continue from."
         ),
         input_schema={
             "type": "object",
@@ -2445,6 +2482,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum entries per section.",
                     "default": 50,
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entries to skip per section; use the value given when more are available.",
+                    "default": 0,
                 },
             },
             "required": ["query"],
@@ -2498,7 +2541,8 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
     Tool(
         name="read_file",
         description=(
-            "Read a local text file from disk. Output is truncated at 20,000 characters. "
+            "Read a local text file from disk, up to 20,000 characters per call. Longer files "
+            "end with the offset to continue from. "
             "Use for source files, notes, or configs the user references."
         ),
         input_schema={
@@ -2508,6 +2552,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 "path": {
                     "type": "string",
                     "description": "Absolute or working-directory-relative path.",
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Characters to skip; use the value given when output is truncated.",
+                    "default": 0,
                 },
             },
             "required": ["path"],
