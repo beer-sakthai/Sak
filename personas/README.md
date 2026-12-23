@@ -4,7 +4,7 @@ Six core agent personas — **sakthai**, **sakking**, **saksee**, **saksit**,
 **saktan**, and **sakjules** — each formerly had its own `*-skills`
 repository.
 
-Today, they collectively host **460 specialized skills** in their overlays
+Today, they collectively host **461 specialized skills** in their overlays
 (counted as skill directories and files on disk — see the per-persona counts in the
 layout below), plus 24 shared skills in `personas/shared/skills/`. Most of that content
 lives directly within each persona's own `skills/` folder (its overlay); a
@@ -23,7 +23,7 @@ flowchart TD
     User([User / System / CLI]) --> Router[SakThai Router & Lead]
 
     subgraph SixPersonas ["House of Sak — The Six Personas"]
-        SakThai["SakThai (Lead)<br/>174 Skills · ML/Research/HF"]
+        SakThai["SakThai (Lead)<br/>175 Skills · ML/Research/HF"]
         SakKing["SakKing (Runner)<br/>64 Skills · Code/TDD/Quorum"]
         SakSee["SakSee (Web Specialist)<br/>98 Skills · DOM/Playwright/Reaper"]
         SakSit["SakSit (Content Creator)<br/>50 Skills · Editorial/Multimodal"]
@@ -53,7 +53,7 @@ flowchart TD
 
 ```text
 personas/
-├── sakthai/            # Main Lead — HF master, ML, code, research (174 skills)
+├── sakthai/            # Main Lead — HF master, ML, code, research (175 skills)
 │   ├── SOUL.md         # Identity, charge system (v6), self-evaluation (v9)
 │   ├── PLAN.md         # Task decomposition & routing protocol (v7)
 │   ├── CYCLE.md        # 6-stage growth cycle & v9 self-eval rubric
@@ -61,7 +61,7 @@ personas/
 │   ├── HANDOFF.md      # Cross-persona handoff contract
 │   ├── BACKPACK.md     # Domain toolbelt & skills inventory
 │   ├── config/         # Persona config (config.yaml, workspace.yaml, mcp.json, …)
-│   ├── skills/         # Contains the 174 skills mapped to SakThai
+│   ├── skills/         # Contains the 175 skills mapped to SakThai
 │   ├── evolution/      # Persona-owned self-evolution pipeline (DSPy + GEPA)
 │   └── evolve_agent.sh # Persona self-evolution runner
 ├── sakking/            # Contains the 64 skills mapped to SakKing + self-evolution

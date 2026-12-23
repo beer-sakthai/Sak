@@ -84,6 +84,14 @@ cd apps/sak_agent_dashboard && npm ci && npm test
 - Never rewrite `PLAN.md` wholesale — targeted chunk replacements only, then re-read the file to confirm the surroundings survived.
 - A terse approval (`process`, `go`, `do it`, `run`) after a plan summary approves the queued plan steps.
 
+## Artifacts land on Hugging Face
+
+- Anything produced for the SakThai family — notebooks, eval scripts, benchmark payloads, card-maintenance records — is published to the Hub. A local-only artifact is unfinished work.
+- Where it goes: eval notebooks and scorers beside their siblings in `Nanthasit/sakthai-bench-v2`; benchmark payloads in `Nanthasit/eval_results/<run-dir>/`; card-maintenance records in `Nanthasit/hub-maintenance/logs/`.
+- Publish, then verify: re-download the file from `resolve/main` and compare bytes. A push that was not verified did not happen.
+- Never let a secret ride along — `HF_TOKEN` goes in `os.environ` or a secret store, never in an uploaded file, and never in a variable whose name looks like a token (the upload scanner rejects that pattern).
+- The full procedure lives in the `SakThai-hf-artifact-publishing` skill.
+
 ## Git and PR protocol
 
 - Branch from `main`. Never push directly to `main`. Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`).
