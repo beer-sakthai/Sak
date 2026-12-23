@@ -1103,7 +1103,7 @@ def test_list_calendar_events_asks_only_for_upcoming_events(
     assert url.path == "/me/calendarView"
     assert before <= start <= datetime.now(UTC)
     assert end - start == timedelta(days=30)
-    assert query["$top"] == ["5"]
+    assert query["$top"] == ["6"]  # one extra, to tell whether more follow
 
 
 def test_create_calendar_event_requires_fields(store) -> None:
@@ -2124,3 +2124,55 @@ def test_family_tools_page_through_every_entry(name: str, args: dict, store: Mem
     seen = _read_all_pages(name, {**args, "limit": 3}, store, r"item-\w+-\w+")
     expected = [f"item-{p}-{i}" for p in ("sakking", "saksee") for i in (0, 1, 2, 3, "obs")]
     assert sorted(seen) == sorted(expected)
+
+
+@pytest.mark.parametrize("name", ["read_outlook_mail", "list_calendar_events"])
+def test_outlook_tools_page_through_every_result(
+    name: str, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """Graph may return short or empty pages, so the count alone cannot say "that is all"."""
+    pages = [["item-0", "item-1"], [], ["item-2", "item-3"], ["item-4"]]
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        n = int(path.removeprefix("/next/")) if path.startswith("/next/") else 0
+        body: dict[str, object] = {"value": [{"subject": s} for s in pages[n]]}
+        if n + 1 < len(pages):
+            body["@odata.nextLink"] = f"{_tools_mod._GRAPH_API_BASE}/next/{n + 1}"
+        return body
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    seen = _read_all_pages(name, {"limit": 2}, store, r"item-\d")
+    assert seen == [f"item-{i}" for i in range(5)]
+
+
+@pytest.mark.parametrize(
+    "link",
+    ["https://evil.example/v1.0/me", "https://graph.microsoft.com.evil.example/v1.0/me"],
+)
+def test_outlook_paging_never_sends_the_token_elsewhere(
+    link: str, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    calls: list[str] = []
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        return {"value": [], "@odata.nextLink": link}
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    assert "outside its own API" in _failed_call("read_outlook_mail", {}, store)
+    assert len(calls) == 1
+
+
+def test_outlook_paging_depth_is_bounded(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    calls: list[str] = []
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        return {"value": [{}], "@odata.nextLink": f"{_tools_mod._GRAPH_API_BASE}/next"}
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    out = _failed_call("list_calendar_events", {"offset": 10**9}, store)
+    assert "too deep" in out
+    assert len(calls) == _tools_mod._GRAPH_MAX_PAGES

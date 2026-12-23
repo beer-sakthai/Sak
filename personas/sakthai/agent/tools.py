@@ -1194,6 +1194,32 @@ def _graph_request(method: str, path: str, *, json_body: dict[str, Any] | None =
     return json.loads(raw) if raw else None
 
 
+_GRAPH_PAGE_SIZE = 200
+_GRAPH_MAX_PAGES = 25  # bounds how deep an offset can make one call read
+
+
+def _graph_page(path: str, offset: int, limit: int) -> tuple[list[dict[str, Any]], bool]:
+    """Return ``limit`` items of a Graph collection from ``offset``, and whether more follow.
+
+    Reads from the start along ``@odata.nextLink``. Graph's own ``$skip`` counts items it
+    does not return, so building one from ``offset`` could repeat or miss messages.
+    """
+    wanted = offset + limit + 1  # one extra: is there more?
+    next_path = f"{path}&$top={min(wanted, _GRAPH_PAGE_SIZE)}"
+    items: list[dict[str, Any]] = []
+    for _ in range(_GRAPH_MAX_PAGES):
+        result = _graph_request("GET", next_path) or {}
+        items.extend(result.get("value", []))
+        link = result.get("@odata.nextLink")
+        if not link or len(items) >= wanted:
+            return _page(items, offset, limit)
+        # The request carries the access token, so it must not follow a link elsewhere.
+        if not str(link).startswith(f"{_GRAPH_API_BASE}/"):
+            raise RuntimeError("Microsoft Graph returned a next page outside its own API.")
+        next_path = str(link).removeprefix(_GRAPH_API_BASE)
+    raise RuntimeError(f"`offset` {offset} is too deep to read from Microsoft Graph.")
+
+
 def _graph_safe(action_desc: str, fn: Callable[[], str]) -> str:
     """Run a Graph handler body, giving network and API errors a readable message.
 
@@ -1246,16 +1272,17 @@ def _send_outlook_mail(args: dict[str, Any], store: MemoryStore) -> str:
 
 def _read_outlook_mail(args: dict[str, Any], store: MemoryStore) -> str:
     limit = _coerce_limit(args.get("limit"), 10)
+    offset = _coerce_offset(args.get("offset"))
 
     def _do() -> str:
-        result = _graph_request(
-            "GET",
-            f"/me/mailFolders/inbox/messages?$top={limit}&$select="
-            "subject,from,receivedDateTime,bodyPreview",
+        messages, more = _graph_page(
+            "/me/mailFolders/inbox/messages?$orderby=receivedDateTime%20desc"
+            "&$select=subject,from,receivedDateTime,bodyPreview",
+            offset,
+            limit,
         )
-        messages = (result or {}).get("value", [])
         if not messages:
-            return "No messages found."
+            return f"No more messages at offset {offset}." if offset else "No messages found."
         lines = ["Recent inbox messages:"]
         for m in messages:
             sender = (m.get("from") or {}).get("emailAddress", {}).get("address", "unknown")
@@ -1263,6 +1290,8 @@ def _read_outlook_mail(args: dict[str, Any], store: MemoryStore) -> str:
                 f"  [{m.get('receivedDateTime', '')}] {sender} — "
                 f"{m.get('subject', '(no subject)')}: {m.get('bodyPreview', '')}"
             )
+        if more:
+            lines.append(f"More messages available: continue with offset={offset + limit}.")
         return "\n".join(lines)
 
     return _graph_safe("reading inbox", _do)
@@ -1273,6 +1302,7 @@ _CALENDAR_WINDOW_DAYS = 30
 
 def _list_calendar_events(args: dict[str, Any], store: MemoryStore) -> str:
     limit = _coerce_limit(args.get("limit"), 10)
+    offset = _coerce_offset(args.get("offset"))
     now = datetime.now(UTC)
     window_start, window_end = (
         moment.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1280,21 +1310,23 @@ def _list_calendar_events(args: dict[str, Any], store: MemoryStore) -> str:
     )
 
     def _do() -> str:
-        result = _graph_request(
-            "GET",
+        events, more = _graph_page(
             # calendarView, not /me/events: it filters by date and expands recurring events.
-            f"/me/calendarView?startDateTime={window_start}&endDateTime={window_end}&$top={limit}"
+            f"/me/calendarView?startDateTime={window_start}&endDateTime={window_end}"
             "&$orderby=start%2FdateTime&$select=subject,start,end,location",
+            offset,
+            limit,
         )
-        events = (result or {}).get("value", [])
         if not events:
-            return "No upcoming events found."
+            return f"No more events at offset {offset}." if offset else "No upcoming events found."
         lines = ["Upcoming calendar events:"]
         for e in events:
             start = (e.get("start") or {}).get("dateTime", "")
             location = (e.get("location") or {}).get("displayName", "")
             suffix = f" @ {location}" if location else ""
             lines.append(f"  [{start}] {e.get('subject', '(no subject)')}{suffix}")
+        if more:
+            lines.append(f"More events available: continue with offset={offset + limit}.")
         return "\n".join(lines)
 
     return _graph_safe("listing calendar events", _do)
@@ -2847,6 +2879,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "description": "Maximum messages to return.",
                     "default": 10,
                 },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Results to skip; use the value given when more are available.",
+                    "default": 0,
+                },
             },
         },
         handler=_read_outlook_mail,
@@ -2869,6 +2907,12 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                     "maximum": _RECALL_LIMIT_MAX,
                     "description": "Maximum events to return.",
                     "default": 10,
+                },
+                "offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Results to skip; use the value given when more are available.",
+                    "default": 0,
                 },
             },
         },
