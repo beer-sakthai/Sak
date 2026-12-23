@@ -1,6 +1,6 @@
 version: 2.1
 
-# Mirrors the GitHub Actions gates: pytest with the 98% coverage floor,
+# Mirrors the GitHub Actions gates: pytest with the 99.8% coverage floor,
 # Ruff check/format, and Bandit. Python range is >=3.11,<3.13.
 #
 # The pytest suite runs directly over tests/ (same scope as ci.yml). Smarter

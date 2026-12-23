@@ -89,8 +89,8 @@ skip_covered = false
 # the two in step when changing either.
 fail_under = 99.8
 # The fail-under check rounds the total to this many decimals before comparing.
-# At 0, 97.5% rounds to 98 and passes; at 2, 97.9996% still does. At 4, every
-# total below 98% fails while the suite has under 80,000 statements+branches
+# At 0, 99.5% rounds to 100 and passes; at 2, 99.7996% rounds to 99.80 and passes. At 4, every
+# total below 99.8% fails while the suite has under 80,000 statements+branches
 # (25,062 on 2026-12-03).
 precision = 4
 

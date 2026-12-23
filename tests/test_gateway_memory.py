@@ -629,3 +629,10 @@ def test_delete_fact_rejects_private_web_auth_fact(tmp_path: Any) -> None:
         preserved = store.get_fact(secret_id)
         assert preserved is not None
         assert preserved.kind == PRIVATE_FACT_KIND
+
+
+@pytest.mark.parametrize("num_requests", [0, -5])
+def test_gateway_benchmark_always_has_a_latency_to_report(num_requests: int) -> None:
+    result = run_gateway_benchmark(num_requests=num_requests, concurrency=1)
+    assert result["requests"] == 1
+    assert result["latency_ms"]["p99"] >= 0

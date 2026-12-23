@@ -1031,3 +1031,26 @@ def test_snapshot_to_csv_preserves_non_list_tags() -> None:
         }
     )
     assert "prejoined" in csv_text
+
+
+@pytest.mark.parametrize(
+    ("offset", "day"),
+    [
+        (-1, None),
+        (0, None),
+        (1, 0),
+        (86400, 0),
+        (86401, 1),
+        (30 * 86400, 29),
+        (30 * 86400 + 1, None),
+    ],
+)
+def test_dashboard_growth_bins_stay_in_range_at_day_boundaries(
+    store: MemoryStore, offset: int, day: int | None
+) -> None:
+    """The query's date range alone keeps every bin inside the 30-day list."""
+    start = 1_700_000_000
+    fid = store.add_fact("boundary")
+    store._conn.execute("UPDATE facts SET created_at = ? WHERE id = ?", (start + offset, fid))
+    bins = store.get_dashboard_aggregates("facts", 100, start, start)["bins"]
+    assert bins == [int(i == day) for i in range(30)]
