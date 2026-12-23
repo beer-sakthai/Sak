@@ -818,6 +818,25 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_security_audit_injection.py::test_a_delegated_run_belongs_to_the_chat_that_asked`,
   `tests/test_ci_consolidation_guards.py::test_issue_comment_workflows_are_allowlisted`.
 
+### 31. Option spellings hid commands from the shell guardrail
+
+- **Was:** `agent/guardrails.py` recognized only the plainest form of an option.
+  `bash -c 'rm -rf .'` was blocked, but `bash -ce`, `bash -o pipefail -c`,
+  `fish --command=`, `make --file=evil.mk`, `make -sf evil.mk` and `env -S` were
+  not. Only the last `make -f` file was scanned, and `env -u X python3 <<E` hid
+  the heredoc's reader.
+- **Fix:** `_shell_scripts()`, `_env_command()` and `_read_value_options()` parse
+  options as each program does: clusters, attached values, `--`, abbreviated
+  long options and repeated `-f`/`-C`.
+- **Prevention:** find an option by parsing the arguments in order from the
+  program name, never by comparing single tokens with a list of spellings.
+- **Also:** `make --eval` text is scanned like a makefile, and recipes on the
+  rule line (`all: ; cmd`) are scanned like tab-indented ones.
+- **Not covered:** commands a makefile runs through `$(shell ...)`, `!=`,
+  `include`, `.RECIPEPREFIX` or a variable (`$(CMD)`). The scan reads makefile
+  text and does not evaluate it.
+- **Regression tests:** `tests/test_guardrails_option_forms.py`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |

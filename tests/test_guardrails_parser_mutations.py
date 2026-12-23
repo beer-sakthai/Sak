@@ -345,7 +345,7 @@ class TestTokensInvokeInterpreterMutations:
             (["/usr/bin/env", "FOO=1", "/usr/bin/python3.12", "-c", "1"], True),
             (["env", "FOO=1", "BAR=2", "python"], True),
             (["env", "-i", "FOO=1", "python"], True),
-            (["env", "A=1", "-x=1", "python"], False),  # '-' stops env assignment scan
+            (["env", "A=1", "-x=1", "python"], True),  # env takes any leading X=Y as an assignment
             (["env", "FOO=1"], False),
             # Wrapper flags, '--', and _WRAPPER_ARG_FLAGS
             (["sudo", "--", "python"], True),
