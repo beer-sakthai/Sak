@@ -692,7 +692,8 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 ### 53. Guardrail Mutation Survivors (2026-12-23)
 
 - [x] 2026-12-23 **Step 1: test the guardrail decisions** — add the six guardrail test files the mutation job left out, and test the allow/deny decisions that survivors in `agent/guardrails.py` show are unchecked.
-- [ ] **Step 2: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
+- [x] 2026-12-23 **Step 2: stop the drift** — two full runs differed by up to 3 mutants per module. Count "suspicious" mutants as undetected and run Hypothesis with fixed examples.
+- [ ] **Step 3: lower the baseline** — record the new counts in `scripts/mutation_baseline.json` after a full run.
 
 ## 📋 Sub-Plans
 

@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 _RESULT_LINE = re.compile(r"^\s*(?P<module>[\w.]+)\.x\S*__mutmut_\d+: (?P<status>.+?)\s*$")
-_UNDETECTED = ("survived", "no tests")
+# "suspicious" is an exit code mutmut does not recognise, so it is not proof of a kill.
+_UNDETECTED = ("survived", "no tests", "suspicious")
 
 _COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 
@@ -193,7 +194,7 @@ def evaluate_results(
         print(f"mutation run is incomplete: {unchecked} mutant(s) not checked", file=sys.stderr)
         return 1
     # If mutmut changes its output format, parsing nothing must not read as "no survivors".
-    expected = int(stats.get("survived", 0)) + int(stats.get("no_tests", 0))
+    expected = sum(int(stats.get(key, 0)) for key in ("survived", "no_tests", "suspicious"))
     if sum(undetected.values()) != expected:
         print(
             f"parsed {sum(undetected.values())} undetected mutant(s) but mutmut reports {expected}",
@@ -309,7 +310,9 @@ def main(argv: list[str] | None = None) -> int:
         cmd = [sys.executable, "-m", "mutmut", "run"]
         if args.max_children is not None:
             cmd.extend(["--max-children", str(args.max_children)])
-        run_proc = subprocess.run(cmd, cwd=stage_dir, check=False)
+        # Under CI, Hypothesis uses fixed examples. Random ones make the counts drift between
+        # runs, and a baseline recorded locally would not match the weekly job.
+        run_proc = subprocess.run(cmd, cwd=stage_dir, check=False, env={**os.environ, "CI": "true"})
         _export_results(stage_dir, mutants_out_dir, print_stdout=True)
         if run_proc.returncode != 0:
             return run_proc.returncode
