@@ -699,6 +699,7 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 
 - [x] 2026-12-23 **Step 1: parse options as `bash`, `make` and `env` do** — block `bash -ce`, `make --file=`, `env -S` and similar forms that skipped the shell guardrail, with a regression test for each.
 - [x] 2026-12-23 **Step 2: scan more makefile text** — check `make --eval` strings and recipes on the rule line (`all: ; cmd`).
+- [x] 2026-12-23 **Step 3: test the new parsers** — the new code raised undetected mutants to 260 against a baseline of 236; add tests that bring it to about 210.
 
 ## 📋 Sub-Plans
 

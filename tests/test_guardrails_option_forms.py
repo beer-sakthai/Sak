@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sakthai.agent import guardrails as g
-from sakthai.agent.guardrails import DEFAULT_POLICY, GuardrailAction
+from sakthai.agent.guardrails import DEFAULT_POLICY, GuardrailAction, GuardrailResult
 from sakthai.agent.tools import Tool
 from sakthai.memory.store import MemoryStore
 
@@ -249,3 +249,152 @@ def test_eval_is_checked_alongside_a_makefile() -> None:
     assert _decide("make -f evil.mk --eval='all: ; echo hi'") is DENY
     assert _decide("make --eval='all: ; make -f evil.mk'") is DENY
     assert _decide("make -C a --eval='all: ; make -C b'") is DENY
+
+
+@pytest.mark.parametrize(
+    "recipe",
+    [
+        "make -C b",
+        "bash -ce 'make -C b'",
+        "env -u X make -C b",
+        "env -S 'make -C b'",
+        "eval make -C b",
+        "exec 'make -C b'",
+        "exec make -C b",
+        "echo $(make -C b)",
+        "sudo make -C b",
+        "find . -exec make -C b ;",
+    ],
+)
+def test_wrapped_make_resolves_from_the_makefile_directory(project: Path, recipe: str) -> None:
+    """``make -C b`` run from ``a`` reads ``a/b/Makefile``, whatever wraps the inner make."""
+    (project / "a" / "Makefile").write_text(f"all:\n\t{recipe}\n", encoding="utf-8")
+    assert _decide("make -C a") is DENY
+
+
+@pytest.mark.parametrize(
+    "command", ["env -S 'rm {}'", "env bash -c 'rm {}'", "eval 'rm {}'", "exec 'rm {}'"]
+)
+def test_find_placeholder_is_tracked_through_wrappers(command: str) -> None:
+    assert _decide(f"find /etc -exec {command} ;") is DENY
+    assert _decide(f"find docs -exec {command.replace('rm', 'echo')} ;") is ALLOW
+
+
+def test_only_the_makefile_that_make_picks_is_read(project: Path) -> None:
+    (project / "GNUmakefile").write_text("all:\n\techo hi\n", encoding="utf-8")
+    (project / "Makefile").write_text("all:\n\trm -rf .\n", encoding="utf-8")
+    assert _decide("make") is ALLOW
+
+
+def test_refusals_name_the_cause() -> None:
+    malformed = g._check_command_string("""env -S "a 'b" """)
+    assert malformed.reason == "Malformed shell command."
+    assert "directory '../x' blocked" in (g._check_command_string("make -C ../x").reason or "")
+
+
+@pytest.mark.parametrize(
+    ("args", "found", "operand"),
+    [
+        (["-", "x"], [], 0),
+        (["x", "-f", "y"], [], 0),
+        (["--", "-f", "y"], [], 1),
+        (["--unknown", "x"], [], 1),
+        (["--unknown=x"], [], 1),
+        (["-z", "x"], [], 1),
+        (["-zf", "x", "y"], [("-f", "x", 2)], 2),
+        (["-fx", "--fi=y"], [("-f", "x", 1), ("--file", "y", 2)], 2),
+        (["--file=", "y"], [("--file", "", 1)], 1),
+        (["-f"], [], 1),
+    ],
+)
+def test_read_value_options(
+    args: list[str], found: list[tuple[str, str, int]], operand: int
+) -> None:
+    assert g._read_value_options(args, ("f", ("--file",))) == (found, operand)
+
+
+@pytest.mark.parametrize(
+    ("args", "scripts"),
+    [
+        (["-c", "--", "-x"], ["-x"]),
+        (["-c", "-", "-x"], ["-x"]),
+        (["-c", "Xa"], ["Xa"]),
+        (["-c", "-Xnorc", "a", "b"], ["b"]),  # a cluster whose 'o' takes "a"
+        (["-c", "-norc", "a", "b"], ["a"]),
+        (["-x", "a"], []),
+    ],
+)
+def test_shell_scripts(args: list[str], scripts: list[str]) -> None:
+    assert g._shell_scripts("bash", args) == scripts
+
+
+@pytest.mark.parametrize(
+    ("args", "command"),
+    [
+        (["-i", "-u", "X", "-", "ls"], ["ls"]),
+        (["-", "A=1", "ls", "B=2"], ["ls", "B=2"]),
+        (["-u", "X", "-S", "-i A=1 ls -l", "x"], ["ls", "-l", "x"]),
+    ],
+)
+def test_env_command(args: list[str], command: list[str]) -> None:
+    assert g._env_command(args) == command
+
+
+@pytest.mark.parametrize(
+    ("text", "recipes"),
+    [
+        ("all: ; a; b", ["a; b"]),
+        ("all: ; a \\\n b", ["a   b"]),
+        ("all: ; ab\\", ["ab"]),
+        ("all: # a $(x) # ; c", []),
+        ("all: # $x ; c", []),
+        ("all: ; Xa", ["Xa"]),
+        ("all:\n\t@-+ Xa\n\t\n\tb", ["Xa", "b"]),
+    ],
+)
+def test_makefile_recipes(text: str, recipes: list[str]) -> None:
+    assert g._makefile_recipes(text) == recipes
+
+
+def test_harmless_make_returns_a_plain_allow() -> None:
+    context = {"context_sensitive": False, "checked_makefiles": None}
+    allowed = GuardrailResult(ALLOW)
+    assert g._check_make_invocation(["make"], 0, current_make_dir=".", **context) == allowed
+    assert g._check_makefile_text("all: ; a", make_dir=".", **context) == allowed
+    assert g._check_makefile("missing.mk", make_dir=".", **context) == allowed
+    already = {str(Path("evil.mk").absolute())}
+    assert (
+        g._check_makefile(
+            "evil.mk", make_dir=".", context_sensitive=False, checked_makefiles=already
+        )
+        == allowed
+    )
+
+
+@pytest.mark.parametrize(
+    ("stage", "group"),
+    [("X(", None), ("{X", None), ("(X)", ("X", 1)), ("! (a)", ("a", 3)), ("a", None)],
+)
+def test_unwrap_shell_group(stage: str, group: tuple[str, int] | None) -> None:
+    assert g._unwrap_shell_group(stage) == group
+
+
+def test_split_unquoted_pipes_offsets() -> None:
+    assert g._split_unquoted_pipes("X|") == [(0, 1), (2, 2)]
+    assert g._split_unquoted_pipes("'|'|a") == [(0, 3), (4, 5)]
+
+
+@pytest.mark.parametrize(
+    ("line", "pos", "expected"),
+    [("a;b", 2, ("b", 0)), ("a;b", 0, ("a", 0)), ("a;", 2, ("a;", 2)), ("ab;c", 1, ("ab", 1))],
+)
+def test_extract_pipeline_for_span(line: str, pos: int, expected: tuple[str, int]) -> None:
+    assert g._extract_pipeline_for_span(line, pos) == expected
+
+
+def test_scanner_edges() -> None:
+    assert g._is_unquoted_at("X", 1)
+    assert g._strip_shell_comment("X;#|") == "X;"
+    assert g._scan_shell_structure("|>") == ([">"], [])
+    assert not g._is_sensitive_path("/X")
+    assert not g._is_sensitive_path("@@*")
