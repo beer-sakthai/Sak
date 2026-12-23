@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -26,7 +27,7 @@ from sakthai.agent.tools import (
     _path_under_any_root,
     tool_by_name,
 )
-from sakthai.config import sessions_dir
+from sakthai.config import persona_memory_db_path, sessions_dir
 from sakthai.memory.store import MemoryStore
 
 
@@ -561,8 +562,57 @@ def test_read_file_truncates_large_file(
     out = tool_by_name("read_file").handler({"path": "big.txt"}, store)
     assert "[truncated]" in out
     # The content portion before the truncation marker must not exceed the cap.
-    content_part = out.replace("\n... [truncated]", "")
-    assert len(content_part) <= _tools_mod.MAX_FILE_READ_CHARS
+    content_part, _, note = out.partition("\n... [truncated]")
+    assert len(content_part) == _tools_mod.MAX_FILE_READ_CHARS
+    assert note == f" Continue with offset={_tools_mod.MAX_FILE_READ_CHARS}."
+
+
+def test_read_file_pages_cover_the_whole_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(_tools_mod, "MAX_FILE_READ_CHARS", 10)
+    text = "line one\nline two\nline 3!!\nab"
+    (tmp_path / "f.txt").write_text(text, encoding="utf-8")
+    read = tool_by_name("read_file").handler
+
+    pages, offset = [], 0
+    while True:
+        page, cut, note = read({"path": "f.txt", "offset": offset}, store).partition(
+            "\n... [truncated] Continue with offset="
+        )
+        pages.append(page)
+        if not cut:
+            break
+        offset = int(note.rstrip("."))
+    assert "".join(pages) == text
+    assert len(pages) == 3
+
+    out = _failed_call("read_file", {"path": "f.txt", "offset": len(text)}, store)
+    assert "past the last readable character" in out
+
+
+def test_read_file_offset_cannot_split_a_secret_past_redaction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    """Starting inside a token hides its prefix, so output redaction alone misses the rest."""
+    monkeypatch.chdir(tmp_path)
+    tail = "Zz9" * 12
+    (tmp_path / "f.txt").write_text(f"key hf_{tail} end", encoding="utf-8")
+    for offset in range(1, 15):
+        out, _ = tool_by_name("read_file").safe_call({"path": "f.txt", "offset": offset}, store)
+        assert "Zz9" not in out
+
+
+def test_read_file_says_when_the_rest_is_out_of_reach(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(_tools_mod, "_READ_SCAN_CHARS", 50)
+    (tmp_path / "f.txt").write_text("x" * 60, encoding="utf-8")
+    out = tool_by_name("read_file").handler({"path": "f.txt"}, store)
+    assert out.startswith("x" * 50 + "\n... [truncated]")
+    assert "use grep_search" in out
 
 
 def test_read_file_sakthai_read_allow(
@@ -1053,7 +1103,7 @@ def test_list_calendar_events_asks_only_for_upcoming_events(
     assert url.path == "/me/calendarView"
     assert before <= start <= datetime.now(UTC)
     assert end - start == timedelta(days=30)
-    assert query["$top"] == ["5"]
+    assert query["$top"] == ["6"]  # one extra, to tell whether more follow
 
 
 def test_create_calendar_event_requires_fields(store) -> None:
@@ -1987,3 +2037,142 @@ def test_edit_and_write_accept_blank_text(
     assert "at least 1 character" in _failed_call(
         "edit_file", {"path": "f.txt", "old_text": "", "new_text": "x"}, store
     )
+
+
+@pytest.mark.parametrize(("name", "args"), [("recall", {}), ("search", {"query": "item"})])
+def test_memory_tools_page_through_every_entry(name: str, args: dict, store: MemoryStore) -> None:
+    """Entries written in the same second must neither repeat nor go missing."""
+    for i in range(7):
+        store.add_fact(f"item-fact-{i}")
+    for i in range(4):
+        store.add_observation(f"item-obs-{i}")
+    call = tool_by_name(name).handler
+
+    seen: list[str] = []
+    for offset in (0, 3, 6):
+        out = call({**args, "limit": 3, "offset": offset}, store)
+        seen += re.findall(r"item-\w+-\d", out)
+        assert (f"continue with offset={offset + 3}." in out) == (offset < 6)
+    assert sorted(seen) == sorted(
+        [f"item-fact-{i}" for i in range(7)] + [f"item-obs-{i}" for i in range(4)]
+    )
+    assert call({**args, "limit": 3, "offset": 9}, store).startswith("No more ")
+    # Exactly one full page is not "more"
+    assert "continue with" not in call({**args, "limit": 7}, store)
+
+
+def _read_all_pages(name: str, args: dict, store: MemoryStore, found: str) -> list[str]:
+    """Follow the offsets a tool gives until it stops, collecting ``found`` on each page."""
+    seen: list[str] = []
+    offset = 0
+    for _ in range(50):
+        out, is_error = tool_by_name(name).safe_call({**args, "offset": offset}, store)
+        assert not is_error, out
+        seen += re.findall(found, out)
+        more = re.search(r"continue with offset=(\d+)\.$", out)
+        if more is None:
+            past_end = tool_by_name(name).handler({**args, "offset": 10_000}, store)
+            assert past_end.startswith("No more ")
+            return seen
+        assert int(more[1]) > offset
+        offset = int(more[1])
+    raise AssertionError("paging never ended")
+
+
+def test_file_searches_page_through_every_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    for i in range(4):
+        (tmp_path / f"f{i}.txt").write_text(f"hit-{i}a\nno\nhit-{i}b\n", encoding="utf-8")
+    hits = [f"hit-{i}{c}" for i in range(4) for c in "ab"]
+    names = [f"f{i}.txt" for i in range(4)]
+
+    grep = {"pattern": "hit"}
+    assert _read_all_pages("grep_search", {**grep, "max_results": 3}, store, r"hit-\w+") == hits
+    glob = {"pattern": "*.txt", "max_results": 3}
+    assert _read_all_pages("glob_files", glob, store, r"f\d\.txt") == names
+
+    # Exactly one full page is complete, and is not marked "+"
+    assert "Matches (8):" in tool_by_name("grep_search").handler({**grep, "max_results": 8}, store)
+    # Output cut by size rather than count must not skip the matches left out
+    monkeypatch.setattr(_tools_mod, "MAX_FILE_READ_CHARS", 40)
+    assert _read_all_pages("grep_search", grep, store, r"hit-\w+") == hits
+
+
+def test_search_sessions_pages_through_every_match(sakthai_home: Path, store: MemoryStore) -> None:
+    sessions_dir().mkdir(parents=True, exist_ok=True)
+    for i in range(5):  # same timestamp: the order must still be fixed
+        record = {"task": f"needle {i}", "timestamp": 1.0, "memory_db": str(store.db_path)}
+        (sessions_dir() / f"s{i}.json").write_text(json.dumps(record), encoding="utf-8")
+    args = {"query": "needle", "limit": 2}
+    seen = _read_all_pages("search_sessions", args, store, r"(?m)^  (s\d)  ")
+    assert seen == ["s4", "s3", "s2", "s1", "s0"]
+
+
+@pytest.mark.parametrize(
+    ("name", "args"), [("family_recall", {}), ("family_search", {"query": "item"})]
+)
+def test_family_tools_page_through_every_entry(name: str, args: dict, store: MemoryStore) -> None:
+    for persona in ("sakking", "saksee"):
+        path = persona_memory_db_path(persona)
+        path.parent.mkdir(parents=True)
+        with MemoryStore(path) as shard:
+            for i in range(4):
+                shard.add_fact(f"item-{persona}-{i}")
+            shard.add_observation(f"item-{persona}-obs")
+    seen = _read_all_pages(name, {**args, "limit": 3}, store, r"item-\w+-\w+")
+    expected = [f"item-{p}-{i}" for p in ("sakking", "saksee") for i in (0, 1, 2, 3, "obs")]
+    assert sorted(seen) == sorted(expected)
+
+
+@pytest.mark.parametrize("name", ["read_outlook_mail", "list_calendar_events"])
+def test_outlook_tools_page_through_every_result(
+    name: str, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    """Graph may return short or empty pages, so the count alone cannot say "that is all"."""
+    pages = [["item-0", "item-1"], [], ["item-2", "item-3"], ["item-4"]]
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        n = int(path.removeprefix("/next/")) if path.startswith("/next/") else 0
+        body: dict[str, object] = {"value": [{"subject": s} for s in pages[n]]}
+        if n + 1 < len(pages):
+            body["@odata.nextLink"] = f"{_tools_mod._GRAPH_API_BASE}/next/{n + 1}"
+        return body
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    seen = _read_all_pages(name, {"limit": 2}, store, r"item-\d")
+    assert seen == [f"item-{i}" for i in range(5)]
+
+
+@pytest.mark.parametrize(
+    "link",
+    ["https://evil.example/v1.0/me", "https://graph.microsoft.com.evil.example/v1.0/me"],
+)
+def test_outlook_paging_never_sends_the_token_elsewhere(
+    link: str, monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    calls: list[str] = []
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        return {"value": [], "@odata.nextLink": link}
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    assert "outside its own API" in _failed_call("read_outlook_mail", {}, store)
+    assert len(calls) == 1
+
+
+def test_outlook_paging_depth_is_bounded(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    calls: list[str] = []
+
+    def _request(method: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        return {"value": [{}], "@odata.nextLink": f"{_tools_mod._GRAPH_API_BASE}/next"}
+
+    monkeypatch.setattr(_tools_mod, "_graph_request", _request)
+    out = _failed_call("list_calendar_events", {"offset": 10**9}, store)
+    assert "too deep" in out
+    assert len(calls) == _tools_mod._GRAPH_MAX_PAGES

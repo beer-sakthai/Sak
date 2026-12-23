@@ -93,7 +93,13 @@ def test_grep_search_skips_unreadable_and_truncates(
     monkeypatch.setattr(Path, "read_bytes", _read_bytes)
     monkeypatch.setattr(tools, "MAX_FILE_READ_CHARS", 120)
     out = tools._grep_search({"pattern": "needle", "path": str(tmp_path)}, _dummy_store())
-    assert out.endswith("... [truncated]")
+    assert out.startswith("Matches (1+):") and "b.txt" not in out
+    assert out.endswith("continue with offset=1.")
+    # One match is always shown, even when it alone is over the cap
+    out = tools._grep_search(
+        {"pattern": "needle", "path": str(tmp_path), "offset": 1}, _dummy_store()
+    )
+    assert out.startswith("Matches (1):") and "b.txt:1: needle" in out
 
 
 def test_glob_files_skips_outside_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

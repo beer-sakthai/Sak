@@ -96,9 +96,11 @@ class FamilyMemoryView:
 
     def list_facts(self, limit: int = 100, max_age_seconds: int | None = None) -> list[ShardedFact]:
         """Merge facts across shards, newest-first, deduped by (kind, key or value)."""
+        # Read every fact (negative: no limit). Limiting each shard before removing
+        # duplicates returned too few, and could keep an older copy.
         grouped: dict[tuple[str, str], ShardedFact] = {}
         for persona, store in self._stores.items():
-            for fact in store.list_facts(limit=limit, max_age_seconds=max_age_seconds):
+            for fact in store.list_facts(limit=-1, max_age_seconds=max_age_seconds):
                 gkey = (fact.kind, fact.key) if fact.key else (fact.kind, fact.value)
                 existing = grouped.get(gkey)
                 if existing is None or fact.updated_at > existing.fact.updated_at:
@@ -112,7 +114,7 @@ class FamilyMemoryView:
         """Merge observations across shards, deduped by exact summary, highest weight wins."""
         grouped: dict[str, ShardedObservation] = {}
         for persona, store in self._stores.items():
-            for obs in store.top_observations(limit=limit, max_age_seconds=max_age_seconds):
+            for obs in store.top_observations(limit=-1, max_age_seconds=max_age_seconds):
                 existing = grouped.get(obs.summary)
                 if existing is None or obs.weight > existing.observation.weight:
                     grouped[obs.summary] = ShardedObservation(obs, persona)

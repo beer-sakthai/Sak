@@ -98,5 +98,5 @@ def search_sessions(
                 )
             )
 
-    matches.sort(key=lambda m: m.timestamp or 0, reverse=True)
+    matches.sort(key=lambda m: (m.timestamp or 0, m.session_id), reverse=True)
     return matches[:limit]

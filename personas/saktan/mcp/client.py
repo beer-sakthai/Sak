@@ -556,6 +556,7 @@ class StdioMCPClient:
                     if isinstance(schema, dict)
                     else {"type": "object", "properties": {}},
                     handler=self._make_handler(remote_name),
+                    allow_blank=True,
                     # No operator allowlist for this server: ask before every call.
                     requires_confirmation=allowed_tools is None,
                 )
@@ -857,6 +858,7 @@ class RemoteMCPClient:
                     if isinstance(schema, dict)
                     else {"type": "object", "properties": {}},
                     handler=self._make_handler(remote_name),
+                    allow_blank=True,
                     # No operator allowlist for this server: ask before every call.
                     requires_confirmation=allowed_tools is None,
                 )
@@ -1011,6 +1013,7 @@ def mcp_tool_to_sakthai_tool(
         ),
         input_schema=schema,
         handler=handler,
+        allow_blank=True,
         requires_confirmation=requires_confirmation,
     )
 

@@ -103,7 +103,7 @@ All six agents share the same built-in tool registry (`BUILTIN_TOOLS` in
 | `recall` | List facts and observations currently in memory |
 | `search` | Substring search across stored facts and observations |
 | `forget` | Delete a fact by its integer ID |
-| `read_file` | Read a local text file within the allowed roots (output capped at 20,000 chars) |
+| `read_file` | Read a local text file within the allowed roots (20,000 chars per call, `offset` for the rest) |
 | `run_command` | Run a CLI command — **disabled unless `SAKTHAI_SHELL_ALLOW=1`** |
 | `send_telegram_message` | Send a Telegram message (needs `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`) |
 | `run_agent_loop` | Run a high-level task through a nested SakThai agent loop |
