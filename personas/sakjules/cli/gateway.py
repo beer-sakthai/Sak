@@ -117,7 +117,6 @@ def status_cmd(url: str, token: str | None, out: OutputContext) -> None:
     except Exception as exc:
         if out.json:
             out.error(f"Failed to reach Gateway at {clean_url}: {exc}", code="GATEWAY_UNREACHABLE")
-            return
         click.echo(f"❌ Failed to reach Gateway at {clean_url}: {exc}", err=True)
         sys.exit(1)
 
@@ -125,25 +124,26 @@ def status_cmd(url: str, token: str | None, out: OutputContext) -> None:
         if out.json:
             if out.legacy_json:
                 out.emit(data, exit_code=EXIT_ERROR)
-                return
-            out.error(
-                f"Gateway returned status {code}: {data}",
-                code="GATEWAY_ERROR",
-                details={"status_code": code, "response": data},
-            )
-            return
-        click.echo(f"❌ Gateway returned status {code}: {data}", err=True)
-        sys.exit(1)
+            else:
+                out.error(
+                    f"Gateway returned status {code}: {data}",
+                    code="GATEWAY_ERROR",
+                    details={"status_code": code, "response": data},
+                )
+        else:
+            click.echo(f"❌ Gateway returned status {code}: {data}", err=True)
+            sys.exit(1)
+    else:
 
-    def _render() -> None:
-        click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
-        click.echo(f"  Version:           {data.get('version')}")
-        click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
-        click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
-        click.echo(f"  Available Models:  {data.get('models_count')}")
-        click.echo(f"  Registered Tools:  {data.get('tools_count')}")
+        def _render() -> None:
+            click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
+            click.echo(f"  Version:           {data.get('version')}")
+            click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
+            click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
+            click.echo(f"  Available Models:  {data.get('models_count')}")
+            click.echo(f"  Registered Tools:  {data.get('tools_count')}")
 
-    out.emit(data, text_fn=_render)
+        out.emit(data, text_fn=_render)
 
 
 @gateway_cmd.command("models")
@@ -158,7 +158,6 @@ def models_cmd(url: str, token: str | None, out: OutputContext) -> None:
     except Exception as exc:
         if out.json:
             out.error(f"Error querying Gateway: {exc}", code="GATEWAY_UNREACHABLE")
-            return
         click.echo(f"❌ Error querying Gateway: {exc}", err=True)
         sys.exit(1)
 
@@ -166,27 +165,27 @@ def models_cmd(url: str, token: str | None, out: OutputContext) -> None:
         if out.json:
             if out.legacy_json:
                 out.emit(data, exit_code=EXIT_ERROR)
-                return
-            out.error(
-                f"Failed to retrieve models (status {code}): {data}",
-                code="GATEWAY_ERROR",
-                details={"status_code": code, "response": data},
-            )
-            return
-        click.echo(f"❌ Failed to retrieve models (status {code}): {data}", err=True)
-        sys.exit(1)
+            else:
+                out.error(
+                    f"Failed to retrieve models (status {code}): {data}",
+                    code="GATEWAY_ERROR",
+                    details={"status_code": code, "response": data},
+                )
+        else:
+            click.echo(f"❌ Failed to retrieve models (status {code}): {data}", err=True)
+            sys.exit(1)
+    else:
+        models_list = data["data"]
 
-    models_list = data["data"]
+        def _render() -> None:
+            click.echo(f"Models served by Gateway at {clean_url} ({len(models_list)}):")
+            for m in models_list:
+                m_id = m.get("id")
+                desc = m.get("description", "")
+                owner = m.get("owned_by", "")
+                click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
 
-    def _render() -> None:
-        click.echo(f"Models served by Gateway at {clean_url} ({len(models_list)}):")
-        for m in models_list:
-            m_id = m.get("id")
-            desc = m.get("description", "")
-            owner = m.get("owned_by", "")
-            click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
-
-    out.emit(data, text_fn=_render)
+        out.emit(data, text_fn=_render)
 
 
 @gateway_cmd.command("chat")

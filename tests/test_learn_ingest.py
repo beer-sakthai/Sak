@@ -127,3 +127,9 @@ def test_ingest_document_accepts_str_path(store: MemoryStore, tmp_path: Path) ->
 
     assert len(ids) == 1
     assert [f.value for f in store.list_facts()] == ["only line"]
+
+
+def test_bare_list_markers_never_become_empty_facts() -> None:
+    facts = _facts_from_markdown_or_text("1. \n- \n* \n+ \n   \n-   real fact\n2.  numbered\n")
+    assert facts[-2:] == ["real fact", "numbered"]
+    assert all(fact.strip() for fact in facts)

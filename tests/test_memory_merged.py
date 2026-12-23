@@ -311,3 +311,19 @@ def test_render_prompt_block_skips_empty_shards(shard_paths: dict[str, Path]) ->
 
     assert "### sakthai" in block
     assert "### sakking" not in block
+
+
+def test_duplicates_do_not_shorten_the_merged_list(tmp_path: Path) -> None:
+    """Each shard used to be limited before duplicates were removed."""
+    paths = {p: tmp_path / f"{p}.db" for p in ("sakking", "saksee")}
+    for path in paths.values():
+        with MemoryStore(path) as shard:
+            shard.add_fact(f"only in {path.stem}")
+            shard.add_observation(f"only in {path.stem}", weight=0.5)
+            for i in range(2):
+                shard.add_fact(f"shared {i}")
+                shard.add_observation(f"shared {i}", weight=1.0)
+
+    with FamilyMemoryView(personas=tuple(paths), shard_paths=paths, include_unscoped=False) as view:
+        assert len(view.list_facts(limit=3)) == 3
+        assert len(view.top_observations(limit=3)) == 3

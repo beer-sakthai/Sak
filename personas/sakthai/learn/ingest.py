@@ -24,8 +24,7 @@ def _facts_from_markdown_or_text(text: str) -> list[str]:
             and line.split(".", 1)[1].startswith(" ")
         ):
             line = line.split(".", 1)[1].strip()
-        if line:
-            facts.append(line)
+        facts.append(line)
     return facts
 
 

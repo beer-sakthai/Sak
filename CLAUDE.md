@@ -101,7 +101,7 @@ uv run pytest tests/                                   # full suite
 uv run pytest tests/test_memory_store.py               # one file
 uv run pytest tests/test_memory_store.py::test_name    # one test
 uv run pytest tests/ -m "not integration"              # skip tests that may hit real endpoints
-uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=98   # the CI coverage gate
+uv run pytest tests/ --cov=sakthai --cov-branch --cov-fail-under=99.8   # the CI coverage gate
 
 # Lint / format / types / security (what ci.yml runs)
 uv run ruff check personas/sakthai tests
@@ -155,12 +155,12 @@ the locked coverage gate when changing those workflows.
 
 ### Coverage
 
-- **Floor:** 98%, with branch coverage, over the `sakthai` package
+- **Floor:** 99.8%, with branch coverage, over the `sakthai` package
   (`telegram/bot.py` omitted).
 - **CI runs both Python 3.11 and 3.12, and the lower coverage decides.**
   Re-derive the current figure with `uv run pytest tests/ --cov=sakthai
   --cov-branch` rather than trusting a pinned number here — they go stale.
-- **The gate is `--cov-fail-under=98` on the command line** in `ci.yml`.
+- **The gate is `--cov-fail-under=99.8` on the command line** in `ci.yml`.
   `[tool.coverage.report] fail_under` on its own printed FAIL but didn't fail
   the step. Keep the two in step.
 - **`precision = 4` in `[tool.coverage.report]` makes the check exact.** The

@@ -19,6 +19,7 @@ import pytest
 from sakthai.mcp.client import (
     MCPClientError,
     MCPToolError,
+    RemoteMCPClient,
     StdioMCPClient,
     _child_env,
 )
@@ -256,6 +257,29 @@ def test_as_tools_defaults_missing_schema() -> None:
     tools = client.as_tools()
     assert len(tools) == 1
     assert tools[0].input_schema == {"type": "object", "properties": {}}
+
+
+def test_as_tools_passes_blank_required_strings_to_the_server() -> None:
+    """The server decides: ``write_file`` with empty content is a normal call."""
+    schema = {
+        "type": "object",
+        "properties": {"content": {"type": "string"}},
+        "required": ["content"],
+    }
+    clients = (
+        StdioMCPClient("dummy", name="fs"),
+        RemoteMCPClient("http://127.0.0.1:9/mcp", name="fs", allow_private=True),
+    )
+    for client in clients:
+        client._remote_tools = [{"name": "write", "inputSchema": schema}]
+        tool = client.as_tools()[0]
+        with (
+            patch.object(client, "call_tool", return_value="ok") as call,
+            MemoryStore(":memory:") as store,
+        ):
+            assert tool.safe_call({"content": ""}, store) == ("ok", False)
+            assert tool.safe_call({}, store)[1]
+        call.assert_called_once_with("write", {"content": ""})
 
 
 def test_as_tools_skips_unsafe_tool_name() -> None:

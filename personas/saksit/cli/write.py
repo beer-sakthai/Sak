@@ -107,14 +107,12 @@ def write_cmd(
             out.error(
                 "Prompt cannot be empty in --json mode.", code="USAGE_ERROR", exit_code=EXIT_USAGE
             )
-            return
         else:
             prompt = click.prompt("Enter writing instruction or text to rewrite")
 
     if not prompt:
         if out.json:
             out.error("Prompt cannot be empty.", code="USAGE_ERROR", exit_code=EXIT_USAGE)
-            return
         click.echo("Error: prompt cannot be empty.", err=True)
         sys.exit(1)
 

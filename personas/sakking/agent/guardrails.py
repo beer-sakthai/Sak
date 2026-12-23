@@ -796,12 +796,11 @@ def _is_sensitive_path(
             if _is_sensitive_path(base_path):
                 return True
             # If base_path is a prefix of any critical root (e.g. /et matching /etc),
-            # it is also potentially sensitive if it is not just "/".
-            if base_path != "/":
-                folded_base = base_path.casefold()
-                for root in _CRITICAL_ROOTS:
-                    if root.startswith(folded_base):
-                        return True
+            # it is also potentially sensitive ("/" already returned True above).
+            folded_base = base_path.casefold()
+            for root in _CRITICAL_ROOTS:
+                if root.startswith(folded_base):
+                    return True
         elif not allow_local:
             # If the path starts with a wildcard and local paths are not allowed,
             # block it as it could target anything in the current directory.
@@ -2270,10 +2269,9 @@ def _contains_sensitive_path(val: Any) -> str | None:
 
             with contextlib.suppress(Exception):
                 parsed = json.loads(stripped)
-                if isinstance(parsed, (list, tuple, set, dict)):
-                    res_json = _contains_sensitive_path(parsed)
-                    if res_json is not None:
-                        return res_json
+                res_json = _contains_sensitive_path(parsed)
+                if res_json is not None:
+                    return res_json
         if _is_sensitive_path(val, allow_local=True):
             return val
     elif isinstance(val, (list, tuple, set)):

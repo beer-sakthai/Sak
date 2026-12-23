@@ -543,8 +543,9 @@ class MemoryStore:
         before_ts: int | None = None,
         max_age_seconds: int | None = None,
         include_private: bool = False,
+        offset: int = 0,
     ) -> list[Fact]:
-        """Return facts ordered newest-first.
+        """Return facts ordered newest-first, skipping the first ``offset``.
 
         Optional ``kind`` filters on ``kind``.
         Optional ``after_ts`` / ``before_ts`` are inclusive Unix timestamps
@@ -570,9 +571,9 @@ class MemoryStore:
             clauses.append("updated_at >= ?")
             params.append(_now() - max_age_seconds)
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-        params.append(limit)
+        params.extend((limit, offset))
         rows = self._conn.execute(
-            f"SELECT * FROM facts {where} ORDER BY updated_at DESC LIMIT ?",  # nosec B608
+            f"SELECT * FROM facts {where} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",  # nosec B608
             params,
         ).fetchall()
         return [_fact_from_row(r) for r in rows]
@@ -717,16 +718,16 @@ class MemoryStore:
         return cur.rowcount > 0
 
     def top_observations(
-        self, limit: int = 20, *, max_age_seconds: int | None = None
+        self, limit: int = 20, *, max_age_seconds: int | None = None, offset: int = 0
     ) -> list[Observation]:
         where = ""
         params: list[Any] = []
         if max_age_seconds is not None:
             where = "WHERE created_at >= ?"
             params.append(_now() - max_age_seconds)
-        params.append(limit)
+        params.extend((limit, offset))
         rows = self._conn.execute(
-            f"SELECT * FROM observations {where} ORDER BY weight DESC, created_at DESC LIMIT ?",  # nosec B608
+            f"SELECT * FROM observations {where} ORDER BY weight DESC, created_at DESC, id DESC LIMIT ? OFFSET ?",  # nosec B608
             params,
         ).fetchall()
         return [Observation(**dict(r)) for r in rows]
@@ -740,9 +741,11 @@ class MemoryStore:
         *,
         max_age_seconds: int | None = None,
         include_private: bool = False,
+        offset: int = 0,
     ) -> tuple[list[Fact], list[Observation]]:
         """Substring-search both tables; returns (matching facts, observations).
 
+        ``offset`` skips that many matches in each table.
         Facts tagged `PRIVATE_FACT_TAG` are left out unless ``include_private``.
         """
         # Escape LIKE wildcards with '=' so a literal % or _ in the query does
@@ -763,14 +766,14 @@ class MemoryStore:
             fact_params.append(min_ts)
             obs_clauses.append("created_at >= ?")
             obs_params.append(min_ts)
-        fact_params.append(limit)
-        obs_params.append(limit)
+        fact_params.extend((limit, offset))
+        obs_params.extend((limit, offset))
         fact_rows = self._conn.execute(
-            f"SELECT * FROM facts WHERE {' AND '.join(fact_clauses)} ORDER BY updated_at DESC LIMIT ?",  # nosec B608
+            f"SELECT * FROM facts WHERE {' AND '.join(fact_clauses)} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",  # nosec B608
             fact_params,
         ).fetchall()
         obs_rows = self._conn.execute(
-            f"SELECT * FROM observations WHERE {' AND '.join(obs_clauses)} ORDER BY weight DESC, created_at DESC LIMIT ?",  # nosec B608
+            f"SELECT * FROM observations WHERE {' AND '.join(obs_clauses)} ORDER BY weight DESC, created_at DESC, id DESC LIMIT ? OFFSET ?",  # nosec B608
             obs_params,
         ).fetchall()
         return (
@@ -997,9 +1000,7 @@ class MemoryStore:
             bin_query, (limit, start_ts, start_ts, start_ts + days * 86400)
         ).fetchall()
         for r in rows:
-            idx = r["bin"]
-            if 0 <= idx < days:
-                bins[idx] = r["n"]
+            bins[r["bin"]] = r["n"]
         res["bins"] = bins
         return res
 
