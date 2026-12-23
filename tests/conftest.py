@@ -92,6 +92,22 @@ def _isolate_home(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 
 @pytest.fixture(autouse=True)
+def _isolate_registered_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Forget secrets a test registers, so later tests don't see their values redacted.
+
+    `config.register_secret()` adds to a process-wide set, and `MemoryStore`
+    redacts what it stores. mutmut runs the suite twice in one process: a token
+    registered in the first run came back as `[REDACTED]` in the second.
+
+    Marking the cache dirty makes each test rebuild it from its own set.
+    """
+    from sakthai import config
+
+    monkeypatch.setattr(config, "_EXTRA_SECRETS", set(config._EXTRA_SECRETS))
+    monkeypatch.setattr(config, "_secrets_dirty", True)
+
+
+@pytest.fixture(autouse=True)
 def _isolate_mcp_config(_isolate_home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point `SAKTHAI_MCP_CONFIG` at an empty manifest for every test.
 

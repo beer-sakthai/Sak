@@ -671,6 +671,13 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 - [x] 2026-12-23 **Deploy and rollback scripts** — retry the uv download, remove the duplicated blocks in `rollback.yml`, `release_signal.sh` and `release_smoke.sh`, with regression tests.
 - [ ] **Registry credentials (Beer)** — `deploy-image` fails at `GHCR_USER is required`. Set `GHCR_USER` and `GHCR_TOKEN` in the CircleCI project settings, then rerun the job on `main`.
 
+### 50. Mutation Testing That Reports (2026-12-23)
+
+Package coverage is 100%, so mutation testing is what shows untested behavior. Its weekly job has never produced a result.
+
+- [/] **Step 1: working baseline and ratchet** — get the clean run passing (`test_check_fleet_drift_tool`, registered secrets leaking between tests), add the core `test_cov*` files to the selection, and fail only when a module's survivors rise above `scripts/mutation_baseline.json`.
+- [x] 2026-12-23 **Step 2: gateway tests** — pin the webhook secret env vars and the arguments the gateway passes to tools and to the post-execution guardrail.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

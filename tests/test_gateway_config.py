@@ -97,3 +97,23 @@ def test_resolve_gateway_config_memorystore_exception(monkeypatch: pytest.Monkey
     monkeypatch.setattr("sakthai.memory.store.MemoryStore", failing_store)
     cfg = resolve_gateway_config()
     assert cfg.bearer_token is None
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        ({"HF_WEBHOOK_SECRET": "hf-secret"}, "hf-secret"),
+        ({"WEBHOOK_SECRET": "generic-secret"}, "generic-secret"),
+        ({"HF_WEBHOOK_SECRET": "hf-secret", "WEBHOOK_SECRET": "generic-secret"}, "hf-secret"),
+        ({}, None),
+    ],
+)
+def test_resolve_gateway_config_webhook_secret_env(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], expected: str | None
+) -> None:
+    for name in ("HF_WEBHOOK_SECRET", "WEBHOOK_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert resolve_gateway_config().hf_webhook_secret == expected
+    assert resolve_gateway_config(hf_webhook_secret="explicit").hf_webhook_secret == "explicit"

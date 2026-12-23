@@ -323,6 +323,29 @@ def test_process_webhook_request_unauthorized() -> None:
     assert res["ok"] is False
 
 
+@pytest.mark.parametrize(
+    ("env", "accepted"),
+    [
+        ({"HF_WEBHOOK_SECRET": "hf-secret"}, "hf-secret"),
+        ({"WEBHOOK_SECRET": "generic-secret"}, "generic-secret"),
+        ({"HF_WEBHOOK_SECRET": "hf-secret", "WEBHOOK_SECRET": "generic-secret"}, "hf-secret"),
+        ({}, None),
+    ],
+)
+def test_process_webhook_request_reads_secret_from_env(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], accepted: str | None
+) -> None:
+    for name in ("HF_WEBHOOK_SECRET", "WEBHOOK_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    for sent in ("hf-secret", "generic-secret"):
+        # An authenticated request gets as far as the 400 for its invalid payload.
+        code, _ = process_webhook_request(headers={"X-Webhook-Secret": sent}, body={"bad": 1})
+        assert code == (400 if sent == accepted else 401)
+
+
 def test_process_webhook_request_malformed_body() -> None:
     code, res = process_webhook_request(
         headers={"x-webhook-secret": "test-sec"},

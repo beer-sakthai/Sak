@@ -35,7 +35,7 @@ When editing `.github/`, also read `.github/CLAUDE.md`.
   - `make contract-types` — regenerate dashboard types from `web/contracts.py`.
   - `make dashboard-test` — dashboard lint, build, typecheck, and tests.
   - `make docs-lint` — Markdown gate.
-  - `make mutation` — slow, local-only mutmut run over core seam modules.
+  - `make mutation` — slow mutmut run over core seam modules (weekly in CI, not a PR gate).
 
 - Notes:
   - `pyproject.toml` already sets pytest `addopts = "-q"`; do not add another `-q`.

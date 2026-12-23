@@ -11,7 +11,7 @@ help:
 	@echo "  make export-agent-repo PERSONA=sakjules - Export one standalone persona repo"
 	@echo "  make test            - Run all pytest test suites"
 	@echo "  make lint            - Run code linters (ruff, pylint)"
-	@echo "  make mutation        - Run mutmut on the core seam modules (slow, local-only)"
+	@echo "  make mutation        - Run mutmut on the core seam modules (slow; fails if survivors rise)"
 	@echo "  make contract-types  - Regenerate the dashboard TypeScript types from web/contracts.py"
 	@echo "  make system-snapshot - Regenerate the dashboard System view's repo snapshot"
 	@echo "  make readme-metrics  - Regenerate docs/metrics-snapshot.json from tree"
@@ -62,9 +62,9 @@ lint:
 	@if command -v uv >/dev/null 2>&1; then uv run --extra dev ruff check personas/sakthai tests && uv run --extra dev ruff format --check personas/sakthai tests; else ruff check personas/sakthai tests && ruff format --check personas/sakthai tests; fi
 
 # Mutation testing on the core seam modules (see [tool.mutmut] in pyproject.toml).
-# A full run is slow and is intentionally NOT part of CI; use it locally to find
+# A full run is slow, so CI runs it weekly rather than on PRs. Use it to find
 # covered-but-unasserted code, then strengthen the responsible test.
-#   make mutation        # run, then `uv run mutmut results` to list survivors
+#   make mutation        # run, then compare with scripts/mutation_baseline.json
 mutation:
 	@echo "Running mutation testing (mutmut) on core seam modules..."
 	@uv run --extra dev --extra mutation python scripts/run_mutation.py

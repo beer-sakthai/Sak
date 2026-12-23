@@ -64,7 +64,7 @@ cd apps/sak_agent_dashboard && npm ci && npm test
 - `make compose-personas` — rebuild skill trees (CI runs it in the skill-validation and contract jobs).
 - `make sync-personas` — after any canonical package edit.
 - `make docs-lint` — markdownlint over every tracked `*.md`. Not wired into CI yet; keep new docs clean anyway.
-- `make mutation` — mutmut over the core seams; local-only, slow, not a CI gate.
+- `make mutation` — mutmut over the core seams; slow, run weekly in CI, not a PR gate.
 - `build/` is not git-ignored — `make compose-personas` and `make export-agent-repos` write there. Remove it before committing.
 
 ## CI invariants
