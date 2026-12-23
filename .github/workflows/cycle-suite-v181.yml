@@ -1,0 +1,37 @@
+# Temporary: runs once on this branch only, then the branch can be deleted.
+name: Cycle suite v1.8.1 (run once)
+
+on:
+  push:
+    branches: [claude/cycle-suite-v181-run-once]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cycle-suite-v181
+
+jobs:
+  open-hf-pull-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout this branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the Hugging Face library
+        run: pip install --quiet huggingface_hub==2.8.0
+
+      - name: Open the pull request on Hugging Face (merges nothing)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret is not set" >&2; exit 1; fi
+          python upgrade_v181.py
