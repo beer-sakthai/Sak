@@ -187,6 +187,71 @@ describe("GatewayPlayground panels", () => {
     expect(bodyOf("/api/gateway/bench")).toMatchObject({ persona: "sakjules", stream: true });
   });
 
+  describe.each([
+    ["memory", "/api/gateway/memory?persona=sakjules", "Inspect Memory", /Facts:/],
+    ["team pipeline", "/api/gateway/team", "Run Pipeline", /Steps:/],
+    ["benchmark", "/api/gateway/bench", "Run Benchmark", /RPS:/],
+  ])("%s panel failures", (_panel, url, button, resultText) => {
+    it.each<[string, Reply | Error, string]>([
+      ["the network", new Error("connection refused"), "Error: connection refused"],
+      [
+        "the gateway",
+        () =>
+          Response.json({
+            ok: false,
+            status: "failed",
+            error: "Gateway returned status 503",
+            facts_count: 0,
+          }),
+        "Error: Gateway returned status 503",
+      ],
+      ["the auth check", () => Response.json({ error: "Unauthorized" }, { status: 401 }), "Error: Unauthorized"],
+      ["an unexplained failure", () => Response.json({ ok: false }), "Error: Request failed."],
+    ])("shows an error from %s instead of a result", async (_source, reply, text) => {
+      stubRoutes({ [url]: reply });
+      render(<GatewayPlayground />);
+      await screen.findByText(/Live :8080/);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+      expect(screen.queryByText(resultText)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: button })).toBeEnabled();
+    });
+  });
+
+  it("names the pipeline step that failed", async () => {
+    stubRoutes({
+      "/api/gateway/team": () =>
+        Response.json({
+          ok: false,
+          status: "failed",
+          failed_step: "review",
+          steps: [
+            { step: "build", status: "completed" },
+            { step: "review", status: "failed", error: "model timed out" },
+          ],
+        }),
+    });
+    render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/);
+    fireEvent.click(screen.getByRole("button", { name: "Run Pipeline" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      'Error: Step "review" failed: model timed out',
+    );
+  });
+
+  it("keeps benchmark figures when only some requests failed", async () => {
+    stubRoutes({
+      "/api/gateway/bench": () =>
+        Response.json({ ok: false, errors: 2, requests: 12, requests_per_sec: 42, tokens_per_sec: 900 }),
+    });
+    render(<GatewayPlayground />);
+    await screen.findByText(/Live :8080/);
+    fireEvent.click(screen.getByRole("button", { name: "Run Benchmark" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("2 of 12 requests failed");
+    expect(screen.getByText("RPS: 42 req/s")).toBeInTheDocument();
+  });
+
   it("goes offline when the health probe fails, and recovers on refresh", async () => {
     let up = false;
     vi.stubGlobal(

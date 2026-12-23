@@ -682,6 +682,7 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 
 - [x] 2026-12-23 **Step 1: measure and gate** — add `@vitest/coverage-v8`, `npm run test:coverage` with thresholds at the measured numbers, and run it in `ci.yml`'s `dashboard` job.
 - [x] 2026-12-23 **Step 2: weakest components** — test the behavior of `RunnerDrawer.tsx` and `GatewayPlayground.tsx`, then raise the floor (81% lines, 73% branches). Fixed chat text lost when an SSE event spans two network chunks.
+- [x] 2026-12-23 **Step 3: panel errors** — the memory, team pipeline and benchmark panels show the error when a request fails, not zeros or "completed".
 
 ## 📋 Sub-Plans
 
