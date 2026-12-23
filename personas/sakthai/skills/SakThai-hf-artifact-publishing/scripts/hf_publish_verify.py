@@ -54,7 +54,7 @@ def build_pairs(args: argparse.Namespace) -> list[tuple[Path, str]]:
     """Return (local path, path in repo) pairs to publish.
 
     ``--remote-path`` names the destination prefix for a ``--dir``. A lone ``--file``
-    also honours it, but only when no ``--dir`` was given — mixing the two with one
+    also honors it, but only when no ``--dir`` was given — mixing the two with one
     prefix would put a file at the prefix path itself, which the Hub rejects.
     """
     pairs: list[tuple[Path, str]] = []
