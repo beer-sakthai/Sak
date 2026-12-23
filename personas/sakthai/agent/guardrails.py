@@ -352,6 +352,10 @@ _MAKE_VALUE_OPTIONS: tuple[str, tuple[str, ...]] = (
     ),
 )
 
+_MAKE_ASSIGNMENT_RE = re.compile(
+    r"\s*(?:(?:export|override|private|define)\s+)*[^\s:=#;]+\s*(?::{0,3}|\?|\+|!)="
+)
+
 _INTERPRETERS_WITH_EVAL_FLAG: tuple[str, ...] = (
     "python",
     "node",
@@ -1724,9 +1728,12 @@ def _check_make_invocation(
     """Inspect a ``make`` invocation and recursively scan its Makefile recipes."""
     make_dir = current_make_dir
     makefiles: list[str] = []
+    eval_texts: list[str] = []
     for name, value, _ in _read_value_options(parts[i + 1 :], _MAKE_VALUE_OPTIONS, permute=True)[0]:
         if name in ("-f", "--file", "--makefile"):
             makefiles.append(value)
+        elif name in ("-E", "--eval"):
+            eval_texts.append(value)
         elif name in ("-C", "--directory"):
             # Each -C is relative to the one before it.
             make_dir = value if make_dir == "." else os.path.join(make_dir, value)
@@ -1736,6 +1743,16 @@ def _check_make_invocation(
             GuardrailAction.DENY,
             reason=f"Potentially dangerous 'make' command in sensitive directory {make_dir!r} blocked.",
         )
+
+    for text in eval_texts:
+        res = _check_makefile_text(
+            text,
+            context_sensitive=context_sensitive,
+            checked_makefiles=checked_makefiles,
+            make_dir=make_dir,
+        )
+        if res.action == GuardrailAction.DENY:
+            return res
 
     if not makefiles:
         defaults = ("GNUmakefile", "makefile", "Makefile")
@@ -1751,6 +1768,59 @@ def _check_make_invocation(
         )
         if res.action == GuardrailAction.DENY:
             return res
+    return GuardrailResult(GuardrailAction.ALLOW)
+
+
+def _makefile_recipes(content: str) -> list[str]:
+    """Return the commands in makefile text: tab-indented lines and ``target: ; command``."""
+    recipes: list[str] = []
+    rule = ""
+    # The added blank line ends a rule that the text leaves on a trailing backslash.
+    for line in [*content.splitlines(), ""]:
+        if line.startswith("\t") and not rule:
+            recipes.append(line)
+            continue
+        rule += line
+        if rule.endswith("\\"):
+            rule = rule[:-1] + " "
+            continue
+        head, sep, command = rule.partition(";")
+        # A '#' starts a comment, except inside '$(...)'.
+        commented = "#" in head and "$" not in head.partition("#")[0]
+        if sep and ":" in head and not commented and not _MAKE_ASSIGNMENT_RE.match(rule):
+            recipes.append(command)
+        rule = ""
+    stripped = (recipe.strip().lstrip("@-+ \t") for recipe in recipes)
+    return [recipe for recipe in stripped if recipe]
+
+
+def _check_makefile_text(
+    content: str,
+    *,
+    context_sensitive: bool,
+    checked_makefiles: set[str] | None,
+    make_dir: str,
+) -> GuardrailResult:
+    """Scan makefile text, from a file or ``--eval``, for sensitive paths and unsafe recipes."""
+    for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, content):
+        candidate = match.group(0)
+        if _is_sensitive_path(candidate):
+            return GuardrailResult(
+                GuardrailAction.DENY,
+                reason=f"Potentially dangerous 'make' command loading makefile with sensitive path {candidate!r} blocked.",
+            )
+    for recipe in _makefile_recipes(content):
+        res = _check_command_string(
+            recipe,
+            context_sensitive=context_sensitive,
+            checked_makefiles=checked_makefiles,
+            current_make_dir=make_dir,
+        )
+        if res.action == GuardrailAction.DENY:
+            return GuardrailResult(
+                GuardrailAction.DENY,
+                reason=f"Potentially destructive command in makefile recipe blocked: {res.reason}",
+            )
     return GuardrailResult(GuardrailAction.ALLOW)
 
 
@@ -1777,32 +1847,12 @@ def _check_makefile(
         try:
             with open(makefile_path, encoding="utf-8", errors="ignore") as f:
                 content = f.read()
-
-            for match in re.finditer(_SENSITIVE_SCRIPT_PATH_RE, content):
-                candidate = match.group(0)
-                if _is_sensitive_path(candidate):
-                    return GuardrailResult(
-                        GuardrailAction.DENY,
-                        reason=f"Potentially dangerous 'make' command loading makefile with sensitive path {candidate!r} blocked.",
-                    )
-
-            for line in content.splitlines():
-                if line.startswith("\t"):
-                    recipe = line.lstrip("\t").strip()
-                    while recipe and recipe[0] in ("@", "-", "+"):
-                        recipe = recipe[1:].strip()
-                    if recipe:
-                        res = _check_command_string(
-                            recipe,
-                            context_sensitive=context_sensitive,
-                            checked_makefiles=new_checked,
-                            current_make_dir=make_dir,
-                        )
-                        if res.action == GuardrailAction.DENY:
-                            return GuardrailResult(
-                                GuardrailAction.DENY,
-                                reason=f"Potentially destructive command in makefile recipe blocked: {res.reason}",
-                            )
+            return _check_makefile_text(
+                content,
+                context_sensitive=context_sensitive,
+                checked_makefiles=new_checked,
+                make_dir=make_dir,
+            )
         except Exception:  # nosec B110 — safe swallow of makefile parsing/reading errors
             pass
 

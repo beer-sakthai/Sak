@@ -830,8 +830,11 @@ every command it ran inherited it, alongside an allow-list that included
   long options and repeated `-f`/`-C`.
 - **Prevention:** find an option by parsing the arguments in order from the
   program name, never by comparing single tokens with a list of spellings.
-- **Not covered:** `make --eval` text and recipes on the rule line
-  (`all: ; cmd`) are not scanned.
+- **Also:** `make --eval` text is scanned like a makefile, and recipes on the
+  rule line (`all: ; cmd`) are scanned like tab-indented ones.
+- **Not covered:** commands a makefile runs through `$(shell ...)`, `!=`,
+  `include`, `.RECIPEPREFIX` or a variable (`$(CMD)`). The scan reads makefile
+  text and does not evaluate it.
 - **Regression tests:** `tests/test_guardrails_option_forms.py`.
 
 ## CI / supply-chain hardening

@@ -5,6 +5,7 @@ Each blocked command below once ran because only its plainest spelling was recog
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 import pytest
@@ -204,3 +205,47 @@ def test_env_split_string_with_unbalanced_quotes_is_refused() -> None:
 
 def test_env_u_still_blocks_a_sensitive_read() -> None:
     assert _decide("env -u cat .env") is DENY
+
+
+_RM = "rm -rf ."
+
+
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        (f"all: ; {_RM}", DENY),
+        (f"all:;{_RM}", DENY),
+        (f"all:: a b; @-{_RM}", DENY),
+        (f"%.o: %.c ; echo hi; {_RM}", DENY),
+        (f"  all: ; + {_RM}", DENY),
+        (f"all: \\\n ; {_RM}", DENY),
+        ("all: ; rm -rf \\\n\t.", DENY),
+        (f"X = 1\nall: ; {_RM}", DENY),
+        (f"all: ; {_RM} \\", DENY),
+        (f"$(info #) all: ; {_RM}", DENY),
+        (f"all:\n\t@{_RM}", DENY),
+        ("all: ; cat /etc/shadow", DENY),
+        ("all: ; echo hi", ALLOW),
+        ("all: ;", ALLOW),
+        ("all: a b", ALLOW),
+        (f"# usage: x; {_RM}", ALLOW),
+        (f"all: a # b; {_RM}", ALLOW),
+        (f"X := a; {_RM}", ALLOW),
+        (f"X ?= a:b; {_RM}", ALLOW),
+        (f"export X = a:b; {_RM}", ALLOW),
+        (f"echo; {_RM}", ALLOW),
+        (f"all: ; echo hi # {_RM}", DENY),  # the token scan does not skip comments
+    ],
+)
+def test_makefile_text(project: Path, text: str, action: GuardrailAction) -> None:
+    (project / "x.mk").write_text(text, encoding="utf-8")
+    assert _decide("make -f x.mk") is action
+    for option in ("--eval=", "--eval ", "--ev=", "-E ", "-sE"):
+        assert _decide(f"make {option}{shlex.quote(text)}") is action, option
+
+
+def test_eval_is_checked_alongside_a_makefile() -> None:
+    assert _decide(f"make -f ok.mk --eval='all: ; {_RM}'") is DENY
+    assert _decide("make -f evil.mk --eval='all: ; echo hi'") is DENY
+    assert _decide("make --eval='all: ; make -f evil.mk'") is DENY
+    assert _decide("make -C a --eval='all: ; make -C b'") is DENY
