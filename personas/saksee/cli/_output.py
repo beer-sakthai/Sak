@@ -21,7 +21,7 @@ import os
 import sys
 import traceback
 from collections.abc import Callable
-from typing import Any, TextIO
+from typing import Any, NoReturn, TextIO
 
 import click
 from rich.console import Console
@@ -148,7 +148,7 @@ class OutputContext:
         details: Any = None,
         exc: Exception | None = None,
         exit_code: int = EXIT_ERROR,
-    ) -> None:
+    ) -> NoReturn:
         """Emit an error according to active flags, adhering to the stream contract."""
         if self.json:
             if self.legacy_json:

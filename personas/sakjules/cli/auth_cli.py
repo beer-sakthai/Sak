@@ -94,7 +94,6 @@ def _do_login(
                 code="USAGE_ERROR",
                 exit_code=EXIT_USAGE,
             )
-            return
         provider = _prompt_login_provider()
 
     canonical = normalize_provider(provider)
@@ -111,7 +110,6 @@ def _do_login(
         )
     except AuthError as exc:
         out.error(redact_secrets(str(exc)), code="AUTH_ERROR", exit_code=EXIT_ERROR)
-        return
 
     default_model: str | None = None
     if set_default:
@@ -160,7 +158,6 @@ def _do_logout(out: OutputContext, provider: str | None, clear_all: bool) -> Non
             code="USAGE_ERROR",
             exit_code=EXIT_USAGE,
         )
-        return
 
     canonical = normalize_provider(provider)
     removed = bool(remove_oauth_credential(canonical))
@@ -327,7 +324,6 @@ def auth_refresh(
         refresh_oauth_token(canonical, token_url=token_url, client_id=client_id)
     except AuthError as exc:
         out.error(redact_secrets(str(exc)), code="AUTH_ERROR", exit_code=EXIT_ERROR)
-        return
 
     summary = _build_login_summary(canonical, None)
 

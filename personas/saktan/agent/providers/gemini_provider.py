@@ -239,58 +239,60 @@ def call_gemini(
             usage=extract_usage(raw),
         )
 
-    def _stream() -> Response:
-        text_parts: list[str] = []
-        tool_blocks: list[Any] = []
-        finish_reason: Any = None
-        last_chunk: Any = None
-        fc_index = 0
-        for chunk in client.models.generate_content_stream(
-            model=model, contents=contents, config=config
-        ):
-            last_chunk = chunk
-            for candidate in chunk.candidates or []:
-                if candidate.finish_reason is not None:
-                    finish_reason = candidate.finish_reason
-                parts = (candidate.content.parts if candidate.content else None) or []
-                for part in parts:
-                    if part.text:
-                        text_parts.append(part.text)
-                        if on_token is not None:
-                            on_token(part.text)
-                    elif part.function_calls:
-                        for fc in part.function_calls:
-                            tool_blocks.append(
-                                Block(
-                                    "tool_use",
-                                    id=f"call_{fc.name}_{iteration}_{fc_index}",
-                                    name=fc.name,
-                                    input=dict(fc.args or {}),
-                                )
-                            )
-                            fc_index += 1
-        blocks: list[Any] = []
-        if text_parts:
-            # Deltas are concatenated into one block so downstream text extraction
-            # doesn't see spurious newlines between streamed chunks.
-            blocks.append(Block("text", text="".join(text_parts)))
-        blocks.extend(tool_blocks)
-        return Response(
-            stop_reason=_stop_reason(bool(tool_blocks), finish_reason),
-            content=blocks,
-            usage=extract_usage(last_chunk),
-        )
-
     try:
-        response: Response = with_retry(_stream if on_token is not None else _generate)
-        if response.usage:
-            sentinel.postflight(
-                model,
-                input_tokens=response.usage.get("input_tokens", 0),
-                output_tokens=response.usage.get("output_tokens", 0),
-            )
+        if on_token is not None:
+            token_cb = on_token
+
+            def _stream() -> Response:
+                text_parts: list[str] = []
+                tool_blocks: list[Any] = []
+                finish_reason: Any = None
+                last_chunk: Any = None
+                fc_index = 0
+                for chunk in client.models.generate_content_stream(
+                    model=model, contents=contents, config=config
+                ):
+                    last_chunk = chunk
+                    for candidate in chunk.candidates or []:
+                        if candidate.finish_reason is not None:
+                            finish_reason = candidate.finish_reason
+                        parts = (candidate.content.parts if candidate.content else None) or []
+                        for part in parts:
+                            if part.text:
+                                text_parts.append(part.text)
+                                token_cb(part.text)
+                            elif part.function_calls:
+                                for fc in part.function_calls:
+                                    tool_blocks.append(
+                                        Block(
+                                            "tool_use",
+                                            id=f"call_{fc.name}_{iteration}_{fc_index}",
+                                            name=fc.name,
+                                            input=dict(fc.args or {}),
+                                        )
+                                    )
+                                    fc_index += 1
+                blocks: list[Any] = []
+                if text_parts:
+                    # Deltas are concatenated into one block so downstream text extraction
+                    # doesn't see spurious newlines between streamed chunks.
+                    blocks.append(Block("text", text="".join(text_parts)))
+                blocks.extend(tool_blocks)
+                return Response(
+                    stop_reason=_stop_reason(bool(tool_blocks), finish_reason),
+                    content=blocks,
+                    usage=extract_usage(last_chunk),
+                )
+
+            response: Response = with_retry(_stream)
         else:
-            sentinel.postflight(model)
+            response = with_retry(_generate)
+        usage = response.usage or {}
+        sentinel.postflight(
+            model,
+            input_tokens=usage.get("input_tokens", 0),
+            output_tokens=usage.get("output_tokens", 0),
+        )
         return response
     except AgentError:
         raise

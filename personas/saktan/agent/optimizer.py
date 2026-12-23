@@ -298,18 +298,7 @@ class EvaluatorOptimizer:
             elif status == "FAIL":
                 final_status = "FAIL"
                 break
-            elif status == "NEEDS_IMPROVEMENT":
-                if i >= self.max_iterations:
-                    final_status = "MAX_ITERATIONS"
-                    break
-                context = (
-                    f"Previous attempt (iteration {i}):\n{response}\n\n"
-                    f"Evaluator feedback:\n{feedback}"
-                )
             else:
-                if i >= self.max_iterations:
-                    final_status = "MAX_ITERATIONS"
-                    break
                 context = (
                     f"Previous attempt (iteration {i}):\n{response}\n\n"
                     f"Evaluator feedback:\n{feedback}"

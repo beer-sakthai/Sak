@@ -122,7 +122,6 @@ def extensions_info(name: str, persona: str | None, out: OutputContext) -> None:
     if not info:
         if out.json:
             out.error(f"extension {name!r} not found in target scope", code="NOT_FOUND")
-            return
         raise click.ClickException(f"extension {name!r} not found in target scope")
 
     payload = {

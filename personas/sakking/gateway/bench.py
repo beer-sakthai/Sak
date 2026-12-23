@@ -167,8 +167,6 @@ def run_gateway_benchmark(
     total_toks = sum(token_counts)
 
     def _p(arr: list[float], q: float) -> float:
-        if not arr:
-            return 0.0
         idx = min(len(arr) - 1, max(0, int(len(arr) * q)))
         return round(arr[idx], 2)
 

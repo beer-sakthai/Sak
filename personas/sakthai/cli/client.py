@@ -70,7 +70,6 @@ def show_cmd(client_id: str, out: OutputContext) -> None:
     except Exception as exc:
         if out.json:
             out.error(str(exc), code="NOT_FOUND")
-            return
         click.echo(f"Error: {exc}", err=True)
         sys.exit(1)
 
@@ -131,7 +130,6 @@ def onboard_cmd(
                 code="USAGE_ERROR",
                 exit_code=EXIT_USAGE,
             )
-            return
         client_id = click.prompt("Client ID (slug, e.g. acme-plumbing)", type=str)
     if not company_name:
         if out.json:
@@ -140,7 +138,6 @@ def onboard_cmd(
                 code="USAGE_ERROR",
                 exit_code=EXIT_USAGE,
             )
-            return
         company_name = click.prompt("Company Display Name", type=str)
 
     user_ids: tuple[int, ...] = ()
@@ -154,7 +151,6 @@ def onboard_cmd(
                     code="USAGE_ERROR",
                     exit_code=EXIT_USAGE,
                 )
-                return
             click.echo("Error: allowed-users must be a comma-separated list of integers.", err=True)
             sys.exit(1)
 
@@ -174,7 +170,6 @@ def onboard_cmd(
     except Exception as exc:
         if out.json:
             out.error(f"Error onboarding client: {exc}", code="CLI_ERROR")
-            return
         click.echo(f"Error onboarding client: {exc}", err=True)
         sys.exit(1)
 
@@ -213,7 +208,6 @@ def test_cmd(client_id: str, verbose: bool, out: OutputContext) -> None:
     except Exception as exc:
         if out.json:
             out.error(str(exc), code="NOT_FOUND")
-            return
         click.echo(f"Error: {exc}", err=True)
         sys.exit(1)
 
