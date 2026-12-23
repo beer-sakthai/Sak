@@ -17,9 +17,9 @@ fail() {
 }
 
 if ! version_out=$(docker run --rm "$image" --version 2>&1); then
-  fail "sakthai --version exited non-zero: ${version_out}"
-  # Keep the marker file a single, data-only line. Do not copy untrusted image
-  # output into a shell-sourced file.
+  # Log the image's output but keep it out of the marker file, which must stay
+  # a single, data-only line.
+  echo "$version_out" >&2
   fail "sakthai --version exited non-zero"
 else
   echo "version: ${version_out}"

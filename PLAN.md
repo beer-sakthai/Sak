@@ -666,6 +666,11 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 - [x] 2026-12-23 **Step 3b: pagination for the rest** — `search_sessions`, `grep_search`, `glob_files`, `family_recall` and `family_search`.
 - [x] 2026-12-23 **Step 3c: pagination for Outlook** — `read_outlook_mail` and `list_calendar_events`.
 
+### 49. CircleCI Image Deploy (2026-12-23)
+
+- [x] 2026-12-23 **Deploy and rollback scripts** — retry the uv download, remove the duplicated blocks in `rollback.yml`, `release_signal.sh` and `release_smoke.sh`, with regression tests.
+- [ ] **Registry credentials (Beer)** — `deploy-image` fails at `GHCR_USER is required`. Set `GHCR_USER` and `GHCR_TOKEN` in the CircleCI project settings, then rerun the job on `main`.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
