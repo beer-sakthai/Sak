@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 _RESULT_LINE = re.compile(r"^\s*(?P<module>[\w.]+)\.x\S*__mutmut_\d+: (?P<status>.+?)\s*$")
-# "suspicious" is an exit code mutmut does not recognise, so it is not proof of a kill.
+# "suspicious" is an exit code mutmut does not recognize, so it is not proof of a kill.
 _UNDETECTED = ("survived", "no tests", "suspicious")
 
 _COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
