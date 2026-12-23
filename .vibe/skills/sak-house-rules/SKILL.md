@@ -23,6 +23,10 @@ Full details: `AGENTS.md` (root), `CLAUDE.md`, `PLAN.md`. This file is the quick
 - `apps/sak_agent_dashboard/` — Next.js 16 dashboard; `services/` — separate Python packages; `tests/` — pytest suite
 - `scripts/` — repo utilities; `.github/workflows/` — ~150 SHA-pinned Actions workflows
 
+## HF artifacts
+
+- Publish everything for the SakThai family to Hugging Face, not just local files — eval notebooks and scorers to `Nanthasit/sakthai-bench-v2`, benchmark payloads to `Nanthasit/eval_results/<run-dir>/`, maintenance records to `Nanthasit/hub-maintenance/logs/`. Verify by re-downloading and comparing bytes. Details in `AGENTS.md` ("Artifacts land on Hugging Face").
+
 ## Skills in this repo
 
 - 494 `SKILL.md` files; persona skills are named `<Persona>-<slug>` (e.g. `SakThai-hf-hub-collections`); validate with `uv run sakthai skills validate` (also `--source library`, `--naming`)
