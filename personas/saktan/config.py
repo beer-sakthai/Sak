@@ -781,6 +781,7 @@ def _get_exact_secrets() -> list[str]:
         "SAKTHAI_HF_WEBHOOK_SECRET",
         "SAKTHAI_DASHBOARD_TOKEN",
         "A2A_BUS_TOKEN",
+        *(f"A2A_BUS_TOKEN_{name.upper()}" for name in PERSONA_NAMES),
         "FIGMA_ACCESS_TOKEN",
         "FIGMA_TOKEN",
     ]

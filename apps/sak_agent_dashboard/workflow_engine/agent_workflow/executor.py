@@ -99,6 +99,21 @@ def _validate_url(url_str: str) -> str:
     return url_str
 
 
+_MAX_HTTP_BODY_BYTES = 5 * 1024 * 1024
+
+
+class _ValidatingRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Check every redirect hop like the first URL; drop caller headers off-origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, _validate_url(newurl))
+        old_url = urllib.parse.urlsplit(req.full_url)
+        new_url = urllib.parse.urlsplit(newurl)
+        if new is not None and (old_url.scheme, old_url.netloc) != (new_url.scheme, new_url.netloc):
+            new.headers.clear()
+        return new
+
+
 def _validate_filepath(filepath: Any) -> Path:
     """Validate a filepath to prevent path traversal and access to sensitive/system directories/files."""
     if not filepath:
@@ -454,18 +469,17 @@ class WorkflowExecutor:
             loop = asyncio.get_event_loop()
 
             def _fetch():
-                # nosec B310 — B310 warns that urlopen may accept `file:` or a
-                # custom scheme. It cannot here: the scheme is allowlisted to
-                # http/https above, the hostname is required, and every address
-                # it resolves to is rejected unless globally routable and
-                # non-multicast. (That check resolves DNS separately from the
-                # request, so it does not defend against DNS rebinding — a
-                # narrower gap than the one B310 describes, and out of scope
-                # for this suppression.)
-                with urllib.request.urlopen(  # nosec B310
-                    req, timeout=params.get("timeout", 10)
-                ) as resp:
-                    body = resp.read().decode("utf-8", errors="replace")
+                # _validate_url runs on the first URL and on every redirect. It
+                # resolves DNS separately from the request, so it does not
+                # defend against DNS rebinding.
+                opener = urllib.request.build_opener(_ValidatingRedirectHandler)
+                with opener.open(req, timeout=params.get("timeout", 10)) as resp:
+                    raw = resp.read(_MAX_HTTP_BODY_BYTES + 1)
+                    if len(raw) > _MAX_HTTP_BODY_BYTES:
+                        raise ValueError(
+                            f"Response body is larger than {_MAX_HTTP_BODY_BYTES} bytes."
+                        )
+                    body = raw.decode("utf-8", errors="replace")
                     status_code = resp.status
                     try:
                         data = json.loads(body)

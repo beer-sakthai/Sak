@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Family A2A Bus — agents send/receive messages"""
 import json, os, secrets, time
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from threading import RLock
 
 MSG_FILE = "/opt/data/profiles/sakthai/cache/a2a_messages.json"
 TASKS_FILE = "/opt/data/profiles/sakthai/cache/a2a_tasks.json"
 MAX_BODY_BYTES = 1_048_576
+TOKEN_PREFIX = 'A2A_BUS_TOKEN_'
 lock = RLock()
 
 def load_msgs():
@@ -37,16 +38,30 @@ def save_tasks(tasks):
             json.dump(tasks, f, indent=2)
 
 class A2AHandler(BaseHTTPRequestHandler):
-    def _authorized(self):
+    timeout = 15  # an idle connection must not hold its thread
+
+    def _caller(self):
+        """Return the agent whose token was sent, or None.
+
+        Each agent has its own A2A_BUS_TOKEN_<AGENT>, so the token is the
+        identity; names in the request body are ignored. A token set for two
+        agents identifies neither.
+        """
         # Requiring JSON makes a browser preflight cross-site requests, which fail.
-        token = os.environ.get('A2A_BUS_TOKEN', '')
-        sent = self.headers.get('Authorization', '')
-        return bool(token) and self.headers.get_content_type() == 'application/json' and (
-            secrets.compare_digest(sent.encode(), f'Bearer {token}'.encode())
-        )
+        if self.headers.get_content_type() != 'application/json':
+            return None
+        sent = self.headers.get('Authorization', '').encode()
+        matches = [
+            name[len(TOKEN_PREFIX):].lower()
+            for name, token in os.environ.items()
+            if name.startswith(TOKEN_PREFIX) and token
+            and secrets.compare_digest(sent, f'Bearer {token}'.encode())
+        ]
+        return matches[0] if len(matches) == 1 else None
 
     def do_POST(self):
-        if not self._authorized():
+        caller = self._caller()
+        if caller is None:
             self.send_json({'status': 'error', 'message': 'unauthorized'}, 401)
             return
         try:
@@ -71,7 +86,7 @@ class A2AHandler(BaseHTTPRequestHandler):
         
         if self.path == '/send':
             msg = {
-                'from': body.get('from', 'unknown'),
+                'from': caller,
                 'to': body.get('to', 'all'),
                 'type': body.get('type', 'message'),
                 'content': body.get('content', ''),
@@ -85,9 +100,8 @@ class A2AHandler(BaseHTTPRequestHandler):
             self.send_json({'status': 'ok', 'id': msg_id})
             
         elif self.path == '/inbox':
-            agent = body.get('agent', '')
             msgs = load_msgs()
-            inbox = [m for m in msgs if m['to'] in {agent, 'all'}]
+            inbox = [m for m in msgs if m['to'] in {caller, 'all'}]
             self.send_json({'messages': inbox[-20:]})
             
         elif self.path == '/status':
@@ -97,7 +111,7 @@ class A2AHandler(BaseHTTPRequestHandler):
 
         elif self.path == '/task/create':
             task = {
-                'from': body.get('from', 'unknown'),
+                'from': caller,
                 'task_id': str(body.get('task_id', '')).strip() or f"task_{int(time.time())}",
                 'description': body.get('description', ''),
                 'targets': body.get('targets', []),
@@ -146,7 +160,6 @@ class A2AHandler(BaseHTTPRequestHandler):
         elif self.path == '/task/claim':
             task_id = str(body.get('task_id', '')).strip()
             shard_id = body.get('shard_id', '')
-            agent = body.get('agent', 'unknown')
             with lock:
                 tasks = load_tasks()
                 task = next((t for t in tasks if t['task_id'] == task_id), None)
@@ -179,10 +192,12 @@ class A2AHandler(BaseHTTPRequestHandler):
 
                         if shard.get('status') == 'claimed':
                             resp = {'status': 'error', 'message': 'shard already claimed by another agent'}
+                        elif shard.get('status') == 'completed':
+                            resp = {'status': 'error', 'message': 'shard already completed'}
                         else:
                             # Claim the shard
                             shard['status'] = 'claimed'
-                            shard['claimed_by'] = agent
+                            shard['claimed_by'] = caller
                             shard['claimed_at'] = time.time()
                             save_tasks(tasks)
                             resp = {'status': 'ok', 'task_id': task_id, 'shard_id': shard_id, 'input': dict(shard)}
@@ -191,7 +206,6 @@ class A2AHandler(BaseHTTPRequestHandler):
         elif self.path == '/task/complete':
             task_id = str(body.get('task_id', '')).strip()
             shard_id = body.get('shard_id', '')
-            agent = body.get('from', 'unknown')
             result = body.get('result', '')
             with lock:
                 tasks = load_tasks()
@@ -200,21 +214,26 @@ class A2AHandler(BaseHTTPRequestHandler):
                     resp = {'status': 'error', 'message': f'task {task_id} not found'}
                 else:
                     # Find and update the shard
-                    found = False
+                    found = denied = False
                     for i, s in enumerate(task.get('shards', [])):
                         sid = s.get('shard_id', s.get('id', i)) if isinstance(s, dict) else i
                         if str(sid) == str(shard_id) or sid == shard_id:
                             if not isinstance(s, dict):
                                 s = {'input': s}
                                 task['shards'][i] = s
+                            found = True
+                            if s.get('status') != 'claimed' or s.get('claimed_by') != caller:
+                                denied = True
+                                break
                             s['status'] = 'completed'
                             s['result'] = result
                             s['completed_at'] = time.time()
-                            s['completed_by'] = agent
-                            found = True
+                            s['completed_by'] = caller
                             break
                     if not found:
                         resp = {'status': 'error', 'message': f'shard {shard_id} not found in task {task_id}'}
+                    elif denied:
+                        resp = {'status': 'error', 'message': 'shard is not claimed by you'}
                     else:
                         # Check if all shards are done
                         all_done = all((isinstance(s, dict) and s.get('status') == 'completed') for s in task.get('shards', []))
@@ -235,9 +254,9 @@ class A2AHandler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     port = int(os.environ.get('A2A_BUS_PORT', '3005'))
-    # Every request needs the bearer token in A2A_BUS_TOKEN; without one set, all
-    # are refused. Loopback by default (bandit B104): the token crosses plain
-    # HTTP, so a wider bind exposes it to the network. That mirrors the rule the package's own web
+    # Every request needs the caller's own token, set here as
+    # A2A_BUS_TOKEN_<AGENT>; without one set, all are refused.
+    # Loopback by default (bandit B104): the token crosses plain HTTP, so a wider bind exposes it to the network. That mirrors the rule the package's own web
     # server already applies (see `_is_loopback_host` in sakthai/web/server.py):
     # loopback needs no opt-in, anything wider does.
     #
@@ -245,4 +264,4 @@ if __name__ == '__main__':
     # fleet genuinely needs cross-host access.
     host = os.environ.get('A2A_BUS_HOST', '127.0.0.1')
     print(f'Family A2A Bus on {host}:{port}')
-    HTTPServer((host, port), A2AHandler).serve_forever()
+    ThreadingHTTPServer((host, port), A2AHandler).serve_forever()

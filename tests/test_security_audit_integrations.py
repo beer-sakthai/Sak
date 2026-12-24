@@ -10,10 +10,13 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
+import sys
 import threading
+import time
 from collections.abc import Iterator
-from http.server import HTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +30,9 @@ N8N_EXPORT = REPO_ROOT / "automation" / "n8n" / "issue-triage.json"
 TELEGRAM_UNIT = REPO_ROOT / "infra" / "vm-agents" / "systemd" / "sakthai-telegram@.service"
 
 
+BUS_AGENTS = ("sakthai", "sakjules", "saksee")
+
+
 @pytest.fixture
 def bus_port(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[int]:
     spec = importlib.util.spec_from_file_location(
@@ -37,8 +43,9 @@ def bus_port(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[int]:
     spec.loader.exec_module(bus)
     monkeypatch.setattr(bus, "MSG_FILE", str(tmp_path / "msgs.json"))
     monkeypatch.setattr(bus, "TASKS_FILE", str(tmp_path / "tasks.json"))
-    monkeypatch.setenv("A2A_BUS_TOKEN", "bus-token")
-    server = HTTPServer(("127.0.0.1", 0), bus.A2AHandler)
+    for agent in BUS_AGENTS:
+        monkeypatch.setenv(f"A2A_BUS_TOKEN_{agent.upper()}", f"{agent}-token")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), bus.A2AHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield server.server_port
@@ -61,7 +68,7 @@ JSON_TYPE = {"Content-Type": "application/json"}
         JSON_TYPE,
         {**JSON_TYPE, "Authorization": "Bearer wrong"},
         # A browser page can send this without a CORS preflight.
-        {"Content-Type": "text/plain", "Authorization": "Bearer bus-token"},
+        {"Content-Type": "text/plain", "Authorization": "Bearer sakthai-token"},
     ],
 )
 def test_a2a_bus_refuses_unauthenticated_requests(bus_port: int, headers: dict[str, str]) -> None:
@@ -69,7 +76,7 @@ def test_a2a_bus_refuses_unauthenticated_requests(bus_port: int, headers: dict[s
 
 
 def test_a2a_bus_accepts_its_token_and_sends_no_cors_header(bus_port: int) -> None:
-    response = _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer bus-token"})
+    response = _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer sakthai-token"})
     assert response.status == 200
     assert response.getheader("Access-Control-Allow-Origin") is None
 
@@ -77,17 +84,97 @@ def test_a2a_bus_accepts_its_token_and_sends_no_cors_header(bus_port: int) -> No
 def test_a2a_bus_without_a_configured_token_refuses_everyone(
     bus_port: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("A2A_BUS_TOKEN")
-    assert _send(bus_port, {**JSON_TYPE, "Authorization": "Bearer "}).status == 401
+    for agent in BUS_AGENTS:
+        monkeypatch.delenv(f"A2A_BUS_TOKEN_{agent.upper()}")
+    monkeypatch.setenv("A2A_BUS_TOKEN", "old-shared-token")
+    monkeypatch.setenv("A2A_BUS_TOKEN_SAKKING", "")
+    for sent in ("Bearer ", "Bearer old-shared-token", "Bearer sakthai-token"):
+        assert _send(bus_port, {**JSON_TYPE, "Authorization": sent}).status == 401
+
+
+def test_a2a_bus_refuses_a_token_two_agents_share(
+    bus_port: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("A2A_BUS_TOKEN_SAKSEE", "sakthai-token")
+    headers = {**JSON_TYPE, "Authorization": "Bearer sakthai-token"}
+    assert _send(bus_port, headers).status == 401
+
+
+def test_a2a_bus_takes_the_sender_and_inbox_from_the_token(bus_port: int) -> None:
+    message = {"from": "sakthai", "to": "sakjules", "content": "hi"}
+    assert _post_bus(bus_port, "/send", message, agent="saksee")[0] == 200
+
+    _, inbox = _post_bus(bus_port, "/inbox", {}, agent="sakjules")
+    assert [m["from"] for m in inbox["messages"]] == ["saksee"]
+    _, other = _post_bus(bus_port, "/inbox", {"agent": "sakjules"}, agent="saksee")
+    assert other["messages"] == []
+
+
+def test_a2a_bus_lets_only_the_claimant_complete_a_shard(bus_port: int) -> None:
+    shard = {"task_id": "t1", "shard_id": 0}
+    _post_bus(bus_port, "/task/create", {"task_id": "t1", "shards": ["work"]})
+
+    def post(path: str, agent: str) -> dict[str, Any]:
+        # Naming the claimant in the body must not help.
+        body = {**shard, "from": "sakjules", "agent": "sakjules", "result": agent}
+        return _post_bus(bus_port, path, body, agent=agent)[1]
+
+    assert post("/task/complete", "sakjules")["status"] == "error"  # not claimed yet
+    assert post("/task/claim", "sakjules")["status"] == "ok"
+    assert post("/task/complete", "saksee")["message"] == "shard is not claimed by you"
+    assert post("/task/complete", "sakjules")["all_done"] is True
+    assert post("/task/claim", "saksee")["message"] == "shard already completed"
+    _, current = _post_bus(bus_port, "/task/status", {"task_id": "t1"})
+    done = current["task"]["shards"][0]
+    assert (done["completed_by"], done["result"]) == ("sakjules", "sakjules")
+
+
+def test_a2a_bus_script_survives_an_idle_connection(tmp_path: Path) -> None:
+    """Run the script itself, so the server class it starts is what is tested."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    env = {**os.environ, "A2A_BUS_PORT": str(port), "A2A_BUS_HOST": "127.0.0.1"}
+    proc = subprocess.Popen(
+        [sys.executable, str(REPO_ROOT / "scripts/a2a-bus.py")],
+        env=env,
+        cwd=tmp_path,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        for _ in range(100):
+            try:
+                idle = socket.create_connection(("127.0.0.1", port), timeout=1)
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            pytest.fail("the bus did not start")
+        with idle:
+            time.sleep(0.2)  # let the server accept the idle connection first
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("POST", "/status", "{}", JSON_TYPE)
+            assert conn.getresponse().status == 401
+            conn.close()
+    finally:
+        proc.kill()
+        proc.wait()
+
+
+def test_a2a_bus_times_out_idle_connections() -> None:
+    spec = importlib.util.spec_from_file_location("_a2a_bus", REPO_ROOT / "scripts/a2a-bus.py")
+    assert spec and spec.loader
+    bus = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bus)
+    assert 0 < bus.A2AHandler.timeout <= 60
 
 
 def _raw_bus_post(port: int, path: str, content_length: str) -> int:
-    import socket
-
     req = (
         f"POST {path} HTTP/1.1\r\n"
         f"Host: 127.0.0.1:{port}\r\n"
-        "Authorization: Bearer bus-token\r\n"
+        "Authorization: Bearer sakthai-token\r\n"
         "Content-Type: application/json\r\n"
         f"Content-Length: {content_length}\r\n"
         "Connection: close\r\n\r\n"
@@ -98,13 +185,15 @@ def _raw_bus_post(port: int, path: str, content_length: str) -> int:
     return int(status_line.split()[1])
 
 
-def _post_bus(port: int, path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+def _post_bus(
+    port: int, path: str, payload: dict[str, Any], agent: str = "sakthai"
+) -> tuple[int, dict[str, Any]]:
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     conn.request(
         "POST",
         path,
         json.dumps(payload),
-        {**JSON_TYPE, "Authorization": "Bearer bus-token"},
+        {**JSON_TYPE, "Authorization": f"Bearer {agent}-token"},
     )
     resp = conn.getresponse()
     body: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
@@ -134,7 +223,9 @@ def test_a2a_bus_rejects_cross_agent_task_overwrite_with_403(bus_port: int) -> N
     status, rejected = _post_bus(
         bus_port,
         "/task/create",
-        {"from": "sakjules", "task_id": "t-own", "description": "hijacked", "shards": []},
+        # The body claims to be the owner; the token says otherwise.
+        {"from": "sakthai", "task_id": "t-own", "description": "hijacked", "shards": []},
+        agent="sakjules",
     )
     assert status == 403
     assert rejected["status"] == "error"
@@ -156,8 +247,6 @@ def test_a2a_bus_rejects_cross_agent_task_overwrite_with_403(bus_port: int) -> N
 def test_a2a_bus_serializes_concurrent_shard_claims(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from http.server import ThreadingHTTPServer
-
     spec = importlib.util.spec_from_file_location(
         "_audit_a2a_bus_threaded", REPO_ROOT / "scripts/a2a-bus.py"
     )
@@ -166,7 +255,7 @@ def test_a2a_bus_serializes_concurrent_shard_claims(
     spec.loader.exec_module(bus)
     monkeypatch.setattr(bus, "MSG_FILE", str(tmp_path / "msgs.json"))
     monkeypatch.setattr(bus, "TASKS_FILE", str(tmp_path / "tasks.json"))
-    monkeypatch.setenv("A2A_BUS_TOKEN", "bus-token")
+    monkeypatch.setenv("A2A_BUS_TOKEN_SAKTHAI", "sakthai-token")
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), bus.A2AHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)

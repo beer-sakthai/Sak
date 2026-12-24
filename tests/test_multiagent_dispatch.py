@@ -6,6 +6,8 @@ import json
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from sakthai.agent.tools import Tool, tool_by_name
 from sakthai.memory.store import MemoryStore
 
@@ -83,3 +85,45 @@ def test_decompose_and_dispatch_custom_stages(tmp_path: Any) -> None:
         # Check memory recorded
         obs = store.search_by_tag("delegation", limit=10)
         assert len(obs) >= 2
+
+
+def _stages(count: int) -> list[dict[str, str]]:
+    return [{"persona": "sakking", "task": "t"}] * count
+
+
+def test_decompose_and_dispatch_rejects_too_many_stages() -> None:
+    tool = tool_by_name("decompose_and_dispatch")
+    assert tool is not None
+    assert tool.schema()["input_schema"]["properties"]["stages"]["maxItems"] == 6
+    with (
+        patch("sakthai.agent.coordinator.run_persona_task") as run,
+        MemoryStore(":memory:") as store,
+        pytest.raises(ValueError, match="at most 6"),
+    ):
+        tool.handler({"goal": "g", "stages": _stages(7)}, store)
+    run.assert_not_called()
+
+
+def test_decompose_and_dispatch_stages_share_one_time_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = [1000.0]
+    monkeypatch.setattr("sakthai.agent.tools.time.monotonic", lambda: now[0])
+    budgets: list[float] = []
+
+    def fake_run(**kwargs: Any) -> MagicMock:
+        budgets.append(kwargs["max_seconds"])
+        now[0] += 200
+        return MagicMock(text="ok", iterations=1, usage={})
+
+    monkeypatch.setattr("sakthai.agent.coordinator.run_persona_task", fake_run)
+    tool = tool_by_name("decompose_and_dispatch")
+    assert tool is not None
+    with MemoryStore(":memory:") as store:
+        result = json.loads(tool.handler({"goal": "g", "stages": _stages(6)}, store))
+
+    assert budgets == [300.0, 100.0]
+    assert result["status"] == "partial"
+    assert [s.get("status") for s in result["dispatched_stages"]] == [None, None] + [
+        "skipped: time budget"
+    ] * 4

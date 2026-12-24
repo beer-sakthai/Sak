@@ -335,6 +335,7 @@ def test_redact_url_query_secrets(raw: str, expected: str) -> None:
         "SAKTHAI_HF_WEBHOOK_SECRET",
         "SAKTHAI_DASHBOARD_TOKEN",
         "A2A_BUS_TOKEN",
+        "A2A_BUS_TOKEN_SAKTHAI",
         "FIGMA_ACCESS_TOKEN",
         "FIGMA_TOKEN",
     ],

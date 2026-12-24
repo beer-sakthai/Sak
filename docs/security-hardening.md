@@ -837,6 +837,27 @@ every command it ran inherited it, alongside an allow-list that included
   text and does not evaluate it.
 - **Regression tests:** `tests/test_guardrails_option_forms.py`.
 
+### 32. Findings of the 2026-12-24 security audit
+
+- **Where and fix:**
+  - `workflow_engine/agent_workflow/executor.py`: the HTTP action checked only
+    the first URL. Every redirect is now checked the same way, caller headers
+    are dropped when the origin changes, and the body is capped at 5 MiB.
+  - `agent/tools.py`: `decompose_and_dispatch` took any number of stages, each
+    with its own time budget. It now takes at most 6, which share one budget;
+    stages past it are reported as skipped.
+  - `scripts/a2a-bus.py`: one shared token let any agent act under another's
+    name. Each agent now has its own `A2A_BUS_TOKEN_<AGENT>`, and only the agent
+    that claimed a shard can complete it. The server is threaded and times out
+    idle connections.
+- **Prevention pattern:** take a caller's identity from its credential, never
+  from the request body; give work that fans out one shared budget.
+- **Residual risk:** the workflow engine's URL check does not stop DNS
+  rebinding, and separate `delegate_to_persona` calls do not share a budget.
+- **Regression tests:** `tests/test_security_audit_integrations.py`,
+  `tests/test_multiagent_dispatch.py`, and
+  `workflow_engine/tests/test_http_redirects.py`.
+
 ## CI / supply-chain hardening
 
 | Finding | Fix | Prevention |
