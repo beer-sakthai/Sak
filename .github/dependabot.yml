@@ -173,7 +173,7 @@ updates:
       # The runtime stays inside the declared support window
       # (pyproject.toml requires-python ">=3.11,<3.13"; ci.yml and .circleci
       # only test 3.11/3.12). A new interpreter is a support-matrix decision,
-      # not a dependency bump, and tests/test_circleci_deploy_config.py fails
+      # not a dependency bump, and tests/test_image_deploy.py fails
       # by design when the image leaves the window. Patch and digest updates
       # still flow.
       - dependency-name: "python"

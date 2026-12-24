@@ -1,4 +1,4 @@
-# Published by CircleCI as ghcr.io/beer-sakthai/sak (MCP server, Telegram bots).
+# Published by ci.yml's `deploy-image` job as ghcr.io/beer-sakthai/sak (MCP server, Telegram bots).
 # `sakthai run --sandbox` uses Dockerfile.sandbox, not this image.
 #
 # checkov:skip=CKV_DOCKER_2: Ephemeral task container, not a service — HEALTHCHECK is meaningless here

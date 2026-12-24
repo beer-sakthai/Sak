@@ -81,6 +81,8 @@ cp ~/sak-family-agents-deployment/systemd/sakthai-telegram@.service ~/.config/sy
 
 ### Step 3 (recommended): Pin the Image
 
+If the `sak` package is private, first run `docker login ghcr.io` on the VM with a token that has only `read:packages`.
+
 By default each start pulls `ghcr.io/beer-sakthai/sak:stable`, so whoever can push that tag chooses what runs with your bot tokens. To choose it yourself, pin the digest of an image you have checked:
 
 ```bash
@@ -89,7 +91,7 @@ digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/beer-sakthai
 echo "IMAGE_NAME=$digest" > ~/.config/sak-family-agents/image.env
 ```
 
-A pinned VM no longer follows CircleCI promotions or rollbacks. Repeat these commands and restart the services to update, or delete `image.env` to follow `:stable` again.
+A pinned VM no longer follows deploys from `main` or rollbacks. Repeat these commands and restart the services to update, or delete `image.env` to follow `:stable` again.
 
 Each container also runs without Linux capabilities and is limited to 256 processes and 1 GB of memory. An agent that goes over the memory limit is killed and restarted.
 

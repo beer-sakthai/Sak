@@ -7,17 +7,9 @@ version: 2.1
 # Testing is not used: its discovery also collects persona copies and services/
 # trees, which fail in this configuration.
 #
-# Deploys (main only, after every gate passes): build the Sak MCP image, push
-# ghcr.io/beer-sakthai/sak:<sha7>, validate it (scripts/ci/release_smoke.sh),
-# then promote :stable. Every step is tracked as a CircleCI deploy marker
-# (component sak-mcp, environment production). Rollback: .circleci/rollback.yml.
+# Nothing deploys from here: ci.yml's `deploy-image` job publishes the image.
 # When a gate fails, a debug-hold approval keeps the workflow open so you can
 # "Rerun job with SSH" on the failed job; approve the hold to close it.
-#
-# Project environment variables (Project Settings > Environment Variables):
-#   GHCR_USER, GHCR_TOKEN            push to ghcr.io (token: write:packages)
-#   CIRCLECI_DEPLOY_ORG_ID           org id from the deploy hook URL
-#   CIRCLECI_DEPLOY_HOOK_SECRET      Org > Deploys > Webhook secrets
 
 commands:
   install-uv:
@@ -47,44 +39,6 @@ commands:
           key: uv-cache-v1-{{ checksum "uv.lock" }}
           paths:
             - ~/.cache/uv
-
-  ghcr-login:
-    description: Log in to ghcr.io with the project's GHCR_USER / GHCR_TOKEN
-    steps:
-      - run:
-          name: Log in to ghcr.io
-          command: |
-            set -euo pipefail
-            : "${GHCR_USER:?GHCR_USER is required}"
-            : "${GHCR_TOKEN:?GHCR_TOKEN is required}"
-            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-
-  mark-failed:
-    description: Mark a deploy marker FAILED with the reason from failure_reason.env
-    parameters:
-      deploy-name:
-        type: string
-    steps:
-      - run:
-          name: Mark deploy failed
-          when: on_fail
-          command: |
-            set -euo pipefail
-            FAILURE_REASON="step failed in job ${CIRCLE_JOB}"
-            if [ -f failure_reason.env ]; then
-              failure_line="$(sed -n 's/^FAILURE_REASON=//p' failure_reason.env | head -n 1)"
-              if [ -n "$failure_line" ]; then
-                FAILURE_REASON="$failure_line"
-              fi
-            fi
-            circleci run release update << parameters.deploy-name >> \
-              --status=FAILED --failure-reason="$FAILURE_REASON"
-
-executors:
-  deployer:
-    docker:
-      - image: cimg/base:stable
-    resource_class: medium
 
 jobs:
   test:
@@ -133,75 +87,6 @@ jobs:
           name: Bandit
           command: ~/.local/bin/uv run --locked bandit -c pyproject.toml -r personas/sakthai
 
-  deploy-image:
-    executor: deployer
-    steps:
-      - checkout
-      - setup_remote_docker
-      - run:
-          name: Plan deploy marker
-          command: |
-            circleci run release plan sak-mcp-deploy \
-              --environment-name=production \
-              --component-name=sak-mcp \
-              --target-version="${CIRCLE_SHA1:0:7}"
-      - run:
-          name: Mark deploy running
-          command: circleci run release update sak-mcp-deploy --status=running
-      - ghcr-login
-      - run:
-          name: Build and push image
-          command: |
-            set -euo pipefail
-            image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
-            if ! docker build -t "$image" . ; then
-              printf '%s\n' 'FAILURE_REASON=docker build failed' > failure_reason.env
-              exit 1
-            fi
-            docker push "$image"
-      - mark-failed:
-          deploy-name: sak-mcp-deploy
-
-  validate-release:
-    executor: deployer
-    steps:
-      - checkout
-      - setup_remote_docker
-      - ghcr-login
-      - run:
-          name: Release smoke (MCP JSON-RPC session)
-          command: |
-            set -euo pipefail
-            image="ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
-            docker pull "$image"
-            scripts/ci/release_smoke.sh "$image"
-      - run:
-          name: Promote to :stable
-          command: |
-            set -euo pipefail
-            docker buildx imagetools create \
-              -t ghcr.io/beer-sakthai/sak:stable \
-              "ghcr.io/beer-sakthai/sak:${CIRCLE_SHA1:0:7}"
-      - run:
-          name: Mark deploy succeeded
-          command: |
-            set -euo pipefail
-            scripts/ci/release_signal.sh resolved sak-mcp production "${CIRCLE_SHA1:0:7}"
-            circleci run release update sak-mcp-deploy --status=SUCCESS
-      - run:
-          name: Report validation failure
-          when: on_fail
-          command: scripts/ci/release_signal.sh triggered sak-mcp production "${CIRCLE_SHA1:0:7}"
-      - mark-failed:
-          deploy-name: sak-mcp-deploy
-
-  cancel-deploy:
-    executor: deployer
-    steps:
-      - run:
-          name: Mark deploy canceled
-          command: circleci run release update sak-mcp-deploy --status=CANCELED
-
 workflows:
   ci:
     jobs:
@@ -213,7 +98,7 @@ workflows:
       - lint
       - security
       # A failed gate parks the workflow here: rerun the failed job with SSH to
-      # debug, then approve the hold to close the workflow. Nothing deploys.
+      # debug, then approve the hold to close the workflow.
       - debug-hold-test-3.11:
           type: approval
           requires:
@@ -234,20 +119,3 @@ workflows:
           requires:
             - security:
                 - failed
-      - deploy-image:
-          requires: [test-3.11, test-3.12, lint, security]
-          filters:
-            branches:
-              only: main
-      - validate-release:
-          requires: [deploy-image]
-          filters:
-            branches:
-              only: main
-      - cancel-deploy:
-          requires:
-            - deploy-image:
-                - canceled
-          filters:
-            branches:
-              only: main

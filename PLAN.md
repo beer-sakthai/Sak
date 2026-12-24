@@ -673,7 +673,7 @@ Audit of the 35 `sakthai mcp` tools against the MCP builder guide.
 ### 49. CircleCI Image Deploy (2026-12-23)
 
 - [x] 2026-12-23 **Deploy and rollback scripts** — retry the uv download, remove the duplicated blocks in `rollback.yml`, `release_signal.sh` and `release_smoke.sh`, with regression tests.
-- [ ] **Registry credentials (Beer)** — `deploy-image` fails at `GHCR_USER is required`. Set `GHCR_USER` and `GHCR_TOKEN` in the CircleCI project settings, then rerun the job on `main`.
+- [x] 2026-12-24 **Move the deploy to GitHub Actions** — CircleCI never had `GHCR_USER`/`GHCR_TOKEN`, so no deploy worked. `ci.yml`'s `deploy-image` job publishes the image with its own token; `image-rollback.yml` replaces the CircleCI rollback. No registry credentials are needed any more.
 
 ### 50. Mutation Testing That Reports (2026-12-23)
 

@@ -1,7 +1,7 @@
-"""Guards for the CircleCI deploy, rollback and release-validation setup.
+"""Guards for the image deploy and rollback workflows, and the CircleCI gates.
 
-Covers .circleci/config.yml, .circleci/rollback.yml, scripts/ci/*.sh and the
-Dockerfile base image the deploy builds.
+Covers ci.yml's `deploy-image` job, image-rollback.yml, scripts/ci/release_smoke.sh,
+the Dockerfile base image and .circleci/config.yml.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 CONFIG = REPO / ".circleci" / "config.yml"
-ROLLBACK = REPO / ".circleci" / "rollback.yml"
+CI = REPO / ".github" / "workflows" / "ci.yml"
+ROLLBACK = REPO / ".github" / "workflows" / "image-rollback.yml"
 SMOKE = REPO / "scripts" / "ci" / "release_smoke.sh"
-SIGNAL = REPO / "scripts" / "ci" / "release_signal.sh"
 GATES = ["test-3.11", "test-3.12", "lint", "security"]
 
 
@@ -66,57 +66,11 @@ def test_matrix_names_match_gate_names(ci: dict[str, dict]) -> None:
     ]
 
 
-def test_deploy_requires_every_gate_and_runs_only_on_main(ci: dict[str, dict]) -> None:
-    deploy = ci["deploy-image"]
-    assert set(_requires(deploy)) == set(GATES)
-    assert all(s == ["success"] for s in _requires(deploy).values())
-    assert deploy["filters"]["branches"]["only"] == "main"
-
-
 @pytest.mark.parametrize("gate", GATES)
 def test_failed_gate_parks_workflow_on_debug_hold(ci: dict[str, dict], gate: str) -> None:
     hold = ci[f"debug-hold-{gate}"]
     assert hold["type"] == "approval"
     assert _requires(hold) == {gate: ["failed"]}
-
-
-def test_validation_and_cancel_follow_deploy(ci: dict[str, dict]) -> None:
-    assert _requires(ci["validate-release"]) == {"deploy-image": ["success"]}
-    assert _requires(ci["cancel-deploy"]) == {"deploy-image": ["canceled"]}
-
-
-def test_deploy_marker_lifecycle_is_complete() -> None:
-    text = CONFIG.read_text()
-    assert "circleci run release plan sak-mcp-deploy" in text
-    for status in ("running", "SUCCESS", "FAILED", "CANCELED"):
-        assert f"--status={status}" in text
-    assert 'scripts/ci/release_smoke.sh "$image"' in text
-    assert "sak:stable" in text
-
-
-def test_rollback_pipeline_uses_deploy_values() -> None:
-    data = yaml.safe_load(ROLLBACK.read_text())
-    job = data["jobs"]["rollback-component"]
-    assert job["environment"]["TARGET_VERSION"] == "<< pipeline.deploy.target_version >>"
-    text = ROLLBACK.read_text()
-    assert "--rollback" in text and "release_smoke.sh" in text and "sak:stable" in text
-    assert _requires(_jobs(data["workflows"]["rollback"])["cancel-rollback"]) == {
-        "rollback-component": ["canceled"]
-    }
-
-
-def test_no_secret_values_committed() -> None:
-    for path in (CONFIG, ROLLBACK, SMOKE, SIGNAL):
-        assert not re.search(r"CCIVWH_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{20,}", path.read_text()), (
-            path
-        )
-
-
-def test_failure_marker_is_not_shell_sourced() -> None:
-    config = CONFIG.read_text()
-    rollback = ROLLBACK.read_text()
-    assert "source failure_reason.env" not in config + rollback
-    assert "sed -n 's/^FAILURE_REASON=//p' failure_reason.env" in config + rollback
 
 
 def test_dockerfile_python_satisfies_requires_python() -> None:
@@ -130,10 +84,9 @@ def test_dockerfile_python_satisfies_requires_python() -> None:
     assert (int(spec[1]), int(spec[2])) <= ver < (int(spec[3]), int(spec[4])), ver
 
 
-@pytest.mark.parametrize("script", [SMOKE, SIGNAL])
-def test_scripts_are_executable_bash(script: Path) -> None:
-    assert script.stat().st_mode & stat.S_IXUSR
-    subprocess.run(["bash", "-n", str(script)], check=True)
+def test_smoke_script_is_executable_bash() -> None:
+    assert SMOKE.stat().st_mode & stat.S_IXUSR
+    subprocess.run(["bash", "-n", str(SMOKE)], check=True)
 
 
 def _fake_docker(tmp_path: Path, mcp_output: str) -> dict[str, str]:
@@ -169,10 +122,9 @@ def test_smoke_passes_on_healthy_server(tmp_path: Path) -> None:
         text=True,
     )
     assert res.returncode == 0, res.stderr
-    assert not (tmp_path / "failure_reason.env").exists()
 
 
-def test_smoke_fails_and_records_reason_when_recall_breaks(tmp_path: Path) -> None:
+def test_smoke_fails_when_recall_breaks(tmp_path: Path) -> None:
     broken = GOOD.replace("release smoke check", "nothing here")
     res = subprocess.run(
         ["bash", str(SMOKE), "img:1"],
@@ -182,32 +134,7 @@ def test_smoke_fails_and_records_reason_when_recall_breaks(tmp_path: Path) -> No
         text=True,
     )
     assert res.returncode == 1
-    # CircleCI's mark-failed step reads this file with sed (never source); check that value.
-    extracted = subprocess.run(
-        ["bash", "-c", "sed -n 's/^FAILURE_REASON=//p' failure_reason.env | head -n 1"],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    assert extracted == "Release smoke failed: tools/call recall did not read the fact back"
-    marker = (tmp_path / "failure_reason.env").read_text().strip()
-    assert (
-        marker
-        == "FAILURE_REASON=Release smoke failed: tools/call recall did not read the fact back"
-    )
-
-
-def test_signal_skips_without_secret(tmp_path: Path) -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("CIRCLECI_DEPLOY_")}
-    res = subprocess.run(
-        ["bash", str(SIGNAL), "triggered", "sak-mcp", "production", "abc1234"],
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    assert res.returncode == 0
-    assert "skipping" in res.stderr
+    assert "tools/call recall did not read the fact back" in res.stderr
 
 
 def _run_commands(workflow: dict) -> list[tuple[str, str]]:
@@ -225,13 +152,12 @@ def _run_commands(workflow: dict) -> list[tuple[str, str]]:
     return commands
 
 
-@pytest.mark.parametrize("config_path", [CONFIG, ROLLBACK], ids=["config", "rollback"])
+@pytest.mark.parametrize("config_path", [CONFIG, CI, ROLLBACK], ids=lambda p: p.name)
 def test_every_run_step_is_valid_bash(config_path: Path) -> None:
     """A truncated or duplicated shell block fails its job at parse time, not at run time.
 
-    ``deploy-image`` failed on every push to main because a botched merge left an
-    unterminated ``if`` in "Build and push image": CircleCI reports a fast job
-    failure, so the deploy never got as far as ``ghcr-login``.
+    The image deploy once failed on every push to main because a botched merge left
+    an unterminated ``if`` in its build step.
     """
     commands = _run_commands(yaml.safe_load(config_path.read_text(encoding="utf-8")))
     assert commands, f"no run steps found in {config_path}"
@@ -242,10 +168,10 @@ def test_every_run_step_is_valid_bash(config_path: Path) -> None:
         if proc.returncode != 0:
             broken.append(f"{label}: {proc.stderr.strip()}")
 
-    assert not broken, "shell syntax errors in CircleCI run steps:\n" + "\n".join(broken)
+    assert not broken, "shell syntax errors in run steps:\n" + "\n".join(broken)
 
 
-@pytest.mark.parametrize("path", [CONFIG, ROLLBACK], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", [CONFIG, CI, ROLLBACK], ids=lambda p: p.name)
 def test_no_step_defines_the_same_key_twice(path: Path) -> None:
     """PyYAML silently keeps the last duplicate, so a bad merge can hide one."""
 
@@ -269,29 +195,87 @@ def _fake_command(directory: Path, name: str, script: str) -> dict[str, str]:
     return {**os.environ, "PATH": f"{directory}{os.pathsep}{os.environ['PATH']}"}
 
 
-def test_release_signal_is_sent_once(tmp_path: Path) -> None:
-    calls = tmp_path / "calls"
-    env = _fake_command(tmp_path, "curl", f'echo call >> "{calls}"; printf 200')
-    env |= {"CIRCLECI_DEPLOY_HOOK_SECRET": "placeholder", "CIRCLECI_DEPLOY_ORG_ID": "org"}
-    result = subprocess.run(
-        [str(SIGNAL), "resolved", "sak-mcp", "production", "abc1234"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert "HTTP 200" in result.stdout
-    assert calls.read_text().splitlines() == ["call"]
-
-
-def test_smoke_failure_reason_is_one_line_without_image_output(tmp_path: Path) -> None:
-    env = _fake_command(tmp_path, "docker", "echo from-the-image; echo second-line; exit 1")
-    result = subprocess.run(
-        [str(SMOKE), "sak:test"], cwd=tmp_path, env=env, capture_output=True, text=True
-    )
+def test_smoke_fails_when_the_image_does_not_start(tmp_path: Path) -> None:
+    env = _fake_command(tmp_path, "docker", "echo from-the-image; exit 1")
+    result = subprocess.run([str(SMOKE), "sak:test"], env=env, capture_output=True, text=True)
     assert result.returncode == 1
     assert "from-the-image" in result.stderr
-    marker = (tmp_path / "failure_reason.env").read_text()
-    assert marker.count("\n") == 1
-    assert "from-the-image" not in marker
-    assert marker.count("--version exited non-zero") == 1
+    assert "--version exited non-zero" in result.stderr
+
+
+def _job(path: Path, name: str) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"][name]
+
+
+def _step(job: dict, name: str) -> dict:
+    return next(step for step in job["steps"] if step.get("name") == name)
+
+
+def test_circleci_does_not_deploy(ci: dict[str, dict]) -> None:
+    assert {name for name in ci if not name.startswith("debug-hold-")} == {
+        "test-<< matrix.python-version >>",
+        "lint",
+        "security",
+    }
+
+
+def test_deploy_runs_only_for_main_after_the_gates() -> None:
+    job = _job(CI, "deploy-image")
+    assert job["if"] == "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"
+    assert set(job["needs"]) == {"quality-gates", "security", "gitleaks", "contract"}
+    assert _job(ROLLBACK, "rollback")["if"] == "github.ref == 'refs/heads/main'"
+
+
+def test_only_the_smoke_tested_image_is_published() -> None:
+    names = [step["name"] for step in _job(CI, "deploy-image")["steps"]]
+    assert names[1:] == [
+        "Build image",
+        "Smoke-test the image",
+        "Log in to ghcr.io",
+        "Push image",
+        "Point :stable at it",
+    ]
+    names = [step["name"] for step in _job(ROLLBACK, "rollback")["steps"]]
+    assert names.index("Smoke-test the image") < names.index("Point :stable at it")
+
+
+def test_deploy_and_rollback_never_overlap() -> None:
+    rollback = yaml.safe_load(ROLLBACK.read_text(encoding="utf-8"))["concurrency"]
+    assert _job(CI, "deploy-image")["concurrency"] == rollback
+    assert rollback == {"group": "image-stable", "cancel-in-progress": False}
+
+
+@pytest.mark.parametrize(
+    ("tip", "code", "moved"),
+    [("a" * 40, 0, True), ("b" * 40, 0, False), ("", 1, False)],
+    ids=["current", "superseded", "unknown"],
+)
+def test_stable_moves_only_for_the_tip_of_main(
+    tmp_path: Path, tip: str, code: int, moved: bool
+) -> None:
+    calls = tmp_path / "calls"
+    _fake_command(tmp_path, "git", f'[ -z "{tip}" ] || printf "{tip}\\trefs/heads/main\\n"')
+    env = _fake_command(tmp_path, "docker", f'echo "$@" >> "{calls}"') | {
+        "GITHUB_SHA": "a" * 40,
+        "GITHUB_SERVER_URL": "https://example.invalid",
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+        "IMAGE": "img",
+    }
+    script = _step(_job(CI, "deploy-image"), "Point :stable at it")["run"]
+    result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True)
+    assert result.returncode == code, result.stderr
+    assert calls.exists() == moved
+    if moved:
+        assert calls.read_text().split() == (
+            ["buildx", "imagetools", "create", "-t", "img:stable", "img:aaaaaaa"]
+        )
+
+
+@pytest.mark.parametrize(
+    ("version", "code"), [("7120024", 0), ("stable", 1), ("7120024x", 1), ("", 1)]
+)
+def test_rollback_accepts_only_a_short_sha(version: str, code: int) -> None:
+    script = _step(_job(ROLLBACK, "rollback"), "Check the version")["run"]
+    env = {**os.environ, "VERSION": version}
+    assert subprocess.run(["bash", "-c", script], env=env, capture_output=True).returncode == code

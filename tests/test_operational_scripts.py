@@ -195,7 +195,6 @@ def test_shell_scripts_do_not_require_jq() -> None:
     for rel in (
         "scripts/cleanup_pr_caches.sh",
         "scripts/ci/release_smoke.sh",
-        "scripts/ci/release_signal.sh",
     ):
         src = (REPO_ROOT / rel).read_text(encoding="utf-8")
         body = "\n".join(line for line in src.splitlines() if not line.lstrip().startswith("#"))

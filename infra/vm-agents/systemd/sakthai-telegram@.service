@@ -9,7 +9,7 @@ Wants=docker.service network-online.target
 Type=simple
 
 # Define the container and image names.
-# :stable is the tag CircleCI promotes after its smoke test.
+# :stable is the tag CI on main moves after its smoke test.
 Environment="CONTAINER_NAME=sakthai-telegram-%i"
 Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:stable"
 # :stable can be moved by anyone who can push to the registry. Set IMAGE_NAME to
