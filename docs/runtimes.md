@@ -222,7 +222,8 @@ python scripts/serve_gateway.py --port 8080
 - `GET /v1/tools`: Registered tools in OpenAI function/tool format.
 - `POST /v1/tools/execute`: Executes a tool with DataLossGuardrail protection.
 - `GET /api/status`: System status check.
-- `GET /api/saksee/status`: SakSee dashboard compatibility status check.
+- `GET /api/saksee/status`: SakSee dashboard status. `telegram` is always `unknown`, because the bot is a separate process.
+- `POST /api/model/chat`: one prompt to SakSee through the chat backend; `501` without one.
 
 ### Connecting External Clients
 

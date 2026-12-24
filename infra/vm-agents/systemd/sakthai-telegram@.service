@@ -12,6 +12,9 @@ Type=simple
 # :stable is the tag CircleCI promotes after its smoke test.
 Environment="CONTAINER_NAME=sakthai-telegram-%i"
 Environment="IMAGE_NAME=ghcr.io/beer-sakthai/sak:stable"
+# :stable can be moved by anyone who can push to the registry. Set IMAGE_NAME to
+# a digest in this optional file to choose the image yourself; see the README.
+EnvironmentFile=-%h/.config/sak-family-agents/image.env
 
 # Before starting, pull the latest image and clean up any old container.
 # The `|| true` ensures that the commands don't fail if the container doesn't exist.
@@ -28,10 +31,15 @@ ExecStartPre=/usr/bin/mkdir -p %h/.sakthai/%i
 # always points inside that mount, whatever the env files say.
 # The container runs as the VM user, who owns that directory. The image has no
 # home for that user, so HOME is the container's own /tmp.
+# The bot needs no capabilities; the limits stop one agent starving the VM.
 ExecStart=/usr/bin/docker run --rm --name ${CONTAINER_NAME} \
   --env-file %h/.config/sak-family-agents/common.env \
   --env-file %h/.config/sak-family-agents/%i.env \
   --user %U:%G \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --pids-limit 256 \
+  --memory 1g \
   -e HOME=/tmp \
   -e SAKTHAI_SHELL_ALLOW= \
   -e SAKTHAI_HOME=%h/.sakthai/%i \

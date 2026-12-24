@@ -70,6 +70,12 @@ function runnerEnvironment(): NodeJS.ProcessEnv {
     "OPENAI_API_KEY",
     "HF_TOKEN",
     "OLLAMA_HOST",
+    // Hardening the operator set must reach the run, or it falls back to defaults.
+    "SAKTHAI_MCP_SECURITY_LEVEL",
+    "SAKTHAI_APPROVED_MCP",
+    "SAKTHAI_MCP_SANDBOX",
+    "SAKTHAI_NO_MCP",
+    "SAKTHAI_STATELESS",
   ]);
   return Object.fromEntries(
     Object.entries(process.env).filter(([key]) => allowed.has(key)),
@@ -97,10 +103,8 @@ async function findRepoRoot(): Promise<string> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const authSecret =
-    process.env.SAKTHAI_RUNNER_SECRET ||
-    process.env.SAKTHAI_RUNNER_TOKEN ||
-    process.env.SAKTHAI_API_TOKEN;
+  // No fallback to SAKTHAI_API_TOKEN: a token that reads data must not start runs.
+  const authSecret = process.env.SAKTHAI_RUNNER_SECRET || process.env.SAKTHAI_RUNNER_TOKEN;
   if (!authSecret) {
     return Response.json(
       { error: "Runner authentication is not configured." },

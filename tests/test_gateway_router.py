@@ -270,10 +270,18 @@ def test_router_handle_health_and_status() -> None:
 
     saksee = router.handle_saksee_status()
     assert saksee["gateway"] == "running"
-    assert saksee["telegram"] == "connected"
+    # The bot is another process, so the gateway does not claim to know its state.
+    assert saksee["telegram"] == "unknown"
 
-    chat_out = router.handle_model_chat({"prompt": "Hello"})
-    assert "[SakSee]" in chat_out["response"]
+
+def test_router_model_chat_answers_from_the_backend_or_refuses() -> None:
+    with pytest.raises(ChatBackendUnavailable):
+        GatewayRouter().handle_model_chat({"prompt": "Hello"})
+
+    router = GatewayRouter(chat_executor=lambda **kw: f"{kw['persona']}: {kw['prompt']}")
+    assert router.handle_model_chat({"prompt": "Hello"}) == {"response": "saksee: Hello"}
+    with pytest.raises(ValueError, match="prompt"):
+        router.handle_model_chat({"prompt": " "})
 
 
 def test_router_health_reports_missing_bearer_token() -> None:

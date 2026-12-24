@@ -2082,6 +2082,10 @@ def _check_fleet_drift(args: dict[str, Any], store: MemoryStore) -> str:
     return json.dumps(result, indent=2)
 
 
+# Upper limit on the iterations a caller may ask `run_agent_loop` for.
+_MAX_NESTED_ITERATIONS = 30
+
+
 def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
     """Run a high-level task through the full SakThai agent loop."""
     # The contextvar is the real signal (context-scoped, concurrency-safe). The
@@ -2094,7 +2098,7 @@ def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
     if agent_is_active() or os.environ.get("SAKTHAI_AGENT_ACTIVE") == "1":
         raise ValueError("Indirect recursion detected: cannot run nested SakThai agent loops.")
 
-    from .loop import run_agent
+    from .loop import DEFAULT_UNATTENDED_MAX_SECONDS, run_agent
 
     task = args.get("task")
     if not isinstance(task, str) or not task.strip():
@@ -2106,6 +2110,7 @@ def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
     kwargs: dict[str, Any] = {
         "task": task.strip(),
         "store": store,
+        "max_seconds": DEFAULT_UNATTENDED_MAX_SECONDS,
     }
     if model:
         kwargs["model"] = model
@@ -2115,7 +2120,7 @@ def _run_agent_loop(args: dict[str, Any], store: MemoryStore) -> str:
         import contextlib
 
         with contextlib.suppress(TypeError, ValueError):
-            kwargs["max_iterations"] = max(1, int(max_iterations))
+            kwargs["max_iterations"] = max(1, min(int(max_iterations), _MAX_NESTED_ITERATIONS))
 
     # Exclude run_agent_loop from the child loop's tools to prevent self-recursion
     tools_for_loop = tuple(t for t in BUILTIN_TOOLS if t.name != "run_agent_loop")
@@ -3004,6 +3009,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 "max_iterations": {
                     "type": "integer",
                     "minimum": 1,
+                    "maximum": _MAX_NESTED_ITERATIONS,
                     "description": "Optional maximum tool-use cap (default: 12).",
                 },
                 "prune_history": {

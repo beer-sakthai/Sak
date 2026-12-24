@@ -63,7 +63,9 @@ def test_fetch_tools_reach_only_allowed_hosts(
 def test_unattended_run_does_not_forget_without_opt_in(
     monkeypatch: pytest.MonkeyPatch, store: MemoryStore
 ) -> None:
-    monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
+    monkeypatch.delenv("SAKTHAI_UNATTENDED_ALLOW", raising=False)
+    # Write roots are for the file tools; they do not open anything else.
+    monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", "/srv/work")
     fact_id = store.add_fact("keep me")
     forget = tool_by_name("forget")
     assert forget is not None
@@ -71,8 +73,36 @@ def test_unattended_run_does_not_forget_without_opt_in(
         forget, {"fact_id": fact_id}, store, DEFAULT_POLICY, None
     )
     assert is_error
-    assert "SAKTHAI_WRITE_ALLOW" in output
+    assert "SAKTHAI_UNATTENDED_ALLOW" in output
     assert store.get_fact(fact_id) is not None
+
+
+@pytest.mark.parametrize(
+    ("variable", "value", "runs"),
+    [
+        ("SAKTHAI_WRITE_ALLOW", "/srv/work", True),
+        ("SAKTHAI_WRITE_ALLOW", "1", True),
+        ("SAKTHAI_WRITE_ALLOW", "0", False),
+        ("SAKTHAI_WRITE_ALLOW", " false ", False),
+        ("SAKTHAI_WRITE_ALLOW", "", False),
+        ("SAKTHAI_UNATTENDED_ALLOW", "yes", True),
+        ("SAKTHAI_UNATTENDED_ALLOW", "0", False),
+        ("SAKTHAI_UNATTENDED_ALLOW", "enabled", False),
+    ],
+)
+def test_unattended_file_tools_need_an_opt_in(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore, variable: str, value: str, runs: bool
+) -> None:
+    monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
+    monkeypatch.delenv("SAKTHAI_UNATTENDED_ALLOW", raising=False)
+    monkeypatch.setenv(variable, value)
+    tool = tool_by_name("write_file")
+    assert tool is not None
+    ran = replace(tool, handler=lambda _args, _store: "ran")
+    args = {"path": "a.txt", "content": "x"}
+    output, is_error = _execute_tool_with_guardrails(ran, args, store, DEFAULT_POLICY, None)
+    assert (output == "ran") is runs
+    assert is_error is not runs
 
 
 def test_tool_output_cannot_forge_the_untrusted_markers() -> None:

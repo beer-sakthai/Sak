@@ -79,7 +79,11 @@ class GatewayMemoryManager:
 
                 return redact_secrets("\n".join(lines))
         except Exception as exc:
-            logger.warning("Failed to retrieve memory context for persona %s: %s", persona, exc)
+            logger.warning(
+                "Failed to retrieve memory context for persona %s: %s",
+                persona,
+                redact_secrets(str(exc)),
+            )
             return ""
 
     def record_turn(
@@ -103,7 +107,11 @@ class GatewayMemoryManager:
                 )
                 return True
         except Exception as exc:
-            logger.warning("Failed to record conversation turn for persona %s: %s", persona, exc)
+            logger.warning(
+                "Failed to record conversation turn for persona %s: %s",
+                persona,
+                redact_secrets(str(exc)),
+            )
             return False
 
     def get_memory_stats(self, persona: str, limit: int = 10) -> dict[str, Any]:
@@ -136,11 +144,13 @@ class GatewayMemoryManager:
                     ],
                 }
         except Exception as exc:
-            logger.warning("Failed to get memory stats for persona %s: %s", persona, exc)
+            logger.warning(
+                "Failed to get memory stats for persona %s: %s", persona, redact_secrets(str(exc))
+            )
             return {
                 "ok": False,
                 "persona": persona,
-                "error": str(exc),
+                "error": redact_secrets(str(exc)),
                 "facts_count": 0,
                 "observations_count": 0,
                 "facts": [],
@@ -265,7 +275,7 @@ class GatewayMemoryManager:
                     "facts": facts_data,
                 }
         except Exception as exc:
-            return {"ok": False, "persona": target, "error": str(exc), "facts": []}
+            return {"ok": False, "persona": target, "error": redact_secrets(str(exc)), "facts": []}
 
     def add_fact(
         self,
@@ -329,7 +339,7 @@ class GatewayMemoryManager:
                     "fact": fact_dict,
                 }
         except Exception as exc:
-            return {"ok": False, "status": "error", "error": str(exc)}
+            return {"ok": False, "status": "error", "error": redact_secrets(str(exc))}
 
     def delete_fact(
         self,
@@ -370,7 +380,7 @@ class GatewayMemoryManager:
                     "persona": actual_target,
                 }
         except Exception as exc:
-            return {"ok": False, "status": "error", "error": str(exc)}
+            return {"ok": False, "status": "error", "error": redact_secrets(str(exc))}
 
     def edit_fact(
         self,
@@ -452,7 +462,7 @@ class GatewayMemoryManager:
                     "fact": fact_dict,
                 }
         except Exception as exc:
-            return {"ok": False, "status": "error", "error": str(exc)}
+            return {"ok": False, "status": "error", "error": redact_secrets(str(exc))}
 
     def preview_memory_context(
         self,

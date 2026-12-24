@@ -850,13 +850,50 @@ every command it ran inherited it, alongside an allow-list that included
     name. Each agent now has its own `A2A_BUS_TOKEN_<AGENT>`, and only the agent
     that claimed a shard can complete it. The server is threaded and times out
     idle connections.
+  - `workflow_engine/agent_workflow/executor.py`: a shell step now splits its
+    command before step outputs are filled in, so an output stays inside one
+    argument. An output cannot name the program or be part of inline code
+    (`bash -c`). A command that times out is killed.
+  - `src/app/api/gateway/runner/route.ts` in the dashboard: the runner accepts
+    only its own secret, not the data API token, and passes the operator's MCP
+    and stateless hardening settings on to the run.
+  - `infra/vm-agents/systemd/sakthai-telegram@.service`: the container has no
+    capabilities and is limited in processes and memory; `image.env` can pin its
+    image by digest.
+  - `Dockerfile` and `Dockerfile.sandbox`: dependencies are installed from
+    `uv.lock` with hashes.
+  - `infra/cloudflare/dns_manager.py`: without a client it reported success. It
+    now raises.
+  - `agent/loop.py`: any `SAKTHAI_WRITE_ALLOW` value opened every tool that needs
+    confirmation. It now opens only the file-writing tools; the rest need
+    `SAKTHAI_UNATTENDED_ALLOW`.
+  - `agent/tools.py`: `run_agent_loop` is limited to 30 iterations and 300 seconds.
+  - `workflow_engine`: a template inside a step's output is no longer expanded, so
+    one step's text cannot read another step; a timeout also kills what the
+    command started.
+  - `gateway/`: a 500 no longer includes exception text, errors inside other
+    replies are redacted, an empty POST body is
+    accepted as `{}`, and the SakSee endpoints no longer make up values.
+  - `telegram/bot.py`: a chat can have at most 5 messages running or waiting.
+  - `workflow_engine/agent_workflow/executor.py`: file steps stay under one root,
+    `AGENT_WORKFLOW_FILE_ROOT` or the current directory.
+  - `scripts/telegram_send.py`: a malformed bot token is no longer printed.
 - **Prevention pattern:** take a caller's identity from its credential, never
-  from the request body; give work that fans out one shared budget.
+  from the request body; give work that fans out one shared budget; split a
+  command before filling in data; never report success for work not done.
 - **Residual risk:** the workflow engine's URL check does not stop DNS
   rebinding, and separate `delegate_to_persona` calls do not share a budget.
+  Workflow commands are not confined to the file root and inherit the
+  engine's environment, and an output that starts
+  with `-` is still read as an option unless the command puts `--` before it. The
+  check for outputs used as code covers common interpreters, not every program that
+  can run its input (`find -exec`, for example). The
+  Telegram unit follows the movable `:stable` tag until an operator pins it.
 - **Regression tests:** `tests/test_security_audit_integrations.py`,
-  `tests/test_multiagent_dispatch.py`, and
-  `workflow_engine/tests/test_http_redirects.py`.
+  `tests/test_multiagent_dispatch.py`, `tests/test_dockerfile_pinning.py`,
+  `tests/test_cloudflare_dns.py`, `workflow_engine/tests/test_http_redirects.py`,
+  `workflow_engine/tests/test_shell_arguments.py`, and the dashboard's
+  `src/tests/runner-api.test.ts`.
 
 ## CI / supply-chain hardening
 

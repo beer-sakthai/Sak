@@ -282,7 +282,7 @@ The Runtime Gateway enforces rigorous multi-layered defense-in-depth:
 | `GET` | `/v1/memory/facts` | Bearer | Query persistent facts filtered by persona, kind, or tag |
 | `POST` | `/v1/memory/preview` | Bearer | Dry-run prompt injection simulator with system context |
 | `GET` | `/api/status` | Bearer | System status and memory health diagnostic |
-| `GET` | `/api/saksee/status` | Bearer | SakSee web and dashboard compatibility status |
+| `GET` | `/api/saksee/status` | Bearer | SakSee dashboard status. `telegram` is always `unknown`: the bot is a separate process |
 
 ### 🔌 Connecting External Clients
 

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import sys
 from unittest.mock import MagicMock
 
 import pytest
 
 from infra.cloudflare.dns_manager import (
+    CloudflareUnavailableError,
     create_nameserver_set,
+    get_cloudflare_client,
+    list_nameserver_sets,
     upsert_dns_record,
 )
 
@@ -30,15 +34,27 @@ class TestCloudflareDNSManager:
         with pytest.raises(ValueError, match="zone_id is required"):
             upsert_dns_record(zone_id="", record_type="A", name="sub", content="1.2.3.4")
 
-    def test_create_nameserver_set_fallback(self):
-        res = create_nameserver_set(
-            account_id="023e105f4ecef8ad9ca31a8372d0c353",
-            name="Production nameservers",
-            nameservers=[{"name": "ns1.example.com"}],
-        )
-        assert res["account_id"] == "023e105f4ecef8ad9ca31a8372d0c353"
-        assert res["name"] == "Production nameservers"
-        assert res["status"] == "active"
+    @pytest.mark.parametrize("token", ["", "cf-test"])
+    @pytest.mark.parametrize(
+        "call",
+        [
+            lambda: create_nameserver_set("acc1", "prod", [{"name": "ns1.example.com"}]),
+            lambda: list_nameserver_sets("acc1"),
+            lambda: upsert_dns_record("zone1", "A", "api.example.com", "192.0.2.1"),
+        ],
+    )
+    def test_no_client_is_an_error_not_a_made_up_result(self, monkeypatch, token, call):
+        """With no token, or no SDK, nothing reached Cloudflare."""
+        monkeypatch.setenv("CLOUDFLARE_API_TOKEN", token)
+        monkeypatch.setitem(sys.modules, "cloudflare", None)
+        with pytest.raises(CloudflareUnavailableError):
+            call()
+
+    def test_token_builds_an_sdk_client(self, monkeypatch):
+        sdk = MagicMock()
+        monkeypatch.setitem(sys.modules, "cloudflare", sdk)
+        assert get_cloudflare_client("cf-test") is sdk.Cloudflare.return_value
+        sdk.Cloudflare.assert_called_once_with(api_token="cf-test")
 
     def test_create_nameserver_set_mocked_sdk(self):
         mock_client = MagicMock()

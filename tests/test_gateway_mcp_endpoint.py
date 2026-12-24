@@ -250,7 +250,7 @@ def test_non_chat_post_and_webhook_return_structured_500_on_error() -> None:
         )
         assert status == 500
         assert body["status"] == "error"
-        assert "unexpected failure" in body["error"]
+        assert "unexpected failure" not in body["error"]
 
         wh_status, wh_body, _ = _post(
             f"http://127.0.0.1:{server.port}/v1/webhooks/huggingface",
@@ -259,7 +259,7 @@ def test_non_chat_post_and_webhook_return_structured_500_on_error() -> None:
         )
         assert wh_status == 500
         assert wh_body["status"] == "error"
-        assert "unexpected failure" in wh_body["error"]
+        assert "unexpected failure" not in wh_body["error"]
 
 
 def test_sse_stream_handles_disconnect_and_errors(mcp_server: RuntimeGatewayServer) -> None:

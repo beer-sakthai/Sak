@@ -482,22 +482,19 @@ class GatewayRouter:
         }
 
     def handle_saksee_status(self) -> dict[str, Any]:
-        """SakSee dashboard status check."""
-        return {
-            "gateway": "running",
-            "telegram": "connected",
-            "model": "0.5B",
-            "skills": 106,
-        }
+        """SakSee dashboard status check. The bot is another process the gateway cannot see."""
+        return {"gateway": "running", "telegram": "unknown"}
 
     def handle_model_chat(self, body: dict[str, Any]) -> dict[str, Any]:
         """Quick chat interface endpoint."""
-        prompt = str(body.get("prompt", ""))
-        return {
-            "response": f"[SakSee] Processed: {prompt}",
-            "speed": "48.2 tok/s",
-            "debug": "Inference completed via Runtime Gateway",
-        }
+        prompt = str(body.get("prompt") or "").strip()
+        if not prompt:
+            raise ValueError("Field 'prompt' is required.")
+        completion, _ = self.handle_chat_completion(
+            {"model": "saksee", "messages": [{"role": "user", "content": prompt}]}
+        )
+        assert isinstance(completion, dict)  # not streaming  # nosec B101
+        return {"response": completion["choices"][0]["message"]["content"]}
 
     def handle_voice_profiles(self) -> dict[str, Any]:
         """Return voice synthesis profiles across all 6 personas."""

@@ -509,7 +509,8 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_SHELL_ALLOW` / `SAKTHAI_READ_ALLOW` | Enable `run_command` / extra `read_file` paths (`os.pathsep`-separated) |
 | `SAKTHAI_MAIL_ALLOW` | Allowed `send_outlook_mail` recipients; **unset denies all** |
 | `SAKTHAI_EGRESS_ALLOW` | Hosts `read_url_content` and `web_fetch_resilient` may fetch, redirects included; `*` allows any; **unset denies all** |
-| `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any non-empty value also lets unattended runs call confirm-required tools (mail, shell, Telegram, calendar and delegation have their own opt-in) |
+| `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any value but `0`, `false`, `no` or `off` also lets unattended runs use the four file-writing tools |
+| `SAKTHAI_UNATTENDED_ALLOW` | Lets unattended runs call every confirm-required tool, such as `forget` and external MCP tools without an allowlist (same truthy set as `SAKTHAI_FAST`; mail, shell, Telegram, calendar and delegation have their own opt-in) |
 | `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs, plus GETs of the team stream and `github-subagents`, per minute, all clients together (default 120; `0` = no limit) |
 | `A2A_BUS_TOKEN_<AGENT>` | One bearer token per agent for `scripts/a2a-bus.py`; the token is the caller's identity. **None set refuses every request**, and the bus ignores the old shared `A2A_BUS_TOKEN` |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |

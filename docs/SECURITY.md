@@ -164,6 +164,8 @@ Three OpenSSF Scorecard findings are accepted rather than fixed: Code-Review and
 |----------|--------|---------------|
 | `SAKTHAI_SHELL_ALLOW` | Enables `run_command`. Unset = disabled; `1` = any program; a path-separator list = only those programs (a program given by path must be listed by that path). | Prefer a program allow-list over `1`. Do not set unless you need the agent to run shell commands. |
 | `SAKTHAI_READ_ALLOW` | Adds extra filesystem roots the `read_file` tool can access (OS path-separator-delimited). | Specify exact paths, not broad directories like `/` or `$HOME`. |
+| `SAKTHAI_WRITE_ALLOW` | Adds write roots for the file-writing tools. Any value but `0`, `false`, `no` or `off` also lets unattended runs use those four tools. | Specify exact paths. |
+| `SAKTHAI_UNATTENDED_ALLOW` | `1`, `true`, `yes` or `on` lets unattended runs call every tool that needs confirmation, such as `forget` and external MCP tools without an allowlist. | Leave unset; give an MCP server a `tools` allowlist instead. |
 | `SAKTHAI_MCP_ENV_PASSTHROUGH` | `all` passes the full environment to spawned external MCP servers. Default passes only a minimal allow-list. | Leave unset; only child-needed vars plus the spec's `env` reach the child. |
 | `SAKTHAI_SANDBOX_NETWORK` | Sets `docker --network` for `--sandbox` (e.g. `none`). Default: unrestricted (needed to reach the model provider). | Set to `none`/an egress-restricted network when running local/offline models. |
 | `SAKTHAI_WEB_ALLOW_PUBLIC` | Must be `1`, `true`, `yes` or `on` to bind the unauthenticated web API to a non-loopback host; any other value, `0` and `false` included, keeps it on loopback. | Keep unset; put real auth in front before ever setting it. |

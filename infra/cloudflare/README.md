@@ -14,7 +14,7 @@ ns_set = create_nameserver_set(
     nameservers=[{"name": "ns1.example.com"}],
 )
 
-# Upsert DNS record
+# Create a DNS record (an existing one is not updated)
 rec = upsert_dns_record(
     zone_id="zone_12345",
     record_type="A",
@@ -23,3 +23,8 @@ rec = upsert_dns_record(
     proxied=True,
 )
 ```
+
+Both need the `cloudflare` package and an API token, from `CLOUDFLARE_API_TOKEN` or
+`api_token=`. Without either they raise `CloudflareUnavailableError` and change
+nothing. The nameserver-set calls also need an SDK version that has that resource
+(4.3.1 does not); on others they raise `AttributeError`.

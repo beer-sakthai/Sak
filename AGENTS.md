@@ -116,12 +116,13 @@ cd apps/sak_agent_dashboard && npm ci && npm test
 - `SAKTHAI_FAST`, `SAKTHAI_STATELESS`, `SAKTHAI_NO_MCP`, `SAKTHAI_WEB_ALLOW_PUBLIC`, `SAKTHAI_MCP_HTTP_WRITE_ALLOW` are truthy only for exactly `1`, `true`, `yes`, `on` (case-insensitive). `enabled` is false.
 - `SAKTHAI_MAIL_ALLOW` unset denies every recipient.
 - `SAKTHAI_EGRESS_ALLOW` unset denies **every** URL fetch (`read_url_content`, `web_fetch_resilient`); `*` allows any host. A prompt injection cannot exfiltrate memory without it.
-- `SAKTHAI_WRITE_ALLOW` widens `edit_file`/`write_file` roots (`os.pathsep`-separated) and, when set at all, lets unattended runs call confirm-required tools — except the ones with their own opt-in (shell, mail, Telegram, calendar, delegation).
+- `SAKTHAI_WRITE_ALLOW` widens `edit_file`/`write_file` roots (`os.pathsep`-separated); any value but `0`, `false`, `no` or `off` also lets unattended runs use the four file-writing tools.
+- `SAKTHAI_UNATTENDED_ALLOW` (`1`, `true`, `yes` or `on`) lets unattended runs call every confirm-required tool, except the ones with their own opt-in (shell, mail, Telegram, calendar, delegation).
 - `SAKTHAI_GATEWAY_RATE_LIMIT` caps gateway POSTs and working GETs per minute across all clients (default 120, `0` = no limit).
 - `A2A_BUS_TOKEN_<AGENT>` gives each agent its own token for `scripts/a2a-bus.py`; with none set, every request is refused. The old shared `A2A_BUS_TOKEN` is ignored.
 - `~/.sakthai/.env` is loaded with `setdefault`, so already-exported variables win. Provider/model precedence: flag > `SAKTHAI_PROVIDER`/`SAKTHAI_MODEL` > `config.toml` `[defaults]` > persona `config/config.yaml` > built-in.
 - `config.py` owns the core paths and the `OPTIONAL_ENV_VARS` registry — do not hard-code paths. Every var registered there must show up in `config.check_env()`; `tests/test_check_env_diagnostics.py` enforces that.
-- Vars read outside `config.py` get no such guard: `SAKTHAI_WRITE_ALLOW` (`agent/tools.py`, `agent/loop.py`), `SAKTHAI_GATEWAY_RATE_LIMIT` (`gateway/config.py`), `A2A_BUS_TOKEN_<AGENT>` (`scripts/a2a-bus.py`), plus the opt-ins read at the point of use — `SAKTHAI_SHELL_ALLOW` (`agent/guardrails.py`), `SAKTHAI_READ_ALLOW` (`agent/tools.py`), `SAKTHAI_WEB_ALLOW_PUBLIC` (`web/server.py`), `SAKTHAI_GATEWAY_ALLOW_PUBLIC` (`gateway/server.py`), `SAKTHAI_MCP_HTTP_WRITE_ALLOW` (`mcp/http.py`), `SAKTHAI_STATELESS` (`telegram/bot.py`). Add a row to `CLAUDE.md`'s env table when you add one.
+- Vars read outside `config.py` get no such guard: `SAKTHAI_GATEWAY_RATE_LIMIT` (`gateway/config.py`), `A2A_BUS_TOKEN_<AGENT>` (`scripts/a2a-bus.py`), plus the opt-ins read at the point of use — `SAKTHAI_SHELL_ALLOW` (`agent/guardrails.py`), `SAKTHAI_READ_ALLOW` (`agent/tools.py`), `SAKTHAI_WEB_ALLOW_PUBLIC` (`web/server.py`), `SAKTHAI_GATEWAY_ALLOW_PUBLIC` (`gateway/server.py`), `SAKTHAI_MCP_HTTP_WRITE_ALLOW` (`mcp/http.py`), `SAKTHAI_STATELESS` (`telegram/bot.py`). Add a row to `CLAUDE.md`'s env table when you add one.
 
 ## Where else to read
 

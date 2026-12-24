@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -272,6 +273,7 @@ def test_server_chat_completions_unexpected_error(
     )
     assert status == 500
     assert "Internal execution error" in str(data)
+    assert "Unexpected failure" not in str(data)
 
 
 def test_server_tools_execute_error_status(running_server: RuntimeGatewayServer) -> None:
@@ -373,7 +375,7 @@ def test_server_api_compatibility_endpoints(running_server: RuntimeGatewayServer
     status, data, _ = _http_request(f"{base}/api/saksee/status", headers=headers)
     assert status == 200
     assert isinstance(data, dict)
-    assert data.get("telegram") == "connected"
+    assert data.get("telegram") == "unknown"
 
     # /api/model/chat
     status, data, _ = _http_request(
@@ -384,7 +386,40 @@ def test_server_api_compatibility_endpoints(running_server: RuntimeGatewayServer
     )
     assert status == 200
     assert isinstance(data, dict)
-    assert "response" in data
+    assert "Ping" in data["response"]
+
+    status, _, _ = _http_request(f"{base}/api/model/chat", method="POST", body={}, headers=headers)
+    assert status == 400
+
+    running_server.router.chat_executor = None
+    status, _, _ = _http_request(
+        f"{base}/api/model/chat", method="POST", body={"prompt": "Ping"}, headers=headers
+    )
+    assert status == 501
+
+
+@pytest.mark.parametrize("path", ["/v1/bench", "/v1/webhooks/huggingface"])
+def test_post_without_a_body_is_an_empty_object(
+    running_server: RuntimeGatewayServer, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """An empty POST used to be refused as an incomplete body."""
+    seen: list[Any] = []
+
+    def bench(body: Any) -> dict[str, Any]:
+        seen.append(body)
+        return {"ok": True}
+
+    def webhook(body: Any, headers: Any = None) -> tuple[int, dict[str, Any]]:
+        return 200, bench(body)
+
+    monkeypatch.setattr(running_server.router, "handle_benchmark", bench)
+    monkeypatch.setattr(running_server.router, "handle_webhook_huggingface", webhook)
+    monkeypatch.setattr("sakthai.gateway.server.verify_webhook_secret", lambda *_: True)
+    connection = http.client.HTTPConnection("127.0.0.1", running_server.port, timeout=10)
+    connection.request("POST", path, headers={"Authorization": "Bearer test-secret-token"})
+    assert connection.getresponse().status == 200
+    connection.close()
+    assert seen == [{}]
 
 
 def test_server_start_foreground_mode(monkeypatch: pytest.MonkeyPatch) -> None:

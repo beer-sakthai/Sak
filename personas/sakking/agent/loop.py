@@ -35,7 +35,12 @@ from ..auth import (
     openai_credential_source,
     opencode_credential_source,
 )
-from ..config import redact_secrets, sessions_dir
+from ..config import (
+    redact_secrets,
+    sessions_dir,
+    unattended_tools_allowed,
+    write_allow_set,
+)
 from ..memory.store import MemoryStore, strip_untrusted_markers
 from ..skills import default_skill_roots, find_skill, render_skills_prompt_block
 from . import providers
@@ -455,6 +460,18 @@ _OWN_OPT_IN_TOOLS = frozenset(
     }
 )
 
+# Confirm-required tools that write only under the SAKTHAI_WRITE_ALLOW roots.
+_WRITE_ROOT_TOOLS = frozenset(
+    {"edit_file", "write_file", "hf_scaffold_card", "generate_model_card_assets"}
+)
+
+
+def _allowed_unattended(tool_name: str) -> bool:
+    """Return whether a confirm-required tool may run with nobody there to confirm it."""
+    if tool_name in _OWN_OPT_IN_TOOLS or unattended_tools_allowed():
+        return True
+    return tool_name in _WRITE_ROOT_TOOLS and write_allow_set()
+
 
 def _execute_tool_with_guardrails(
     tool: Tool,
@@ -485,9 +502,14 @@ def _execute_tool_with_guardrails(
         if on_confirm is not None:
             if not on_confirm(tool.name, final_args):
                 return f"Tool '{tool.name}' was denied by the user.", True
-        elif tool.name not in _OWN_OPT_IN_TOOLS and not os.environ.get("SAKTHAI_WRITE_ALLOW"):
+        elif not _allowed_unattended(tool.name):
+            opt_in = (
+                "SAKTHAI_WRITE_ALLOW"
+                if tool.name in _WRITE_ROOT_TOOLS
+                else "SAKTHAI_UNATTENDED_ALLOW"
+            )
             return (
-                f"Tool '{tool.name}' requires interactive confirmation or SAKTHAI_WRITE_ALLOW in unattended mode.",
+                f"Tool '{tool.name}' requires interactive confirmation or {opt_in} in unattended mode.",
                 True,
             )
 

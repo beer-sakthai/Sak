@@ -243,10 +243,10 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             logger.debug("SSE client disconnected")
-        except Exception as exc:
+        except Exception:
             logger.exception("Error during SSE stream")
             if not headers_sent:
-                self._send_error(500, f"Internal streaming error: {exc}")
+                self._send_error(500, "Internal streaming error; see the gateway log")
 
     def _send_mcp_result(self, result: Any) -> None:
         """Write an :class:`~sakthai.mcp.http.HttpResult` to the wire."""
@@ -311,8 +311,8 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 if content_length > self.gateway_config.max_request_body_bytes:
                     self._send_error(413, "Request body too large")
                     return
-                raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
-                if len(raw_body) != content_length:
+                raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+                if len(raw_body) < content_length:
                     self._send_error(400, "Incomplete request body")
                     return
                 body = json.loads(raw_body.decode("utf-8")) if raw_body else {}
@@ -326,9 +326,9 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                     body, headers=headers
                 )
                 self._send_json(status_code, webhook_res)
-            except Exception as exc:
+            except Exception:
                 logger.exception("Error in webhook handler")
-                self._send_error(500, f"Internal execution error: {exc}")
+                self._send_error(500, "Internal execution error; see the gateway log")
             return
 
         if not self._check_auth():
@@ -345,8 +345,8 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             if content_length > self.gateway_config.max_request_body_bytes:
                 self._send_error(413, "Request body too large")
                 return
-            raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
-            if len(raw_body) != content_length:
+            raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+            if len(raw_body) < content_length:
                 self._send_error(400, "Incomplete request body")
                 return
             body = json.loads(raw_body.decode("utf-8")) if raw_body else {}
@@ -364,9 +364,9 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
             except ChatBackendUnavailable as err:
                 self._send_error(501, str(err))
                 return
-            except Exception as exc:
+            except Exception:
                 logger.exception("Error in chat completion")
-                self._send_error(500, f"Internal execution error: {exc}")
+                self._send_error(500, "Internal execution error; see the gateway log")
                 return
 
             if is_stream:
@@ -422,13 +422,17 @@ class GatewayRequestHandler(BaseHTTPRequestHandler):
                 res = self.gateway_router.handle_benchmark(body)
                 self._send_json(200, res)
             elif path == "/api/model/chat":
-                res = self.gateway_router.handle_model_chat(body)
-                self._send_json(200, res)
+                try:
+                    self._send_json(200, self.gateway_router.handle_model_chat(body))
+                except ValueError as err:
+                    self._send_error(400, str(err))
+                except ChatBackendUnavailable as err:
+                    self._send_error(501, str(err))
             else:
                 self._send_error(404, f"Endpoint '{path}' not found")
-        except Exception as exc:
+        except Exception:
             logger.exception("Error handling POST %s", path)
-            self._send_error(500, f"Internal execution error: {exc}")
+            self._send_error(500, "Internal execution error; see the gateway log")
 
     def do_DELETE(self) -> None:
         """Handle DELETE endpoints."""

@@ -6,10 +6,13 @@ state interpolation, step retries, downstream failure short-circuiting, and acti
 
 import ast
 import asyncio
+import contextlib
 import json
 import logging
 import os
+import re
 import shlex
+import signal
 import urllib.parse
 import urllib.request
 import uuid
@@ -308,6 +311,96 @@ def _validate_shell_command(cmd_str: str) -> str:
     return cmd_str
 
 
+_SHELL_ACTIONS = ("shell", "command", "bash", "sh")
+_COMMAND_KEYS = ("cmd", "command", "script")
+# Options that make the next argument code, per interpreter.
+_CODE_OPTIONS = (
+    (re.compile(r"(?:ba|da|z|k|c|tc|fi)?sh"), re.compile(r"-[A-Za-z]*c[A-Za-z]*|--command")),
+    (re.compile(r"(?:python|pypy)[\d.]*"), re.compile(r"-[A-Za-z]*c")),
+    (
+        re.compile(r"(?:node|nodejs|bun|deno)[\d.]*"),
+        re.compile(r"-[A-Za-z]*[ep]|--eval|--print|eval"),
+    ),
+    (re.compile(r"(?:perl|ruby)[\d.]*"), re.compile(r"-[A-Za-z0-9]*[eE]")),
+    (re.compile(r"php[\d.]*"), re.compile(r"-[BErR]|--(?:run|process-\w+)")),
+    (re.compile(r"(?:pwsh|powershell)(?:\.exe)?"), re.compile(r"(?i:-[ce]\w*)")),
+    (re.compile(r"env"), re.compile(r"-[A-Za-z0-9]*S|--split-string")),
+)
+# Programs that read their arguments as code or as a command line.
+_ARGUMENTS_ARE_CODE = frozenset({"eval", "source", ".", "ssh", "awk", "gawk", "mawk", "sed"})
+# Programs that run another program named in their arguments.
+_WRAPPERS = frozenset({"env", "sudo", "nohup", "nice", "timeout", "xargs", "exec", "command"})
+_STEP_TEMPLATE_RE = re.compile(r"\$\{\s*(steps[^\s{}]*)\s*\}")
+
+
+def _reject_outputs_as_code(tokens: list[str]) -> None:
+    """Refuse a step output that an interpreter would run as code or as a script.
+
+    This covers the common interpreters, not every program that can run its input.
+    It errs towards refusing: a script's own ``-c`` option is refused as well.
+    """
+    if not tokens:
+        return
+    if "${" in tokens[0]:
+        raise ValueError("A step output cannot choose the program to run.")
+    has_output = ["${steps" in token for token in tokens]
+    wrapped = os.path.basename(tokens[0]) in _WRAPPERS
+    refused = False
+    for index, token in enumerate(tokens):
+        name = os.path.basename(token)
+        runs = index == 0 or wrapped
+        if runs and name in _ARGUMENTS_ARE_CODE:
+            refused = refused or any(has_output[index:])
+        options = next((opts for program, opts in _CODE_OPTIONS if program.fullmatch(name)), None)
+        if options is None:
+            continue
+        rest = range(index + 1, len(tokens))
+        # Code is the first plain argument after the option: `bash -c -x -- "..."`.
+        for option in (i for i in rest if options.match(tokens[i])):
+            code = next(
+                (i for i in rest if i > option and not tokens[i].startswith("-")), len(tokens)
+            )
+            refused = refused or any(has_output[option : code + 1])
+        if runs and name != "env":
+            script = next((i for i in rest if not tokens[i].startswith("-")), len(tokens))
+            refused = refused or any(has_output[: script + 1])
+    if refused:
+        raise ValueError(
+            "A step output cannot be part of inline code or name a script. Pass it as an "
+            "argument: bash -c 'echo \"$1\"' _ '${steps.ID.output.KEY}'"
+        )
+
+
+def _command_argv(command: Any, state_ctx: StateContext) -> list[str]:
+    """Split a command template into arguments, then fill in step outputs.
+
+    Splitting first keeps each output inside the argument that names it, so
+    fetched text cannot add arguments or choose the program.
+    """
+    template = _validate_shell_command(_STEP_TEMPLATE_RE.sub(r"${\1}", str(command)))
+    try:
+        tokens = shlex.split(template)
+    except ValueError as e:
+        raise ValueError(f"Invalid command string: {e}") from e
+    _reject_outputs_as_code(tokens)
+    # The surrounding quotes make each token an embedded template, which always
+    # renders as text; a bare template would keep the output's own type.
+    return [state_ctx.interpolate(f"'{token}'")[1:-1] for token in tokens]
+
+
+def _interpolate_params(step: StepDefinition, state_ctx: StateContext) -> dict[str, Any]:
+    """Fill step outputs into the parameters; a shell command becomes a list."""
+    if (step.action or "").lower().strip() not in _SHELL_ACTIONS:
+        return state_ctx.interpolate(step.params)
+    commands = {
+        key: _command_argv(value, state_ctx)
+        for key, value in step.params.items()
+        if key in _COMMAND_KEYS and value
+    }
+    rest = {key: value for key, value in step.params.items() if key not in _COMMAND_KEYS}
+    return {**state_ctx.interpolate(rest), **commands}
+
+
 def _safe_python_eval(source_code: str) -> Any:
     """Evaluate a Python expression safely with length limits and AST literal parsing."""
     if len(source_code) > 10000:
@@ -319,8 +412,16 @@ def _safe_python_eval(source_code: str) -> Any:
 class WorkflowExecutor:
     """Asynchronous workflow execution engine."""
 
-    def __init__(self, storage_dir: Path | None = None, max_workers: int = 4):
+    def __init__(
+        self,
+        storage_dir: Path | None = None,
+        max_workers: int = 4,
+        file_root: Path | str | None = None,
+    ):
         """Initialize WorkflowExecutor with optional custom history store directory.
+
+        File steps read and write only under `file_root`: the argument, else
+        AGENT_WORKFLOW_FILE_ROOT, else the current directory.
 
         Concurrency Contract:
             `max_workers` defines the maximum number of step actions permitted to
@@ -330,6 +431,19 @@ class WorkflowExecutor:
         self.store = RunHistoryStore(storage_dir)
         self.max_workers = max(1, max_workers)
         self._semaphore = asyncio.Semaphore(self.max_workers)
+        self.file_root = Path(
+            file_root or os.environ.get("AGENT_WORKFLOW_FILE_ROOT") or Path.cwd()
+        ).resolve()
+
+    def _file_target(self, filepath: Any) -> Path:
+        """Return the validated path of a file step, which must be under `file_root`."""
+        target = _validate_filepath(filepath)
+        if not target.is_relative_to(self.file_root):
+            raise PermissionError(
+                f"Access outside the workflow file root '{self.file_root}' is prohibited: "
+                f"'{filepath}'. Set AGENT_WORKFLOW_FILE_ROOT or --file-root to change the root."
+            )
+        return target
 
     async def _execute_action(
         self, action: str, params: dict[str, Any], step_id: str
@@ -340,20 +454,15 @@ class WorkflowExecutor:
         if act in ("echo", "print"):
             return dict(params)
 
-        elif act in ("shell", "command", "bash", "sh"):
+        elif act in _SHELL_ACTIONS:
             cmd = params.get("cmd") or params.get("command") or params.get("script") or ""
-            if cmd:
-                cmd = _validate_shell_command(cmd)
             if not cmd:
                 raise ValueError(
                     f"Step '{step_id}' action '{action}' missing 'cmd' or 'command' parameter."
                 )
 
-            try:
-                args = shlex.split(str(cmd))
-            except ValueError as e:
-                raise ValueError(f"Invalid command string: {e}") from e
-
+            # execute_workflow() passes a list; a string has no step outputs left in it.
+            args = cmd if isinstance(cmd, list) else _command_argv(cmd, StateContext())
             if not args:
                 raise ValueError("Command string is empty after parsing")
 
@@ -361,13 +470,25 @@ class WorkflowExecutor:
                 *args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                start_new_session=True,
             )
-            stdout_b, stderr_b = await proc.communicate()
+            try:
+                stdout_b, stderr_b = await proc.communicate()
+            finally:
+                # A step timeout cancels communicate() but leaves the child running.
+                if proc.returncode is None:
+                    with contextlib.suppress(ProcessLookupError):
+                        # The child leads its own group, so this reaches what it started.
+                        if hasattr(os, "killpg"):
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        else:
+                            proc.kill()
+                    await proc.wait()
             exit_code = proc.returncode or 0
 
             if exit_code != 0 and params.get("check", False):
                 raise RuntimeError(
-                    f"Command '{cmd}' failed with exit code {exit_code}: {stderr_b.decode().strip()}"
+                    f"Command '{shlex.join(args)}' failed with exit code {exit_code}: {stderr_b.decode().strip()}"
                 )
 
             return {
@@ -495,7 +616,7 @@ class WorkflowExecutor:
             if not filepath:
                 raise ValueError(f"Step '{step_id}' action '{action}' missing 'path' parameter.")
 
-            target = _validate_filepath(filepath)
+            target = self._file_target(filepath)
             target.parent.mkdir(parents=True, exist_ok=True)
             if isinstance(content, (dict, list)):
                 content_str = json.dumps(content, indent=2)
@@ -509,7 +630,7 @@ class WorkflowExecutor:
             if not filepath:
                 raise ValueError(f"Step '{step_id}' action '{action}' missing 'path' parameter.")
 
-            target = _validate_filepath(filepath)
+            target = self._file_target(filepath)
             if not target.exists():
                 raise FileNotFoundError(f"File not found: '{filepath}'")
             content = target.read_text(encoding="utf-8")
@@ -659,7 +780,7 @@ class WorkflowExecutor:
 
                         try:
                             # Interpolate step parameters using current state context
-                            interpolated_params = state_ctx.interpolate(step.params)
+                            interpolated_params = _interpolate_params(step, state_ctx)
 
                             # Bounded concurrency via Semaphore
                             async with self._semaphore:

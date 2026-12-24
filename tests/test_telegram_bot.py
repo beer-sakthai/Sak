@@ -574,3 +574,37 @@ def test_session_status_avoids_unescaped_markdown(monkeypatch: pytest.MonkeyPatc
 
     assert "my_model`bad*_[x]" in update.message.replies[-1]
     assert update.message.parse_modes[-1] is None
+
+
+def test_messages_past_the_queue_limit_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One user cannot queue unlimited runs; the queue opens again once it drains."""
+    import time
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "999")
+    monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
+    ran: list[str] = []
+
+    def fake_run_agent(task: str, **_: object) -> object:
+        ran.append(task)
+        time.sleep(0.02)
+        return type("Result", (), {"text": f"done {task}"})()
+
+    monkeypatch.setattr(bot, "run_agent", fake_run_agent)
+    context = _Context()
+    updates = [_Update(999, text=str(i)) for i in range(bot.MAX_PENDING_MESSAGES + 2)]
+
+    async def flood() -> None:
+        await asyncio.gather(
+            *(bot._reply_with_agent_result(u, context, str(i)) for i, u in enumerate(updates))
+        )
+
+    asyncio.run(flood())
+    assert len(ran) == bot.MAX_PENDING_MESSAGES
+    for update in updates[bot.MAX_PENDING_MESSAGES :]:
+        assert update.message.replies == [
+            "Too many messages are waiting. Please send this one again later."
+        ]
+
+    later = _Update(999, text="later")
+    asyncio.run(bot._reply_with_agent_result(later, context, "later"))
+    assert later.message.replies == ["done later"]

@@ -50,6 +50,42 @@ describe("POST /api/gateway/runner", () => {
     expect(res.status).toBe(503);
   });
 
+  it("does not accept the data API token in place of a runner secret", async () => {
+    vi.stubEnv("SAKTHAI_RUNNER_SECRET", "");
+    vi.stubEnv("SAKTHAI_API_TOKEN", RUNNER_SECRET);
+    const req = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({ persona: "sakthai", task: "Say hi" }),
+      headers: AUTH_HEADERS,
+    });
+    const res = await runnerPOST(req);
+    expect(res.status).toBe(503);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("passes the operator's hardening settings to the run", async () => {
+    const hardening = {
+      SAKTHAI_MCP_SECURITY_LEVEL: "strict",
+      SAKTHAI_APPROVED_MCP: "docs",
+      SAKTHAI_MCP_SANDBOX: "1",
+      SAKTHAI_NO_MCP: "1",
+      SAKTHAI_STATELESS: "1",
+    };
+    for (const [name, value] of Object.entries(hardening)) vi.stubEnv(name, value);
+    vi.stubEnv("SAKTHAI_RUNNER_TEST_UNLISTED", "x");
+    const req = new Request("http://localhost/api/gateway/runner", {
+      method: "POST",
+      body: JSON.stringify({ persona: "sakthai", task: "Say hi", dryRun: true }),
+      headers: AUTH_HEADERS,
+    });
+    const res = await runnerPOST(req);
+    expect(res.status).toBe(200);
+    const env = vi.mocked(spawn).mock.calls[0][2]?.env;
+    expect(env).toMatchObject(hardening);
+    expect(env).not.toHaveProperty("SAKTHAI_RUNNER_TEST_UNLISTED");
+    await res.body?.cancel();
+  });
+
   it("rejects invalid JSON request body with 400", async () => {
     const req = new Request("http://localhost/api/gateway/runner", {
       method: "POST",

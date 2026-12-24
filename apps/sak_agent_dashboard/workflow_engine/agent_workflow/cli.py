@@ -60,6 +60,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow overwriting existing run ID if it already exists.",
     )
 
+    run_p.add_argument(
+        "--file-root",
+        dest="file_root",
+        help="Directory that file steps may read and write "
+        "(default: AGENT_WORKFLOW_FILE_ROOT, else the current directory).",
+    )
+
     # 3. inspect
     insp_p = subparsers.add_parser("inspect", help="Inspect past run history by run_id or file.")
     insp_p.add_argument("run_id", help="Run ID or path to run history JSON file.")
@@ -106,6 +113,7 @@ def cmd_run(
     run_id: str | None = None,
     storage_dir: str | None = None,
     allow_duplicate: bool = False,
+    file_root: str | None = None,
 ) -> int:
     """Execute 'run' subcommand."""
     # Pre-flight parse check
@@ -121,7 +129,7 @@ def cmd_run(
         print(f"Validation Error: {'; '.join(errors)}", file=sys.stderr)
         return 2
 
-    executor = WorkflowExecutor(storage_dir=storage_dir)
+    executor = WorkflowExecutor(storage_dir=storage_dir, file_root=file_root)
 
     def status_cb(r_id: str, step_res):
         print(
@@ -230,6 +238,7 @@ def cli_main(args: list[str] | None = None) -> int:
             run_id=parsed.run_id,
             storage_dir=parsed.storage_dir,
             allow_duplicate=getattr(parsed, "allow_duplicate", False),
+            file_root=getattr(parsed, "file_root", None),
         )
     elif parsed.subcommand == "inspect":
         return cmd_inspect(

@@ -491,6 +491,32 @@ def test_server_and_client_new_endpoints_e2e() -> None:
         server.shutdown()
 
 
+def test_gateway_errors_redact_secrets(caplog: pytest.LogCaptureFixture) -> None:
+    key = "sk-ant-" + "a1B2" * 10  # built here so that no scanner sees a key
+
+    def _factory(_persona: str) -> Any:
+        raise RuntimeError(f"rejected key {key}")
+
+    mgr = GatewayMemoryManager(store_factory=_factory)
+    client = MagicMock()
+    client.chat_completions.side_effect = RuntimeError(f"rejected key {key}")
+    orch = GatewayTeamOrchestrator(client=client)
+    replies = [
+        mgr.get_memory_stats("sakthai"),
+        mgr.list_persona_facts("sakthai"),
+        mgr.add_fact("sakthai", "note"),
+        mgr.delete_fact("sakthai", 1, confirmed=True),
+        mgr.edit_fact("sakthai", 1, "note"),
+        orch.execute_pipeline("daily-sync", "task"),
+        list(orch.stream_pipeline("daily-sync", "task")),
+    ]
+    for reply in replies:
+        assert "rejected key" in str(reply)
+        assert key not in str(reply)
+    assert "rejected key" in caplog.text
+    assert key not in caplog.text
+
+
 def test_gateway_memory_validation_and_store_failure_paths() -> None:
     from unittest.mock import MagicMock
 
