@@ -716,6 +716,15 @@ Review for the weekly tracker (issue #213). No milestones are open.
 - [x] 2026-12-24 **Stop `npm-audit-fix.yml` failing with nothing to fix** — `npm audit fix` rewrote the lockfile with 0 vulnerabilities, and the job then failed to open a pull request. It now fixes and opens one only when `npm audit` finds something. A real fix still needs the "Allow GitHub Actions to create and approve pull requests" setting (Beer).
 - [x] 2026-12-24 **Recheck the open items** — closed the duplicate `Quality gates` item. Three stay open and need Beer: the v4 retrain (Hugging Face Jobs returned `402 Payment Required`), the Scorecard settings, and the GitHub App cleanup.
 
+### 57. Security Tab Review (2026-12-24)
+
+- [x] 2026-12-24 **Correct the security docs** — four code-scanning alerts are open, all Scorecard. The docs had alert numbers from before the repository was recreated, branch rules `main` does not enforce, a dependency check described as blocking, and a runbook step that removed a required check.
+- [ ] **Bypass list (Beer)** — review the bypass list of ruleset "Heart" and remove any actor that does not need it.
+- [ ] **Up-to-date branches (Beer)** — turn it on in the ruleset.
+- [ ] **Dependency review gate (Beer)** — decide whether to drop `continue-on-error: true` in `ci.yml`, so a vulnerable dependency blocks the PR.
+- [ ] **Scorecard alerts (Beer)** — approve dismissing #3 and #4 as accepted risk; decide on #1 after the ruleset changes.
+- [ ] **Withdrawn advisory** — remove the `GHSA-fc5q-39xc-vjpf` exceptions and the tests that require them.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

@@ -102,7 +102,7 @@ allow-ghsas:
 
 ### Key Policy Invariants:
 
-1. **Severity Threshold (`high`)**: Blocks any PR introducing `high` or `critical` known vulnerabilities.
+1. **Severity Threshold (`high`)**: Flags any PR introducing `high` or `critical` known vulnerabilities. It does not block the merge: the step in `ci.yml` sets `continue-on-error: true`.
 2. **Scope Coverage (`runtime` & `development`)**: Catches compromised dependencies across production code and build-time testing utilities.
 3. **PR Feedback (`comment-summary-in-pr: on-failure`)**: Posts an automated summary table on the PR describing flagged dependencies, CVSS scores, and remediation advice.
 4. **Harden-Runner Egress**: Wrapped in StepSecurity Harden-Runner to ensure auditability of network interactions during review.
@@ -119,7 +119,7 @@ To protect intellectual property, prevent viral copyleft infections, and ensure 
 - **Weak Copyleft (File-Level)**: MPL-2.0, LGPL-2.1, LGPL-3.0 (acceptable for dynamically linked or standalone libraries).
 - **Prohibited Without Approval**: AGPL-1.0, AGPL-3.0, SSPL, Commons Clause, or non-commercial licenses.
 
-Any dependency with a non-compliant or unrecognized license will fail the `Dependency Review` check, preventing automated or accidental merges.
+Any dependency with a non-compliant or unrecognized license is flagged by dependency review. The check itself still passes, because the step sets `continue-on-error: true`, so read its output before merging.
 
 ---
 
@@ -164,7 +164,7 @@ GitHub Dependabot alerts and security updates are prioritized using risk-based c
 ### Auto-Triage Presets:
 
 - **Development Tool Alerts**: Alerts in dev dependencies for npm packages with low severity and no known exploit may be snoozed or auto-triaged if reachability analysis confirms no production path.
-- **Accepted Risks**: Unpatchable upstream vulnerabilities (such as `GHSA-fc5q-39xc-vjpf` where upstream has no fix available) are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`.
+- **Accepted Risks**: Unpatchable upstream vulnerabilities are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`. Its one current entry, `GHSA-fc5q-39xc-vjpf`, was withdrawn on 2026-11-18 and can be removed.
 
 ---
 
