@@ -71,6 +71,10 @@ def test_dependency_review_workflow_references_config_file() -> None:
     assert with_args.get("config-file") == "./.github/dependency-review-config.yml"
     assert with_args.get("comment-summary-in-pr") == "on-failure"
 
+    # A required check that swallows its own failure blocks nothing.
+    assert not review_job.get("continue-on-error")
+    assert not review_steps[0].get("continue-on-error")
+
 
 def test_dependency_security_guide_document_exists_and_covers_framework() -> None:
     """Ensure docs/manage-your-dependency-security.md exists and covers all core components."""

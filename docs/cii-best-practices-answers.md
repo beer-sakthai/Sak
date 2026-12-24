@@ -11,15 +11,21 @@ The statuses are what the repository supports today, not what would make the
 badge pass. Where a criterion isn't met, the row says what would meet it.
 
 **The badge cannot reach passing as things stand.** Passing needs every MUST
-criterion Met (or N/A where allowed), and three are Unmet:
+criterion Met (or N/A where allowed), and two are Unmet:
 
 | MUST criterion | Why it's Unmet | What would meet it |
 |---|---|---|
 | `floss_license` | `LICENSE` is "House of Sak Intellectual Property License — All Rights Reserved", a deliberate change from MIT (see `CHANGELOG.md`). It isn't a FLOSS licence. | Relicense under an OSI-approved licence. That's an owner decision, not a code change. |
 | `test` | The criterion needs a test suite released as FLOSS; `tests/` is under the same licence. | Met by the same relicensing. |
-| `version_unique` | Releases aren't identified: `pyproject.toml` has said `2.0.0` throughout and there are no tags or published releases. | Tag and publish releases (for example `v2.0.0`) and bump the version for each one. |
 
-Scorecard's CII-Best-Practices alert (#15462) stays open until the badge
+**Update 2026-12-24:** the project now publishes tagged releases (`v2.8.0` is the
+latest), so the `version_unique`, `version_semver`, `version_tags`,
+`release_notes` and `release_notes_vulns` rows below are out of date; review them
+before entering them. Project 14039 is also registered to the old
+`beer-sakthai/Sak-Family-Agent` URL: correct that first, or Scorecard will not
+find the badge.
+
+Scorecard's CII-Best-Practices alert (#4) stays open until the badge
 reaches passing. See [`scorecard-accepted-risks.md`](scorecard-accepted-risks.md).
 
 Links below are relative to
@@ -32,7 +38,7 @@ Links below are relative to
 | `description_good` | MUST | Met | The README opens with what the software is (a personal learning agent with persistent SQLite memory, an agent loop and an MCP server) and its "What is included" section. `README.md` |
 | `interact` | MUST | Met | Obtain: README "Quick start" (`git clone`, `uv sync`). Feedback: GitHub Issues (bug, feature and question templates) and Discussions. Contributing: `CONTRIBUTING.md`. |
 | `contribution` | MUST | Met (already) | `CONTRIBUTING.md` explains the process: issues and discussions are welcome; outside pull requests are not accepted. |
-| `contribution_requirements` | SHOULD | Met | `AGENTS.md` sets the requirements: ruff formatting at 100 columns, type annotations, tests for every behaviour change, and a 96% coverage floor. |
+| `contribution_requirements` | SHOULD | Met | `AGENTS.md` sets the requirements: ruff formatting at 100 columns, type annotations, tests for every behaviour change, and a 99.8% coverage floor. |
 | `floss_license` | MUST | **Unmet** | `LICENSE` reserves all rights. See the table above. |
 | `floss_license_osi` | SUGGESTED | **Unmet** | Same reason. |
 | `license_location` | MUST | Met (already) | `LICENSE` at the repository root. |
@@ -51,7 +57,7 @@ Links below are relative to
 | `repo_track` | MUST | Met (already) | git records who changed what, and when. |
 | `repo_interim` | MUST | Met | Every change lands through a pull request on `main`, so interim states are public, not just final releases. |
 | `repo_distributed` | SUGGESTED | Met (already) | git |
-| `version_unique` | MUST | **Unmet** | See the table above. |
+| `version_unique` | MUST | Review | Tagged releases exist up to `v2.8.0`, matching `pyproject.toml`. Confirm each release had its own version. |
 | `version_semver` | SUGGESTED | Unmet | `CHANGELOG.md` says the project aims to follow SemVer, and `2.0.0` is SemVer, but no releases are cut. Met once releases are tagged. |
 | `version_tags` | SUGGESTED | Unmet | No git tags. Met by tagging each release. |
 | `release_notes` | MUST | N/A (currently Met) | No releases are published; users run `main`. `CHANGELOG.md` says itself that it lags the repository, so claiming per-release notes overstates it. Once releases are tagged, give each one a `CHANGELOG.md` section and switch this to Met. |
@@ -79,7 +85,7 @@ Links below are relative to
 | `build_floss_tools` | SHOULD | Met | All of those build tools are FLOSS. |
 | `test` | MUST | **Unmet** | An automated suite exists (`tests/`, pytest; `uv run pytest tests/`), but it isn't released as FLOSS. See the table above. |
 | `test_invocation` | SHOULD | Met | `uv run pytest tests/` or `make test`; `npm test` for the dashboard. |
-| `test_most` | SUGGESTED | Met | Branch coverage of the core package is enforced at ≥96% (`--cov-fail-under=96` in `.github/workflows/ci.yml`). |
+| `test_most` | SUGGESTED | Met | Branch coverage of the core package is enforced at ≥99.8% (`--cov-fail-under=99.8` in `.github/workflows/ci.yml`). |
 | `test_continuous_integration` | SUGGESTED | Met | `ci.yml` runs the suite on Python 3.11 and 3.12 for every push and pull request; `apps.yml` runs the dashboard tests. |
 | `test_policy` | MUST | Met | `AGENTS.md`: "Add or update tests with any behavior change." |
 | `tests_are_added` | MUST | Met | Recent major changes added tests. #1581 added fast-check fuzzing of the URL parser plus a regression test for the bug it found; #1514 added a test that drives the real agent loop through persona delegation. |

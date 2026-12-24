@@ -6,40 +6,25 @@ This runbook documents the repository settings that require manual maintainer ac
 
 ---
 
-## 1. Required Status Checks De-duplication
+## 1. Required Status Checks
 
-### Problem
-
-PR #1886 and `.github/workflows/repository-security-quality.yml` currently execute a redundant `quality` job (named **"Quality gates"**) alongside `ci.yml`. `ci.yml` already runs Ruff, Mypy, Bandit, and Pytest across Python 3.11 and 3.12 with the $\ge 96\%$ coverage floor. PRs currently pay for the entire test suite twice.
-
-### Action for Beer
-
-1. Navigate to: **GitHub Repository → Settings → Branches**.
-2. Under **Branch protection rules**, edit the rule for branch `main`.
-3. Locate the **Require status checks to pass before merging** section.
-4. In the list of required status checks:
-   - **Keep:** `ci / Test and Lint (Python 3.11)` and `ci / Test and Lint (Python 3.12)`
-   - **Remove:** `Quality gates` (or `repository-security-quality / quality`)
-5. Click **Save changes**.
-6. *Outcome:* Once removed, the duplicate `quality` job in `.github/workflows/repository-security-quality.yml` can be retired safely without blocking future PRs with HTTP 405 errors.
+`Quality gates` is a **required** check in ruleset "Heart". Do not remove it. The
+full list is in `.github/required-checks.json`; rules are under **Settings →
+Rules → Rulesets**, not **Branch protection rules**.
 
 ---
 
 ## 2. OpenSSF Scorecard Non-Commit Hardening
 
-To elevate the OpenSSF Scorecard score to 10/10 across all categories:
+See [`scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) for what can
+and cannot be raised with one maintainer.
 
 ### A. Branch Protection Settings
 
-1. In **Settings → Branches → Branch protection rules (`main`)**:
-   - Check **Require a pull request before merging**.
-   - Check **Require approvals** (minimum 1 or 2).
-   - Check **Dismiss stale pull request approvals when new commits are pushed**.
-   - Check **Require conversation resolution before merging**.
-   - Check **Require signed commits** (optional, recommended).
-   - Check **Require linear history**.
-   - Ensure **Allow force pushes** is **Disabled**.
-   - Ensure **Allow deletions** is **Disabled**.
+1. In **Settings → Rules → Rulesets → Heart**:
+   - Review the **Bypass list** and remove every actor that does not need it.
+   - Check **Require branches to be up to date before merging**.
+   - Leave required approvals at 0 until there is a second maintainer.
 
 ### B. Code Review Policy
 

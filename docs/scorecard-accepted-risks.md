@@ -1,21 +1,21 @@
 # Scorecard: accepted risks
 
-Four OpenSSF Scorecard findings stay open on purpose or are triaged as accepted risk. Code-Review and
+Three OpenSSF Scorecard findings are accepted rather than fixed. Code-Review and
 Branch-Protection measure whether a second person reviews changes, and this
 repository has one maintainer. CII-Best-Practices needs an OpenSSF Best
-Practices badge, and the passing level needs an open-source licence. SAST
-evaluates recent commits on main where automated SAST suites (CodeQL, SonarCloud,
-Bandit) run on every push and PR. This page records why they are accepted, what
-gates a merge instead, and what would let them close.
+Practices badge, and the passing level needs an open-source licence. This page
+records why they are accepted, what gates a merge instead, and what would let
+them close.
 
-All four are dismissed as **Won't fix** on the Security tab with the
-comments below, so a new finding is not lost among them. The
-`code-scanning-cleanup.yml` workflow dismisses them (see
-[Dismissal comments](#dismissal-comments)); the Security tab works too.
+As of 2026-12-24 all three are **open** on the Security tab, along with
+Maintained (#2), which is not an accepted risk (see
+[Maintained](#maintained-alert-2)). The repository was recreated on 2026-12-03,
+so alert numbers and dismissals from before then no longer apply. To dismiss an
+accepted one as **Won't fix**, see [Dismissal comments](#dismissal-comments).
 Revisit them when the conditions under [When to revisit](#when-to-revisit)
 are met.
 
-## Code-Review (alert #15460)
+## Code-Review (alert #3)
 
 **What Scorecard measures.** It looks at the most recent changesets on
 `main`. A changeset counts as reviewed when someone *other than its PR
@@ -27,73 +27,63 @@ writing: 0 of 6 human changesets reviewed.
 the maintainer's account, and GitHub does not let an author approve their
 own PR. No configuration fixes that. Only a second reviewer does.
 
-## Branch-Protection (alert #15379)
+## Branch-Protection (alert #1)
 
-**What is enforced on `main`**, as read from the legacy branch-protection API and
-the active `main` ruleset (verified 2026-11-15):
+**What is enforced on `main`**, as read from the rules API on 2026-12-24:
 
 - branch deletion and force pushes are blocked;
-- changes go through a pull request, and one approving review is required;
-- the approval must come from a code owner and must cover the latest push;
-- approvals are dismissed when new commits are pushed, and all review threads
-  must be resolved before merge;
-- commits must be signed, and `main` must maintain linear history;
-- required status checks, with the branch kept up to date with `main`:
-- the full protected-check set recorded in the branch-protection API, including
-  both Python test/build legs, gitleaks, Bandit, OSSAR, CodeQL, repository
-  skill validation, quality/security gates, and labeler;
-- secret-scanning push protection;
-- automatic merging remains available, but only after every required check and
-  review rule passes. No bypass actor is configured for the `main` ruleset.
+- changes go through a pull request, with all review threads resolved;
+- the seven status checks in `.github/required-checks.json` must pass.
 
-These controls intentionally trade unattended merges for provenance and review
-integrity. A pull request opened by the sole code owner cannot self-approve;
-automatic merging therefore requires a second eligible reviewer.
+Actors on the ruleset's bypass list are exempt from these rules; review that list
+in the repository settings.
 
-## CII-Best-Practices (alert #15462)
+**What is not enforced.** Scorecard scores this 3 of 10 because no approval is
+required (`required_approving_review_count` is 0), stale approvals are not
+dismissed, code-owner review and last-push approval are off, branches need not
+be up to date with `main`, and administrators are not covered.
+
+**Why it can't fully pass here.** A full score needs an approval from a second
+person, and GitHub does not let an author approve their own PR. Requiring
+up-to-date branches needs no second person and should raise the score slightly.
+Stale-approval dismissal has no real effect while no approval is required.
+
+## CII-Best-Practices (alert #4)
 
 **What Scorecard measures.** Whether the project holds an OpenSSF Best
 Practices badge from bestpractices.dev. The default policy of
 `ossf/scorecard-action` raises an alert below the passing level. Project
-[14039](https://www.bestpractices.dev/en/projects/14039) is in progress at
-19%, which scores 2 of 10; passing scores 5.
+[14039](https://www.bestpractices.dev/en/projects/14039) was started earlier, but
+it is registered to the old `beer-sakthai/Sak-Family-Agent` URL. Scorecard finds
+no badge for this repository and scores it 0 of 10; passing scores 5. The
+project's repository URL has to be corrected first.
 
-**Why it can't pass here.** Passing needs every MUST criterion met, and three
+**Why it can't pass here.** Passing needs every MUST criterion met, and two
 are not:
 
 - `floss_license`: `LICENSE` reserves all rights, a deliberate change from
   MIT recorded in `CHANGELOG.md`;
-- `test`: the test suite must be released as FLOSS too;
-- `version_unique`: there are no tagged releases.
+- `test`: the test suite must be released as FLOSS too.
+
+`version_unique` was a third blocker until the project began tagging releases.
 
 Answering the rest of the questionnaire raises the percentage but not the
-score, which stays at 2 until every MUST is met. The answers are drafted in
+score past 2, because passing needs every MUST. The answers are drafted in
 [`cii-best-practices-answers.md`](cii-best-practices-answers.md).
 
-## SAST (alert #15465)
+## Maintained (alert #2)
 
-**What Scorecard measures.** It checks whether static application security testing
-(SAST) tools (such as CodeQL, SonarCloud, or Bandit) run on all recent commits (~30)
-on `main`. A project receives 10/10 if all 30 commits ran SAST.
+Not an accepted risk. Scorecard scores any repository created within the last 90
+days as 0, and this one was created on 2026-12-03. From 2027-03-03 it scores
+recent activity instead, so leave the alert open and let it close.
 
-**Why it scored 9/10.** Scorecard detected 27 out of 30 commits ran a SAST tool,
-yielding score 9. Because Scorecard flags any score below 10 with a warning,
-Code Scanning raised medium-severity alert #15465. CodeQL, SonarCloud, and Bandit
-all execute on every push and pull request to `main`. As historical commits roll out
-of the 30-commit evaluation window, the score remains protected by automated CI.
+## No longer reported
 
-## Vulnerabilities (`GHSA-fc5q-39xc-vjpf` / `CVE-2026-112366`)
-
-**What Scorecard measures.** It queries the OSV database against lockfiles in the
-repository (`uv.lock` and `apps/sak_agent_dashboard/package-lock.json`).
-
-**Why it scored 9/10.** On 2026-11-17, `GHSA-fc5q-39xc-vjpf` (`CVE-2026-112366`,
-affecting `picomatch <= 4.0.7`) was published to OSV with `first_patched_version: null`
-(no upstream patched release exists yet; `4.0.7` is the latest release on npm while
-`micromatch/picomatch` PR #194 is pending). In this repository, `picomatch` is only a
-transitive development/test dependency (`vitest` / `vite` / `tinyglobby` / `micromatch`)
-in `apps/sak_agent_dashboard/package-lock.json` and is not shipped in the production
-Next.js runtime or Python agent core.
+- **SAST** (#5) is fixed.
+- **Vulnerabilities** (`GHSA-fc5q-39xc-vjpf`, `picomatch`): the advisory was
+  withdrawn on 2026-11-18. The exceptions for it in
+  `.github/dependency-review-config.yml` and the `osv-scanner.toml` files are
+  still in place.
 
 ## What gates a merge instead
 
@@ -102,9 +92,10 @@ Branch-Protection block a merge; the rest report on the pull request and on
 the Security tab.
 
 - `ci.yml` on Python 3.11 and 3.12: ruff (lint and format), strict mypy,
-  bandit, and pytest with a 96% branch-coverage floor;
-- CodeQL, Bandit (SARIF) and Trivy (OSSAR);
-- `dependency-review.yml`, which blocks high-severity advisories;
+  bandit, and pytest with a 99.8% coverage floor;
+- CodeQL, Bandit (SARIF) and Trivy (`microsoft-security-devops.yml`);
+- dependency review (a job in `ci.yml`), which blocks high-severity advisories
+  and licences outside the allowlist;
 - gitleaks;
 - zizmor over every workflow;
 - pip-audit (`dependency-audit.yml`) whenever `pyproject.toml` or `uv.lock`
@@ -128,13 +119,8 @@ these checks.
    PRs replace the unreviewed ones in Scorecard's window.
 
 **CII-Best-Practices**, if the project is relicensed under an OSI-approved
-licence and starts tagging releases: enter the drafted answers, switching the
-three blockers to Met, and reopen the alert. It closes once the badge reaches
-passing.
-
-**Vulnerabilities (`GHSA-fc5q-39xc-vjpf`)**, once `picomatch` publishes a patched
-release (`> 4.0.7`) to npm: update `apps/sak_agent_dashboard/package-lock.json`
-via `npm audit fix` or a `"picomatch"` override in `apps/sak_agent_dashboard/package.json`.
+licence: enter the drafted answers, switching the blockers to Met, and reopen
+the alert. It closes once the badge reaches passing.
 
 ## Dismissal comments
 
@@ -144,35 +130,22 @@ To dismiss one, run **Code scanning cleanup** from the Actions tab with
 and `apply` ticked (leave `apply` unticked for a dry run). The workflow's
 `GITHUB_TOKEN` has the `security-events: write` permission this needs.
 
-**Code-Review (#15460):**
+**Code-Review (#3):**
 
 > Accepted risk: one maintainer, and GitHub won't let an author approve their
 > own PR. Every PR instead runs tests, strict mypy, CodeQL, Bandit, Trivy,
 > gitleaks, dependency review and zizmor. Revisit when a second maintainer
 > joins; see docs/scorecard-accepted-risks.md.
 
-**Branch-Protection (#15379):**
+**Branch-Protection (#1):**
 
-> Accepted risk: main blocks deletion and force pushes, and requires PRs with
-> resolved threads and up-to-date status checks. The next tier needs a
-> required approval, which one maintainer can't give. Revisit with a second
+> Accepted risk: apart from listed bypass actors, main blocks force pushes and
+> requires PRs with resolved threads and passing checks. A full score needs a required
+> approval, which one maintainer can't give. Revisit with a second
 > maintainer; see docs/scorecard-accepted-risks.md.
 
-**CII-Best-Practices (#15462):**
+**CII-Best-Practices (#4):**
 
 > Accepted risk: the project is deliberately proprietary, and a passing badge
-> needs a FLOSS licence (floss_license, test) and tagged releases
-> (version_unique). Answers are drafted in docs/cii-best-practices-answers.md.
-> Revisit if relicensed; see docs/scorecard-accepted-risks.md.
-
-**SAST (#15465):**
-
-> Accepted risk: SAST (CodeQL, SonarCloud, Bandit) runs on every push and PR to
-> main; score 9 reflects historical window in Scorecard. See
-> docs/scorecard-accepted-risks.md.
-
-**Vulnerabilities (`GHSA-fc5q-39xc-vjpf`):**
-
-> Accepted risk: GHSA-fc5q-39xc-vjpf (picomatch <= 4.0.7) has no upstream patch
-> yet (first_patched_version: null) and is dev-only in apps/sak_agent_dashboard.
-> Bump once picomatch > 4.0.7 releases; see docs/scorecard-accepted-risks.md.
+> needs a FLOSS licence (floss_license, test). Answers are drafted in
+> docs/cii-best-practices-answers.md. Revisit if relicensed; see docs/scorecard-accepted-risks.md.

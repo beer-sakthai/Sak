@@ -119,7 +119,7 @@ To protect intellectual property, prevent viral copyleft infections, and ensure 
 - **Weak Copyleft (File-Level)**: MPL-2.0, LGPL-2.1, LGPL-3.0 (acceptable for dynamically linked or standalone libraries).
 - **Prohibited Without Approval**: AGPL-1.0, AGPL-3.0, SSPL, Commons Clause, or non-commercial licenses.
 
-Any dependency with a non-compliant or unrecognized license will fail the `Dependency Review` check, preventing automated or accidental merges.
+Any dependency with a non-compliant or unrecognized license fails the required `Review dependency changes` check, which blocks the merge.
 
 ---
 
@@ -164,7 +164,7 @@ GitHub Dependabot alerts and security updates are prioritized using risk-based c
 ### Auto-Triage Presets:
 
 - **Development Tool Alerts**: Alerts in dev dependencies for npm packages with low severity and no known exploit may be snoozed or auto-triaged if reachability analysis confirms no production path.
-- **Accepted Risks**: Unpatchable upstream vulnerabilities (such as `GHSA-fc5q-39xc-vjpf` where upstream has no fix available) are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`.
+- **Accepted Risks**: Unpatchable upstream vulnerabilities are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`. Its one current entry, `GHSA-fc5q-39xc-vjpf`, was withdrawn on 2026-11-18 and can be removed.
 
 ---
 
