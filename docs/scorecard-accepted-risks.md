@@ -81,9 +81,7 @@ recent activity instead, so leave the alert open and let it close.
 
 - **SAST** (#5) is fixed.
 - **Vulnerabilities** (`GHSA-fc5q-39xc-vjpf`, `picomatch`): the advisory was
-  withdrawn on 2026-11-18. The exceptions for it in
-  `.github/dependency-review-config.yml` and the `osv-scanner.toml` files are
-  still in place.
+  withdrawn on 2026-11-18 and its exceptions were removed on 2026-12-24.
 
 ## What gates a merge instead
 

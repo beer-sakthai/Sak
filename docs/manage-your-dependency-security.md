@@ -94,10 +94,6 @@ allow-licenses:
   - Python-2.0
   - Unlicense
   - Zlib
-
-# Exempted GitHub Advisory Database IDs (Audited Exceptions)
-allow-ghsas:
-  - GHSA-fc5q-39xc-vjpf
 ```
 
 ### Key Policy Invariants:
@@ -164,7 +160,7 @@ GitHub Dependabot alerts and security updates are prioritized using risk-based c
 ### Auto-Triage Presets:
 
 - **Development Tool Alerts**: Alerts in dev dependencies for npm packages with low severity and no known exploit may be snoozed or auto-triaged if reachability analysis confirms no production path.
-- **Accepted Risks**: Unpatchable upstream vulnerabilities are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`. Its one current entry, `GHSA-fc5q-39xc-vjpf`, was withdrawn on 2026-11-18 and can be removed.
+- **Accepted Risks**: Unpatchable upstream vulnerabilities are documented in [`docs/scorecard-accepted-risks.md`](./scorecard-accepted-risks.md) and explicitly exempted in `.github/dependency-review-config.yml`. None is exempted at present.
 
 ---
 

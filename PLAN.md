@@ -724,7 +724,7 @@ Review for the weekly tracker (issue #213). No milestones are open.
 - [x] 2026-12-24 **Dependency review gate** — Beer approved blocking; removed `continue-on-error: true` from the `ci.yml` step and added a regression test.
 - [ ] **`botid` licence (Beer)** — its licence is not on the allowlist, so the next PR that updates it will be blocked. Allow it in `.github/dependency-review-config.yml` or replace it.
 - [ ] **Scorecard alerts (Beer)** — approve dismissing #3 and #4 as accepted risk; decide on #1 after the ruleset changes.
-- [ ] **Withdrawn advisory** — remove the `GHSA-fc5q-39xc-vjpf` exceptions and the tests that require them.
+- [x] 2026-12-24 **Withdrawn advisory** — removed the `GHSA-fc5q-39xc-vjpf` exceptions and the tests that require them.
 
 ## 📋 Sub-Plans
 
