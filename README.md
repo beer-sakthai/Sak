@@ -32,7 +32,7 @@
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
   <a href="#-the-six-personas"><img alt="485 skills" src="https://img.shields.io/badge/skills-485%20on--disk-10B981"></a>
-  <a href="#-development--verification"><img alt="348 pytest test files + 30 dashboard suites" src="https://img.shields.io/badge/tests-348%20pytest%20files%20%2B%2030%20dashboard%20suites-brightgreen"></a>
+  <a href="#-development--verification"><img alt="349 pytest test files + 30 dashboard suites" src="https://img.shields.io/badge/tests-349%20pytest%20files%20%2B%2030%20dashboard%20suites-brightgreen"></a>
   <a href=".github/workflows/"><img alt="139 GitHub Actions workflows" src="https://img.shields.io/badge/workflows-139%20SHA--pinned-0EA5E9"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
@@ -51,7 +51,7 @@
 | 🖥️ **Interactive TUI** | Live Textual terminal (`sak chat --ui tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | ⏱️ **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | 🌈 **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| 🧪 **Test Quality** | 348 pytest files (`tests/`, 7,829 tests collected) + 30 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
+| 🧪 **Test Quality** | 349 pytest files (`tests/`, 7,834 tests collected) + 30 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
 | 🛡️ **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | 🏋️ **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | 🚪 **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
@@ -111,7 +111,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (348 pytest files, 7,829 tests collected + 30 dashboard suites, coverage floor ≥ 99.8%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (349 pytest files, 7,834 tests collected + 30 dashboard suites, coverage floor ≥ 99.8%).
 
 ---
 
@@ -541,7 +541,7 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (348 files, 7,829 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
+tests/                         Pytest suite (349 files, 7,834 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
 .github/workflows/             139 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```

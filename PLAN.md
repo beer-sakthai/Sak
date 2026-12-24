@@ -155,7 +155,7 @@ All completed historical tasks (`✅ Done` / `[x]`) have been removed from the a
 - [x] 2026-11-18 **Revoke historical leaked credentials** ([`security/SECURITY_FIXES_PLAN.md`](./security/SECURITY_FIXES_PLAN.md) Fix #1) — Revoked the historical Composio consumer key, Mistral API key, and Kaggle API token in provider dashboards and verified via credential hygiene test suite.
 - [x] 2026-12-06 **README status bar, pictures & metrics refresh** — Replace the two status badges that point at workflows which do not exist (`apps.yml`, `repository-security-quality.yml`), add badges for existing workflows, and resync hand-typed counts (skills, pytest files, dashboard suites, workflows) with `docs/metrics-snapshot.json`.
 - [x] 2026-12-22 **Guardrail shell-parser tests** — Cover the uncovered branches in `agent/guardrails.py` (quote and escape handling, subshell and brace-group unwrapping, wrapper-flag parsing, critical-root prefix matching), adding regression cases for each path. Phase 1 (`tests/test_guardrails_shell_parser.py`) takes `guardrails.py` from 94.0% to 96.1%; remaining uncovered lines are in `_check_find_command`/`_extract_find_starting_paths` and the `-exec` argument scanner.
-- [ ] **GitHub Repository Settings — Required Status Check De-duplication** — Drop `Quality gates` from `main`'s required status checks in GitHub repo settings so the duplicate `quality` job in `.github/workflows/repository-security-quality.yml` can be removed (`ci.yml` already runs ruff, mypy, bandit, and pytest on Python 3.11 and 3.12).
+- [x] 2026-12-24 **GitHub Repository Settings — Required Status Check De-duplication** — No settings change needed: `repository-security-quality.yml` is gone, and `ci.yml` is the only producer of the required `Quality gates` check.
 - [ ] **GitHub Repository Settings — Scorecard Non-Commit Checks** — `Branch-Protection`, `Code-Review` (requires a second human reviewer), and `CII-Best-Practices` ([`docs/cii-best-practices-answers.md`](./docs/cii-best-practices-answers.md)) require repository/external settings changes by Beer.
 - [x] 2026-12-03 **Security Hardening & StepSecurity Removal (`beer-sakthai/Sak`)** — Remove all StepSecurity integrations (`harden-runner`, `reusable-stepsecurity-token.yml`, `stepsecurity-loader-linux-beer-sakthai.sh`, MCP entries, badges, docs), prune secret-dependent third-party scanner workflows (`continuous-security.yml`, `sonarcloud.yml`, `snyk-infrastructure.yml`, `codacy.yml`), convert `apps.yml` and `sak-family-agent-contract.yml` to in-workflow path-filter skip-pass wrappers, enforce all 7 required status checks in ruleset `Heart`, and sync `SECURITY.md`, `SECURITY-INSIGHTS.yml`, `README.md`, and tests.
 - [x] 2026-12-03 **PR #9 Security Review Follow-Up (`beer-sakthai/Sak`)** — Fix `pipefail`/`SIGPIPE` and `--no-renames` path detection in `apps.yml` & `sak-family-agent-contract.yml`, add `edited` trigger to `main`-filtered required-check workflows, remove obsolete Harden-Runner audit scoring/fields from `ci/audit.py`, `cli/ci.py`, and `scripts/audit_repo_security.py`, delete root `.mcp.json`, and update remaining Harden-Runner claims in `README.md` & `CONTRIBUTING.md`.
@@ -708,6 +708,13 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 ### 55. README Refresh (2026-12-24)
 
 - [x] 2026-12-24 **Numbers, screenshots and setup steps** — recount from the repo, retake the dashboard screenshots, and correct the parity, coverage and dashboard-token text.
+
+### 56. Weekly Backlog Review (2026-12-24)
+
+Review for the weekly tracker (issue #213). No milestones are open.
+
+- [x] 2026-12-24 **Stop `npm-audit-fix.yml` failing with nothing to fix** — `npm audit fix` rewrote the lockfile with 0 vulnerabilities, and the job then failed to open a pull request. It now fixes and opens one only when `npm audit` finds something. A real fix still needs the "Allow GitHub Actions to create and approve pull requests" setting (Beer).
+- [x] 2026-12-24 **Recheck the open items** — closed the duplicate `Quality gates` item. Three stay open and need Beer: the v4 retrain (Hugging Face Jobs returned `402 Payment Required`), the Scorecard settings, and the GitHub App cleanup.
 
 ## 📋 Sub-Plans
 
