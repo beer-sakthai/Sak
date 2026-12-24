@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import shlex
+import signal
 import urllib.parse
 import urllib.request
 import uuid
@@ -312,25 +313,62 @@ def _validate_shell_command(cmd_str: str) -> str:
 
 _SHELL_ACTIONS = ("shell", "command", "bash", "sh")
 _COMMAND_KEYS = ("cmd", "command", "script")
-_INTERPRETER_RE = re.compile(r"(?:ba|da|z|k)?sh|(?:python|node|php|ruby|perl)[\d.]*")
-_CODE_OPTION_RE = re.compile(r"-[A-Za-z]*[cepr]|--eval|--print|--run")
+# Options that make the next argument code, per interpreter.
+_CODE_OPTIONS = (
+    (re.compile(r"(?:ba|da|z|k|c|tc|fi)?sh"), re.compile(r"-[A-Za-z]*c[A-Za-z]*|--command")),
+    (re.compile(r"(?:python|pypy)[\d.]*"), re.compile(r"-[A-Za-z]*c")),
+    (
+        re.compile(r"(?:node|nodejs|bun|deno)[\d.]*"),
+        re.compile(r"-[A-Za-z]*[ep]|--eval|--print|eval"),
+    ),
+    (re.compile(r"(?:perl|ruby)[\d.]*"), re.compile(r"-[A-Za-z0-9]*[eE]")),
+    (re.compile(r"php[\d.]*"), re.compile(r"-[BErR]|--(?:run|process-\w+)")),
+    (re.compile(r"(?:pwsh|powershell)(?:\.exe)?"), re.compile(r"(?i:-[ce]\w*)")),
+    (re.compile(r"env"), re.compile(r"-[A-Za-z0-9]*S|--split-string")),
+)
+# Programs that read their arguments as code or as a command line.
+_ARGUMENTS_ARE_CODE = frozenset({"eval", "source", ".", "ssh", "awk", "gawk", "mawk", "sed"})
+# Programs that run another program named in their arguments.
+_WRAPPERS = frozenset({"env", "sudo", "nohup", "nice", "timeout", "xargs", "exec", "command"})
 _STEP_TEMPLATE_RE = re.compile(r"\$\{\s*(steps[^\s{}]*)\s*\}")
 
 
 def _reject_outputs_as_code(tokens: list[str]) -> None:
-    """Refuse a step output that would be run as code, such as in ``bash -c``."""
-    if tokens and "${" in tokens[0]:
+    """Refuse a step output that an interpreter would run as code or as a script.
+
+    This covers the common interpreters, not every program that can run its input.
+    It errs towards refusing: a script's own ``-c`` option is refused as well.
+    """
+    if not tokens:
+        return
+    if "${" in tokens[0]:
         raise ValueError("A step output cannot choose the program to run.")
-    interpreter = False
+    has_output = ["${steps" in token for token in tokens]
+    wrapped = os.path.basename(tokens[0]) in _WRAPPERS
+    refused = False
     for index, token in enumerate(tokens):
-        after_option = index > 0 and _CODE_OPTION_RE.fullmatch(tokens[index - 1])
-        attached = _CODE_OPTION_RE.match(token)
-        if interpreter and "${steps" in token and (after_option or attached):
-            raise ValueError(
-                "A step output cannot be part of inline code. Pass it as an argument: "
-                "bash -c 'echo \"$1\"' _ '${steps.ID.output.KEY}'"
+        name = os.path.basename(token)
+        runs = index == 0 or wrapped
+        if runs and name in _ARGUMENTS_ARE_CODE:
+            refused = refused or any(has_output[index:])
+        options = next((opts for program, opts in _CODE_OPTIONS if program.fullmatch(name)), None)
+        if options is None:
+            continue
+        rest = range(index + 1, len(tokens))
+        # Code is the first plain argument after the option: `bash -c -x -- "..."`.
+        for option in (i for i in rest if options.match(tokens[i])):
+            code = next(
+                (i for i in rest if i > option and not tokens[i].startswith("-")), len(tokens)
             )
-        interpreter = interpreter or bool(_INTERPRETER_RE.fullmatch(os.path.basename(token)))
+            refused = refused or any(has_output[option : code + 1])
+        if runs and name != "env":
+            script = next((i for i in rest if not tokens[i].startswith("-")), len(tokens))
+            refused = refused or any(has_output[: script + 1])
+    if refused:
+        raise ValueError(
+            "A step output cannot be part of inline code or name a script. Pass it as an "
+            "argument: bash -c 'echo \"$1\"' _ '${steps.ID.output.KEY}'"
+        )
 
 
 def _command_argv(command: Any, state_ctx: StateContext) -> list[str]:
@@ -432,6 +470,7 @@ class WorkflowExecutor:
                 *args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                start_new_session=True,
             )
             try:
                 stdout_b, stderr_b = await proc.communicate()
@@ -439,7 +478,11 @@ class WorkflowExecutor:
                 # A step timeout cancels communicate() but leaves the child running.
                 if proc.returncode is None:
                     with contextlib.suppress(ProcessLookupError):
-                        proc.kill()
+                        # The child leads its own group, so this reaches what it started.
+                        if hasattr(os, "killpg"):
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        else:
+                            proc.kill()
                     await proc.wait()
             exit_code = proc.returncode or 0
 

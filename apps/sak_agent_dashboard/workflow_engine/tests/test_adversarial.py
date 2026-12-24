@@ -34,16 +34,22 @@ class TestAdversarialSecurityAudit(unittest.TestCase):
             with self.subTest(run_id=bad_id), self.assertRaises((ValueError, Exception)):
                 store.load_run_history(bad_id)
 
-    def test_interpolation_infinite_recursion(self):
-        """Verify circular or infinitely nested state interpolation expression bombs fail gracefully."""
+    def test_template_inside_an_output_is_not_expanded(self):
+        """An output that contains a template stays text, so it cannot read another step."""
         ctx = StateContext()
-        # Setup circular reference: step1 output -> ${steps.step2.output.val}, step2 output -> ${steps.step1.output.val}
         ctx.set_step_output("step1", {"val": "${steps.step2.output.val}"})
         ctx.set_step_output("step2", {"val": "${steps.step1.output.val}"})
 
-        with self.assertRaises(ValueError) as cm:
-            ctx.interpolate("${steps.step1.output.val}")
-        self.assertIn("depth exceeded", str(cm.exception))
+        for template in ("${steps.step1.output.val}", "got ${steps.step1.output.val}"):
+            with self.subTest(template=template):
+                self.assertIn("${steps.step2.output.val}", ctx.interpolate(template))
+
+    def test_deeply_nested_parameters_are_refused(self):
+        nested = "x"
+        for _ in range(12):
+            nested = [nested]
+        with self.assertRaisesRegex(ValueError, "depth exceeded"):
+            StateContext().interpolate(nested)
 
     def test_scale_1000_nodes_dag(self):
         """Verify 1,000-node DAG validates and computes topological batches within 2 seconds."""

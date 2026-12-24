@@ -22,6 +22,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..config import redact_secrets
+
 logger = logging.getLogger(__name__)
 
 _SAFE_OWNER_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
@@ -500,8 +502,13 @@ def dispatch_webhook_event(
                     "total_repos": refresh_res.get("total_repos", 0),
                 }
             except Exception as exc:
-                logger.warning("Portfolio cache auto-refresh on webhook failed: %s", exc)
-                results["portfolio_cache_refresh"] = {"processed": False, "error": str(exc)}
+                logger.warning(
+                    "Portfolio cache auto-refresh on webhook failed: %s", redact_secrets(str(exc))
+                )
+                results["portfolio_cache_refresh"] = {
+                    "processed": False,
+                    "error": redact_secrets(str(exc)),
+                }
 
     return {
         "processed": any(r.get("processed") for r in results.values()),

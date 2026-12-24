@@ -14,6 +14,7 @@ from collections.abc import Callable, Generator
 from typing import Any
 
 from ..client.gateway import GatewayClient
+from ..config import redact_secrets
 from ..gateway.router import GatewayRouter
 from .builtin_pipelines import BUILTIN_PIPELINES
 from .engine import _wrap_step_output
@@ -146,7 +147,12 @@ class GatewayTeamOrchestrator:
                 )
             except Exception as exc:
                 elapsed_ms = round((time.perf_counter() - step_start) * 1000.0, 2)
-                logger.warning("Pipeline %s step %s failed: %s", clean_name, step.name, exc)
+                logger.warning(
+                    "Pipeline %s step %s failed: %s",
+                    clean_name,
+                    step.name,
+                    redact_secrets(str(exc)),
+                )
                 step_results.append(
                     {
                         "index": idx,
@@ -156,7 +162,7 @@ class GatewayTeamOrchestrator:
                         "parallel_group": step.parallel_group,
                         "status": "failed",
                         "duration_ms": elapsed_ms,
-                        "error": str(exc),
+                        "error": redact_secrets(str(exc)),
                     }
                 )
                 return {
@@ -358,7 +364,7 @@ class GatewayTeamOrchestrator:
                     "Pipeline %s step %s failed in stream: %s",
                     clean_name,
                     step.name,
-                    exc,
+                    redact_secrets(str(exc)),
                 )
                 yield {
                     "event": "step_failed",
@@ -367,7 +373,7 @@ class GatewayTeamOrchestrator:
                     "step_name": step.name,
                     "persona": step.persona,
                     "duration_ms": elapsed_ms,
-                    "error": str(exc),
+                    "error": redact_secrets(str(exc)),
                 }
                 yield {
                     "event": "pipeline_complete",
@@ -376,7 +382,7 @@ class GatewayTeamOrchestrator:
                     "pipeline": clean_name,
                     "status": "failed",
                     "failed_step": step.name,
-                    "error": str(exc),
+                    "error": redact_secrets(str(exc)),
                     "steps_completed": len(step_results),
                     "total_duration_ms": round((time.perf_counter() - start_ts) * 1000.0, 2),
                 }

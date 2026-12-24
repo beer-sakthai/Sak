@@ -2,7 +2,7 @@
 
 Provides StateContext for storing step outputs thread-safely and interpolating
 expressions of the form '${steps.STEP_ID.output.KEY}' with type preservation,
-nested path resolution, and recursive data structure interpolation.
+nested path resolution, and interpolation inside nested dicts and lists.
 """
 
 import copy
@@ -153,11 +153,9 @@ class StateContext:
         if _depth > 10:
             raise ValueError("Circular or nested state interpolation depth exceeded (max 10)")
         if isinstance(template, str):
-            res = self._interpolate_string(template)
-            # If string resolution produced a string that contains another ${steps...} template, recursively resolve
-            if isinstance(res, str) and "${steps." in res and res != template:
-                return self.interpolate(res, _depth + 1)
-            return res
+            # One pass only: a template inside a step's output is data. Expanding it
+            # would let fetched text read the output of any other step.
+            return self._interpolate_string(template)
         elif isinstance(template, dict):
             return {
                 self.interpolate(k, _depth + 1) if isinstance(k, str) else k: self.interpolate(

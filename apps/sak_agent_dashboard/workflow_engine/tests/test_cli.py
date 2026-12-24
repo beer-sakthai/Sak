@@ -46,6 +46,20 @@ class TestCLI(unittest.TestCase):
         code = cli_main(["run", str(self.valid_yaml)])
         self.assertEqual(code, 0)
 
+    def test_cli_file_root_limits_file_steps(self):
+        """--file-root decides where file steps may write."""
+        with tempfile.TemporaryDirectory() as other:
+            target = Path(self.temp_dir.name).resolve() / "out.txt"
+            workflow = Path(self.temp_dir.name) / "write.yaml"
+            workflow.write_text(
+                "name: write_wf\nsteps:\n  - id: w\n    action: write_file\n    params:\n"
+                f"      path: {target}\n      content: hi\n"
+            )
+            self.assertNotEqual(cli_main(["run", str(workflow), "--file-root", other]), 0)
+            self.assertFalse(target.exists())
+            self.assertEqual(cli_main(["run", str(workflow), "--file-root", self.temp_dir.name]), 0)
+            self.assertEqual(target.read_text(), "hi")
+
     def test_cli_inspect_and_list(self):
         """Test 'inspect' and 'list' subcommands."""
         run_code = cli_main(

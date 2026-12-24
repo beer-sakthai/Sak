@@ -868,7 +868,11 @@ every command it ran inherited it, alongside an allow-list that included
     confirmation. It now opens only the file-writing tools; the rest need
     `SAKTHAI_UNATTENDED_ALLOW`.
   - `agent/tools.py`: `run_agent_loop` is limited to 30 iterations and 300 seconds.
-  - `gateway/`: a 500 no longer includes exception text, an empty POST body is
+  - `workflow_engine`: a template inside a step's output is no longer expanded, so
+    one step's text cannot read another step; a timeout also kills what the
+    command started.
+  - `gateway/`: a 500 no longer includes exception text, errors inside other
+    replies are redacted, an empty POST body is
     accepted as `{}`, and the SakSee endpoints no longer make up values.
   - `telegram/bot.py`: a chat can have at most 5 messages running or waiting.
   - `workflow_engine/agent_workflow/executor.py`: file steps stay under one root,
@@ -879,8 +883,11 @@ every command it ran inherited it, alongside an allow-list that included
   command before filling in data; never report success for work not done.
 - **Residual risk:** the workflow engine's URL check does not stop DNS
   rebinding, and separate `delegate_to_persona` calls do not share a budget.
-  Workflow commands are not confined to the file root and inherit the engine's environment, and an output that starts
+  Workflow commands are not confined to the file root and inherit the
+  engine's environment, and an output that starts
   with `-` is still read as an option unless the command puts `--` before it. The
+  check for outputs used as code covers common interpreters, not every program that
+  can run its input (`find -exec`, for example). The
   Telegram unit follows the movable `:stable` tag until an operator pins it.
 - **Regression tests:** `tests/test_security_audit_integrations.py`,
   `tests/test_multiagent_dispatch.py`, `tests/test_dockerfile_pinning.py`,
