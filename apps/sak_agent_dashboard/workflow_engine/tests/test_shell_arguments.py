@@ -78,7 +78,7 @@ class TestShellArguments(unittest.TestCase):
 
     def test_timed_out_command_is_killed(self):
         pid_file = Path(self.tmp.name) / "pid"
-        code = f"import os,time; open(\"{pid_file}\",\"w\").write(str(os.getpid())); time.sleep(30)"
+        code = f'import os,time; open("{pid_file}","w").write(str(os.getpid())); time.sleep(30)'
         result = self.run_steps(f"{sys.executable} -c '{code}'", timeout=2)
         self.assertIsNotNone(result.error)
         pid = int(pid_file.read_text())
