@@ -1482,6 +1482,10 @@ def _delegate_to_persona(args: dict[str, Any], store: MemoryStore) -> str:
     )
 
 
+# One stage per persona is the largest plan the tool builds itself.
+_MAX_DISPATCH_STAGES = 6
+
+
 def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
     """Decompose a high-level goal into specialist subtasks and dispatch across personas."""
     goal = args.get("goal")
@@ -1493,6 +1497,8 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
     raw_stages = args.get("stages")
 
     stages: list[dict[str, Any]] = []
+    if isinstance(raw_stages, list) and len(raw_stages) > _MAX_DISPATCH_STAGES:
+        raise ValueError(f"`stages` allows at most {_MAX_DISPATCH_STAGES} entries.")
     if isinstance(raw_stages, list) and raw_stages:
         for idx, s in enumerate(raw_stages, 1):
             if isinstance(s, dict) and "persona" in s and "task" in s:
@@ -1684,10 +1690,21 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
     )
 
     from .coordinator import run_persona_task
+    from .loop import DEFAULT_UNATTENDED_MAX_SECONDS
 
     dispatched_results: list[dict[str, Any]] = []
+    # The stages share one budget; otherwise each would get a full one.
+    deadline = time.monotonic() + DEFAULT_UNATTENDED_MAX_SECONDS
+    skipped = False
     for s in stages:
         p = s["persona"]
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            skipped = True
+            dispatched_results.append(
+                {"stage": s["stage"], "persona": p, "status": "skipped: time budget"}
+            )
+            continue
         t = s["task"]
         skills = tuple(s.get("skills", ()))
         max_iter = s.get("max_iterations")
@@ -1696,6 +1713,7 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
             task=t,
             with_skills=skills,
             max_iterations=max_iter,
+            max_seconds=remaining,
         )
         safe_text = redact_secrets(res.text or "")
         stage_record = {
@@ -1720,7 +1738,7 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
 
     return json.dumps(
         {
-            "status": "ok",
+            "status": "partial" if skipped else "ok",
             "dry_run": False,
             "goal": goal,
             "total_stages": len(stages),
@@ -3275,6 +3293,7 @@ BUILTIN_TOOLS: tuple[Tool, ...] = (
                 },
                 "stages": {
                     "type": "array",
+                    "maxItems": _MAX_DISPATCH_STAGES,
                     "description": "Optional explicit stage definitions with persona, task, and skills.",
                     "items": {
                         "type": "object",
