@@ -61,13 +61,54 @@
 
 ---
 
-## 🚀 SakThai 0.5B Evaluation & 25-Round Self-Improving Training
+## 🚀 SakThai Model Family — Training, Benchmarks & Live Status
 
-> **Models**: `Nanthasit/sakthai-context-0.5b-merged-v3` & `Nanthasit/sakthai-context-0.5b-tools-sft-v3`
->
-> **Cost Policy**: $0.00 USD (Local CPU/GPU & Free-tier Hugging Face / ZeroGPU)
+<p align="center">
+  <a href="https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v2"><img alt="Flagship" src="https://img.shields.io/badge/flagship-3b--v2%20merged-FFD700"></a>
+  <a href="https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard"><img alt="Leaderboard" src="https://img.shields.io/badge/leaderboard-live-16A34A"></a>
+  <a href="https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02"><img alt="Family collection" src="https://img.shields.io/badge/family-47%20items-2563EB"></a>
+  <a href="https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1"><img alt="Canonical dataset" src="https://img.shields.io/badge/dataset-cycle--suite--v1%20v1.9.2-7C3AED"></a>
+  <img alt="License" src="https://img.shields.io/badge/license-apache--2.0-4B5563">
+</p>
+
+> **Cost Policy**: $0.00 USD (Local CPU/GPU, free-tier Colab/Kaggle T4 & Hugging Face / ZeroGPU)
 >
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
+
+### 🏆 Live Results (updated 2026-12-23 10:25 UTC)
+
+| Model | Status | Base | bench-v2 (500): sel / strict / held-out | BFCL v3 non-live (n=1240): sel / AST |
+| :--- | :---: | :--- | :---: | :---: |
+| [`sakthai-context-3b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v3) | `🥈 PREV FLAGSHIP (Ep3)` | Qwen2.5-3B | 88.6% / **34.7%** / 78.0% | **94.4% / 74.3%** |
+| [`sakthai-context-3b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v4) (+ [`merged-v4`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v4) +GGUF) | `🥈 PREV FLAGSHIP (v1.6.0 near-miss, Ep2)` | Qwen2.5-3B | **90.6% / 34.3% / 92.7%** | 93.3% / **73.8%** (irrel **73.3%**) |
+| [`sakthai-context-3b-merged-v6`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v6) (+GGUF) | `🏆 FLAGSHIP merged (v1.8.0, Ep2)` | Qwen2.5-3B | 89.4% / 34.0% / 90.2% | 93.1% / **77.3%** (irrel **75.4%**) |
+| `sakthai-context-3b-tools-sft-v7` (in training) | `🧪 v7 (v1.9.2 + tool_schema_variety v1.9.1, Ep2)` | Qwen2.5-3B | — | — |
+| [`sakthai-context-3b-merged-v3`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v3) | `🥈 PREV merged + GGUF` | Qwen2.5-3B | 88.6% / **34.7%** / 78.0% | **94.4% / 74.3%** |
+| [`sakthai-context-3b-merged-v2`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v2) | `🟢 v2 (best held-out)` | Qwen2.5-3B | 88.4% / 33.0% / **85.4%** | 93.4% / 70.4% |
+| [`sakthai-context-3b-tools-sft-v2`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v2) (QLoRA adapter) | `🏆 FLAGSHIP` | Qwen2.5-3B | 88.4% / 33.0% / 85.4% | 93.4% / 70.4% |
+| [`sakthai-context-1.5b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v3) | `🟢 v3 (v1.4.0)` | Qwen2.5-1.5B | **90.2% / 31.7% / 85.4%** | 90.9% / 61.4% |
+| [`sakthai-context-1.5b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v4) | `🧪 v4 (Ep3+parx3)` | Qwen2.5-1.5B | 90.0% / 31.3% / **87.8%** | 90.1% / 61.3% |
+| [`sakthai-context-1.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v5) | `🧪 v5 (v1.5.0 irrelevance ×3 — rejected)` | Qwen2.5-1.5B | 88.4% / 31.3% / 78.0% | 89.6% / 59.6% (irrel 59.6%) |
+| [`sakthai-context-1.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v7) | `⭐ BEST 1.5B (v1.7.0 +parallel-exact)` | Qwen2.5-1.5B | **90.6% / 32.3% / 90.2%** | 88.4% / **65.6%** (irrel 72.5%) |
+| [`sakthai-context-3b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v5) | `🧪 v5 (v1.7.0 +par-exact — below v4 at 3B)` | Qwen2.5-3B | 90.0% / 33.7% / 85.4% | 90.2% / 71.3% (irrel 69.6%) |
+| [`sakthai-context-1.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v6) | `🧪 v6 (v1.6.0 near-miss)` | Qwen2.5-1.5B | 88.8% / 31.0% / 82.9% | 88.8% / 57.8% (irrel **70.4%**) |
+| [`sakthai-context-1.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v8) | `🧪 v8 (v1.8.0 +parallel_complete — rejected at 1.5B)` | Qwen2.5-1.5B | 90.4% / 31.0% / 90.2% | 77.1% / 55.3% (irrel 70.0%) |
+| [`sakthai-context-3b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v6) | `🏆 NEW FLAGSHIP (v1.8.0 parallel_complete, Ep2) — BFCL AST 77.3 vs v4 73.8` | Qwen2.5-3B | 89.4% / 34.0% / 90.2% | 93.1% / **77.3%** (irrel **75.4%**) |
+| [`sakthai-context-3b-merged-v1`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v1) | `🟢 PREV` | Qwen2.5-3B | 89.0% / 36.7% / 85.4% | 89.8% / 68.8% |
+| [`sakthai-context-0.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v5) (v5.3) | `🟢 ZERO-LEAK 0.5B` | Qwen2.5-0.5B | 86.0% / 35.7% / 85.4% | 77.1% / 46.3% |
+| [`sakthai-context-0.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v8) | `🟢 v8` | Qwen2.5-0.5B | 84.4% / 32.0% / 78.0% | 77.7% / **47.6%** |
+| [`sakthai-context-0.5b-tools-sft-v9`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v9) | `⭐ LATEST 0.5B edge (v1.7.0)` | Qwen2.5-0.5B | 83.8% / 30.7% / **85.4%** | 75.8% / 44.3% (irrel **67.1%**) |
+| [`sakthai-context-0.5b-tools-sft-v10`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v10) | `🧪 v10 (v1.8.0 +parallel_complete — rejected, held-out −12)` | Qwen2.5-0.5B | 83.6% / 31.0% / 73.2% | 77.3% / 44.4% (irrel 65.8%) |
+| [`sakthai-context-0.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v6) | `🔬 EXP` | Qwen2.5-0.5B | 83.6% / 34.7% / **87.8%** | 79.6% / 43.4% |
+| [`sakthai-context-0.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v7) | `🔬 EXP` | Qwen2.5-0.5B | 84.2% / 30.7% / 82.9% | — |
+
+Full history: [`sakthai-bench-v2` results/HISTORY.md](https://huggingface.co/datasets/Nanthasit/sakthai-bench-v2/tree/main/results) · [`eval_results`](https://huggingface.co/datasets/Nanthasit/eval_results) · live board: [SakThai Leaderboard Space](https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard)
+
+### 🛠️ Training & Eval Pipeline
+
+- **Data**: [`sakthai-cycle-suite-v1`](https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1) **v1.9.2** — zero-leak (vs bench-v2 + BFCL v3), EN-only, 9 tracks / 14,988 rows: agentic_tools / devops_coding / edge_function_calling / retrieval_pairs / irrelevance_no_tool (v1.5.0) / **irrelevance_near_miss** (v1.6.0, de-leaked in v1.9.2: 0 BFCL-named tools) / **parallel_args_exact** (v1.7.0) / **parallel_complete** (v1.8.0: multi-part requests, 2–4 calls, explicit per-part values) / **tool_schema_variety** (v1.9.1: label-checked 600/60 rows, 18 target tools incl. search/news variants ≠ held-out — do NOT use the noisy v1.9.0 version of this track)
+- **Recipe**: QLoRA (4-bit NF4, r16, rslora), LR 2e-4, 2 epochs, seq 1024–1536, fp16 on T4 — scripts in `training/` + `training/hf-jobs/`; runs on free Colab/Kaggle T4 (HF Jobs/Spaces GPU need credits)
+- **Eval**: `sakthai-bench-v2` (500 tool-calling samples, multiset-selection-v2 scorer) + official **BFCL v3** (non-live AST + irrelevance, n=1240); results auto-published to bench results, `eval_results`, leaderboard Space and model cards (`model-index`)
 
 ### 🧪 Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
 
