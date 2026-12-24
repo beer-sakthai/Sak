@@ -31,8 +31,8 @@
   <a href="pyproject.toml"><img alt="Package version 2.8.0" src="https://img.shields.io/badge/package_version-2.8.0-2563EB"></a>
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
-  <a href="#-the-six-personas"><img alt="484 skills" src="https://img.shields.io/badge/skills-484%20on--disk-10B981"></a>
-  <a href="#-development--verification"><img alt="354 pytest test files + 29 dashboard suites" src="https://img.shields.io/badge/tests-354%20pytest%20files%20%2B%2029%20dashboard%20suites-brightgreen"></a>
+  <a href="#-the-six-personas"><img alt="485 skills" src="https://img.shields.io/badge/skills-485%20on--disk-10B981"></a>
+  <a href="#-development--verification"><img alt="348 pytest test files + 30 dashboard suites" src="https://img.shields.io/badge/tests-348%20pytest%20files%20%2B%2030%20dashboard%20suites-brightgreen"></a>
   <a href=".github/workflows/"><img alt="139 GitHub Actions workflows" src="https://img.shields.io/badge/workflows-139%20SHA--pinned-0EA5E9"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
@@ -46,12 +46,12 @@
 | :--- | :--- | :---: | :--- |
 | 🔁 **Core Loop** | Local-first tool loop (`agent/loop.py`) | `🟢 ACTIVE` | Provider-agnostic retries, preflight & streaming |
 | 👥 **Personas** | 6 Family Agents (`personas/<name>/`) | `🟢 6/6 ONLINE` | `SakThai` · `SakSee` · `SakJules` · `SakKing` · `SakSit` · `SakTan` |
-| 🧩 **Skills Catalog** | 484 On-Disk Skills (460 persona overlays + 24 shared) | `🟢 STANDARDIZED` | Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
+| 🧩 **Skills Catalog** | 485 On-Disk Skills (461 persona overlays + 24 shared) | `🟢 STANDARDIZED` | Structured `Sak<Agent>-<domain>-<topic>` taxonomy |
 | 🧠 **Memory Store** | SQLite per Persona (`~/.sakthai/`) | `🟢 PERSISTENT` | Sharded persistence, Memory Studio & `sakthai memory family` |
 | 🖥️ **Interactive TUI** | Live Textual terminal (`sak chat --ui tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | ⏱️ **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | 🌈 **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| 🧪 **Test Quality** | 354 pytest files (`tests/`, 6,685 tests collected) + 29 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
+| 🧪 **Test Quality** | 348 pytest files (`tests/`, 7,829 tests collected) + 30 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
 | 🛡️ **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | 🏋️ **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | 🚪 **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
@@ -101,7 +101,7 @@ The loop below is planned work, not implemented behaviour.
 - **Interactive TUI & Live Tool Execution Terminal (`sak chat --ui tui`)** — Full-screen Textual interface featuring two-phase tool logging (`tool_call_start` and `tool_call` with elapsed duration), live running timers, and `ConfirmModalScreen` risk permission gates (`[y]es / [n]o / [a]lways` session caching) for safe operations.
 - **Multiple providers** — Anthropic, Google Gemini (**Gemini 4 Neon** flagship default; **Gemini 4 Hydrogen** free-tier fallback via `GEMINI_FREE_ONLY=true`), OpenAI-compatible endpoints, Ollama, gateways, and Hugging Face inference providers.
 - **MCP & Remote Servers** — dependency-light stdio server, remote HTTP/SSE client support with Streamable HTTP (`RemoteMCPClient`), resource and prompt exposing, plus discovery, tool allowlisting, and namespaced connections to external MCP servers (including Microsoft 365, Microsoft Learn, and Gemini API Docs).
-- **Six personas & resilience architecture** — SakThai, SakSee, SakJules, SakKing, SakSit, and SakTan, each with its own identity, curated skills (484 on-disk skills under the searchable `Sak<Agent>-<domain>-<topic>` taxonomy), default model, memory shard, and multi-tier resilience:
+- **Six personas & resilience architecture** — SakThai, SakSee, SakJules, SakKing, SakSit, and SakTan, each with its own identity, curated skills (485 on-disk skills under the searchable `Sak<Agent>-<domain>-<topic>` taxonomy), default model, memory shard, and multi-tier resilience:
   - *Governance & Routing*: Break-glass Hugging Face Hub protocol (`assert_hf_write_allowed`) and 3-second intent preflight classification.
   - *Performance & Scalability*: 3-tier web scraping escalation (HTTP $\rightarrow$ Headless $\rightarrow$ Stealth) and progressive domain manifest hydration.
   - *Automation & Reliability*: Autonomous CI auto-heal utility (`scripts/ci_auto_heal.py`), guarded algorithmic cloud fallback, and event-driven PR cache lifecycle management (`cache-cleanup.yml`).
@@ -111,7 +111,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (354 pytest files, 6,685 tests collected + 29 dashboard suites, coverage floor ≥ 99.8%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (348 pytest files, 7,829 tests collected + 30 dashboard suites, coverage floor ≥ 99.8%).
 
 ---
 
@@ -130,14 +130,14 @@ The loop below is planned work, not implemented behaviour.
 
 | Persona | Role & Domain Specialty | Skills | Default Model |
 | :--- | :--- | :---: | :--- |
-| **SakThai** (lead) | Main Lead & Hugging Face Master (MLOps, hub, spaces) | **174** skills | `deepseek-ai/DeepSeek-V4.1-Flash` |
+| **SakThai** (lead) | Main Lead & Hugging Face Master (MLOps, hub, spaces) | **175** skills | `deepseek-ai/DeepSeek-V4.1-Flash` |
 | **SakSee** | Web & Browser Specialist (Playwright, scraping, web UI) | **98** skills | `deepseek-ai/DeepSeek-V4.1-Flash` |
 | **SakJules** | Master of Automation, GitHub & CI/CD Pipelines | **48** skills | `deepseek-ai/DeepSeek-V4.1-Flash` |
 | **SakKing** | General Assistant, Runner & Primary Coder (TDD) | **64** skills | `Qwen/Qwen3-Coder-30B-A3B-Instruct` |
-| **SakSit** | Social, Brand & Content Specialist | **50** skills | `deepseek-ai/DeepSeek-V4-Flash` |
+| **SakSit** | Social, Brand & Content Specialist | **50** skills | `deepseek-ai/DeepSeek-V4.1-Flash` |
 | **SakTan** | Daily Ops, Daemon Watchdog & System Rhythm | **26** skills | `sakthai` on local Ollama |
 
-> The six personas collectively host **484 on-disk skills** (460 persona overlays + 24 universal shared skills in `personas/shared/skills/`) adhering to a standardized frontmatter schema and the searchable `Sak<Agent>-<domain>-<topic>` taxonomy.
+> The six personas collectively host **485 on-disk skills** (461 persona overlays + 24 universal shared skills in `personas/shared/skills/`) adhering to a standardized frontmatter schema and the searchable `Sak<Agent>-<domain>-<topic>` taxonomy.
 
 Every persona directory (`personas/<name>/`) carries the **6 core working files** — `SOUL.md` (identity, charge system v6, and self-evaluation v9 rubric), `PLAN.md` (v7 task decomposition and routing), `CYCLE.md` (v8 6-stage execution and v9 `CYCLE EVAL: <name>` rubric), `MEMORY.md` (active memory and lessons), `HANDOFF.md` (cross-persona handoff contract), and `BACKPACK.md` (domain toolbelt and skills inventory) — along with `config/config.yaml`, `config/workspace.yaml`, `config/mcp.json`, and its own DSPy/GEPA self-evolution engine (`personas/<name>/evolution/`).
 
@@ -153,18 +153,34 @@ Each persona maintains its own isolated memory shard, and `sakthai memory family
 
 The Next.js dashboard in [`apps/sak_agent_dashboard`](apps/sak_agent_dashboard) provides visual telemetry and system management:
 
-**Overview** — run totals, system pulse, and real-time persona cards:
+**System** — real data about this repository, read from the code by `make system-snapshot`:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-overview-dark.png">
-  <img alt="Dashboard overview with sample data: KPI strip (546 runs, 97.9% success), system pulse cards, and persona cards for SakKing, SakThai and SakSee" src="docs/images/dashboard-overview-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-system-dark.webp">
+  <img alt="Dashboard System view: 6 personas, 485 skills, 35 built-in tools, 144 CLI commands and 139 CI workflows, above the layered architecture and the persona cards" src="docs/images/dashboard-system-light.webp" width="100%">
 </picture>
 
-**System** — live snapshot of personas, skills catalog, tools, CLI commands, and test suites:
+The other screenshots show the dashboard's built-in **sample data**, not real usage.
+
+**Overview** — run totals, system pulse, and persona cards:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-system-dark.png">
-  <img alt="Dashboard System view: repository totals, the layered architecture from entry points to SQLite, and the six persona cards with their roles, models and skill counts" src="docs/images/dashboard-system-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-overview-dark.webp">
+  <img alt="Dashboard Overview with sample data: run totals, system pulse cards, and persona cards for SakKing, SakThai and SakSee" src="docs/images/dashboard-overview-light.webp" width="100%">
+</picture>
+
+**Pipelines** — the stages of a multi-persona pipeline, and the prompt that starts it:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-pipelines-dark.webp">
+  <img alt="Dashboard Pipelines view: the code-review pipeline as three linked steps for SakThai, SakJules and SakSee, with a task prompt below" src="docs/images/dashboard-pipelines-light.webp" width="100%">
+</picture>
+
+**Analytics** — success rate, token use, latency and stop reasons per persona:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-analytics-dark.webp">
+  <img alt="Dashboard Analytics view with sample data: bar charts of success rate and token usage by persona, runs over time, and a stop-reason breakdown" src="docs/images/dashboard-analytics-light.webp" width="100%">
 </picture>
 
 ---
@@ -200,7 +216,7 @@ flowchart TD
 
     subgraph Capabilities ["Capabilities, Training & Eval"]
         TOOLS["Shared Tool Registry<br/>agent/tools.py"]
-        SKILLS["Skills Architecture (484)<br/>personas/*/skills/ · personas/shared/skills/"]
+        SKILLS["Skills Architecture (485)<br/>personas/*/skills/ · personas/shared/skills/"]
         TRAIN["Model Training & Serving<br/>training/ (LoRA · Ollama GGUF · Datasets)"]
         EVAL["5-Pillar Evaluation<br/>evaluation_tasks/ · personas/*/eval.py"]
         EXT["External MCP Servers<br/>remote tools & resources"]
@@ -465,7 +481,12 @@ agent-workflow list                                        # list registered dur
 
 ### 🖥️ Run the Dashboard
 
+The dashboard API refuses every request until you set a token:
+
 ```bash
+export SAKTHAI_DASHBOARD_TOKEN="$(openssl rand -hex 32)"
+echo "$SAKTHAI_DASHBOARD_TOKEN"                # you need it in the browser, below
+
 # Start Next.js dashboard and Python API concurrently:
 make dashboard-dev
 
@@ -473,13 +494,34 @@ make dashboard-dev
 cd apps/sak_agent_dashboard && npm ci && npm run dev
 ```
 
+Open <http://localhost:3000>, run this once in the browser console with your
+token, then reload:
+
+```js
+document.cookie = "sakthai_dashboard_token=<token>; path=/; SameSite=Strict";
+```
+
+### 🐳 Run the Container Image
+
+Every merge to `main` that passes CI publishes a smoke-tested image to GitHub's
+registry, and `:stable` points at the newest one:
+
+```bash
+docker pull ghcr.io/beer-sakthai/sak:stable
+docker run --rm ghcr.io/beer-sakthai/sak:stable --help
+```
+
+To go back to an earlier version, run the
+[`image-rollback.yml`](.github/workflows/image-rollback.yml) workflow with its
+7-character commit SHA.
+
 ---
 
 ## Repository Layout
 
 ```text
 personas/sakthai/              Canonical installable Python package (agent, cli, cycle, memory, mcp, team, web)
-personas/<name>/               Persona overlays, skills (460 on-disk overlays), evolution, and configurations
+personas/<name>/               Persona overlays, skills (461 on-disk overlays), evolution, and configurations
 personas/shared/               Shared skills (24), shared config, and the canonical model roster
 apps/sak_agent_dashboard/      Next.js 16 dashboard with embedded workflow engine (workflow_engine/)
 training/                      LoRA fine-tuning recipes, synthetic dataset generators, and Ollama serving
@@ -499,7 +541,7 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (354 files, 6,685 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
+tests/                         Pytest suite (348 files, 7,829 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
 .github/workflows/             139 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
@@ -515,7 +557,7 @@ Install dependencies and run validation checks:
 ```bash
 uv sync --all-extras --group dev
 make test                                      # run full pytest suite (CI also enforces >=99.8% coverage)
-cd apps/sak_agent_dashboard && npm test        # run dashboard Vitest suite (29 suites, Vitest 5)
+cd apps/sak_agent_dashboard && npm test        # run dashboard Vitest suite (30 suites, Vitest 5)
 make lint                                      # run Ruff linter & formatter checks
 uv run mypy personas/sakthai                   # run strict type checker
 uv run bandit -c pyproject.toml -r personas/sakthai  # run security vulnerability scanner
@@ -552,9 +594,9 @@ package-dir = {"sakthai" = "personas/sakthai"}
 The other five persona directories (`sakking`, `saksee`, `sakjules`, `saksit`,
 `saktan`) each carry a **full copy of the same package tree** — matching
 Python modules under `agent/`, `cli/`, `memory/`, `mcp/`, `gateway/`,
-`agent_platform/`, and so on. Only three files are content-pinned by CI
-(`agent/guardrails.py`, `web/server.py`, `agent/eval.py`), so a change to any
-other module in `personas/sakthai/` **will not fail CI** if it is not mirrored.
+`agent_platform/`, and so on. CI compares every shared `.py` file byte for byte
+(`tests/test_persona_package_parity.py`), so a change to `personas/sakthai/`
+**fails CI** until you run `make sync-personas`.
 
 | Task | Command |
 | :--- | :--- |
@@ -577,9 +619,9 @@ migration is tracked in ADR-0001 and the improvement plan under
 | Where to look | What it holds |
 | :--- | :--- |
 | [`CHANGELOG.md`](CHANGELOG.md) | Keep-a-Changelog history for the v2 rewrite. **Note:** it self-declares as lagging the repository — the six-persona layout, memory sharding, guardrail hardening, and the dashboard API are tracked in `PLAN.md` and the dated audits under `docs/` instead. |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/) | 37 dated implementation plans (whole-repo refactor, README synchronization, workflow and cache optimisation, agent resilience, unified agent integration). |
-| [`docs/superpowers/specs/`](docs/superpowers/specs/) | 21 design specifications that the plans above implement. |
-| [`docs/adr/`](docs/adr/) | Architecture decision records — currently ADR-0001 on the six-persona package duplication. |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/) | 41 dated implementation plans (whole-repo refactor, README synchronization, workflow and cache optimisation, agent resilience, unified agent integration). |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/) | 22 design specifications that the plans above implement. |
+| [`docs/adr/`](docs/adr/) | Architecture decision records — ADR-0001 (six-persona package duplication) and ADR-0002 (cross-agent skills, MCP and instructions). |
 | [`PLAN.md`](PLAN.md) | The repository-wide status table and milestone tracker. |
 | [`docs/audits/test-coverage-audit-2026-12-07.md`](docs/audits/test-coverage-audit-2026-12-07.md) | Latest coverage audit: re-measured branch coverage and remaining coverage work at the audited commit. |
 <!--END_SECTION:activity-->
@@ -606,7 +648,7 @@ To maintain rock-solid reliability, security, and human-in-the-loop oversight ac
 
 1. **Maintainer Review & Manual Merge Only**: Automated agent merges via `gh pr merge`, auto-merge bots, or fast-forward triggers are strictly prohibited. Every Pull Request must be left open for maintainer review and manual merge by Beer (`beer-sakthai`).
 2. **Quality Gates & Preflight Checklist**:
-   - Pytest test suite with strict coverage floor ($\ge 98\%$).
+   - Pytest test suite with strict coverage floor ($\ge 99.8\%$).
    - Ruff linting, formatting, and import sorting (`make lint`).
    - Mypy static type verification on core (`uv run mypy personas/sakthai`).
    - Bandit security vulnerability scanning (`uv run bandit -c pyproject.toml -r personas/sakthai`).

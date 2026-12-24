@@ -1,9 +1,7 @@
 {
   "meta": {
-    "source_commit": "c3855ce",
-    "source_date": "2026-12-09T13:55:00+00:00",
-    "source_commit": "5c02027",
-    "source_date": "2026-12-09T14:47:03+00:00",
+    "source_commit": "35653ff",
+    "source_date": "2026-12-24T16:30:18+00:00",
     "generator": "scripts/gen_system_snapshot.py"
   },
   "personas": [
@@ -17,9 +15,7 @@
       "skill_count": 64,
       "mcp_servers": [
         "chrome-devtools",
-        "gemini-api-docs",
         "hf-media",
-        "microsoft-learn",
         "microsoft365",
         "playwright"
       ]
@@ -31,11 +27,9 @@
       "domain": "Hugging Face Hub, Model Lifecycle, 6-Stage Energy Cycle, QLoRA",
       "provider": "huggingface",
       "model": "deepseek-ai/DeepSeek-V4.1-Flash",
-      "skill_count": 174,
+      "skill_count": 175,
       "mcp_servers": [
-        "gemini-api-docs",
-        "huggingface",
-        "microsoft-learn"
+        "huggingface"
       ]
     },
     {
@@ -48,8 +42,6 @@
       "skill_count": 98,
       "mcp_servers": [
         "chrome-devtools",
-        "gemini-api-docs",
-        "microsoft-learn",
         "playwright"
       ]
     },
@@ -62,9 +54,7 @@
       "model": "deepseek-ai/DeepSeek-V4.1-Flash",
       "skill_count": 50,
       "mcp_servers": [
-        "gemini-api-docs",
         "hf-media",
-        "microsoft-learn",
         "microsoft365"
       ]
     },
@@ -77,9 +67,7 @@
       "model": "deepseek-ai/DeepSeek-V4.1-Flash",
       "skill_count": 48,
       "mcp_servers": [
-        "gemini-api-docs",
-        "github",
-        "microsoft-learn"
+        "github"
       ]
     },
     {
@@ -91,8 +79,6 @@
       "model": "sakthai",
       "skill_count": 26,
       "mcp_servers": [
-        "gemini-api-docs",
-        "microsoft-learn",
         "microsoft365"
       ]
     }
@@ -101,14 +87,14 @@
     {
       "name": "agent",
       "kind": "package",
-      "files": 35,
-      "lines": 15830
+      "files": 32,
+      "lines": 16167
     },
     {
       "name": "agent_platform",
       "kind": "package",
-      "files": 9,
-      "lines": 1218
+      "files": 8,
+      "lines": 1124
     },
     {
       "name": "auth",
@@ -125,20 +111,20 @@
     {
       "name": "cli",
       "kind": "package",
-      "files": 29,
-      "lines": 9607
+      "files": 32,
+      "lines": 10299
     },
     {
       "name": "client",
       "kind": "package",
       "files": 5,
-      "lines": 908
+      "lines": 902
     },
     {
       "name": "config",
       "kind": "module",
       "files": 1,
-      "lines": 803
+      "lines": 860
     },
     {
       "name": "cycle",
@@ -162,19 +148,19 @@
       "name": "gateway",
       "kind": "package",
       "files": 8,
-      "lines": 2752
+      "lines": 2968
     },
     {
       "name": "giturl",
       "kind": "module",
       "files": 1,
-      "lines": 42
+      "lines": 51
     },
     {
       "name": "hf",
       "kind": "module",
       "files": 1,
-      "lines": 649
+      "lines": 690
     },
     {
       "name": "lead",
@@ -186,31 +172,31 @@
       "name": "learn",
       "kind": "package",
       "files": 3,
-      "lines": 87
+      "lines": 86
     },
     {
       "name": "mcp",
       "kind": "package",
       "files": 11,
-      "lines": 3222
+      "lines": 3319
     },
     {
       "name": "memory",
       "kind": "package",
       "files": 8,
-      "lines": 2214
+      "lines": 2272
     },
     {
       "name": "netsafe",
       "kind": "module",
       "files": 1,
-      "lines": 178
+      "lines": 186
     },
     {
       "name": "oauth",
       "kind": "module",
       "files": 1,
-      "lines": 1219
+      "lines": 1221
     },
     {
       "name": "sakking_skills",
@@ -240,25 +226,25 @@
       "name": "team",
       "kind": "package",
       "files": 8,
-      "lines": 2448
+      "lines": 2499
     },
     {
       "name": "telegram",
       "kind": "package",
-      "files": 7,
-      "lines": 578
+      "files": 4,
+      "lines": 455
     },
     {
       "name": "user_config",
       "kind": "module",
       "files": 1,
-      "lines": 177
+      "lines": 422
     },
     {
       "name": "web",
       "kind": "package",
       "files": 3,
-      "lines": 1874
+      "lines": 1886
     }
   ],
   "tools": [
@@ -304,7 +290,7 @@
     },
     {
       "name": "read_file",
-      "summary": "Read a local text file from disk.",
+      "summary": "Read a local text file from disk, up to 20,000 characters per call.",
       "mcp_only": false
     },
     {
@@ -349,7 +335,7 @@
     },
     {
       "name": "list_calendar_events",
-      "summary": "List upcoming Outlook/Microsoft 365 calendar events.",
+      "summary": "List Outlook/Microsoft 365 calendar events in the next 30 days, soonest first (times in UTC).",
       "mcp_only": false
     },
     {
@@ -384,7 +370,7 @@
     },
     {
       "name": "hf_portfolio_summary",
-      "summary": "Aggregate and summarize Hugging Face portfolio metrics across all models, datasets, and spaces for the configured owner (default 'Nanthasit').",
+      "summary": "Summarize an owner's public Hugging Face models, datasets and Spaces from the live Hub: repo counts, likes, downloads over the last 30 days, and the top repos.",
       "mcp_only": false
     },
     {
@@ -394,7 +380,7 @@
     },
     {
       "name": "resolve_family_conflict",
-      "summary": "Resolve and clear sibling inter-agent conflicts carrying the '--tag conflict' marker in shared family memory, recording SakThai's official resolution.",
+      "summary": "Mark facts tagged 'conflict' as resolved in every Sak Family persona's memory, appending the resolution note.",
       "mcp_only": false
     },
     {
@@ -409,7 +395,7 @@
     },
     {
       "name": "web_fetch_resilient",
-      "summary": "Fetch web content with automatic domain rate-limit circuit breaking, retry backoff, and dual-engine fallback (primary HTTP engine + reader/markdown fallback).",
+      "summary": "Fetch web content over HTTP with per-domain rate-limit circuit breaking.",
       "mcp_only": false
     },
     {
@@ -419,7 +405,7 @@
     },
     {
       "name": "synthesize_ci_feedback",
-      "summary": "Synthesize and prioritize CI/CD build logs, security findings, and PR review comments into an actionable remediation checklist with severity grading.",
+      "summary": "Match CI logs and PR review comments against known pytest, coverage, mypy, ruff and security-scanner output, and return a remediation checklist by severity.",
       "mcp_only": false
     },
     {
@@ -501,6 +487,36 @@
           {
             "name": "test",
             "help": "Run pre-flight verification tests for a provisioned client."
+          }
+        ]
+      },
+      {
+        "name": "completion",
+        "help": "Generate shell completion scripts for bash, zsh, or fish."
+      },
+      {
+        "name": "config",
+        "help": "Inspect and edit non-secret Sak configuration (~/.sakthai/config.toml).",
+        "commands": [
+          {
+            "name": "get",
+            "help": "Get an effective non-secret configuration value."
+          },
+          {
+            "name": "path",
+            "help": "Print the path to ``config.toml``."
+          },
+          {
+            "name": "set",
+            "help": "Set a non-secret configuration value in ``[defaults]`` or ``[persona.<name>]``."
+          },
+          {
+            "name": "show",
+            "help": "Show merged effective non-secret configuration."
+          },
+          {
+            "name": "unset",
+            "help": "Remove a key from ``[defaults]`` or ``[persona.<name>]``."
           }
         ]
       },
@@ -672,7 +688,7 @@
         "commands": [
           {
             "name": "download",
-            "help": "Download HF model REPO_ID into local SakThai cache."
+            "help": "Download HF model REPO_ID at pinned REVISION into local SakThai cache."
           },
           {
             "name": "info",
@@ -849,10 +865,6 @@
             "help": "Export a production-ready Harness v1 Agent YAML specification."
           },
           {
-            "name": "skills",
-            "help": "Discover skills with progressive disclosure metadata."
-          },
-          {
             "name": "wrap-cmd",
             "help": "Wrap command with detected isolated runner (uv, poetry, conda, etc.)."
           }
@@ -893,6 +905,32 @@
       {
         "name": "run",
         "help": "Run TASK through the standalone SakThai agent."
+      },
+      {
+        "name": "serve",
+        "help": "Start SakThai server and daemon entrypoints (web, gateway, telegram, mcp, dashboard).",
+        "commands": [
+          {
+            "name": "dashboard",
+            "help": "Start the Next.js development server for the dashboard."
+          },
+          {
+            "name": "gateway",
+            "help": "Start the live Runtime Gateway HTTP server."
+          },
+          {
+            "name": "mcp",
+            "help": "Serve the memory tools over MCP (stdio JSON-RPC)."
+          },
+          {
+            "name": "telegram",
+            "help": "Run the live Telegram bot gateway."
+          },
+          {
+            "name": "web",
+            "help": "Serve the read-only web API."
+          }
+        ]
       },
       {
         "name": "sessions",
@@ -1201,22 +1239,6 @@
       ]
     },
     {
-      "file": "agentic_commands.yml",
-      "name": "Agentic Commands",
-      "triggers": [
-        "discussion",
-        "discussion_comment",
-        "issue_comment",
-        "issues",
-        "pull_request",
-        "pull_request_review_comment"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "route"
-      ]
-    },
-    {
       "file": "agentics-maintenance.yml",
       "name": "Agentic Maintenance",
       "triggers": [
@@ -1241,19 +1263,6 @@
       ]
     },
     {
-      "file": "ai-moderator.yml",
-      "name": "AI Issue and Comment Moderator",
-      "triggers": [
-        "issue_comment",
-        "issues",
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Moderate Issues & Comments"
-      ]
-    },
-    {
       "file": "anchore-sbom.yml",
       "name": "Anchore SBOM",
       "triggers": [
@@ -1272,6 +1281,7 @@
       "triggers": [
         "push",
         "release",
+        "workflow_call",
         "workflow_dispatch"
       ],
       "gates_prs": false,
@@ -1348,19 +1358,6 @@
       ]
     },
     {
-      "file": "auto-merge-bot.yml",
-      "name": "Pull Request Review Verifier",
-      "triggers": [
-        "issue_comment",
-        "pull_request_target",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "PR Review Verifier"
-      ]
-    },
-    {
       "file": "auto-request-review.yml",
       "name": "Auto Request Review",
       "triggers": [
@@ -1386,7 +1383,7 @@
       "file": "auto-update-branch.yml",
       "name": "Auto Update Out-of-Date Branches",
       "triggers": [
-        "issue_comment",
+        "workflow_call",
         "workflow_dispatch"
       ],
       "gates_prs": false,
@@ -1543,6 +1540,18 @@
       ]
     },
     {
+      "file": "ci-pr-health.yml",
+      "name": "CI PR Health Audit",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "CI PR Health Audit"
+      ]
+    },
+    {
       "file": "ci.yml",
       "name": "CI",
       "triggers": [
@@ -1553,6 +1562,7 @@
       "gates_prs": true,
       "jobs": [
         "AutoHeal-CI recovery",
+        "Deploy image",
         "Detect changes",
         "Docker Build Cloud",
         "Quality gates",
@@ -1569,14 +1579,28 @@
       ]
     },
     {
-      "file": "code-review.yml",
-      "name": "Gemini AI Code Reviewer",
+      "file": "claude-code-review.yml",
+      "name": "Claude Code Review",
       "triggers": [
-        "issue_comment"
+        "pull_request"
+      ],
+      "gates_prs": true,
+      "jobs": [
+        "claude-review"
+      ]
+    },
+    {
+      "file": "claude.yml",
+      "name": "Claude Code",
+      "triggers": [
+        "issue_comment",
+        "issues",
+        "pull_request_review",
+        "pull_request_review_comment"
       ],
       "gates_prs": false,
       "jobs": [
-        "gemini-code-review"
+        "claude"
       ]
     },
     {
@@ -1614,6 +1638,21 @@
       "gates_prs": true,
       "jobs": [
         "Analyze (${{ matrix.language }})"
+      ]
+    },
+    {
+      "file": "comment-router.yml",
+      "name": "Comment Router",
+      "triggers": [
+        "issue_comment",
+        "issues"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Moderate Issues & Comments",
+        "Run GitHub CI Bot",
+        "gemini-review",
+        "update-branch"
       ]
     },
     {
@@ -1710,86 +1749,6 @@
       ]
     },
     {
-      "file": "dependabot-auto-merge-cli.yml",
-      "name": "Dependabot PR Review CLI",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Verify Dependabot PR"
-      ]
-    },
-    {
-      "file": "dependabot-auto-merge.yml",
-      "name": "Dependabot Review & Verification",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Dependabot Review"
-      ]
-    },
-    {
-      "file": "dependabot-automerge.yml",
-      "name": "Dependabot Review & Labeler",
-      "triggers": [
-        "pull_request_target"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Verify Dependabot PR"
-      ]
-    },
-    {
-      "file": "dependabot-fetch-metadata.yml",
-      "name": "Dependabot Fetch Metadata",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Fetch Dependabot PR Metadata"
-      ]
-    },
-    {
-      "file": "dependabot-helper.yml",
-      "name": "Dependabot Helper",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Run Dependabot Helper"
-      ]
-    },
-    {
-      "file": "dependabot-issue.yml",
-      "name": "Dependabot Issue for PRs",
-      "triggers": [
-        "workflow_dispatch"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "Create Issue for Dependabot PR"
-      ]
-    },
-    {
-      "file": "dependabot-lockfile-fixer.yml",
-      "name": "Dependabot Lockfile Fixer",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "fix-lockfiles"
-      ]
-    },
-    {
       "file": "dependencies-autoupdate.yml",
       "name": "Dependencies Autoupdate",
       "triggers": [
@@ -1824,18 +1783,6 @@
       "gates_prs": false,
       "jobs": [
         "Sync Docker Repositories"
-      ]
-    },
-    {
-      "file": "enable-automerge-dependabot.yml",
-      "name": "Dependabot Review Verification",
-      "triggers": [
-        "pull_request",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Verify Dependabot PR"
       ]
     },
     {
@@ -1974,19 +1921,6 @@
       ]
     },
     {
-      "file": "github-ci-bot.yml",
-      "name": "GitHub CI Bot Commands & Automation",
-      "triggers": [
-        "issue_comment",
-        "pull_request_target",
-        "workflow_dispatch"
-      ],
-      "gates_prs": true,
-      "jobs": [
-        "Run GitHub CI Bot"
-      ]
-    },
-    {
       "file": "github-workflow-sync.yml",
       "name": "GitHub Workflow Sync",
       "triggers": [
@@ -2043,6 +1977,17 @@
       "gates_prs": false,
       "jobs": [
         "live-inference"
+      ]
+    },
+    {
+      "file": "image-rollback.yml",
+      "name": "Image Rollback",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "gates_prs": false,
+      "jobs": [
+        "Roll back the image"
       ]
     },
     {
@@ -2258,17 +2203,6 @@
       ]
     },
     {
-      "file": "pr-comment-trigger.yml",
-      "name": "PR Comment Trigger",
-      "triggers": [
-        "issue_comment"
-      ],
-      "gates_prs": false,
-      "jobs": [
-        "check-comment"
-      ]
-    },
-    {
       "file": "pr-label-checker.yml",
       "name": "PR Label Checker",
       "triggers": [
@@ -2389,11 +2323,12 @@
       "file": "reusable-deployment.yml",
       "name": "Reusable Deployment",
       "triggers": [
-        "workflow_call"
+        "workflow_call",
+        "workflow_dispatch"
       ],
       "gates_prs": false,
       "jobs": [
-        "deploy-record"
+        "Manage deployment record"
       ]
     },
     {
@@ -2575,6 +2510,7 @@
       ],
       "gates_prs": false,
       "jobs": [
+        "Attest build provenance for the pushed tag",
         "Calculate and push semantic tag"
       ]
     },
@@ -2893,28 +2829,25 @@
     }
   ],
   "tests": {
-    "coverage_floor": 96.0,
-    "test_functions": 4323,
-    "coverage_floor": 98.0,
-    "test_functions": 4337,
+    "coverage_floor": 99.8,
+    "test_functions": 5099,
     "trees": [
       {
         "name": "sakthai (tests/)",
         "path": "tests",
-        "files": 316,
-        "files": 320,
+        "files": 346,
         "runner": "ci.yml"
       },
       {
         "name": "workflow_engine",
         "path": "apps/sak_agent_dashboard/workflow_engine/tests",
-        "files": 8,
+        "files": 10,
         "runner": "ci.yml"
       },
       {
         "name": "sak_agent_dashboard",
         "path": "apps/sak_agent_dashboard/src/tests",
-        "files": 29,
+        "files": 30,
         "runner": "ci.yml"
       },
       {
@@ -2936,6 +2869,10 @@
       "Sak-cycle-trust",
       "Sak-dogfood",
       "Sak-google-workspace",
+      "Sak-memory-consolidate",
+      "Sak-memory-recall",
+      "Sak-memory-search",
+      "Sak-memory-store",
       "Sak-nano-pdf",
       "Sak-ocr-and-documents",
       "Sak-opencode",
@@ -2945,13 +2882,9 @@
       "Sak-requesting-code-review",
       "Sak-skill-authoring-and-validation",
       "Sak-spike",
+      "Sak-supply-chain-forecast",
       "Sak-yuanbao"
     ],
-    "library_categories": [
-      {
-        "name": "memory",
-        "skills": 4
-      }
-    ]
+    "library_categories": []
   }
 }
