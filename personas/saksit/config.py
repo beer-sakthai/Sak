@@ -156,6 +156,8 @@ OPTIONAL_ENV_VARS: dict[str, str] = {
     "SAKTHAI_HF_API_BASE": "Hugging Face Inference Providers router base URL (default: https://router.huggingface.co/v1)",
     "SAKTHAI_HOME": "Override the data directory (default: ~/.sakthai)",
     "SAKTHAI_READ_ALLOW": "Extra paths the read_file tool may read (os.pathsep-separated)",
+    "SAKTHAI_WRITE_ALLOW": "Extra paths the file-writing tools may write (os.pathsep-separated); also lets unattended runs use them",
+    "SAKTHAI_UNATTENDED_ALLOW": "Let unattended runs call every tool that needs confirmation: 1, true, yes or on (unset = no)",
     "SAKTHAI_MAIL_ALLOW": "Recipients send_outlook_mail may email: addresses or @domain, comma/space separated (unset = none)",
     "SAKTHAI_EGRESS_ALLOW": "Hosts read_url_content and web_fetch_resilient may fetch, comma/space separated; * = any (unset = none)",
     "SAKTHAI_MCP_CONFIG": "Path to a per-persona mcp.json whose servers override the defaults",
@@ -469,6 +471,18 @@ def sakthai_default_model() -> str | None:
 def sakthai_fast_mode() -> bool:
     """Return whether Telegram/systemd launches should use fast-track mode."""
     return os.environ.get("SAKTHAI_FAST", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def unattended_tools_allowed() -> bool:
+    """Return whether unattended runs may call every tool that needs confirmation."""
+    value = os.environ.get("SAKTHAI_UNATTENDED_ALLOW", "")
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def write_allow_set() -> bool:
+    """Return whether SAKTHAI_WRITE_ALLOW opts in; ``0``, ``false``, ``no`` and ``off`` do not."""
+    tokens = os.environ.get("SAKTHAI_WRITE_ALLOW", "").split(os.pathsep)
+    return any(token.strip().lower() not in {"", "0", "false", "no", "off"} for token in tokens)
 
 
 def sakthai_skip_mcp() -> bool:

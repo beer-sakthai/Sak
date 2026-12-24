@@ -51,6 +51,10 @@ RECOMMENDED_MODELS = (
 )
 
 
+# One running message plus four waiting ones per chat; later ones are refused.
+MAX_PENDING_MESSAGES = 5
+
+
 @dataclass
 class TelegramSession:
     """Per-chat persistent state for the Telegram bot."""
@@ -60,6 +64,8 @@ class TelegramSession:
     persona: str | None = None
     # Serializes runs per chat: two quick messages must not open the same DB at once.
     run_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # Messages running or waiting for run_lock.
+    pending: int = 0
     # One OpenCode server-side session per chat, so chats never share history.
     opencode_session_id: str = field(default_factory=lambda: str(uuid.uuid4()))
 
@@ -154,11 +160,17 @@ async def _reply_with_agent_result(
 
     # run_agent is a long, synchronous LLM round-trip; run it in a worker
     # thread so the polling loop keeps serving other chats meanwhile.
-    if session.run_lock.locked():
+    if session.pending >= MAX_PENDING_MESSAGES:
         await update.message.reply_text(
-            "Still working on your previous message; I'll get to this one next."
+            "Too many messages are waiting. Please send this one again later."
         )
+        return
+    session.pending += 1
     try:
+        if session.run_lock.locked():
+            await update.message.reply_text(
+                "Still working on your previous message; I'll get to this one next."
+            )
         async with session.run_lock:
             result = await asyncio.to_thread(_run_in_worker)
     except AgentError as exc:
@@ -178,6 +190,8 @@ async def _reply_with_agent_result(
             "Sorry, an unexpected error occurred while processing your request. Please try again."
         )
         return
+    finally:
+        session.pending -= 1
     # Telegram rejects empty messages and anything over 4096 UTF-16 units.
     text = result.text.strip() or "(The agent returned no text.)"
     for start in range(0, len(text), 2048):

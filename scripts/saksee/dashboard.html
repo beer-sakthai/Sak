@@ -172,10 +172,9 @@ async function sendChat() {
       body: JSON.stringify({ prompt: msg })
     });
     const data = await resp.json();
-    box.innerHTML += '<div class="msg ai">🤖 ' + escapeHtml(data.response || 'no response') + '</div>';
-    $('modelOutput').textContent = data.debug || data.response;
-    $('modelSpeed').textContent = data.speed ? data.speed + ' tok/s' : '-';
-  } catch(e) {
+    box.innerHTML += '<div class="msg ai">🤖 ' + escapeHtml(data.response || data.error || 'no response') + '</div>';
+    $('modelOutput').textContent = data.response || data.error || '';
+      } catch(e) {
     box.innerHTML += '<div class="msg ai" style="color:#f85149">⚠️ Error: ' + e.message + '</div>';
     $('modelOutput').textContent = 'Error: ' + e.message;
   }

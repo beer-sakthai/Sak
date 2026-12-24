@@ -1,9 +1,11 @@
 """Unit tests for agent_workflow.executor module and action handlers."""
 
 import asyncio
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from agent_workflow.executor import WorkflowExecutor
 from agent_workflow.models import RunStatus, StepDefinition, StepStatus, WorkflowDefinition
@@ -15,7 +17,9 @@ class TestWorkflowExecutor(unittest.TestCase):
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.executor = WorkflowExecutor(storage_dir=Path(self.temp_dir.name))
+        self.executor = WorkflowExecutor(
+            storage_dir=Path(self.temp_dir.name), file_root=self.temp_dir.name
+        )
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -335,6 +339,35 @@ class TestWorkflowExecutor(unittest.TestCase):
                         ),
                         f"Unexpected error for path '{path}' and action '{action}': {step_res.error}",
                     )
+
+    def test_file_steps_stay_under_the_file_root(self):
+        """A path outside the root fails, including through a symlink inside it."""
+        with tempfile.TemporaryDirectory() as outside:
+            secret = Path(outside) / "notes.txt"
+            secret.write_text("private", encoding="utf-8")
+            link = Path(self.temp_dir.name) / "link"
+            link.symlink_to(outside)
+            for path in (secret, link / "notes.txt"):
+                for action in ("file_read", "file_write"):
+                    with self.subTest(path=path, action=action):
+                        step = StepDefinition(
+                            id="s", action=action, params={"path": str(path), "content": "x"}
+                        )
+                        wf = WorkflowDefinition(name="root", steps=[step])
+                        history = asyncio.run(self.executor.execute_workflow(wf))
+                        self.assertIn(
+                            "outside the workflow file root", history.step_results["s"].error
+                        )
+            self.assertEqual(secret.read_text(encoding="utf-8"), "private")
+
+    def test_file_root_defaults(self):
+        """The argument wins over the environment, which wins over the current directory."""
+        root = Path(self.temp_dir.name).resolve()
+        with mock.patch.dict(os.environ, {"AGENT_WORKFLOW_FILE_ROOT": ""}):
+            self.assertEqual(WorkflowExecutor(root).file_root, Path.cwd().resolve())
+        with mock.patch.dict(os.environ, {"AGENT_WORKFLOW_FILE_ROOT": str(root)}):
+            self.assertEqual(WorkflowExecutor(root).file_root, root)
+            self.assertEqual(WorkflowExecutor(root, file_root=root / "a").file_root, root / "a")
 
     def test_file_path_validation_allows_ordinary_paths(self):
         """Verify the hardened validator still permits ordinary workspace paths."""

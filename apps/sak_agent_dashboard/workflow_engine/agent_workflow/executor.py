@@ -374,8 +374,16 @@ def _safe_python_eval(source_code: str) -> Any:
 class WorkflowExecutor:
     """Asynchronous workflow execution engine."""
 
-    def __init__(self, storage_dir: Path | None = None, max_workers: int = 4):
+    def __init__(
+        self,
+        storage_dir: Path | None = None,
+        max_workers: int = 4,
+        file_root: Path | str | None = None,
+    ):
         """Initialize WorkflowExecutor with optional custom history store directory.
+
+        File steps read and write only under `file_root`: the argument, else
+        AGENT_WORKFLOW_FILE_ROOT, else the current directory.
 
         Concurrency Contract:
             `max_workers` defines the maximum number of step actions permitted to
@@ -385,6 +393,19 @@ class WorkflowExecutor:
         self.store = RunHistoryStore(storage_dir)
         self.max_workers = max(1, max_workers)
         self._semaphore = asyncio.Semaphore(self.max_workers)
+        self.file_root = Path(
+            file_root or os.environ.get("AGENT_WORKFLOW_FILE_ROOT") or Path.cwd()
+        ).resolve()
+
+    def _file_target(self, filepath: Any) -> Path:
+        """Return the validated path of a file step, which must be under `file_root`."""
+        target = _validate_filepath(filepath)
+        if not target.is_relative_to(self.file_root):
+            raise PermissionError(
+                f"Access outside the workflow file root '{self.file_root}' is prohibited: "
+                f"'{filepath}'. Set AGENT_WORKFLOW_FILE_ROOT or --file-root to change the root."
+            )
+        return target
 
     async def _execute_action(
         self, action: str, params: dict[str, Any], step_id: str
@@ -552,7 +573,7 @@ class WorkflowExecutor:
             if not filepath:
                 raise ValueError(f"Step '{step_id}' action '{action}' missing 'path' parameter.")
 
-            target = _validate_filepath(filepath)
+            target = self._file_target(filepath)
             target.parent.mkdir(parents=True, exist_ok=True)
             if isinstance(content, (dict, list)):
                 content_str = json.dumps(content, indent=2)
@@ -566,7 +587,7 @@ class WorkflowExecutor:
             if not filepath:
                 raise ValueError(f"Step '{step_id}' action '{action}' missing 'path' parameter.")
 
-            target = _validate_filepath(filepath)
+            target = self._file_target(filepath)
             if not target.exists():
                 raise FileNotFoundError(f"File not found: '{filepath}'")
             content = target.read_text(encoding="utf-8")

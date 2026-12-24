@@ -2639,11 +2639,11 @@ def test_tool_confirmation_approved(store: MemoryStore) -> None:
 def test_tool_confirmation_unattended_when_none(
     store: MemoryStore, monkeypatch: pytest.MonkeyPatch, opted_in: bool
 ) -> None:
-    """With nobody to confirm, a risky tool runs only under SAKTHAI_WRITE_ALLOW."""
+    """With nobody to confirm, a risky tool runs only under SAKTHAI_UNATTENDED_ALLOW."""
     if opted_in:
-        monkeypatch.setenv("SAKTHAI_WRITE_ALLOW", "1")
+        monkeypatch.setenv("SAKTHAI_UNATTENDED_ALLOW", "1")
     else:
-        monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
+        monkeypatch.delenv("SAKTHAI_UNATTENDED_ALLOW", raising=False)
     from sakthai.agent.tools import Tool
 
     handler_called = False
@@ -2707,3 +2707,26 @@ def test_eval_log_records_tool_error_count_and_names(
     assert record["tool_call_count"] == 2
     assert record["tool_error_count"] == 1  # "ghost" is unknown, so it errors
     assert record["tool_names"] == ["ghost", "recall"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "expected"), [(None, None), (5, 5), (10_000, 30), (0, 1), ("x", None)]
+)
+def test_run_agent_loop_tool_is_bounded(
+    store: MemoryStore, monkeypatch: pytest.MonkeyPatch, asked: object, expected: int | None
+) -> None:
+    """A caller cannot ask for an unlimited nested run."""
+    import sakthai.agent.loop as loop_mod
+    from sakthai.agent.tools import _run_agent_loop
+
+    seen: dict[str, Any] = {}
+
+    def fake_run_agent(**kwargs: Any) -> Any:
+        seen.update(kwargs)
+        return type("Result", (), {"text": "ok"})()
+
+    monkeypatch.setattr(loop_mod, "run_agent", fake_run_agent)
+    args = {"task": "t"} if asked is None else {"task": "t", "max_iterations": asked}
+    assert _run_agent_loop(args, store) == "ok"
+    assert seen.get("max_iterations") == expected
+    assert seen["max_seconds"] == loop_mod.DEFAULT_UNATTENDED_MAX_SECONDS

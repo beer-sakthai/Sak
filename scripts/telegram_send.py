@@ -55,7 +55,7 @@ def load_env_file(path: Path) -> None:
 def discover_chat_id(token: str) -> str | None:
     """Return the most recent private chat id that has messaged the bot."""
     if not re.match(r"^[0-9]+:[a-zA-Z0-9_-]+$", token):
-        print(f"  invalid TELEGRAM_BOT_TOKEN format: {token}", file=sys.stderr)
+        print("  invalid TELEGRAM_BOT_TOKEN format", file=sys.stderr)
         return None
     url = f"https://api.telegram.org/bot{token}/getUpdates"
     try:

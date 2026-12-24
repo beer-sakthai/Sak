@@ -53,3 +53,8 @@ Workflows authored for multi-agent delegation can also be executed as distribute
 
 - Streaming execution endpoint: `POST /v1/team/pipelines/stream`
 - Live SVG DAG visualizer: Hosted directly in the Next.js dashboard at `/pipelines` (`TeamPipelineVisualizer.tsx`) with real-time SSE token terminal.
+
+## File steps
+
+`file_read` and `file_write` work only under one root directory: `--file-root`, else
+`AGENT_WORKFLOW_FILE_ROOT`, else the current directory. Shell steps are not confined to it.

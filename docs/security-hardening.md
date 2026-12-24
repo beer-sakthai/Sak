@@ -864,12 +864,22 @@ every command it ran inherited it, alongside an allow-list that included
     `uv.lock` with hashes.
   - `infra/cloudflare/dns_manager.py`: without a client it reported success. It
     now raises.
+  - `agent/loop.py`: any `SAKTHAI_WRITE_ALLOW` value opened every tool that needs
+    confirmation. It now opens only the file-writing tools; the rest need
+    `SAKTHAI_UNATTENDED_ALLOW`.
+  - `agent/tools.py`: `run_agent_loop` is limited to 30 iterations and 300 seconds.
+  - `gateway/`: a 500 no longer includes exception text, an empty POST body is
+    accepted as `{}`, and the SakSee endpoints no longer make up values.
+  - `telegram/bot.py`: a chat can have at most 5 messages running or waiting.
+  - `workflow_engine/agent_workflow/executor.py`: file steps stay under one root,
+    `AGENT_WORKFLOW_FILE_ROOT` or the current directory.
+  - `scripts/telegram_send.py`: a malformed bot token is no longer printed.
 - **Prevention pattern:** take a caller's identity from its credential, never
   from the request body; give work that fans out one shared budget; split a
   command before filling in data; never report success for work not done.
 - **Residual risk:** the workflow engine's URL check does not stop DNS
   rebinding, and separate `delegate_to_persona` calls do not share a budget.
-  Workflow commands inherit the engine's environment, and an output that starts
+  Workflow commands are not confined to the file root and inherit the engine's environment, and an output that starts
   with `-` is still read as an option unless the command puts `--` before it. The
   Telegram unit follows the movable `:stable` tag until an operator pins it.
 - **Regression tests:** `tests/test_security_audit_integrations.py`,

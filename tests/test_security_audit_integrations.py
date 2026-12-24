@@ -603,3 +603,18 @@ def test_deploy_downloads_are_pinned() -> None:
     assert match and f"astral-sh/uv:{match[1]}@" in dockerfile
     endpoint = (REPO_ROOT / "training/serving/deploy_hf_endpoint.py").read_text(encoding="utf-8")
     assert re.search(r"text-generation-inference:\d+\.\d+\.\d+", endpoint)
+
+
+def test_telegram_send_does_not_print_a_malformed_token(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    spec = importlib.util.spec_from_file_location(
+        "_audit_telegram_send", REPO_ROOT / "scripts/telegram_send.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.discover_chat_id("12345:not a token") is None
+    captured = capsys.readouterr()
+    assert "invalid TELEGRAM_BOT_TOKEN" in captured.err
+    assert "not a token" not in captured.err + captured.out
