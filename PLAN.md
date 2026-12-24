@@ -718,10 +718,11 @@ Review for the weekly tracker (issue #213). No milestones are open.
 
 ### 57. Security Tab Review (2026-12-24)
 
-- [x] 2026-12-24 **Correct the security docs** — four code-scanning alerts are open, all Scorecard. The docs had alert numbers from before the repository was recreated, branch rules `main` does not enforce, a dependency check described as blocking, and a runbook step that removed a required check.
+- [x] 2026-12-24 **Correct the security docs** — four code-scanning alerts are open, all Scorecard. The docs had alert numbers from before the repository was recreated, branch rules `main` does not enforce, a dependency check described as blocking when it was not, and a runbook step that removed a required check.
 - [ ] **Bypass list (Beer)** — review the bypass list of ruleset "Heart" and remove any actor that does not need it.
 - [ ] **Up-to-date branches (Beer)** — turn it on in the ruleset.
-- [ ] **Dependency review gate (Beer)** — decide whether to drop `continue-on-error: true` in `ci.yml`, so a vulnerable dependency blocks the PR.
+- [x] 2026-12-24 **Dependency review gate** — Beer approved blocking; removed `continue-on-error: true` from the `ci.yml` step and added a regression test.
+- [ ] **`botid` licence (Beer)** — its licence is not on the allowlist, so the next PR that updates it will be blocked. Allow it in `.github/dependency-review-config.yml` or replace it.
 - [ ] **Scorecard alerts (Beer)** — approve dismissing #3 and #4 as accepted risk; decide on #1 after the ruleset changes.
 - [ ] **Withdrawn advisory** — remove the `GHSA-fc5q-39xc-vjpf` exceptions and the tests that require them.
 

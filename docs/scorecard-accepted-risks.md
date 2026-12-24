@@ -94,8 +94,8 @@ the Security tab.
 - `ci.yml` on Python 3.11 and 3.12: ruff (lint and format), strict mypy,
   bandit, and pytest with a 99.8% coverage floor;
 - CodeQL, Bandit (SARIF) and Trivy (`microsoft-security-devops.yml`);
-- dependency review (a job in `ci.yml`), which reports high-severity advisories
-  but does not block: the step sets `continue-on-error: true`;
+- dependency review (a job in `ci.yml`), which blocks high-severity advisories
+  and licences outside the allowlist;
 - gitleaks;
 - zizmor over every workflow;
 - pip-audit (`dependency-audit.yml`) whenever `pyproject.toml` or `uv.lock`
