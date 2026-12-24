@@ -151,9 +151,11 @@ status checks that ruleset "Heart" requires (`.github/required-checks.json`;
 Per-workflow details live in `.github/workflows/`. The CI rules that are easy to
 break are in `.github/CLAUDE.md`, which loads when you work under `.github/`.
 
-CircleCI deployment and rollback behavior lives under `.circleci/` and
-`scripts/ci/`; keep deployment secrets in environment variables and preserve
-the locked coverage gate when changing those workflows.
+The container image deploys from `ci.yml`: on `main`, `deploy-image` waits for the
+quality, security, gitleaks and contract jobs, then builds, smoke-tests and pushes
+`ghcr.io/beer-sakthai/sak:<sha7>` and moves `:stable`. To roll back, run
+`image-rollback.yml`. CircleCI only runs tests, lint and Bandit; keep its locked
+coverage gate in step with `ci.yml`.
 
 ### Coverage
 

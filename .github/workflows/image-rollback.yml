@@ -1,0 +1,62 @@
+name: Image Rollback
+
+# Points ghcr.io/beer-sakthai/sak:stable back at an image that ci.yml's
+# `deploy-image` job published. The next deploy from main moves it forward again,
+# so revert the bad change on main as well.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image tag to restore: the first 7 characters of its commit SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Same group as `deploy-image`, so two runs never move :stable at once.
+concurrency:
+  group: image-stable
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back the image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/beer-sakthai/sak
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9a-f]{7}$ ]]; then
+            echo "::error::version must be 7 lowercase hex characters"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Smoke-test the image
+        run: |
+          docker pull "$IMAGE:$VERSION"
+          scripts/ci/release_smoke.sh "$IMAGE:$VERSION"
+
+      - name: Point :stable at it
+        run: |
+          docker buildx imagetools create -t "$IMAGE:stable" "$IMAGE:$VERSION"
+          echo "\`$IMAGE:stable\` now points at \`$VERSION\`." >> "$GITHUB_STEP_SUMMARY"

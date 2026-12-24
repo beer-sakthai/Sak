@@ -4,8 +4,7 @@
 # learn -> recall) against a container, in a throwaway SAKTHAI_HOME.
 #
 # Usage: scripts/ci/release_smoke.sh <image-ref>
-# Exit 0 when every check passes; on failure writes failure_reason.env (read by
-# the CircleCI deploy-marker steps) and exits 1.
+# Exit 0 when every check passes, else 1.
 set -euo pipefail
 
 image="${1:?usage: release_smoke.sh <image-ref>}"
@@ -17,8 +16,6 @@ fail() {
 }
 
 if ! version_out=$(docker run --rm "$image" --version 2>&1); then
-  # Log the image's output but keep it out of the marker file, which must stay
-  # a single, data-only line.
   echo "$version_out" >&2
   fail "sakthai --version exited non-zero"
 else
@@ -81,9 +78,7 @@ pick 3 | j path 'result.content.0.text|empty' | grep -q "Stored fact" || fail "t
 pick 4 | j path 'result.content.0.text|empty' | grep -q "release smoke check" || fail "tools/call recall did not read the fact back"
 
 if [ "${#failures[@]}" -gt 0 ]; then
-  reason="Release smoke failed: ${failures[*]}"
-  printf 'FAILURE_REASON=%s\n' "$reason" > failure_reason.env
-  echo "$reason" >&2
+  echo "Release smoke failed: ${failures[*]}" >&2
   exit 1
 fi
 echo "OK: release smoke passed for ${image}"

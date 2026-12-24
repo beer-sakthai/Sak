@@ -696,3 +696,63 @@ jobs:
           # For pull requests, export results to the build cache.
           # Otherwise, push to a registry.
           outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || (steps.docker_creds.outputs.available == 'true' && 'type=registry' || 'type=cacheonly') }}
+
+  # Publishes the MCP server and Telegram bot image. No registry secret: the
+  # job's own token pushes it. Roll back with image-rollback.yml.
+  deploy-image:
+    name: Deploy image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [quality-gates, security, gitleaks, contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same group as image-rollback.yml, so two runs never move :stable at once.
+    concurrency:
+      group: image-stable
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/beer-sakthai/sak
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The source label links the package to this repository.
+      - name: Build image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:${GITHUB_SHA:0:7}" .
+
+      # Before the login, so a broken image is never published.
+      - name: Smoke-test the image
+        run: scripts/ci/release_smoke.sh "$IMAGE:${GITHUB_SHA:0:7}"
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        run: docker push "$IMAGE:${GITHUB_SHA:0:7}"
+
+      # Re-running an old workflow must not move :stable back.
+      - name: Point :stable at it
+        run: |
+          tip="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)"
+          if [ -z "$tip" ]; then
+            echo "::error::could not read the tip of main"
+            exit 1
+          fi
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has moved on to ${tip:0:7}; :stable is left for that run"
+            exit 0
+          fi
+          docker buildx imagetools create -t "$IMAGE:stable" "$IMAGE:${GITHUB_SHA:0:7}"
+          echo "\`$IMAGE:stable\` now points at \`${GITHUB_SHA:0:7}\`." >> "$GITHUB_STEP_SUMMARY"
