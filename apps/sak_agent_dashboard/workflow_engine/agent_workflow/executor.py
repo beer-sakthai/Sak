@@ -6,9 +6,11 @@ state interpolation, step retries, downstream failure short-circuiting, and acti
 
 import ast
 import asyncio
+import contextlib
 import json
 import logging
 import os
+import re
 import shlex
 import urllib.parse
 import urllib.request
@@ -308,6 +310,59 @@ def _validate_shell_command(cmd_str: str) -> str:
     return cmd_str
 
 
+_SHELL_ACTIONS = ("shell", "command", "bash", "sh")
+_COMMAND_KEYS = ("cmd", "command", "script")
+_INTERPRETER_RE = re.compile(r"(?:ba|da|z|k)?sh|(?:python|node|php|ruby|perl)[\d.]*")
+_CODE_OPTION_RE = re.compile(r"-[A-Za-z]*[cepr]|--eval|--print|--run")
+_STEP_TEMPLATE_RE = re.compile(r"\$\{\s*(steps[^\s{}]*)\s*\}")
+
+
+def _reject_outputs_as_code(tokens: list[str]) -> None:
+    """Refuse a step output that would be run as code, such as in ``bash -c``."""
+    if tokens and "${" in tokens[0]:
+        raise ValueError("A step output cannot choose the program to run.")
+    interpreter = False
+    for index, token in enumerate(tokens):
+        after_option = index > 0 and _CODE_OPTION_RE.fullmatch(tokens[index - 1])
+        attached = _CODE_OPTION_RE.match(token)
+        if interpreter and "${steps" in token and (after_option or attached):
+            raise ValueError(
+                "A step output cannot be part of inline code. Pass it as an argument: "
+                "bash -c 'echo \"$1\"' _ '${steps.ID.output.KEY}'"
+            )
+        interpreter = interpreter or bool(_INTERPRETER_RE.fullmatch(os.path.basename(token)))
+
+
+def _command_argv(command: Any, state_ctx: StateContext) -> list[str]:
+    """Split a command template into arguments, then fill in step outputs.
+
+    Splitting first keeps each output inside the argument that names it, so
+    fetched text cannot add arguments or choose the program.
+    """
+    template = _validate_shell_command(_STEP_TEMPLATE_RE.sub(r"${\1}", str(command)))
+    try:
+        tokens = shlex.split(template)
+    except ValueError as e:
+        raise ValueError(f"Invalid command string: {e}") from e
+    _reject_outputs_as_code(tokens)
+    # The surrounding quotes make each token an embedded template, which always
+    # renders as text; a bare template would keep the output's own type.
+    return [state_ctx.interpolate(f"'{token}'")[1:-1] for token in tokens]
+
+
+def _interpolate_params(step: StepDefinition, state_ctx: StateContext) -> dict[str, Any]:
+    """Fill step outputs into the parameters; a shell command becomes a list."""
+    if (step.action or "").lower().strip() not in _SHELL_ACTIONS:
+        return state_ctx.interpolate(step.params)
+    commands = {
+        key: _command_argv(value, state_ctx)
+        for key, value in step.params.items()
+        if key in _COMMAND_KEYS and value
+    }
+    rest = {key: value for key, value in step.params.items() if key not in _COMMAND_KEYS}
+    return {**state_ctx.interpolate(rest), **commands}
+
+
 def _safe_python_eval(source_code: str) -> Any:
     """Evaluate a Python expression safely with length limits and AST literal parsing."""
     if len(source_code) > 10000:
@@ -340,20 +395,15 @@ class WorkflowExecutor:
         if act in ("echo", "print"):
             return dict(params)
 
-        elif act in ("shell", "command", "bash", "sh"):
+        elif act in _SHELL_ACTIONS:
             cmd = params.get("cmd") or params.get("command") or params.get("script") or ""
-            if cmd:
-                cmd = _validate_shell_command(cmd)
             if not cmd:
                 raise ValueError(
                     f"Step '{step_id}' action '{action}' missing 'cmd' or 'command' parameter."
                 )
 
-            try:
-                args = shlex.split(str(cmd))
-            except ValueError as e:
-                raise ValueError(f"Invalid command string: {e}") from e
-
+            # execute_workflow() passes a list; a string has no step outputs left in it.
+            args = cmd if isinstance(cmd, list) else _command_argv(cmd, StateContext())
             if not args:
                 raise ValueError("Command string is empty after parsing")
 
@@ -362,12 +412,19 @@ class WorkflowExecutor:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout_b, stderr_b = await proc.communicate()
+            try:
+                stdout_b, stderr_b = await proc.communicate()
+            finally:
+                # A step timeout cancels communicate() but leaves the child running.
+                if proc.returncode is None:
+                    with contextlib.suppress(ProcessLookupError):
+                        proc.kill()
+                    await proc.wait()
             exit_code = proc.returncode or 0
 
             if exit_code != 0 and params.get("check", False):
                 raise RuntimeError(
-                    f"Command '{cmd}' failed with exit code {exit_code}: {stderr_b.decode().strip()}"
+                    f"Command '{shlex.join(args)}' failed with exit code {exit_code}: {stderr_b.decode().strip()}"
                 )
 
             return {
@@ -659,7 +716,7 @@ class WorkflowExecutor:
 
                         try:
                             # Interpolate step parameters using current state context
-                            interpolated_params = state_ctx.interpolate(step.params)
+                            interpolated_params = _interpolate_params(step, state_ctx)
 
                             # Bounded concurrency via Semaphore
                             async with self._semaphore:

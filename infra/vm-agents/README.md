@@ -79,7 +79,21 @@ install -m 600 ~/sak-family-agents-deployment/config/*.env ~/.config/sak-family-
 cp ~/sak-family-agents-deployment/systemd/sakthai-telegram@.service ~/.config/systemd/user/
 ```
 
-### Step 3: Enable and Start the Agent Services
+### Step 3 (recommended): Pin the Image
+
+By default each start pulls `ghcr.io/beer-sakthai/sak:stable`, so whoever can push that tag chooses what runs with your bot tokens. To choose it yourself, pin the digest of an image you have checked:
+
+```bash
+docker pull ghcr.io/beer-sakthai/sak:stable
+digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/beer-sakthai/sak:stable)
+echo "IMAGE_NAME=$digest" > ~/.config/sak-family-agents/image.env
+```
+
+A pinned VM no longer follows CircleCI promotions or rollbacks. Repeat these commands and restart the services to update, or delete `image.env` to follow `:stable` again.
+
+Each container also runs without Linux capabilities and is limited to 256 processes and 1 GB of memory. An agent that goes over the memory limit is killed and restarted.
+
+### Step 4: Enable and Start the Agent Services
 
 Reload the `systemd` user daemon to make it aware of the new service file. Then, enable and start a service for each agent.
 
@@ -98,7 +112,7 @@ systemctl --user enable --now sakthai-telegram@sakjules.service
 
 The `enable --now` command both starts the service immediately and ensures it starts automatically on future logins.
 
-### Step 4: Verify the Services
+### Step 5: Verify the Services
 
 An automated script is provided to check the status of all six agent services. Run it from the repository root:
 

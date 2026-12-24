@@ -498,6 +498,19 @@ def test_telegram_unit_runs_the_promoted_image_without_shell_access() -> None:
     assert "-e SAKTHAI_SHELL_ALLOW= " in unit
 
 
+def test_telegram_unit_is_confined_and_can_be_pinned() -> None:
+    unit = TELEGRAM_UNIT.read_text(encoding="utf-8")
+    for flag in (
+        "--cap-drop ALL",
+        "--security-opt no-new-privileges",
+        "--pids-limit 256",
+        "--memory 1g",
+    ):
+        assert f"  {flag} \\\n" in unit
+    # Settings from a file override Environment=; the "-" makes the file optional.
+    assert "EnvironmentFile=-%h/.config/sak-family-agents/image.env" in unit
+
+
 def test_telegram_unit_starts_the_bot() -> None:
     """The image's entrypoint is bare `sakthai`, so the unit has to name the command."""
     unit = TELEGRAM_UNIT.read_text(encoding="utf-8").replace("\\\n", " ")

@@ -850,13 +850,33 @@ every command it ran inherited it, alongside an allow-list that included
     name. Each agent now has its own `A2A_BUS_TOKEN_<AGENT>`, and only the agent
     that claimed a shard can complete it. The server is threaded and times out
     idle connections.
+  - `workflow_engine/agent_workflow/executor.py`: a shell step now splits its
+    command before step outputs are filled in, so an output stays inside one
+    argument. An output cannot name the program or be part of inline code
+    (`bash -c`). A command that times out is killed.
+  - `src/app/api/gateway/runner/route.ts` in the dashboard: the runner accepts
+    only its own secret, not the data API token, and passes the operator's MCP
+    and stateless hardening settings on to the run.
+  - `infra/vm-agents/systemd/sakthai-telegram@.service`: the container has no
+    capabilities and is limited in processes and memory; `image.env` can pin its
+    image by digest.
+  - `Dockerfile` and `Dockerfile.sandbox`: dependencies are installed from
+    `uv.lock` with hashes.
+  - `infra/cloudflare/dns_manager.py`: without a client it reported success. It
+    now raises.
 - **Prevention pattern:** take a caller's identity from its credential, never
-  from the request body; give work that fans out one shared budget.
+  from the request body; give work that fans out one shared budget; split a
+  command before filling in data; never report success for work not done.
 - **Residual risk:** the workflow engine's URL check does not stop DNS
   rebinding, and separate `delegate_to_persona` calls do not share a budget.
+  Workflow commands inherit the engine's environment, and an output that starts
+  with `-` is still read as an option unless the command puts `--` before it. The
+  Telegram unit follows the movable `:stable` tag until an operator pins it.
 - **Regression tests:** `tests/test_security_audit_integrations.py`,
-  `tests/test_multiagent_dispatch.py`, and
-  `workflow_engine/tests/test_http_redirects.py`.
+  `tests/test_multiagent_dispatch.py`, `tests/test_dockerfile_pinning.py`,
+  `tests/test_cloudflare_dns.py`, `workflow_engine/tests/test_http_redirects.py`,
+  `workflow_engine/tests/test_shell_arguments.py`, and the dashboard's
+  `src/tests/runner-api.test.ts`.
 
 ## CI / supply-chain hardening
 

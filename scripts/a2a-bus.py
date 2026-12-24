@@ -7,7 +7,7 @@ from threading import RLock
 MSG_FILE = "/opt/data/profiles/sakthai/cache/a2a_messages.json"
 TASKS_FILE = "/opt/data/profiles/sakthai/cache/a2a_tasks.json"
 MAX_BODY_BYTES = 1_048_576
-TOKEN_PREFIX = 'A2A_BUS_TOKEN_'
+ENV_PREFIX = 'A2A_BUS_TOKEN_'
 lock = RLock()
 
 def load_msgs():
@@ -52,9 +52,9 @@ class A2AHandler(BaseHTTPRequestHandler):
             return None
         sent = self.headers.get('Authorization', '').encode()
         matches = [
-            name[len(TOKEN_PREFIX):].lower()
+            name[len(ENV_PREFIX):].lower()
             for name, token in os.environ.items()
-            if name.startswith(TOKEN_PREFIX) and token
+            if name.startswith(ENV_PREFIX) and token
             and secrets.compare_digest(sent, f'Bearer {token}'.encode())
         ]
         return matches[0] if len(matches) == 1 else None

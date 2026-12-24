@@ -141,6 +141,19 @@ def test_gateway_installs_from_the_lock_not_the_version_ranges() -> None:
     assert (GATEWAY_DOCKERFILE.parent / "uv.lock").is_file()
 
 
+@pytest.mark.parametrize("path", ["Dockerfile", "Dockerfile.sandbox"])
+def test_agent_images_install_dependencies_from_the_lock(path: str) -> None:
+    """``pip install -e .`` alone resolves whatever versions are newest at build time."""
+    lines = _logical_lines(REPO_ROOT / path)
+    assert any(line.startswith("COPY ") and "uv.lock" in line.split() for line in lines)
+    commands = [c.strip() for line in lines for c in re.split(r"&&|;", line)]
+    assert any("uv export" in c and "--frozen" in c for c in commands)
+    installs = [c for c in commands if re.search(r"\bpip install\b", c)]
+    assert installs
+    for command in installs:
+        assert "--require-hashes" in command or "--no-deps" in command, command
+
+
 def test_published_image_leaves_run_command_off() -> None:
     """CircleCI publishes ``Dockerfile`` as ``sak:stable``; the sandbox image is separate."""
     text = "\n".join(_logical_lines(REPO_ROOT / "Dockerfile"))
