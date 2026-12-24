@@ -705,6 +705,10 @@ Package coverage is 100%, so mutation testing is what shows untested behavior. I
 - [x] 2026-12-23 **Step 2: scan more makefile text** — check `make --eval` strings and recipes on the rule line (`all: ; cmd`).
 - [x] 2026-12-23 **Step 3: test the new parsers** — the new code raised undetected mutants to 260 against a baseline of 236; add tests that bring it to about 210.
 
+### 55. README Refresh (2026-12-24)
+
+- [x] 2026-12-24 **Numbers, screenshots and setup steps** — recount from the repo, retake the dashboard screenshots, and correct the parity, coverage and dashboard-token text.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
