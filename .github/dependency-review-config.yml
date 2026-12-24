@@ -3,7 +3,7 @@
 #
 # This file centralizes dependency security policy and open-source license governance
 # for all pull requests targeting main in beer-sakthai/Sak.
-# It is evaluated by actions/dependency-review-action in .github/workflows/dependency-review.yml.
+# It is evaluated by actions/dependency-review-action in .github/workflows/ci.yml.
 
 # Severity threshold to block merge.
 # Possible values: "critical", "high", "moderate", "low"
@@ -69,9 +69,6 @@ allow-dependencies-licenses:
   - pkg:pypi/typing-extensions
   - pkg:pypi/wcwidth
 
-# Exempted GitHub Advisory Database IDs.
-# Each entry MUST have an documented justification and corresponding audit record
-# in docs/scorecard-accepted-risks.md or docs/manage-your-dependency-security.md.
-allow-ghsas:
-  # Upstream unpatched transitive advisory documented in docs/scorecard-accepted-risks.md
-  - GHSA-fc5q-39xc-vjpf
+# No advisory is exempted. To exempt one, add an `allow-ghsas` list; each entry
+# MUST have a documented justification in docs/scorecard-accepted-risks.md or
+# docs/manage-your-dependency-security.md.

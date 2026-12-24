@@ -1498,7 +1498,6 @@ Scans dependency manifest changes in pull requests and blocks newly introduced h
   uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
   with:
     fail-on-severity: high
-    allow-ghsas: GHSA-fc5q-39xc-vjpf
     comment-summary-in-pr: on-failure
 ```
 

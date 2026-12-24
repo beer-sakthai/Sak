@@ -43,10 +43,8 @@ def test_dependency_review_config_exists_and_is_valid_yaml() -> None:
     for expected_license in ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC"]:
         assert expected_license in licenses
 
-    # Exempted GHSAs
-    ghsas = data.get("allow-ghsas")
-    assert isinstance(ghsas, list)
-    assert "GHSA-fc5q-39xc-vjpf" in ghsas
+    # This advisory was withdrawn, so nothing should still exempt it.
+    assert "GHSA-fc5q-39xc-vjpf" not in (data.get("allow-ghsas") or [])
 
 
 def test_dependency_review_workflow_references_config_file() -> None:
@@ -88,7 +86,6 @@ def test_dependency_security_guide_document_exists_and_covers_framework() -> Non
     )
     assert "dependency-review-config.yml" in content
     assert "dependabot.yml" in content
-    assert "GHSA-fc5q-39xc-vjpf" in content
     assert "SPDX" in content
     assert "fail-on-severity" in content
 
