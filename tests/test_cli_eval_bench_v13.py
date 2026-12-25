@@ -371,9 +371,52 @@ def test_eval_bench_v13_baseline_pass_and_fail_and_markdown(
 
 def test_eval_bench_v13_dry_run_includes_baseline_path(runner: CliRunner, tmp_path: Path) -> None:
     baseline = _write_baseline(tmp_path / "base.json", score=0.5)
-    result, mock_agent = _run(runner, _perfect_agent, ["--dry-run", "--baseline", str(baseline)])
+    result, mock_agent = _run(
+        runner,
+        _perfect_agent,
+        [
+            "--dry-run",
+            "--baseline",
+            str(baseline),
+            "--target-categories",
+            "single_call,refusal",
+            "--min-gain",
+            "0.05",
+        ],
+    )
     assert result.exit_code == 0, result.output
     data = json.loads(result.output)["data"]
     assert data["dry_run"] is True
     assert data["baseline"] == str(baseline)
+    assert data["target_categories"] == ["single_call", "refusal"]
+    assert data["min_gain"] == pytest.approx(0.05)
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_value", ["nan", "inf", "-0.1", "1.5"])
+def test_eval_bench_v13_invalid_min_mean_exits_usage(runner: CliRunner, bad_value: str) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--min-mean", bad_value])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_MIN_MEAN"
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_value", ["nan", "inf", "-0.1", "1.5"])
+def test_eval_bench_v13_invalid_min_gain_exits_usage(runner: CliRunner, bad_value: str) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--min-gain", bad_value])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_MIN_GAIN"
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_targets", ["bogus_cat", "single_call,typo", " , , "])
+def test_eval_bench_v13_invalid_target_categories_exits_usage(
+    runner: CliRunner, bad_targets: str
+) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--target-categories", bad_targets])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_TARGET_CATEGORIES"
     mock_agent.assert_not_called()

@@ -56,13 +56,39 @@ __all__ = [
 ]
 
 
-def _canonical_row_key(row: dict[str, Any]) -> str:
+def _canonical_row_key(row: dict[str, Any], ignore_keys: frozenset[str] = frozenset()) -> str:
     """Return the deterministic canonical JSON key for exact-row dedupe."""
-    return json.dumps(row, sort_keys=True, ensure_ascii=False)
+    payload = {k: v for k, v in row.items() if k not in ignore_keys} if ignore_keys else row
+    return json.dumps(payload, sort_keys=True, ensure_ascii=False)
+
+
+def _validate_min_counts(min_counts: Any) -> dict[str, int]:
+    """Validate that ``min_counts`` is a mapping of category -> non-negative int."""
+    if min_counts is None:
+        return {}
+    if not isinstance(min_counts, dict):
+        raise ValueError(
+            f"min_counts must be a JSON object mapping category to int, got {type(min_counts).__name__}."
+        )
+    validated: dict[str, int] = {}
+    for key, value in min_counts.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError(f"min_counts keys must be non-empty strings, got {key!r}.")
+        normalized_key = key.strip()
+        if normalized_key in validated:
+            raise ValueError(
+                f"min_counts has duplicate category {normalized_key!r} after stripping whitespace."
+            )
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"min_counts[{key!r}] must be a non-negative integer, got {value!r}.")
+        validated[normalized_key] = value
+    return validated
 
 
 def deduplicate_rows(
     rows: Iterable[dict[str, Any]],
+    *,
+    ignore_keys: Iterable[str] = (),
 ) -> tuple[list[dict[str, Any]], int, int]:
     """Deterministically drop exact duplicate rows, preserving first-seen order.
 
@@ -70,13 +96,14 @@ def deduplicate_rows(
     ``duplicate_groups`` is the count of distinct canonical keys that appeared
     more than once.
     """
+    ignored = frozenset(ignore_keys)
     unique: list[dict[str, Any]] = []
     key_counts: Counter[str] = Counter()
     total = 0
 
     for row in rows:
         total += 1
-        key = _canonical_row_key(row)
+        key = _canonical_row_key(row, ignored)
         key_counts[key] += 1
         if key_counts[key] == 1:
             unique.append(row)
@@ -117,7 +144,7 @@ def build_v14(
     When any gate fails, ``report`` is written with ``passed: False`` and
     detailed ``failures``, while ``out`` is left untouched (fail-closed).
     """
-    effective_min_counts: dict[str, int] = dict(min_counts) if min_counts is not None else {}
+    effective_min_counts = _validate_min_counts(min_counts)
 
     raw: list[dict[str, Any]] = []
     for source in sources:
@@ -151,12 +178,14 @@ def build_v14(
             continue
         kept.append(new_row)
 
-    # Strip internal _category metadata before canonical normalization & dedupe.
-    stripped = [{k: v for k, v in row.items() if k != "_category"} for row in kept]
-    normalized = normalize_rows(stripped)
+    # Normalize while keeping internal _category until infer_category runs
+    # (matching build_v13), but ignore _category in the canonical dedupe key.
+    normalized = normalize_rows(kept)
 
     # Deterministic exact-row deduplication preserving first-seen order.
-    deduped, duplicates_dropped, duplicate_groups = deduplicate_rows(normalized)
+    deduped, duplicates_dropped, duplicate_groups = deduplicate_rows(
+        normalized, ignore_keys=("_category",)
+    )
 
     # Benchmark target-leakage filtering & fail-closed checks.
     suite_list = list(benchmark_suite) if benchmark_suite is not None else None
@@ -169,7 +198,7 @@ def build_v14(
         if fail_on_raw_target_overlap:
             raw_hits = check_benchmark_target_leakage(deduped, suite_list)
             raw_target_overlaps = len(raw_hits)
-            final_rows = deduped
+            final_with_category = deduped
             post_target_hits = raw_hits
             if raw_hits:
                 affected_rows = len({int(hit["row"]) for hit in raw_hits})
@@ -179,22 +208,24 @@ def build_v14(
                     "(--fail-on-raw-target-overlap)"
                 )
         else:
-            final_rows, raw_hits, target_overlaps_dropped = filter_target_overlaps(
+            final_with_category, raw_hits, target_overlaps_dropped = filter_target_overlaps(
                 deduped, suite_list
             )
             raw_target_overlaps = len(raw_hits)
             # Re-run target-leakage check post-filter and fail closed on any residual.
-            post_target_hits = check_benchmark_target_leakage(final_rows, suite_list)
+            post_target_hits = check_benchmark_target_leakage(final_with_category, suite_list)
             if post_target_hits:
                 extra_failures.append(
                     "residual benchmark target leakage: "
                     f"{len(post_target_hits)} overlap(s) remained after filtering"
                 )
     else:
-        final_rows = deduped
+        final_with_category = deduped
+
+    category_counts = dict(Counter(infer_category(row) for row in final_with_category))
+    final_rows = [{k: v for k, v in row.items() if k != "_category"} for row in final_with_category]
 
     result = quality_report(final_rows)
-    category_counts = dict(Counter(infer_category(row) for row in final_rows))
 
     result["version"] = "v14"
     result["source_rows"] = len(raw)
@@ -226,6 +257,10 @@ def build_v14(
     result["min_counts"] = effective_min_counts
     result["strict_source"] = strict_source
     result["fail_on_raw_target_overlap"] = fail_on_raw_target_overlap
+
+    if not final_rows:
+        result["passed"] = False
+        result["failures"] = result["failures"] + ["no rows remain after filtering"]
 
     if extra_failures:
         result["passed"] = False
@@ -316,6 +351,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    try:
+        validated_min_counts = _validate_min_counts(args.min_counts)
+    except ValueError as exc:
+        parser.error(str(exc))
+
     suite: list[dict[str, Any]] | None = None
     if args.benchmark_suite is not None:
         if str(args.benchmark_suite) == "-":
@@ -334,7 +374,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.sources,
         args.out,
         args.report,
-        min_counts=args.min_counts,
+        min_counts=validated_min_counts,
         strict_source=args.strict_source,
         benchmark_suite=suite,
         fail_on_raw_target_overlap=args.fail_on_raw_target_overlap,
