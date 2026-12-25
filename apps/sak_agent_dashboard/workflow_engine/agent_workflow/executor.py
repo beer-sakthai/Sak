@@ -287,7 +287,9 @@ def _open_pinned_connection(target: _ValidatedURL, timeout: float) -> http.clien
         return connection
 
     connection.close()
-    raise OSError(f"Could not connect to a validated address for '{target.hostname}'.") from last_error
+    raise OSError(
+        f"Could not connect to a validated address for '{target.hostname}'."
+    ) from last_error
 
 
 def _format_host_header(target: _ValidatedURL) -> str:
