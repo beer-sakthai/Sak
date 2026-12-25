@@ -221,9 +221,10 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                         },
                     }
                 )
-            except ValueError as err:
-                # Safe, actionable client error (e.g. unknown tool name): tell
-                # the caller what to fix without logging an internal failure.
+            except ValueError:
+                # Actionable client error (e.g. unknown tool name). Do not echo
+                # the exception message back to the caller: it can leak
+                # internal details (CodeQL py/stack-trace-exposure).
                 return JSONResponse(
                     content={
                         "jsonrpc": "2.0",
@@ -232,7 +233,10 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                             "content": [
                                 {
                                     "type": "text",
-                                    "text": f"Error executing tool '{tool_name}': {err}",
+                                    "text": (
+                                        f"Error executing tool '{tool_name}': "
+                                        "Tool is not recognized or not allow-listed."
+                                    ),
                                 }
                             ],
                             "isError": True,
