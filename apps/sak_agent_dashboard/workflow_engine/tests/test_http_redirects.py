@@ -153,7 +153,9 @@ class TestHttpRedirects(unittest.TestCase):
     def test_pinned_socket_connects_to_the_supplied_sockaddr(self):
         sockaddr = ("8.8.8.8", 443)
         fake_socket = mock.Mock()
-        with mock.patch.object(executor_module.socket, "socket", return_value=fake_socket) as factory:
+        with mock.patch.object(
+            executor_module.socket, "socket", return_value=fake_socket
+        ) as factory:
             result = executor_module._connect_pinned_socket(
                 socket.AF_INET,
                 socket.SOCK_STREAM,
