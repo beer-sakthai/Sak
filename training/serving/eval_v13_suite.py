@@ -41,6 +41,10 @@ if str(_REPO_ROOT) not in sys.path:
 
 from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE  # noqa: E402
 from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
+    DEFAULT_TARGET_CATEGORIES,
+    RUBRIC_VERSION,
+    compare_v13_reports,
+    format_v13_comparison_markdown,
     format_v13_markdown,
     score_case,
     summarize_v13_results,
@@ -57,10 +61,6 @@ PINNED_MODEL = "Nanthasit/sakthai-context-0.5b-merged-v3"
 PINNED_REVISION = "1286ace5627094471c93be29ab7053be9580643a"
 DEFAULT_MODEL = os.environ.get("MODEL", PINNED_MODEL)
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "192"))
-#: Scoring formula version. Bump it whenever `score_case` can return a
-#: different number for the same prediction; a checkpoint written under another
-#: version must not be resumed, or one report mixes two rubrics.
-RUBRIC_VERSION = "v13.1"
 #: CPU weight dtype. ``float32`` is the default because it is the most
 #: portable; a 0.5B model in fp32 needs ~2 GB, which a small host may not have,
 #: so ``DTYPE=float16`` halves the footprint at some CPU speed cost.
@@ -209,6 +209,35 @@ def rescore_report(path: Path, out: Path | None = None) -> dict:
     return summary
 
 
+def _parse_target_categories(raw: str | None) -> tuple[str, ...]:
+    if not raw:
+        return DEFAULT_TARGET_CATEGORIES
+    return tuple(cat.strip() for cat in raw.split(",") if cat.strip())
+
+
+def _evaluate_baseline(
+    baseline_path: Path,
+    candidate: dict,
+    *,
+    target_categories: tuple[str, ...],
+    min_gain: float,
+) -> dict:
+    try:
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Could not read baseline report {baseline_path}: {exc}") from exc
+    if not isinstance(baseline, dict):
+        raise SystemExit(f"Baseline report {baseline_path} must be a JSON object.")
+    comparison = compare_v13_reports(
+        baseline,
+        candidate,
+        target_categories=target_categories,
+        min_gain=min_gain,
+    )
+    candidate["comparison"] = comparison
+    return comparison
+
+
 def main() -> None:
     global MAX_NEW_TOKENS
 
@@ -251,12 +280,44 @@ def main() -> None:
             "rubrics were versioned."
         ),
     )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Path to a baseline v13 JSON report to compare against for checkpoint promotion.",
+    )
+    parser.add_argument(
+        "--target-categories",
+        default=None,
+        help="Comma-separated target categories that must improve over --baseline.",
+    )
+    parser.add_argument(
+        "--min-gain",
+        type=float,
+        default=0.0,
+        help="Minimum mean delta required across target categories (default: 0.0).",
+    )
     args = parser.parse_args()
 
     MAX_NEW_TOKENS = args.max_new_tokens
+    target_categories = _parse_target_categories(args.target_categories)
 
     if args.rescore:
-        rescore_report(args.out, args.rescore_out)
+        summary = rescore_report(args.out, args.rescore_out)
+        if args.baseline is not None:
+            comparison = _evaluate_baseline(
+                args.baseline,
+                summary,
+                target_categories=target_categories,
+                min_gain=args.min_gain,
+            )
+            target = args.rescore_out or args.out.with_name(
+                f"{args.out.stem}.rescored{args.out.suffix}"
+            )
+            write_v13_report(summary, target)
+            print("\n" + format_v13_comparison_markdown(comparison))
+            if not comparison["passed"]:
+                raise SystemExit(1)
         return
 
     revision = args.revision or (PINNED_REVISION if args.model == PINNED_MODEL else None)
@@ -325,9 +386,22 @@ def main() -> None:
     report["rubric_version"] = RUBRIC_VERSION
     report["partial"] = False
 
+    comparison: dict | None = None
+    if args.baseline is not None:
+        comparison = _evaluate_baseline(
+            args.baseline,
+            report,
+            target_categories=target_categories,
+            min_gain=args.min_gain,
+        )
+
     write_v13_report(report, args.out)
     print(format_v13_markdown(report))
+    if comparison is not None:
+        print("\n" + format_v13_comparison_markdown(comparison))
     print(f"\nReport written: {args.out}")
+    if comparison is not None and not comparison["passed"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
