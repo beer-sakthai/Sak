@@ -11,6 +11,7 @@ reachable via `execute_action` with a raw Graph path.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from difflib import get_close_matches
 
 
 @dataclass(frozen=True)
@@ -197,5 +198,26 @@ def find(action_id: str) -> ActionSpec | None:
 
 
 def search(query: str) -> list[ActionSpec]:
-    q = query.lower()
-    return [spec for spec in CATALOG if q in spec.id.lower() or q in spec.description.lower()]
+    """Return catalog actions matching every whitespace-separated query word.
+
+    Words are matched case-insensitively against the action id, description,
+    and path parameter names, so "send channel message" finds
+    send_channel_message even though that exact phrase is not in the text.
+    """
+    tokens = query.lower().split()
+    if not tokens:
+        return []
+
+    def haystack(spec: ActionSpec) -> str:
+        return " ".join((spec.id, spec.description, *spec.params)).lower()
+
+    return [spec for spec in CATALOG if all(token in haystack(spec) for token in tokens)]
+
+
+def suggest_ids(query: str, limit: int = 3) -> list[str]:
+    """Suggest close catalog action ids for an unknown/typo'd action_id."""
+    ids = [spec.id for spec in CATALOG]
+    close = get_close_matches(query, ids, n=limit, cutoff=0.4)
+    if close:
+        return close
+    return [spec.id for spec in search(query)][:limit]

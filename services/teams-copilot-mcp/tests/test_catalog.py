@@ -24,6 +24,26 @@ def test_search_matches_by_description_substring():
     assert {spec.id for spec in results} == {"list_teams_in_org"}
 
 
+def test_search_matches_multi_word_queries_with_all_terms():
+    results = catalog.search("send channel message")
+    ids = {spec.id for spec in results}
+    assert "send_channel_message" in ids
+    assert {spec.id for spec in catalog.search("meeting transcript")} == {
+        "list_meeting_transcripts",
+        "get_meeting_transcript_content",
+    }
+
+
+def test_search_matches_param_names_and_blank_returns_empty():
+    assert "list_channels" in {spec.id for spec in catalog.search("team_id")}
+    assert catalog.search("   ") == []
+
+
+def test_suggest_ids_returns_close_and_partial_matches():
+    assert "list_channels" in catalog.suggest_ids("list_channel")
+    assert catalog.suggest_ids("xyzzy_nonexistent_keyword_zzz") == []
+
+
 def test_search_no_match_returns_empty_list():
     assert catalog.search("xyzzy_nonexistent_keyword_zzz") == []
 

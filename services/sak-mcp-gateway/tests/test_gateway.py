@@ -149,6 +149,38 @@ def test_mcp_tools_call_unknown(
     data = resp.json()
     assert data["id"] == 105
     assert data["result"]["isError"] is True
+    assert "unknown_tool" in data["result"]["content"][0]["text"]
+    assert "not recognized" in data["result"]["content"][0]["text"]
+
+
+def test_mcp_tools_call_value_error_does_not_leak_exception_details(
+    test_client: TestClient,
+    valid_auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sak_mcp_gateway.gateway as gateway_module
+
+    def _raise_value_error(name: str, arguments: dict[str, object]) -> dict[str, object]:
+        raise ValueError("secret internal detail")
+
+    monkeypatch.setattr(gateway_module, "execute_tool", _raise_value_error)
+    resp = test_client.post(
+        "/mcp",
+        headers=valid_auth_headers,
+        json={
+            "jsonrpc": "2.0",
+            "id": 107,
+            "method": "tools/call",
+            "params": {"name": "unknown_tool", "arguments": {}},
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["id"] == 107
+    assert data["result"]["isError"] is True
+    text = data["result"]["content"][0]["text"]
+    assert "not recognized" in text
+    assert "secret internal detail" not in text
 
 
 def test_mcp_unknown_method(test_client: TestClient, valid_auth_headers: dict[str, str]) -> None:

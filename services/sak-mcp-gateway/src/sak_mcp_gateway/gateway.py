@@ -221,6 +221,28 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                         },
                     }
                 )
+            except ValueError:
+                # Actionable client error (e.g. unknown tool name). Do not echo
+                # the exception message back to the caller: it can leak
+                # internal details (CodeQL py/stack-trace-exposure).
+                return JSONResponse(
+                    content={
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": (
+                                        f"Error executing tool '{tool_name}': "
+                                        "Tool is not recognized or not allow-listed."
+                                    ),
+                                }
+                            ],
+                            "isError": True,
+                        },
+                    }
+                )
             except Exception:
                 logger.exception("Error executing MCP tool")
                 return JSONResponse(
