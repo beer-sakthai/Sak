@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import subprocess  # nosec B404
 import sys
@@ -804,21 +805,40 @@ def _eval_bench_v13(
     """
     from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE
     from evaluation_tasks.sakthai_eval.run_v13_benchmark import (
-        DEFAULT_TARGET_CATEGORIES,
         compare_v13_reports,
         evaluate_v13_gate,
         format_v13_comparison_markdown,
         format_v13_markdown,
         parse_category_floors,
+        parse_target_categories,
         run_v13_benchmark,
     )
 
     from ..agent.loop import DEFAULT_MODEL, run_agent
 
+    if not math.isfinite(min_mean) or not (0.0 <= min_mean <= 1.0):
+        out.error(
+            f"--min-mean must be finite and between 0.0 and 1.0, got {min_mean!r}.",
+            code="INVALID_MIN_MEAN",
+            exit_code=EXIT_USAGE,
+        )
+
+    if not math.isfinite(min_gain) or not (0.0 <= min_gain <= 1.0):
+        out.error(
+            f"--min-gain must be finite and between 0.0 and 1.0, got {min_gain!r}.",
+            code="INVALID_MIN_GAIN",
+            exit_code=EXIT_USAGE,
+        )
+
     try:
         category_floors = parse_category_floors(min_category)
     except ValueError as exc:
         out.error(str(exc), code="INVALID_CATEGORY_FLOOR", exit_code=EXIT_USAGE)
+
+    try:
+        targets = parse_target_categories(target_categories)
+    except ValueError as exc:
+        out.error(str(exc), code="INVALID_TARGET_CATEGORIES", exit_code=EXIT_USAGE)
 
     baseline_report: dict[str, Any] | None = None
     if baseline is not None:
@@ -837,12 +857,6 @@ def _eval_bench_v13(
                 exit_code=EXIT_ERROR,
             )
         baseline_report = loaded_baseline
-
-    targets = (
-        tuple(c.strip() for c in target_categories.split(",") if c.strip())
-        if target_categories
-        else DEFAULT_TARGET_CATEGORIES
-    )
 
     provider_name, model_name = _resolve_bench_model(persona)
     # `run_agent` requires a real model string: `None` raises inside the
@@ -863,6 +877,8 @@ def _eval_bench_v13(
                 "min_mean": min_mean,
                 "category_floors": category_floors,
                 "baseline": str(baseline) if baseline is not None else None,
+                "target_categories": list(targets),
+                "min_gain": min_gain,
             }
         )
         return

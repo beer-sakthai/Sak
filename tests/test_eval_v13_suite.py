@@ -711,3 +711,173 @@ def test_baseline_rejects_unreadable_or_non_object_file(runner, tmp_path, monkey
     )
     with pytest.raises(SystemExit, match="must be a JSON object"):
         runner.main()
+
+
+def test_baseline_and_flag_validation_happens_before_model_load_or_rescore_write(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """Bad flags or missing baseline must fail before loading a model or writing rescored output."""
+    transformers = sys.modules["transformers"]
+    loaded: list[str] = []
+    monkeypatch.setattr(
+        transformers.AutoModelForCausalLM,
+        "from_pretrained",
+        lambda *a, **k: loaded.append("model"),
+    )
+    monkeypatch.setattr(
+        transformers.AutoTokenizer,
+        "from_pretrained",
+        lambda *a, **k: loaded.append("tokenizer"),
+    )
+
+    missing = tmp_path / "missing-baseline.json"
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--baseline", str(missing)],
+    )
+    with pytest.raises(SystemExit, match="Could not read baseline report"):
+        runner.main()
+    assert loaded == []
+
+    # Rescore must not write --rescore-out when --baseline is unreadable.
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+    )
+    rescored_out = tmp_path / "should-not-exist.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(cand_path),
+            "--rescore-out",
+            str(rescored_out),
+            "--baseline",
+            str(missing),
+        ],
+    )
+    with pytest.raises(SystemExit, match="Could not read baseline report"):
+        runner.main()
+    assert not rescored_out.exists()
+
+
+@pytest.mark.parametrize(
+    "bad_args",
+    [
+        ["--min-mean", "nan"],
+        ["--min-mean", "-0.1"],
+        ["--min-mean", "1.5"],
+        ["--min-gain", "nan"],
+        ["--min-gain", "-0.2"],
+        ["--min-gain", "1.2"],
+        ["--min-category", "bogus=0.5"],
+        ["--target-categories", "bogus"],
+        ["--target-categories", " , "],
+    ],
+)
+def test_invalid_cli_gate_and_comparison_flags_exit_2_before_work(
+    runner, tmp_path, monkeypatch, bad_args
+):
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+    )
+    rescored_out = tmp_path / "rescored.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(cand_path),
+            "--rescore-out",
+            str(rescored_out),
+            *bad_args,
+        ],
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+    assert excinfo.value.code == 2
+    assert not rescored_out.exists()
+
+
+def test_rescore_enforce_gate_fails_and_passes(runner, tmp_path, monkeypatch, capsys):
+    bad_cand = _write_single_case_report(tmp_path / "bad.json", "wrong answer")
+    bad_out = tmp_path / "bad.rescored.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(bad_cand),
+            "--rescore-out",
+            str(bad_out),
+            "--enforce-gate",
+        ],
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+    assert excinfo.value.code == 1
+    assert "## Gate Failures" in capsys.readouterr().out
+    saved_bad = json.loads(bad_out.read_text(encoding="utf-8"))
+    assert saved_bad["gate"]["passed"] is False
+
+    good_cand = _write_single_case_report(
+        tmp_path / "good.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+    )
+    good_out = tmp_path / "good.rescored.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(good_cand),
+            "--rescore-out",
+            str(good_out),
+            "--enforce-gate",
+            "--min-mean",
+            "0.8",
+            "--min-category",
+            "single_call=0.8",
+        ],
+    )
+    runner.main()
+    saved_good = json.loads(good_out.read_text(encoding="utf-8"))
+    assert saved_good["gate"]["passed"] is True
+
+
+def test_normal_run_records_gate_and_enforces_when_requested(
+    runner, tmp_path, fake_ml_stack, monkeypatch, capsys
+):
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--out",
+            str(out),
+            "--limit",
+            "1",
+            "--enforce-gate",
+        ],
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+    assert excinfo.value.code == 1
+    assert "## Gate Failures" in capsys.readouterr().out
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["gate"]["passed"] is False

@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root (AGENTS.md convention)
 
 import scripts.dataset_prep.build_v14 as build_v14_module  # noqa: E402
@@ -644,3 +646,106 @@ def test_cli_main_uses_shipped_benchmark_suite_by_default(tmp_path, monkeypatch)
     suite = captured.get("benchmark_suite")
     assert suite is not None
     assert len(suite) == 66
+
+
+def test_build_v14_fails_closed_when_zero_rows_remain_after_filtering(tmp_path):
+    """If filtering removes every row, build_v14 must fail closed instead of writing an empty file."""
+    overlap = _single_row(
+        prompt="AAPL quote",
+        tool_name="get_stock_price",
+        arguments={"symbol": "AAPL"},
+    )
+    suite = [
+        {
+            "category": "single_call",
+            "prompt": "Different prompt",
+            "expected": {
+                "route": "call",
+                "calls": [{"name": "get_stock_price", "arguments": {"symbol": "AAPL"}}],
+            },
+        }
+    ]
+    src = _write_jsonl(tmp_path / "src.jsonl", [overlap])
+    out = tmp_path / "out.jsonl"
+    report = tmp_path / "report.json"
+
+    res = build_v14([src], out, report, benchmark_suite=suite)
+
+    assert res["passed"] is False
+    assert res["dataset_written"] is False
+    assert not out.exists()
+    assert any("no rows remain" in f for f in res["failures"])
+
+
+@pytest.mark.parametrize(
+    "bad_min_counts",
+    [
+        [],
+        123,
+        {"single": -1},
+        {"single": True},
+        {"single": "10"},
+        {"": 1},
+    ],
+)
+def test_build_v14_rejects_invalid_min_counts(tmp_path, bad_min_counts):
+    src = _write_jsonl(tmp_path / "src.jsonl", [_single_row()])
+    with pytest.raises(ValueError, match="min_counts"):
+        build_v14(
+            [src], tmp_path / "out.jsonl", tmp_path / "report.json", min_counts=bad_min_counts
+        )
+
+
+def test_cli_main_exits_2_on_invalid_min_counts(tmp_path):
+    src = _write_jsonl(tmp_path / "src.jsonl", [_single_row()])
+    with pytest.raises(SystemExit) as excinfo:
+        main(
+            [
+                "--sources",
+                str(src),
+                "--out",
+                str(tmp_path / "out.jsonl"),
+                "--report",
+                str(tmp_path / "report.json"),
+                "--min-counts",
+                json.dumps({"single": -5}),
+            ]
+        )
+    assert excinfo.value.code == 2
+
+
+def test_build_v14_preserves_explicit_category_for_counts_and_strips_on_emit(tmp_path):
+    """Explicit _category is honoured by infer_category, ignored for dedupe, and stripped on emit."""
+    row_a = {
+        "_category": "held_out",
+        "tools": [],
+        "messages": [
+            {"role": "user", "content": "Do something special."},
+            {"role": "assistant", "content": "No."},
+        ],
+    }
+    row_b = {
+        "tools": [],
+        "messages": [
+            {"role": "user", "content": "Do something special."},
+            {"role": "assistant", "content": "No."},
+        ],
+    }
+    src = _write_jsonl(tmp_path / "src.jsonl", [row_a, row_b])
+    out = tmp_path / "out.jsonl"
+    report = tmp_path / "report.json"
+
+    res = build_v14(
+        [src],
+        out,
+        report,
+        min_counts={"held_out": 1},
+        benchmark_suite=[],
+    )
+
+    assert res["passed"] is True
+    assert res["duplicates_dropped"] == 1
+    assert res["category_counts"].get("held_out") == 1
+    emitted = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line]
+    assert len(emitted) == 1
+    assert "_category" not in emitted[0]
