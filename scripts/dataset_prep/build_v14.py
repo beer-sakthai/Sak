@@ -74,9 +74,14 @@ def _validate_min_counts(min_counts: Any) -> dict[str, int]:
     for key, value in min_counts.items():
         if not isinstance(key, str) or not key.strip():
             raise ValueError(f"min_counts keys must be non-empty strings, got {key!r}.")
+        normalized_key = key.strip()
+        if normalized_key in validated:
+            raise ValueError(
+                f"min_counts has duplicate category {normalized_key!r} after stripping whitespace."
+            )
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"min_counts[{key!r}] must be a non-negative integer, got {value!r}.")
-        validated[key.strip()] = value
+        validated[normalized_key] = value
     return validated
 
 

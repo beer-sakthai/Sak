@@ -881,3 +881,64 @@ def test_normal_run_records_gate_and_enforces_when_requested(
     assert "## Gate Failures" in capsys.readouterr().out
     saved = json.loads(out.read_text(encoding="utf-8"))
     assert saved["gate"]["passed"] is False
+
+
+def test_rescore_cli_writes_report_only_once_with_gate_and_comparison(
+    runner, tmp_path, monkeypatch
+):
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "model": "base-model",
+                "rubric_version": runner.RUBRIC_VERSION,
+                "mean_score": 0.2,
+                "schema_valid_rate": 0.5,
+                "by_category": {
+                    TOOL_CALL_V13_SUITE[0]["category"]: {"total": 1, "mean_score": 0.2}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+        rubric_version=runner.RUBRIC_VERSION,
+    )
+    rescored_out = tmp_path / "rescored.json"
+
+    real_write = runner.write_v13_report
+    writes: list[tuple[dict, Path]] = []
+
+    def _counting_write(report, path):
+        writes.append((dict(report), path))
+        return real_write(report, path)
+
+    monkeypatch.setattr(runner, "write_v13_report", _counting_write)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(cand_path),
+            "--rescore-out",
+            str(rescored_out),
+            "--baseline",
+            str(baseline_path),
+            "--target-categories",
+            TOOL_CALL_V13_SUITE[0]["category"],
+            "--enforce-gate",
+        ],
+    )
+    runner.main()
+
+    assert len(writes) == 1
+    written_report, written_path = writes[0]
+    assert written_path == rescored_out
+    assert "gate" in written_report
+    assert "comparison" in written_report
+    assert written_report["gate"]["passed"] is True
+    assert written_report["comparison"]["passed"] is True

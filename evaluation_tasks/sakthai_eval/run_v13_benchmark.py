@@ -253,9 +253,11 @@ def evaluate_v13_gate(
         if not isinstance(by_category, dict) or not by_category:
             failures.append("report is missing non-empty by_category metrics")
         else:
+            matched_floors = 0
             for category, floor in floors.items():
                 if category not in by_category:
                     continue
+                matched_floors += 1
                 entry = by_category[category]
                 if not isinstance(entry, dict):
                     failures.append(f"category {category!r} metrics must be a mapping")
@@ -268,6 +270,10 @@ def evaluate_v13_gate(
                     failures.append(
                         f"category {category!r} mean_score {cat_score:.4f} < floor {floor:.4f}"
                     )
+            if matched_floors == 0:
+                failures.append(
+                    "report by_category contains none of the configured floor categories"
+                )
 
     return {
         "passed": not failures,

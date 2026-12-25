@@ -714,8 +714,19 @@ def test_cli_main_exits_2_on_invalid_min_counts(tmp_path):
     assert excinfo.value.code == 2
 
 
+def test_build_v14_rejects_duplicate_stripped_min_counts_keys(tmp_path):
+    src = _write_jsonl(tmp_path / "src.jsonl", [_single_row()])
+    with pytest.raises(ValueError, match="duplicate"):
+        build_v14(
+            [src],
+            tmp_path / "out.jsonl",
+            tmp_path / "report.json",
+            min_counts={"single_call": 10, " single_call ": 0},
+        )
+
+
 def test_build_v14_preserves_explicit_category_for_counts_and_strips_on_emit(tmp_path):
-    """Explicit _category is honoured by infer_category, ignored for dedupe, and stripped on emit."""
+    """Explicit _category is honored by infer_category, ignored for dedupe, and stripped on emit."""
     row_a = {
         "_category": "held_out",
         "tools": [],

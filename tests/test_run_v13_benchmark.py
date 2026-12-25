@@ -421,6 +421,20 @@ def test_evaluate_v13_gate_fails_closed_on_empty_or_malformed_by_category_and_na
     assert any("single_call" in f and "not finite" in f for f in gate_nan["failures"])
 
 
+def test_evaluate_v13_gate_fails_closed_when_by_category_matches_no_configured_floors():
+    unknown_only = {
+        "mean_score": 0.99,
+        "by_category": {"unknown_category": {"mean_score": 0.99}},
+    }
+    gate = evaluate_v13_gate(unknown_only)
+    assert gate["passed"] is False
+    assert any("none of the configured floor categories" in f for f in gate["failures"])
+
+    # With explicitly empty floors, overall mean alone governs the gate.
+    gate_no_floors = evaluate_v13_gate(unknown_only, category_floors={})
+    assert gate_no_floors["passed"] is True
+
+
 def test_compare_v13_reports_blocks_category_drop_evasion():
     """A candidate that omits a baseline category (e.g. refusal) must fail closed."""
     base = _make_report(

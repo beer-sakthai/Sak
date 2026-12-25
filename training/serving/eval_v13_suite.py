@@ -165,7 +165,7 @@ def _load_resumable(out: Path, model: str, adopt_unversioned: bool) -> dict[str,
     return done
 
 
-def rescore_report(path: Path, out: Path | None = None) -> dict:
+def rescore_report(path: Path, out: Path | None = None, *, write: bool = True) -> dict:
     """Re-score the predictions stored in ``path`` with the current formula.
 
     Generation is the expensive part; scoring is not. Keeping the raw
@@ -175,6 +175,7 @@ def rescore_report(path: Path, out: Path | None = None) -> dict:
 
     The result is written beside the source, never over it: overwriting would
     destroy the graded run and drop early, and there is no way to recover it.
+    Pass ``write=False`` to return the re-scored summary without writing to disk.
     """
     report = json.loads(path.read_text(encoding="utf-8"))
     stored = report.get("results", [])
@@ -204,12 +205,15 @@ def rescore_report(path: Path, out: Path | None = None) -> dict:
     if unscored:
         summary["unscored_cases"] = unscored
 
-    target = out or path.with_name(f"{path.stem}.rescored{path.suffix}")
-    write_v13_report(summary, target)
-    print(format_v13_markdown(summary))
-    print(f"\nRe-scored {len(results)} case(s) -> {target}")
-    if unscored:
-        print(f"WARNING: {unscored} case(s) were never scored in the source run and were skipped.")
+    if write:
+        target = out or path.with_name(f"{path.stem}.rescored{path.suffix}")
+        write_v13_report(summary, target)
+        print(format_v13_markdown(summary))
+        print(f"\nRe-scored {len(results)} case(s) -> {target}")
+        if unscored:
+            print(
+                f"WARNING: {unscored} case(s) were never scored in the source run and were skipped."
+            )
     return summary
 
 
@@ -348,7 +352,10 @@ def main() -> None:
     MAX_NEW_TOKENS = args.max_new_tokens
 
     if args.rescore:
-        summary = rescore_report(args.out, args.rescore_out)
+        target = args.rescore_out or args.out.with_name(
+            f"{args.out.stem}.rescored{args.out.suffix}"
+        )
+        summary = rescore_report(args.out, target, write=False)
         gate = evaluate_v13_gate(
             summary,
             min_mean=args.min_mean,
@@ -363,10 +370,14 @@ def main() -> None:
                 target_categories=target_categories,
                 min_gain=args.min_gain,
             )
-        target = args.rescore_out or args.out.with_name(
-            f"{args.out.stem}.rescored{args.out.suffix}"
-        )
         write_v13_report(summary, target)
+        print(format_v13_markdown(summary))
+        print(f"\nRe-scored {len(summary['results'])} case(s) -> {target}")
+        if summary.get("unscored_cases"):
+            print(
+                f"WARNING: {summary['unscored_cases']} case(s) were never scored in the source run "
+                "and were skipped."
+            )
         if args.enforce_gate:
             _print_gate_failures(gate)
         if comparison is not None:
