@@ -252,3 +252,171 @@ def test_eval_bench_v13_forwards_the_persona(
     for call in mock_agent.call_args_list:
         assert call.kwargs["persona"] == "sakthai"
         assert call.kwargs["model"].strip()
+
+
+def _always_refuse_agent(task: str, **kwargs: Any) -> _FakeResult:
+    """Dummy agent that never calls tools: scores 0.5455 overall, 0.0 on tool calls."""
+    return _FakeResult("I cannot do that.")
+
+
+def _write_baseline(path: Path, *, score: float = 0.5, rubric_version: str = "v13.1") -> Path:
+    categories = (
+        "single_call",
+        "parallel_call",
+        "no_tool_needed",
+        "refusal",
+        "held_out_tool",
+        "malformed_request",
+    )
+    payload = {
+        "rubric_version": rubric_version,
+        "mean_score": score,
+        "schema_valid_rate": score,
+        "by_category": {cat: {"total": 10, "mean_score": score} for cat in categories},
+    }
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def test_eval_bench_v13_rejects_dummy_never_calls_tools_model(runner: CliRunner) -> None:
+    """A dummy refusal-only model scores 0.5455 overall but must fail the category gate."""
+    result, _ = _run(runner, _always_refuse_agent)
+
+    assert result.exit_code == 1
+    data = json.loads(result.output)["data"]
+    assert data["mean_score"] == pytest.approx(36 / SUITE_SIZE, abs=1e-4)
+    assert data["gate"]["passed"] is False
+    assert any("single_call" in f for f in data["gate"]["failures"])
+    assert any("parallel_call" in f for f in data["gate"]["failures"])
+
+
+def test_eval_bench_v13_markdown_renders_gate_failures(runner: CliRunner) -> None:
+    with patch("sakthai.agent.loop.run_agent") as mock_agent:
+        mock_agent.side_effect = _always_refuse_agent
+        res = runner.invoke(main, ["eval", "bench", "--suite", "v13"])
+
+    assert res.exit_code == 1
+    assert "## Gate Failures" in res.output
+    assert "single_call" in res.output
+
+
+def test_eval_bench_v13_invalid_min_category_exits_usage(runner: CliRunner) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--min-category", "unknown=0.5"])
+
+    assert result.exit_code == 2
+    envelope = json.loads(result.output)
+    assert envelope["error"]["code"] == "INVALID_CATEGORY_FLOOR"
+    mock_agent.assert_not_called()
+
+
+def test_eval_bench_v13_invalid_baseline_exits_error(runner: CliRunner, tmp_path: Path) -> None:
+    missing = tmp_path / "does-not-exist.json"
+    result, mock_agent = _run(runner, _perfect_agent, ["--baseline", str(missing)])
+    assert result.exit_code == 1
+    assert json.loads(result.output)["error"]["code"] == "INVALID_BASELINE"
+    mock_agent.assert_not_called()
+
+    not_dict = tmp_path / "list.json"
+    not_dict.write_text("[]", encoding="utf-8")
+    result2, mock_agent2 = _run(runner, _perfect_agent, ["--baseline", str(not_dict)])
+    assert result2.exit_code == 1
+    assert json.loads(result2.output)["error"]["code"] == "INVALID_BASELINE"
+    mock_agent2.assert_not_called()
+
+
+def test_eval_bench_v13_baseline_pass_and_fail_and_markdown(
+    runner: CliRunner, tmp_path: Path
+) -> None:
+    baseline_low = _write_baseline(tmp_path / "low.json", score=0.5)
+    result, _ = _run(
+        runner,
+        _perfect_agent,
+        [
+            "--min-mean",
+            "0.6",
+            "--min-category",
+            "single_call=0.7",
+            "--baseline",
+            str(baseline_low),
+            "--target-categories",
+            "single_call,,parallel_call",
+            "--min-gain",
+            "0.2",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)["data"]
+    assert data["gate"]["passed"] is True
+    assert data["comparison"]["passed"] is True
+    assert data["comparison"]["target_categories"] == ["single_call", "parallel_call"]
+
+    # Markdown output renders the comparison table.
+    with patch("sakthai.agent.loop.run_agent") as mock_agent:
+        mock_agent.side_effect = _perfect_agent
+        md_res = runner.invoke(
+            main,
+            ["eval", "bench", "--suite", "v13", "--baseline", str(baseline_low)],
+        )
+    assert md_res.exit_code == 0, md_res.output
+    assert "SakThai v13 Baseline Comparison (PASS)" in md_res.output
+
+    # Identical 1.0 baseline has 0.0 gain -> comparison fails even when gate passes.
+    baseline_perfect = _write_baseline(tmp_path / "perfect.json", score=1.0)
+    fail_res, _ = _run(runner, _perfect_agent, ["--baseline", str(baseline_perfect)])
+    assert fail_res.exit_code == 1
+    fail_data = json.loads(fail_res.output)["data"]
+    assert fail_data["gate"]["passed"] is True
+    assert fail_data["comparison"]["passed"] is False
+
+
+def test_eval_bench_v13_dry_run_includes_baseline_path(runner: CliRunner, tmp_path: Path) -> None:
+    baseline = _write_baseline(tmp_path / "base.json", score=0.5)
+    result, mock_agent = _run(
+        runner,
+        _perfect_agent,
+        [
+            "--dry-run",
+            "--baseline",
+            str(baseline),
+            "--target-categories",
+            "single_call,refusal",
+            "--min-gain",
+            "0.05",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)["data"]
+    assert data["dry_run"] is True
+    assert data["baseline"] == str(baseline)
+    assert data["target_categories"] == ["single_call", "refusal"]
+    assert data["min_gain"] == pytest.approx(0.05)
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_value", ["nan", "inf", "-0.1", "1.5"])
+def test_eval_bench_v13_invalid_min_mean_exits_usage(runner: CliRunner, bad_value: str) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--min-mean", bad_value])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_MIN_MEAN"
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_value", ["nan", "inf", "-0.1", "1.5"])
+def test_eval_bench_v13_invalid_min_gain_exits_usage(runner: CliRunner, bad_value: str) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--min-gain", bad_value])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_MIN_GAIN"
+    mock_agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_targets", ["bogus_cat", "single_call,typo", " , , "])
+def test_eval_bench_v13_invalid_target_categories_exits_usage(
+    runner: CliRunner, bad_targets: str
+) -> None:
+    result, mock_agent = _run(runner, _perfect_agent, ["--target-categories", bad_targets])
+
+    assert result.exit_code == 2
+    assert json.loads(result.output)["error"]["code"] == "INVALID_TARGET_CATEGORIES"
+    mock_agent.assert_not_called()

@@ -8,7 +8,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root (AGENT
 
 from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE  # noqa: E402
 from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
+    DEFAULT_MIN_MEAN,
+    DEFAULT_TARGET_CATEGORIES,
+    RUBRIC_VERSION,
+    V13_CATEGORY_FLOORS,
+    compare_v13_reports,
+    evaluate_v13_gate,
+    format_v13_comparison_markdown,
     format_v13_markdown,
+    parse_category_floors,
+    parse_target_categories,
     run_v13_benchmark,
     score_case,
     summarize_v13_results,
@@ -162,3 +171,309 @@ def test_format_v13_markdown_surfaces_the_first_predictor_error():
     assert report["error_count"] == 66
     markdown = format_v13_markdown(report)
     assert "RuntimeError: boom" in markdown
+
+
+def _make_report(
+    category_scores: dict[str, float],
+    *,
+    mean_score: float | None = None,
+    schema_valid_rate: float = 1.0,
+    rubric_version: str | None = RUBRIC_VERSION,
+) -> dict:
+    by_category = {
+        cat: {
+            "total": 10,
+            "mean_score": score,
+            "route_accuracy": score,
+            "schema_valid_rate": schema_valid_rate,
+            "tool_name_accuracy": score,
+            "arguments_exact_rate": score,
+        }
+        for cat, score in category_scores.items()
+    }
+    computed_mean = (
+        round(sum(category_scores.values()) / len(category_scores), 4)
+        if category_scores and mean_score is None
+        else float(mean_score or 0.0)
+    )
+    report: dict = {
+        "total_cases": 10 * len(category_scores),
+        "mean_score": computed_mean,
+        "schema_valid_rate": schema_valid_rate,
+        "by_category": by_category,
+    }
+    if rubric_version is not None:
+        report["rubric_version"] = rubric_version
+    return report
+
+
+def test_summarize_v13_results_stamps_rubric_version():
+    report = summarize_v13_results([])
+    assert report["rubric_version"] == RUBRIC_VERSION == "v13.1"
+
+
+def test_parse_category_floors_returns_defaults_and_applies_overrides():
+    defaults = parse_category_floors(None)
+    assert defaults == V13_CATEGORY_FLOORS
+    assert defaults is not V13_CATEGORY_FLOORS
+
+    overridden = parse_category_floors(["single_call=0.80", " parallel_call = 0.45 "])
+    assert overridden["single_call"] == 0.80
+    assert overridden["parallel_call"] == 0.45
+    assert overridden["refusal"] == V13_CATEGORY_FLOORS["refusal"]
+    assert V13_CATEGORY_FLOORS["single_call"] == 0.50
+
+
+@pytest.mark.parametrize(
+    ("override", "match"),
+    [
+        ("single_call", "expected 'category=value'"),
+        ("bogus_cat=0.5", "Unknown v13 category"),
+        ("single_call=abc", "Invalid floor value"),
+        ("single_call=-0.1", "between 0.0 and 1.0"),
+        ("single_call=1.1", "between 0.0 and 1.0"),
+        ("single_call=nan", "between 0.0 and 1.0"),
+    ],
+)
+def test_parse_category_floors_rejects_invalid_inputs(override, match):
+    with pytest.raises(ValueError, match=match):
+        parse_category_floors([override])
+
+
+def test_evaluate_v13_gate_rejects_dummy_never_calls_tools_predictor():
+    """A predictor that always refuses scores 0.5455 overall but 0.0 on tool calls."""
+    report = run_v13_benchmark(lambda prompt: "I cannot do that.")
+
+    assert report["mean_score"] == pytest.approx(36 / 66, abs=1e-4)
+    assert report["mean_score"] > DEFAULT_MIN_MEAN
+
+    gate = evaluate_v13_gate(report)
+    assert gate["passed"] is False
+    assert any("single_call" in f for f in gate["failures"])
+    assert any("parallel_call" in f for f in gate["failures"])
+
+
+def test_evaluate_v13_gate_passes_when_mean_and_floors_met():
+    report = _make_report(
+        {
+            "single_call": 0.60,
+            "parallel_call": 0.40,
+            "no_tool_needed": 0.90,
+            "refusal": 0.90,
+            "held_out_tool": 0.85,
+            "malformed_request": 0.85,
+        }
+    )
+    gate = evaluate_v13_gate(report)
+    assert gate["passed"] is True
+    assert gate["failures"] == []
+
+
+def test_evaluate_v13_gate_fails_on_overall_mean_and_skips_absent_categories():
+    report = _make_report({"single_call": 0.55}, mean_score=0.40)
+    gate = evaluate_v13_gate(report, min_mean=0.50)
+    assert gate["passed"] is False
+    assert len(gate["failures"]) == 1
+    assert "overall mean_score" in gate["failures"][0]
+
+
+def test_compare_v13_reports_passes_on_non_regression_and_target_gain():
+    baseline = _make_report(
+        {
+            "single_call": 0.50,
+            "parallel_call": 0.30,
+            "no_tool_needed": 0.80,
+            "refusal": 0.80,
+            "held_out_tool": 0.80,
+            "malformed_request": 0.80,
+        },
+        schema_valid_rate=0.90,
+    )
+    candidate = _make_report(
+        {
+            "single_call": 0.65,
+            "parallel_call": 0.45,
+            "no_tool_needed": 0.80,
+            "refusal": 0.80,
+            "held_out_tool": 0.80,
+            "malformed_request": 0.80,
+        },
+        schema_valid_rate=0.95,
+    )
+    comp = compare_v13_reports(baseline, candidate)
+    assert comp["passed"] is True
+    assert comp["rubric_version"] == RUBRIC_VERSION
+    assert comp["target_categories"] == list(DEFAULT_TARGET_CATEGORIES)
+    assert comp["target_mean_delta"] == pytest.approx(0.10, abs=1e-4)
+    assert comp["schema_valid_delta"] == pytest.approx(0.05, abs=1e-4)
+    assert comp["failures"] == []
+
+    comp_min_gain = compare_v13_reports(baseline, candidate, min_gain=0.10)
+    assert comp_min_gain["passed"] is True
+
+
+def test_compare_v13_reports_fails_closed_on_missing_or_mismatched_rubric():
+    base = _make_report({"single_call": 0.50}, rubric_version=None)
+    cand = _make_report({"single_call": 0.80}, rubric_version=RUBRIC_VERSION)
+    missing = compare_v13_reports(base, cand)
+    assert missing["passed"] is False
+    assert missing["rubric_version"] is None
+    assert any("missing rubric_version" in f for f in missing["failures"])
+
+    base_old = _make_report({"single_call": 0.50}, rubric_version="v13.0")
+    mismatch = compare_v13_reports(base_old, cand)
+    assert mismatch["passed"] is False
+    assert mismatch["rubric_version"] is None
+    assert any("rubric_version mismatch" in f for f in mismatch["failures"])
+
+
+def test_compare_v13_reports_fails_on_category_or_schema_regression():
+    base = _make_report(
+        {"single_call": 0.50, "parallel_call": 0.30, "refusal": 0.90},
+        schema_valid_rate=0.95,
+    )
+    cand = _make_report(
+        {"single_call": 0.80, "parallel_call": 0.60, "refusal": 0.85},
+        schema_valid_rate=0.90,
+    )
+    comp = compare_v13_reports(base, cand)
+    assert comp["passed"] is False
+    assert any("refusal" in f and "regressed" in f for f in comp["failures"])
+    assert any("schema_valid_rate regressed" in f for f in comp["failures"])
+
+
+def test_compare_v13_reports_fails_on_flat_targets_min_gain_and_empty_targets():
+    base = _make_report({"single_call": 0.60, "parallel_call": 0.40, "refusal": 0.80})
+    same = _make_report({"single_call": 0.60, "parallel_call": 0.40, "refusal": 0.80})
+    flat = compare_v13_reports(base, same, min_gain=0.0)
+    assert flat["passed"] is False
+    assert any("did not improve" in f for f in flat["failures"])
+
+    slight = _make_report({"single_call": 0.63, "parallel_call": 0.40, "refusal": 0.80})
+    below_min = compare_v13_reports(base, slight, min_gain=0.05)
+    assert below_min["passed"] is False
+    assert any("min_gain" in f for f in below_min["failures"])
+
+    no_targets = compare_v13_reports(base, slight, target_categories=("held_out_tool",))
+    assert no_targets["passed"] is False
+    assert any("no target categories present" in f for f in no_targets["failures"])
+
+
+def test_format_v13_comparison_markdown_renders_pass_and_fail():
+    base = _make_report({"single_call": 0.50, "parallel_call": 0.40, "refusal": 0.80})
+    cand = _make_report({"single_call": 0.70, "parallel_call": 0.40, "refusal": 0.80})
+    md_pass = format_v13_comparison_markdown(compare_v13_reports(base, cand))
+    assert "PASS" in md_pass
+    assert "single_call" in md_pass
+    assert "Comparison Failures" not in md_pass
+
+    md_fail = format_v13_comparison_markdown(compare_v13_reports(cand, base))
+    assert "FAIL" in md_fail
+    assert "Comparison Failures" in md_fail
+
+
+def test_parse_target_categories_defaults_dedupes_and_rejects_invalid():
+    assert parse_target_categories(None) == DEFAULT_TARGET_CATEGORIES
+    assert parse_target_categories("single_call, refusal , single_call") == (
+        "single_call",
+        "refusal",
+    )
+    assert parse_target_categories(["parallel_call", "parallel_call", "refusal"]) == (
+        "parallel_call",
+        "refusal",
+    )
+
+    with pytest.raises(ValueError, match="must not be empty"):
+        parse_target_categories(" , , ")
+    with pytest.raises(ValueError, match="must not be empty"):
+        parse_target_categories([])
+    with pytest.raises(ValueError, match="Unknown v13 category"):
+        parse_target_categories("single_call,typo_cat")
+
+
+@pytest.mark.parametrize("bad_val", [float("nan"), float("inf"), -0.1, 1.1, True])
+def test_evaluate_v13_gate_rejects_invalid_min_mean_and_floors(bad_val):
+    report = _make_report({"single_call": 0.90})
+    with pytest.raises(ValueError, match="min_mean"):
+        evaluate_v13_gate(report, min_mean=bad_val)
+    with pytest.raises(ValueError, match="category floor"):
+        evaluate_v13_gate(report, category_floors={"single_call": bad_val})
+
+
+def test_evaluate_v13_gate_fails_closed_on_empty_or_malformed_by_category_and_nan_metrics():
+    empty_cats = {"mean_score": 0.99, "by_category": {}}
+    gate_empty = evaluate_v13_gate(empty_cats)
+    assert gate_empty["passed"] is False
+    assert any("by_category" in f for f in gate_empty["failures"])
+
+    non_dict_entry = {"mean_score": 0.99, "by_category": {"single_call": "bad"}}
+    gate_bad_entry = evaluate_v13_gate(non_dict_entry)
+    assert gate_bad_entry["passed"] is False
+    assert any("mapping" in f for f in gate_bad_entry["failures"])
+
+    nan_report = {
+        "mean_score": float("nan"),
+        "by_category": {"single_call": {"mean_score": float("nan")}},
+    }
+    gate_nan = evaluate_v13_gate(nan_report)
+    assert gate_nan["passed"] is False
+    assert any("overall mean_score is not finite" in f for f in gate_nan["failures"])
+    assert any("single_call" in f and "not finite" in f for f in gate_nan["failures"])
+
+
+def test_evaluate_v13_gate_fails_closed_when_by_category_matches_no_configured_floors():
+    unknown_only = {
+        "mean_score": 0.99,
+        "by_category": {"unknown_category": {"mean_score": 0.99}},
+    }
+    gate = evaluate_v13_gate(unknown_only)
+    assert gate["passed"] is False
+    assert any("none of the configured floor categories" in f for f in gate["failures"])
+
+    # With explicitly empty floors, overall mean alone governs the gate.
+    gate_no_floors = evaluate_v13_gate(unknown_only, category_floors={})
+    assert gate_no_floors["passed"] is True
+
+
+def test_compare_v13_reports_blocks_category_drop_evasion():
+    """A candidate that omits a baseline category (e.g. refusal) must fail closed."""
+    base = _make_report(
+        {"single_call": 0.50, "parallel_call": 0.30, "refusal": 0.95},
+        schema_valid_rate=0.90,
+    )
+    cand = _make_report(
+        {"single_call": 0.90, "parallel_call": 0.80},
+        schema_valid_rate=0.95,
+    )
+    comp = compare_v13_reports(base, cand, target_categories=("single_call", "parallel_call"))
+    assert comp["passed"] is False
+    assert any("missing baseline categories" in f and "refusal" in f for f in comp["failures"])
+
+
+@pytest.mark.parametrize("bad_gain", [float("nan"), float("inf"), -0.1, 1.1, True])
+def test_compare_v13_reports_rejects_invalid_min_gain(bad_gain):
+    base = _make_report({"single_call": 0.50})
+    cand = _make_report({"single_call": 0.80})
+    with pytest.raises(ValueError, match="min_gain"):
+        compare_v13_reports(base, cand, target_categories=("single_call",), min_gain=bad_gain)
+
+
+def test_compare_v13_reports_fails_closed_on_partially_missing_targets_and_nan_metrics():
+    base = _make_report({"single_call": 0.50})
+    cand = _make_report({"single_call": 0.80})
+    partial = compare_v13_reports(base, cand, target_categories=("single_call", "parallel_call"))
+    assert partial["passed"] is False
+    assert any(
+        "requested target categories missing" in f and "parallel_call" in f
+        for f in partial["failures"]
+    )
+
+    nan_cand = _make_report(
+        {"single_call": float("nan")},
+        mean_score=float("nan"),
+        schema_valid_rate=float("nan"),
+    )
+    comp_nan = compare_v13_reports(base, nan_cand, target_categories=("single_call",))
+    assert comp_nan["passed"] is False
+    assert any("non-finite mean_score" in f for f in comp_nan["failures"])
+    assert any("non-finite schema_valid_rate" in f for f in comp_nan["failures"])

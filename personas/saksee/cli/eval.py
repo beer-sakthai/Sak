@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import subprocess  # nosec B404
 import sys
@@ -779,7 +780,17 @@ def _bench_prediction(result: Any) -> str:
     return "\n".join([*blocks, text])
 
 
-def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = False) -> None:
+def _eval_bench_v13(
+    persona: str | None,
+    out: OutputContext,
+    dry_run: bool = False,
+    *,
+    min_mean: float = 0.50,
+    min_category: tuple[str, ...] = (),
+    baseline: Path | None = None,
+    target_categories: str | None = None,
+    min_gain: float = 0.0,
+) -> None:
     """Run the v13 tool-calling suite against the configured provider.
 
     The suite grades four axes — schema validity, tool-name match, argument
@@ -794,11 +805,58 @@ def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = Fal
     """
     from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE
     from evaluation_tasks.sakthai_eval.run_v13_benchmark import (
+        compare_v13_reports,
+        evaluate_v13_gate,
+        format_v13_comparison_markdown,
         format_v13_markdown,
+        parse_category_floors,
+        parse_target_categories,
         run_v13_benchmark,
     )
 
     from ..agent.loop import DEFAULT_MODEL, run_agent
+
+    if not math.isfinite(min_mean) or not (0.0 <= min_mean <= 1.0):
+        out.error(
+            f"--min-mean must be finite and between 0.0 and 1.0, got {min_mean!r}.",
+            code="INVALID_MIN_MEAN",
+            exit_code=EXIT_USAGE,
+        )
+
+    if not math.isfinite(min_gain) or not (0.0 <= min_gain <= 1.0):
+        out.error(
+            f"--min-gain must be finite and between 0.0 and 1.0, got {min_gain!r}.",
+            code="INVALID_MIN_GAIN",
+            exit_code=EXIT_USAGE,
+        )
+
+    try:
+        category_floors = parse_category_floors(min_category)
+    except ValueError as exc:
+        out.error(str(exc), code="INVALID_CATEGORY_FLOOR", exit_code=EXIT_USAGE)
+
+    try:
+        targets = parse_target_categories(target_categories)
+    except ValueError as exc:
+        out.error(str(exc), code="INVALID_TARGET_CATEGORIES", exit_code=EXIT_USAGE)
+
+    baseline_report: dict[str, Any] | None = None
+    if baseline is not None:
+        try:
+            loaded_baseline = json.loads(baseline.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            out.error(
+                f"Could not read baseline report {baseline}: {exc}",
+                code="INVALID_BASELINE",
+                exit_code=EXIT_ERROR,
+            )
+        if not isinstance(loaded_baseline, dict):
+            out.error(
+                f"Baseline report {baseline} must be a JSON object.",
+                code="INVALID_BASELINE",
+                exit_code=EXIT_ERROR,
+            )
+        baseline_report = loaded_baseline
 
     provider_name, model_name = _resolve_bench_model(persona)
     # `run_agent` requires a real model string: `None` raises inside the
@@ -816,6 +874,11 @@ def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = Fal
                 "provider": provider_name,
                 "model": model_name,
                 "total_cases": len(TOOL_CALL_V13_SUITE),
+                "min_mean": min_mean,
+                "category_floors": category_floors,
+                "baseline": str(baseline) if baseline is not None else None,
+                "target_categories": list(targets),
+                "min_gain": min_gain,
             }
         )
         return
@@ -851,10 +914,34 @@ def _eval_bench_v13(persona: str | None, out: OutputContext, dry_run: bool = Fal
     report["provider"] = provider_name
     report["model"] = model_name
 
-    exit_code = EXIT_OK if report["mean_score"] >= 0.5 else EXIT_ERROR
+    gate = evaluate_v13_gate(report, min_mean=min_mean, category_floors=category_floors)
+    report["gate"] = gate
+
+    comparison: dict[str, Any] | None = None
+    if baseline_report is not None:
+        comparison = compare_v13_reports(
+            baseline_report,
+            report,
+            target_categories=targets,
+            min_gain=min_gain,
+        )
+        report["comparison"] = comparison
+
+    passed = bool(gate["passed"]) and (comparison is None or bool(comparison["passed"]))
+    exit_code = EXIT_OK if passed else EXIT_ERROR
+
+    def _render() -> None:
+        click.echo(format_v13_markdown(report))
+        if not gate["passed"]:
+            click.echo("\n## Gate Failures")
+            for failure in gate["failures"]:
+                click.echo(f"- {failure}")
+        if comparison is not None:
+            click.echo("\n" + format_v13_comparison_markdown(comparison))
+
     out.emit(
         report,
-        text_fn=lambda: click.echo(format_v13_markdown(report)),
+        text_fn=_render,
         exit_code=exit_code,
     )
 
@@ -891,6 +978,36 @@ def _resolve_bench_model(persona: str | None) -> tuple[str, str]:
 )
 @click.option("--dry-run", is_flag=True, help="Print benchmark command without executing.")
 @click.option("--legacy", is_flag=True, help="Run legacy benchmark via scripts/eval/run_bench.py.")
+@click.option(
+    "--min-mean",
+    type=float,
+    default=0.50,
+    show_default=True,
+    help="Minimum overall mean score required by the v13 benchmark gate.",
+)
+@click.option(
+    "--min-category",
+    multiple=True,
+    help="Override per-category floor for v13 (category=value, repeatable).",
+)
+@click.option(
+    "--baseline",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Path to a baseline v13 JSON report to compare against.",
+)
+@click.option(
+    "--target-categories",
+    default=None,
+    help="Comma-separated target categories that must improve over --baseline.",
+)
+@click.option(
+    "--min-gain",
+    type=float,
+    default=0.0,
+    show_default=True,
+    help="Minimum mean delta required across target categories over --baseline.",
+)
 @click.argument("extra_args", nargs=-1, type=click.UNPROCESSED)
 @output_options
 def eval_bench(
@@ -898,6 +1015,11 @@ def eval_bench(
     persona: str | None,
     dry_run: bool,
     legacy: bool,
+    min_mean: float,
+    min_category: tuple[str, ...],
+    baseline: Path | None,
+    target_categories: str | None,
+    min_gain: float,
     extra_args: tuple[str, ...],
     out: OutputContext,
 ) -> None:
@@ -906,7 +1028,16 @@ def eval_bench(
     # first made `--suite v13 --dry-run` shell out to scripts/eval/run_bench.py,
     # which is a different benchmark entirely.
     if suite and suite.strip().lower() in {"v13", "sakthai-v13", "tool-call-v13"}:
-        _eval_bench_v13(persona=persona, out=out, dry_run=dry_run)
+        _eval_bench_v13(
+            persona=persona,
+            out=out,
+            dry_run=dry_run,
+            min_mean=min_mean,
+            min_category=min_category,
+            baseline=baseline,
+            target_categories=target_categories,
+            min_gain=min_gain,
+        )
         return
 
     if legacy or dry_run or extra_args:

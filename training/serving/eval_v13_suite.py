@@ -31,6 +31,7 @@ Knobs via env:
 
 import argparse
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -41,7 +42,14 @@ if str(_REPO_ROOT) not in sys.path:
 
 from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE  # noqa: E402
 from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
+    DEFAULT_MIN_MEAN,
+    RUBRIC_VERSION,
+    compare_v13_reports,
+    evaluate_v13_gate,
+    format_v13_comparison_markdown,
     format_v13_markdown,
+    parse_category_floors,
+    parse_target_categories,
     score_case,
     summarize_v13_results,
     write_v13_report,
@@ -57,10 +65,6 @@ PINNED_MODEL = "Nanthasit/sakthai-context-0.5b-merged-v3"
 PINNED_REVISION = "1286ace5627094471c93be29ab7053be9580643a"
 DEFAULT_MODEL = os.environ.get("MODEL", PINNED_MODEL)
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "192"))
-#: Scoring formula version. Bump it whenever `score_case` can return a
-#: different number for the same prediction; a checkpoint written under another
-#: version must not be resumed, or one report mixes two rubrics.
-RUBRIC_VERSION = "v13.1"
 #: CPU weight dtype. ``float32`` is the default because it is the most
 #: portable; a 0.5B model in fp32 needs ~2 GB, which a small host may not have,
 #: so ``DTYPE=float16`` halves the footprint at some CPU speed cost.
@@ -161,7 +165,7 @@ def _load_resumable(out: Path, model: str, adopt_unversioned: bool) -> dict[str,
     return done
 
 
-def rescore_report(path: Path, out: Path | None = None) -> dict:
+def rescore_report(path: Path, out: Path | None = None, *, write: bool = True) -> dict:
     """Re-score the predictions stored in ``path`` with the current formula.
 
     Generation is the expensive part; scoring is not. Keeping the raw
@@ -171,6 +175,7 @@ def rescore_report(path: Path, out: Path | None = None) -> dict:
 
     The result is written beside the source, never over it: overwriting would
     destroy the graded run and drop early, and there is no way to recover it.
+    Pass ``write=False`` to return the re-scored summary without writing to disk.
     """
     report = json.loads(path.read_text(encoding="utf-8"))
     stored = report.get("results", [])
@@ -200,13 +205,54 @@ def rescore_report(path: Path, out: Path | None = None) -> dict:
     if unscored:
         summary["unscored_cases"] = unscored
 
-    target = out or path.with_name(f"{path.stem}.rescored{path.suffix}")
-    write_v13_report(summary, target)
-    print(format_v13_markdown(summary))
-    print(f"\nRe-scored {len(results)} case(s) -> {target}")
-    if unscored:
-        print(f"WARNING: {unscored} case(s) were never scored in the source run and were skipped.")
+    if write:
+        target = out or path.with_name(f"{path.stem}.rescored{path.suffix}")
+        write_v13_report(summary, target)
+        print(format_v13_markdown(summary))
+        print(f"\nRe-scored {len(results)} case(s) -> {target}")
+        if unscored:
+            print(
+                f"WARNING: {unscored} case(s) were never scored in the source run and were skipped."
+            )
     return summary
+
+
+def _parse_target_categories(raw: str | None) -> tuple[str, ...]:
+    return parse_target_categories(raw)
+
+
+def _load_baseline(baseline_path: Path) -> dict:
+    try:
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Could not read baseline report {baseline_path}: {exc}") from exc
+    if not isinstance(baseline, dict):
+        raise SystemExit(f"Baseline report {baseline_path} must be a JSON object.")
+    return baseline
+
+
+def _evaluate_baseline(
+    baseline: dict,
+    candidate: dict,
+    *,
+    target_categories: tuple[str, ...],
+    min_gain: float,
+) -> dict:
+    comparison = compare_v13_reports(
+        baseline,
+        candidate,
+        target_categories=target_categories,
+        min_gain=min_gain,
+    )
+    candidate["comparison"] = comparison
+    return comparison
+
+
+def _print_gate_failures(gate: dict) -> None:
+    if not gate.get("passed"):
+        print("\n## Gate Failures")
+        for failure in gate.get("failures", []):
+            print(f"- {failure}")
 
 
 def main() -> None:
@@ -251,12 +297,95 @@ def main() -> None:
             "rubrics were versioned."
         ),
     )
+    parser.add_argument(
+        "--min-mean",
+        type=float,
+        default=DEFAULT_MIN_MEAN,
+        help=f"Minimum overall mean score for the v13 gate (default: {DEFAULT_MIN_MEAN}).",
+    )
+    parser.add_argument(
+        "--min-category",
+        action="append",
+        default=None,
+        help="Override per-category floor for v13 (category=value, repeatable).",
+    )
+    parser.add_argument(
+        "--enforce-gate",
+        action="store_true",
+        help="Exit non-zero if the anti-gaming v13 gate fails.",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Path to a baseline v13 JSON report to compare against for checkpoint promotion.",
+    )
+    parser.add_argument(
+        "--target-categories",
+        default=None,
+        help="Comma-separated target categories that must improve over --baseline.",
+    )
+    parser.add_argument(
+        "--min-gain",
+        type=float,
+        default=0.0,
+        help="Minimum mean delta required across target categories (default: 0.0).",
+    )
     args = parser.parse_args()
+
+    # Fail fast on invalid CLI thresholds, categories, or unreadable baseline
+    # BEFORE touching --rescore output or loading a model.
+    if not math.isfinite(args.min_mean) or not (0.0 <= args.min_mean <= 1.0):
+        parser.error(f"--min-mean must be finite and between 0.0 and 1.0, got {args.min_mean!r}.")
+    if not math.isfinite(args.min_gain) or not (0.0 <= args.min_gain <= 1.0):
+        parser.error(f"--min-gain must be finite and between 0.0 and 1.0, got {args.min_gain!r}.")
+    try:
+        category_floors = parse_category_floors(args.min_category)
+        target_categories = _parse_target_categories(args.target_categories)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    baseline_report: dict | None = (
+        _load_baseline(args.baseline) if args.baseline is not None else None
+    )
 
     MAX_NEW_TOKENS = args.max_new_tokens
 
     if args.rescore:
-        rescore_report(args.out, args.rescore_out)
+        target = args.rescore_out or args.out.with_name(
+            f"{args.out.stem}.rescored{args.out.suffix}"
+        )
+        summary = rescore_report(args.out, target, write=False)
+        gate = evaluate_v13_gate(
+            summary,
+            min_mean=args.min_mean,
+            category_floors=category_floors,
+        )
+        summary["gate"] = gate
+        comparison: dict | None = None
+        if baseline_report is not None:
+            comparison = _evaluate_baseline(
+                baseline_report,
+                summary,
+                target_categories=target_categories,
+                min_gain=args.min_gain,
+            )
+        write_v13_report(summary, target)
+        print(format_v13_markdown(summary))
+        print(f"\nRe-scored {len(summary['results'])} case(s) -> {target}")
+        if summary.get("unscored_cases"):
+            print(
+                f"WARNING: {summary['unscored_cases']} case(s) were never scored in the source run "
+                "and were skipped."
+            )
+        if args.enforce_gate:
+            _print_gate_failures(gate)
+        if comparison is not None:
+            print("\n" + format_v13_comparison_markdown(comparison))
+        if (args.enforce_gate and not gate["passed"]) or (
+            comparison is not None and not comparison["passed"]
+        ):
+            raise SystemExit(1)
         return
 
     revision = args.revision or (PINNED_REVISION if args.model == PINNED_MODEL else None)
@@ -324,10 +453,33 @@ def main() -> None:
     report["model"] = args.model
     report["rubric_version"] = RUBRIC_VERSION
     report["partial"] = False
+    gate = evaluate_v13_gate(
+        report,
+        min_mean=args.min_mean,
+        category_floors=category_floors,
+    )
+    report["gate"] = gate
+
+    comparison = None
+    if baseline_report is not None:
+        comparison = _evaluate_baseline(
+            baseline_report,
+            report,
+            target_categories=target_categories,
+            min_gain=args.min_gain,
+        )
 
     write_v13_report(report, args.out)
     print(format_v13_markdown(report))
+    if args.enforce_gate:
+        _print_gate_failures(gate)
+    if comparison is not None:
+        print("\n" + format_v13_comparison_markdown(comparison))
     print(f"\nReport written: {args.out}")
+    if (args.enforce_gate and not gate["passed"]) or (
+        comparison is not None and not comparison["passed"]
+    ):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
