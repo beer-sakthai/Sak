@@ -221,6 +221,24 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
                         },
                     }
                 )
+            except ValueError as err:
+                # Safe, actionable client error (e.g. unknown tool name): tell
+                # the caller what to fix without logging an internal failure.
+                return JSONResponse(
+                    content={
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": f"Error executing tool '{tool_name}': {err}",
+                                }
+                            ],
+                            "isError": True,
+                        },
+                    }
+                )
             except Exception:
                 logger.exception("Error executing MCP tool")
                 return JSONResponse(

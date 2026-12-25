@@ -149,6 +149,8 @@ def test_mcp_tools_call_unknown(
     data = resp.json()
     assert data["id"] == 105
     assert data["result"]["isError"] is True
+    assert "unknown_tool" in data["result"]["content"][0]["text"]
+    assert "not recognized" in data["result"]["content"][0]["text"]
 
 
 def test_mcp_unknown_method(test_client: TestClient, valid_auth_headers: dict[str, str]) -> None:
