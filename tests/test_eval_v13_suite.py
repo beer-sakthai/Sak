@@ -532,3 +532,182 @@ def test_resolve_dtype_prefers_bfloat16_and_device_map_on_cuda(runner, monkeypat
         cuda=types.SimpleNamespace(is_available=lambda: True),
     )
     assert runner._resolve_dtype(torch) == ("bfloat16", True)
+
+
+def _write_single_case_report(path, prediction, *, rubric_version="v13.1"):
+    case = TOOL_CALL_V13_SUITE[0]
+    row = {
+        "category": case.get("category", "unknown"),
+        "prompt": str(case["prompt"]),
+        "expected": case.get("expected"),
+        "prediction": prediction,
+        "error": None,
+        "score": 0.0,
+    }
+    report = {
+        "model": "test-model",
+        "rubric_version": rubric_version,
+        "results": [row],
+    }
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return path
+
+
+def test_rescore_with_baseline_passes_when_candidate_improves(
+    runner, tmp_path, monkeypatch, capsys
+):
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "model": "base-model",
+                "rubric_version": runner.RUBRIC_VERSION,
+                "mean_score": 0.2,
+                "schema_valid_rate": 0.5,
+                "by_category": {
+                    TOOL_CALL_V13_SUITE[0]["category"]: {"total": 1, "mean_score": 0.2}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+        rubric_version=runner.RUBRIC_VERSION,
+    )
+    rescored_out = tmp_path / "rescored.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(cand_path),
+            "--rescore-out",
+            str(rescored_out),
+            "--baseline",
+            str(baseline_path),
+            "--target-categories",
+            TOOL_CALL_V13_SUITE[0]["category"],
+            "--min-gain",
+            "0.1",
+        ],
+    )
+    runner.main()
+
+    out_text = capsys.readouterr().out
+    assert "SakThai v13 Baseline Comparison (PASS)" in out_text
+    saved = json.loads(rescored_out.read_text(encoding="utf-8"))
+    assert saved["comparison"]["passed"] is True
+
+
+def test_rescore_with_baseline_exits_nonzero_on_regression(runner, tmp_path, monkeypatch, capsys):
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "model": "base-model",
+                "rubric_version": runner.RUBRIC_VERSION,
+                "mean_score": 1.0,
+                "schema_valid_rate": 1.0,
+                "by_category": {
+                    TOOL_CALL_V13_SUITE[0]["category"]: {"total": 1, "mean_score": 1.0}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        "wrong answer",
+        rubric_version=runner.RUBRIC_VERSION,
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--rescore",
+            "--out",
+            str(cand_path),
+            "--baseline",
+            str(baseline_path),
+        ],
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+
+    assert excinfo.value.code == 1
+    out_text = capsys.readouterr().out
+    assert "SakThai v13 Baseline Comparison (FAIL)" in out_text
+
+
+def test_normal_run_with_baseline_exits_nonzero_when_comparison_fails(
+    runner, tmp_path, fake_ml_stack, monkeypatch, capsys
+):
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "model": "base-model",
+                "rubric_version": runner.RUBRIC_VERSION,
+                "mean_score": 1.0,
+                "schema_valid_rate": 1.0,
+                "by_category": {
+                    TOOL_CALL_V13_SUITE[0]["category"]: {"total": 1, "mean_score": 1.0}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--out",
+            str(out),
+            "--limit",
+            "1",
+            "--baseline",
+            str(baseline_path),
+        ],
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        runner.main()
+
+    assert excinfo.value.code == 1
+    out_text = capsys.readouterr().out
+    assert "SakThai v13 Baseline Comparison (FAIL)" in out_text
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["comparison"]["passed"] is False
+
+
+def test_baseline_rejects_unreadable_or_non_object_file(runner, tmp_path, monkeypatch):
+    cand_path = _write_single_case_report(
+        tmp_path / "candidate.json",
+        _call_text("get_weather", {"location": "Bangkok"}),
+    )
+    missing = tmp_path / "missing.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["eval_v13_suite.py", "--rescore", "--out", str(cand_path), "--baseline", str(missing)],
+    )
+    with pytest.raises(SystemExit, match="Could not read baseline report"):
+        runner.main()
+
+    not_obj = tmp_path / "list.json"
+    not_obj.write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["eval_v13_suite.py", "--rescore", "--out", str(cand_path), "--baseline", str(not_obj)],
+    )
+    with pytest.raises(SystemExit, match="must be a JSON object"):
+        runner.main()
