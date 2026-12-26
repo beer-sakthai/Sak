@@ -30,7 +30,7 @@ from typing import Any
 from .. import config
 from ..agent.tools import Tool
 from ..memory.store import MemoryStore
-from ..netsafe import DEFAULT_MAX_BYTES, assert_public_http_url
+from ..netsafe import DEFAULT_MAX_BYTES, _ValidatingRedirectHandler, assert_public_http_url
 from . import protocol
 
 logger = logging.getLogger(__name__)
@@ -927,10 +927,9 @@ class RemoteMCPClient:
 
         if not self.url.startswith(("http://", "https://")):
             raise MCPClientError(f"{self.name}: URL must start with http:// or https://")
+        allow_private = _allow_private_remote_mcp(self._allow_private)
         try:
-            assert_public_http_url(
-                self.url, allow_private=_allow_private_remote_mcp(self._allow_private)
-            )
+            assert_public_http_url(self.url, allow_private=allow_private)
         except (ValueError, PermissionError) as exc:
             raise MCPClientError(f"{self.name}: unsafe remote MCP URL: {exc}") from exc
 
@@ -952,8 +951,11 @@ class RemoteMCPClient:
         # Unredirected: urllib must not replay credentials to a redirect target.
         for key, value in headers.items():
             req.add_unredirected_header(key, value)
+        opener = urllib.request.build_opener(
+            _ValidatingRedirectHandler(allow_private=allow_private)
+        )
         try:
-            with urllib.request.urlopen(req, timeout=self._timeout) as resp:  # nosec B310
+            with opener.open(req, timeout=self._timeout) as resp:  # nosec B310
                 self._session_id = resp.headers.get(_SESSION_HEADER) or self._session_id
                 try:
                     resp_bytes = resp.read(DEFAULT_MAX_BYTES + 1)
@@ -971,7 +973,7 @@ class RemoteMCPClient:
                     return _parse_sse_response(text, payload.get("id"))
                 parsed = json.loads(text)
                 return parsed if isinstance(parsed, dict) else {}
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise MCPClientError(
                 f"{self.name}: HTTP error communicating with {self.url}: {exc}"
             ) from exc

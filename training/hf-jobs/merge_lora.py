@@ -5,7 +5,7 @@
 #     "transformers==5.25.1",
 #     "peft==0.21.2",
 #     "accelerate==1.15.0",
-#     "huggingface_hub",
+#     "huggingface_hub==2.8.0",
 # ]
 # ///
 """Merge a SakThai LoRA adapter into its base model and publish the result.

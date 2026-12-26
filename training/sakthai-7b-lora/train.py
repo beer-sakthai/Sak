@@ -8,8 +8,8 @@
 #     "accelerate==1.15.0",
 #     "datasets==5.2.0",
 #     "bitsandbytes==0.50.2",
-#     "sentencepiece",
-#     "huggingface_hub",
+#     "sentencepiece==0.2.3",
+#     "huggingface_hub==2.8.0",
 # ]
 # ///
 #!/usr/bin/env python3

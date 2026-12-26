@@ -662,3 +662,85 @@ def test_gateway_benchmark_always_has_a_latency_to_report(num_requests: int) -> 
     result = run_gateway_benchmark(num_requests=num_requests, concurrency=1)
     assert result["requests"] == 1
     assert result["latency_ms"]["p99"] >= 0
+
+
+def test_gateway_benchmark_forces_stub_unless_live_opted_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SEC-27: /v1/bench must not invoke live chat_executor unless SAKTHAI_GATEWAY_BENCH_LIVE is truthy."""
+    live_calls: list[str] = []
+
+    def _live_exec(prompt: str, **_: Any) -> str:
+        live_calls.append(prompt)
+        return "live-reply"
+
+    router = GatewayRouter(chat_executor=_live_exec)
+
+    # Default (unset) and falsy values force _stub_executor
+    monkeypatch.delenv("SAKTHAI_GATEWAY_BENCH_LIVE", raising=False)
+    res_default = run_gateway_benchmark(router=router, concurrency=2, num_requests=3, stream=False)
+    assert res_default["ok"] is True
+    assert live_calls == []
+
+    monkeypatch.setenv("SAKTHAI_GATEWAY_BENCH_LIVE", "enabled")
+    run_gateway_benchmark(router=router, concurrency=2, num_requests=2, stream=False)
+    assert live_calls == []
+
+    # Opt-in live mode invokes the real executor and caps concurrency <= 10, requests <= 50
+    monkeypatch.setenv("SAKTHAI_GATEWAY_BENCH_LIVE", "true")
+    res_live = run_gateway_benchmark(router=router, concurrency=25, num_requests=80, stream=False)
+    assert res_live["ok"] is True
+    assert res_live["concurrency"] == 10
+    assert res_live["requests"] == 50
+    assert len(live_calls) == 50
+
+    # Live mode on a router with chat_executor=None still falls back to _stub_executor
+    res_no_exec = run_gateway_benchmark(
+        router=GatewayRouter(), concurrency=1, num_requests=1, stream=False
+    )
+    assert res_no_exec["ok"] is True
+
+
+def test_gateway_benchmark_serializes_concurrent_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SEC-27: concurrent benchmark calls serialize behind _BENCH_LOCK."""
+    import threading
+    import time
+
+    from sakthai.gateway import bench as bench_mod
+
+    monkeypatch.setenv("SAKTHAI_GATEWAY_BENCH_LIVE", "1")
+    active = 0
+    max_active = 0
+    state_lock = threading.Lock()
+    entered = threading.Event()
+
+    def _slow_exec(prompt: str, **_: Any) -> str:
+        nonlocal active, max_active
+        with state_lock:
+            active += 1
+            max_active = max(max_active, active)
+        entered.set()
+        time.sleep(0.05)
+        with state_lock:
+            active -= 1
+        return f"ok:{prompt}"
+
+    router = GatewayRouter(chat_executor=_slow_exec)
+    results: list[dict[str, Any]] = []
+
+    def _run() -> None:
+        results.append(
+            run_gateway_benchmark(router=router, concurrency=1, num_requests=1, stream=False)
+        )
+
+    assert isinstance(bench_mod._BENCH_LOCK, type(threading.Lock()))
+    t1 = threading.Thread(target=_run)
+    t2 = threading.Thread(target=_run)
+    t1.start()
+    assert entered.wait(timeout=2.0)
+    t2.start()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+    assert len(results) == 2
+    assert all(r["ok"] for r in results)
+    assert max_active == 1

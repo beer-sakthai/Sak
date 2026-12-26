@@ -123,6 +123,8 @@ def test_delegate_to_persona_validation_and_options(
         "with_skills": ("SakKing-runner",),
         "max_iterations": 4,
         "allow_mcp": False,
+        "caller_store": store,
+        "untrusted_task": True,
     }
 
     # Invalid max_iterations is suppressed to None without raising

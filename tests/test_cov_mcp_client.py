@@ -137,15 +137,54 @@ def test_remote_mcp_client_blocks_private_and_metadata_urls_by_default(
     def _should_not_run(*_args: object, **_kwargs: object) -> Any:
         nonlocal called
         called = True
-        raise AssertionError("urlopen must not be called for unsafe URLs")
+        raise AssertionError("OpenerDirector.open must not be called for unsafe URLs")
 
-    monkeypatch.setattr("urllib.request.urlopen", _should_not_run)
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", _should_not_run)
 
     for url in ("http://169.254.169.254/mcp", "http://127.0.0.1:8080/mcp", "http://localhost/mcp"):
         client = mcp_client.RemoteMCPClient(url, name="ssrf")
         with pytest.raises(mcp_client.MCPClientError, match="unsafe remote MCP URL"):
             client._send_http({"jsonrpc": "2.0", "id": 1, "method": "ping"})
     assert called is False
+
+
+def test_remote_mcp_client_blocks_unsafe_redirect_targets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SEC-28: RemoteMCPClient._send_http must validate redirect hops via _ValidatingRedirectHandler."""
+    import io
+    import urllib.request
+    from email.message import Message
+
+    monkeypatch.delenv("SAKTHAI_MCP_ALLOW_PRIVATE", raising=False)
+    monkeypatch.setattr(mcp_client, "assert_public_http_url", lambda _url, **_kw: None)
+
+    captured_handlers: list[Any] = []
+    real_build_opener = urllib.request.build_opener
+
+    def _make_redirect_opener(location: str) -> Any:
+        class _RedirectingHTTPSHandler(urllib.request.HTTPSHandler):
+            def https_open(self, req: urllib.request.Request) -> Any:
+                hdrs = Message()
+                hdrs["Location"] = location
+                return self.parent.error("https", req, io.BytesIO(b""), 302, "Found", hdrs)
+
+        def _spy_build_opener(*handlers: Any) -> urllib.request.OpenerDirector:
+            captured_handlers.extend(handlers)
+            return real_build_opener(_RedirectingHTTPSHandler(), *handlers)
+
+        return _spy_build_opener
+
+    for bad_location in ("http://169.254.169.254/latest/meta-data/", "file:///etc/passwd"):
+        captured_handlers.clear()
+        monkeypatch.setattr(urllib.request, "build_opener", _make_redirect_opener(bad_location))
+        client = mcp_client.RemoteMCPClient("https://public.example/mcp", name="redir-ssrf")
+        with pytest.raises(mcp_client.MCPClientError, match="HTTP error communicating"):
+            client._send_http({"jsonrpc": "2.0", "id": 1, "method": "ping"})
+        assert any(
+            isinstance(h, mcp_client._ValidatingRedirectHandler) and h._allow_private is False
+            for h in captured_handlers
+        )
 
 
 def test_remote_mcp_client_allow_private_opt_in_and_size_cap(
@@ -173,7 +212,7 @@ def test_remote_mcp_client_allow_private_opt_in_and_size_cap(
     # 1. Explicit allow_private=True permits loopback
     monkeypatch.delenv("SAKTHAI_MCP_ALLOW_PRIVATE", raising=False)
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "urllib.request.OpenerDirector.open",
         lambda *_a, **_kw: _SizedResp(b'{"jsonrpc":"2.0","id":1,"result":{"ok":true}}'),
     )
     client_opt_in = mcp_client.RemoteMCPClient(
@@ -191,7 +230,9 @@ def test_remote_mcp_client_allow_private_opt_in_and_size_cap(
 
     # 3. Response exceeding DEFAULT_MAX_BYTES raises MCPClientError
     oversized = b"x" * (DEFAULT_MAX_BYTES + 10)
-    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_kw: _SizedResp(oversized))
+    monkeypatch.setattr(
+        "urllib.request.OpenerDirector.open", lambda *_a, **_kw: _SizedResp(oversized)
+    )
     with pytest.raises(mcp_client.MCPClientError, match="response exceeded"):
         client_opt_in._send_http({"jsonrpc": "2.0", "id": 3, "method": "ping"})
 

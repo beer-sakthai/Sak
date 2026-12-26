@@ -432,3 +432,120 @@ def test_generate_model_card_assets_escapes_svg_and_sanitizes_slug(
     # Dots-only slug falls back cleanly to "model" inside assets root.
     fallback = json.loads(tools._generate_model_card_assets({"model_id": "..."}, store))
     assert Path(fallback["banner_svg_path"]).parent == (tmp_path / "assets" / "model").resolve()
+
+
+# --- SEC-26: tool delegation passes untrusted_task & caller_store -----------
+
+
+def test_delegation_tools_pass_untrusted_task_and_caller_store(
+    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+) -> None:
+    captured: list[dict[str, Any]] = []
+
+    def _fake_run(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(text="ok", iterations=1, usage={"total_tokens": 5})
+
+    monkeypatch.setattr("sakthai.agent.coordinator.run_persona_task", _fake_run)
+
+    tools._delegate_to_persona({"persona": "sakjules", "task": "audit"}, store)
+    assert captured[-1]["untrusted_task"] is True
+    assert captured[-1]["caller_store"] is store
+
+    tools._decompose_and_dispatch(
+        {
+            "goal": "Ship",
+            "stages": [{"stage": 1, "persona": "sakjules", "task": "check"}],
+        },
+        store,
+    )
+    assert captured[-1]["untrusted_task"] is True
+    assert captured[-1]["caller_store"] is store
+
+
+# --- SEC-44: build_file_diff_preview jail, byte cap, and secret redaction ---
+
+
+def test_build_file_diff_preview_jails_paths_caps_bytes_and_redacts_secrets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    allowed_dir = tmp_path / "allowed"
+    allowed_dir.mkdir()
+    outside_dir = tmp_path / "outside"
+    outside_dir.mkdir()
+    monkeypatch.chdir(allowed_dir)
+    monkeypatch.delenv("SAKTHAI_WRITE_ALLOW", raising=False)
+
+    # Outside write root must be rejected without reading.
+    outside_file = outside_dir / "secret.txt"
+    outside_file.write_text("TOP_SECRET_OUTSIDE", encoding="utf-8")
+    assert tools.build_file_diff_preview(
+        "write_file", {"path": str(outside_file), "content": "x"}
+    ) == ("", 0, 0)
+    assert tools.build_file_diff_preview(
+        "edit_file", {"path": str(outside_file), "old_text": "TOP", "new_text": "BOT"}
+    ) == ("", 0, 0)
+
+    # Sensitive target inside write root must be rejected without reading.
+    env_file = allowed_dir / ".env"
+    env_file.write_text("ANTHROPIC_API_KEY=sk-ant-api03-SuperSecretTokenValue1234567890\n")
+    assert tools.build_file_diff_preview("write_file", {"path": str(env_file), "content": "x"}) == (
+        "",
+        0,
+        0,
+    )
+
+    # Non-existent file rejected for edit_file (must_exist=True), allowed for write_file.
+    missing = allowed_dir / "new.txt"
+    assert tools.build_file_diff_preview(
+        "edit_file", {"path": str(missing), "old_text": "a", "new_text": "b"}
+    ) == ("", 0, 0)
+    diff_new, added_new, removed_new = tools.build_file_diff_preview(
+        "write_file", {"path": str(missing), "content": "hello\n"}
+    )
+    assert "+hello" in diff_new
+    assert added_new == 1
+    assert removed_new == 0
+
+    # Secret redaction in write_file and edit_file diffs.
+    secret = "sk-ant-api03-SuperSecretTokenValue1234567890"
+    normal = allowed_dir / "config.txt"
+    normal.write_text(f"token={secret}\n", encoding="utf-8")
+    diff_w, _, _ = tools.build_file_diff_preview(
+        "write_file", {"path": str(normal), "content": f"new={secret}\n"}
+    )
+    assert secret not in diff_w
+    assert "[REDACTED]" in diff_w
+
+    diff_e, _, _ = tools.build_file_diff_preview(
+        "edit_file", {"path": str(normal), "old_text": "token=", "new_text": "api="}
+    )
+    assert secret not in diff_e
+    assert "[REDACTED]" in diff_e
+
+    # Invalid edit_file text arguments on an existing file return empty preview.
+    assert tools.build_file_diff_preview(
+        "edit_file", {"path": str(normal), "old_text": "", "new_text": "api="}
+    ) == ("", 0, 0)
+    assert tools.build_file_diff_preview(
+        "edit_file", {"path": str(normal), "old_text": "token=", "new_text": 123}
+    ) == ("", 0, 0)
+
+    # Oversized file (> 256 KB) skips diff preview instead of reading unbounded bytes.
+    big = allowed_dir / "big.txt"
+    big.write_bytes(b"a" * (tools._DIFF_PREVIEW_MAX_BYTES + 10))
+    skipped_msg, a_big, r_big = tools.build_file_diff_preview(
+        "write_file", {"path": str(big), "content": "small"}
+    )
+    assert "diff preview skipped" in skipped_msg
+    assert "256 KB" in skipped_msg
+    assert (a_big, r_big) == (0, 0)
+
+    # OSError while opening the validated file fails closed with ("", 0, 0).
+    def _boom_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        raise OSError("unreadable")
+
+    monkeypatch.setattr(Path, "open", _boom_open)
+    assert tools.build_file_diff_preview(
+        "write_file", {"path": str(normal), "content": "fresh"}
+    ) == ("", 0, 0)

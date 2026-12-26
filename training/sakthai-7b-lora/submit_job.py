@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#     "huggingface_hub>=0.27.0",
+#     "huggingface_hub==2.8.0",
 # ]
 # ///
 #!/usr/bin/env python3
@@ -50,15 +50,15 @@ def main() -> None:
         script=str(train_script),
         flavor=args.flavor,
         dependencies=[
-            "transformers",
-            "peft",
-            "trl",
-            "accelerate",
-            "bitsandbytes",
-            "datasets",
-            "sentencepiece",
-            "huggingface_hub",
-            "torch",
+            "transformers==5.25.1",
+            "peft==0.21.2",
+            "trl==1.15.0",
+            "accelerate==1.15.0",
+            "bitsandbytes==0.50.2",
+            "datasets==5.2.0",
+            "sentencepiece==0.2.3",
+            "huggingface_hub==2.8.0",
+            "torch==2.14.1",
         ],
         timeout=args.timeout,
         secrets={"HF_TOKEN": token},

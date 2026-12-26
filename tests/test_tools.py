@@ -1651,6 +1651,8 @@ def test_delegate_to_persona_tool(store: MemoryStore) -> None:
             task="Refactor codebase",
             with_skills=(),
             max_iterations=None,
+            caller_store=store,
+            untrusted_task=True,
         )
 
     with pytest.raises(ValueError, match="`persona` is required"):
