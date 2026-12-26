@@ -215,7 +215,11 @@ def test_triple_gate_hub_write_scans_non_store_positional_args() -> None:
 
     # Non-store arg followed by a store-like positional arg -> skips first, finds second
     fake_store = SimpleNamespace(
-        search_by_tag=lambda tag, limit=20: [SimpleNamespace(id=1)] if tag == "hub-approved" else []
+        search_by_tag=lambda tag, limit=20: (
+            [SimpleNamespace(id=1, key="appr", value="Approved beer-sakthai/demo")]
+            if tag == "hub-approved"
+            else []
+        )
     )
     assert _upload("draft", fake_store, target_repo="beer-sakthai/demo") == "uploaded:draft"
 
@@ -337,7 +341,9 @@ def test_sec21_emergency_proxy_accepts_sufficient_charge(ok_charge: Any) -> None
 
     fake_store = SimpleNamespace(
         search_by_tag=lambda tag, limit=20: (
-            [SimpleNamespace(id=1)] if tag in ("hub-approved", "quorum-approved") else []
+            [SimpleNamespace(id=1, key="appr", value="Approved beer-sakthai/demo")]
+            if tag in ("hub-approved", "quorum-approved")
+            else []
         )
     )
     assert (
@@ -447,3 +453,34 @@ def test_sec20_fetch_public_toolcalling_hardening(
     )
     assert "<|im_start|>" not in json.dumps(cleaned)
     assert "<|im_end|>" not in json.dumps(cleaned)
+
+
+def test_sec38_assert_hf_write_allowed_requires_repo_scoped_approval(tmp_path: Path) -> None:
+    """SEC-38: When target_repo is provided, a hub-approved fact must explicitly reference it."""
+    from sakthai.hf import TripleGateError, assert_hf_write_allowed
+    from sakthai.memory.store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.db")
+    store.add_fact(
+        kind="decision",
+        key="hub_approval_a",
+        value="Beer approved upload to Nanthasit/repo-a",
+        tags=["hub-approved"],
+    )
+    store.add_fact(
+        kind="decision",
+        key="Nanthasit/repo-b",
+        value="Approved by Beer",
+        tags=["hub-approved"],
+    )
+
+    # Matching via fact.value -> allowed
+    assert assert_hf_write_allowed(store=store, target_repo="Nanthasit/repo-a") is True
+    # Matching via fact.key -> allowed
+    assert assert_hf_write_allowed(store=store, target_repo="Nanthasit/repo-b") is True
+    # Unscoped (target_repo None or empty) -> preserves existing behavior
+    assert assert_hf_write_allowed(store=store, target_repo=None) is True
+    assert assert_hf_write_allowed(store=store, target_repo="") is True
+    # Unapproved repo -> rejected even though other repos have hub-approved facts
+    with pytest.raises(TripleGateError, match=r"Gate 3 violation.*Nanthasit/unapproved"):
+        assert_hf_write_allowed(store=store, target_repo="Nanthasit/unapproved")

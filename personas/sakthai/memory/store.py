@@ -631,8 +631,9 @@ class MemoryStore:
         ).fetchall()
         return [_fact_from_row(r) for r in rows]
 
-    def forget_fact(self, fact_id: int) -> bool:
-        cur = self._conn.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+    def forget_fact(self, fact_id: int, *, include_private: bool = False) -> bool:
+        where = "id = ?" if include_private else f"id = ? AND {_NOT_PRIVATE_SQL}"
+        cur = self._conn.execute(f"DELETE FROM facts WHERE {where}", (fact_id,))  # nosec B608
         self._conn.commit()
         return cur.rowcount > 0
 

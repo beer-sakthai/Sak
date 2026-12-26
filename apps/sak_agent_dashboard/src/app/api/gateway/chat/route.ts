@@ -44,10 +44,18 @@ export async function POST(request: Request): Promise<Response> {
       headers,
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: request.signal,
     });
 
     if (!upstreamRes.ok) {
-      const errText = await upstreamRes.text();
+      let errText = "";
+      try {
+        errText = await upstreamRes.text();
+      } finally {
+        if (!upstreamRes.bodyUsed) {
+          await upstreamRes.body?.cancel().catch(() => {});
+        }
+      }
       return Response.json(
         {
           error: `Upstream gateway error (HTTP ${upstreamRes.status})`,

@@ -36,6 +36,7 @@ import json
 import math
 import os
 import re
+from pathlib import Path
 from typing import Any
 
 import torch
@@ -47,19 +48,48 @@ from trl import SFTConfig, SFTTrainer
 
 _DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
 _DEFAULT_BASE_REVISION = "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 BASE_MODEL = os.environ.get("BASE_MODEL", _DEFAULT_BASE_MODEL)
-# Pinned to an immutable commit (bandit B615). A mutable branch ref lets an
-# upstream force-push silently change what this job downloads, and an unpinned
-# run is not reproducible. Only the default model carries the pin — an override
-# supplies its own revision, or tracks that repo's default branch.
+# Pinned to an immutable commit (bandit B615 / SEC-38). A mutable branch ref
+# lets an upstream force-push silently change what this job downloads, and an
+# unpinned run is not reproducible. Any Hub BASE_MODEL override must supply a
+# 40-char hex commit SHA via BASE_MODEL_REVISION (local directories excluded).
 BASE_MODEL_REVISION = os.environ.get(
     "BASE_MODEL_REVISION",
     _DEFAULT_BASE_REVISION if BASE_MODEL == _DEFAULT_BASE_MODEL else None,
 )
 DATASET_ID = os.environ.get("DATASET_ID", "Nanthasit/sakthai-combined-v6")
+DATASET_REVISION = os.environ.get("DATASET_REVISION")
 OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "Nanthasit/sakthai-coder-1.5b-v2-lora")
 EPOCHS = float(os.environ.get("EPOCHS", "3"))
 RESULTS_FILE = "eval-results.json"
+
+
+def _validate_hub_revision(
+    repo_id: str,
+    revision: str | None,
+    *,
+    label: str,
+    required: bool = True,
+) -> str | None:
+    """Require a 40-char hex commit SHA for Hub repo IDs (SEC-38)."""
+    if Path(repo_id).is_dir():
+        return revision.strip() if isinstance(revision, str) and revision.strip() else None
+    cleaned = revision.strip() if isinstance(revision, str) else ""
+    if not cleaned:
+        if required:
+            raise SystemExit(
+                f"Refusing to load Hub {label} {repo_id!r} without a pinned 40-char hex commit SHA "
+                f"(set {label.upper().replace(' ', '_')}_REVISION to a full commit hash, or point to an existing local directory)."
+            )
+        return None
+    if not _COMMIT_SHA_RE.fullmatch(cleaned):
+        raise SystemExit(
+            f"Refusing to load Hub {label} {repo_id!r} with non-SHA revision {cleaned!r}: "
+            "expected a 40-char hexadecimal commit SHA."
+        )
+    return cleaned
+
 
 SYSTEM_PROMPT = (
     "You are SakThai Coder, a precise software-engineering assistant. Produce secure, "
@@ -177,15 +207,22 @@ def _run_code_probes(model: Any, tokenizer: Any) -> list[dict[str, Any]]:
 
 
 def main() -> None:
+    base_revision = _validate_hub_revision(
+        BASE_MODEL, BASE_MODEL_REVISION, label="base model", required=True
+    )
+    dataset_revision = _validate_hub_revision(
+        DATASET_ID, DATASET_REVISION, label="dataset", required=False
+    )
+
     tokenizer = AutoTokenizer.from_pretrained(
-        BASE_MODEL, revision=BASE_MODEL_REVISION, trust_remote_code=False
+        BASE_MODEL, revision=base_revision, trust_remote_code=False
     )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
     model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
-        revision=BASE_MODEL_REVISION,
+        revision=base_revision,
         quantization_config=BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -198,9 +235,11 @@ def main() -> None:
     model.config.use_cache = False
 
     # Own-namespace dataset, republished by this project's own pipeline;
-    # pinning it would train against a stale snapshot of our own data.
+    # pinning it would train against a stale snapshot of our own data unless
+    # DATASET_REVISION is explicitly supplied.
+    dataset_kwargs = {"revision": dataset_revision} if dataset_revision else {}
     train_dataset, eval_dataset = _prepare_splits(
-        load_dataset(DATASET_ID),  # nosec B615
+        load_dataset(DATASET_ID, **dataset_kwargs),  # nosec B615
         tokenizer,
     )
     print(f"train rows={len(train_dataset)} eval rows={len(eval_dataset)}")

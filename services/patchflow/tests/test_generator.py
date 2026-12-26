@@ -35,3 +35,31 @@ class TestPatchGenerator:
         assert cand.target_file == "src/main.py"
         assert "-import os" in cand.unified_diff
         assert cand.explanation == "Remove unused os import"
+
+    def test_apply_patch_to_disk_logs_warning_on_oserror(self, tmp_path, caplog, monkeypatch):
+        from pathlib import Path
+
+        from services.patchflow.src.generator import PatchCandidate
+
+        cand = PatchCandidate(
+            finding_id="f-oserr",
+            target_file="src/main.py",
+            original_content="x = 1\n",
+            patched_content="x = 2\n",
+            explanation="update",
+            unified_diff="",
+        )
+
+        def _raise_oserror(self, *args, **kwargs):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(Path, "write_text", _raise_oserror)
+
+        with caplog.at_level("WARNING", logger="services.patchflow.src.generator"):
+            result = PatchGenerator.apply_patch_to_disk(cand, tmp_path)
+
+        assert result is False
+        assert any(
+            "Failed to apply patch to src/main.py" in rec.message and "disk full" in rec.message
+            for rec in caplog.records
+        )

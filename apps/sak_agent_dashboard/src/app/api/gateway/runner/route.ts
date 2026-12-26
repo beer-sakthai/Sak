@@ -43,7 +43,15 @@ interface RunnerRequestBody {
   provider?: string;
 }
 
+const MAX_CONCURRENT_RUNS = 3;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const SUBPROCESS_TIMEOUT_MS = 300_000;
+const SIGKILL_GRACE_MS = 5_000;
+
 let cachedRepoRoot: string | null = null;
+let activeRuns = 0;
+const requestTimestamps: number[] = [];
 
 function tokenMatches(candidate: string, expected: string): boolean {
   const left = Buffer.from(candidate, "utf8");
@@ -119,6 +127,18 @@ export async function POST(request: Request): Promise<Response> {
       { status: 401 },
     );
   }
+
+  const now = Date.now();
+  while (requestTimestamps.length > 0 && now - requestTimestamps[0] >= RATE_LIMIT_WINDOW_MS) {
+    requestTimestamps.shift();
+  }
+  if (requestTimestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+    return Response.json(
+      { error: "Too many runner requests. Rate limit exceeded." },
+      { status: 429, headers: { "Retry-After": "60" } },
+    );
+  }
+  requestTimestamps.push(now);
 
   let body: RunnerRequestBody;
   try {
@@ -196,68 +216,175 @@ export async function POST(request: Request): Promise<Response> {
   }
   args.push("--", task);
 
-  const stream = new ReadableStream({
-    start(controller) {
-      const encoder = new TextEncoder();
-      let streamClosed = false;
+  if (activeRuns >= MAX_CONCURRENT_RUNS) {
+    return Response.json(
+      { error: "Too many concurrent runner processes. Try again later." },
+      { status: 429, headers: { "Retry-After": "5" } },
+    );
+  }
+  activeRuns += 1;
 
-      const safeClose = () => {
-        if (!streamClosed) {
-          streamClosed = true;
+  let slotReleased = false;
+  const releaseSlot = () => {
+    if (!slotReleased) {
+      slotReleased = true;
+      activeRuns = Math.max(0, activeRuns - 1);
+    }
+  };
+
+  let child: ReturnType<typeof spawn> | null = null;
+  let childExited = false;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  let killTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  const clearTimers = () => {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+    if (killTimerId !== null) {
+      clearTimeout(killTimerId);
+      killTimerId = null;
+    }
+  };
+
+  const terminateChild = () => {
+    if (!child || childExited) return;
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      // ignore
+    }
+    if (killTimerId === null) {
+      killTimerId = setTimeout(() => {
+        killTimerId = null;
+        if (child && !childExited) {
           try {
-            controller.close();
+            child.kill("SIGKILL");
           } catch {
-            // Already closed or detached
+            // ignore
           }
         }
-      };
+      }, SIGKILL_GRACE_MS);
+      killTimerId.unref?.();
+    }
+  };
 
-      const sendEvent = (eventData: Record<string, unknown>) => {
-        if (streamClosed) return;
+  const onAbort = () => {
+    terminateChild();
+  };
+
+  const cleanup = () => {
+    childExited = true;
+    clearTimers();
+    request.signal.removeEventListener("abort", onAbort);
+    releaseSlot();
+  };
+
+  let stream: ReadableStream;
+  try {
+    stream = new ReadableStream({
+      start(controller) {
+        const encoder = new TextEncoder();
+        let streamClosed = false;
+
+        const safeClose = () => {
+          if (!streamClosed) {
+            streamClosed = true;
+            try {
+              controller.close();
+            } catch {
+              // Already closed or detached
+            }
+          }
+        };
+
+        const sendEvent = (eventData: Record<string, unknown>) => {
+          if (streamClosed) return;
+          try {
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify(eventData)}\n\n`)
+            );
+          } catch {
+            // Stream controller may be closed if client disconnected
+          }
+        };
+
+        sendEvent({
+          type: "status",
+          status: "starting",
+          persona,
+          dryRun: Boolean(body.dryRun),
+          cmd: `uv ${args.join(" ")}`,
+          timestamp: new Date().toISOString(),
+        });
+
         try {
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify(eventData)}\n\n`)
-          );
-        } catch {
-          // Stream controller may be closed if client disconnected
-        }
-      };
-
-      sendEvent({
-        type: "status",
-        status: "starting",
-        persona,
-        dryRun: Boolean(body.dryRun),
-        cmd: `uv ${args.join(" ")}`,
-        timestamp: new Date().toISOString(),
-      });
-
-      let child: ReturnType<typeof spawn> | null = null;
-      try {
-        child = spawn("uv", args, {
-          cwd: repoRoot,
-          env: { ...runnerEnvironment(), PYTHONUNBUFFERED: "1" },
-          shell: false,
-        });
-
-        child.stdout?.on("data", (chunk: Buffer) => {
-          sendEvent({
-            type: "stdout",
-            text: chunk.toString("utf-8"),
+          child = spawn("uv", args, {
+            cwd: repoRoot,
+            env: { ...runnerEnvironment(), PYTHONUNBUFFERED: "1" },
+            shell: false,
           });
-        });
 
-        child.stderr?.on("data", (chunk: Buffer) => {
-          sendEvent({
-            type: "stderr",
-            text: chunk.toString("utf-8"),
+          timeoutId = setTimeout(() => {
+            timeoutId = null;
+            if (!childExited) {
+              sendEvent({
+                type: "error",
+                error: `Runner process timed out after ${Math.round(SUBPROCESS_TIMEOUT_MS / 1000)}s.`,
+              });
+              terminateChild();
+            }
+          }, SUBPROCESS_TIMEOUT_MS);
+          timeoutId.unref?.();
+
+          child.stdout?.on("data", (chunk: Buffer) => {
+            sendEvent({
+              type: "stdout",
+              text: chunk.toString("utf-8"),
+            });
           });
-        });
 
-        child.on("error", (err: Error) => {
+          child.stderr?.on("data", (chunk: Buffer) => {
+            sendEvent({
+              type: "stderr",
+              text: chunk.toString("utf-8"),
+            });
+          });
+
+          child.on("error", (err: Error) => {
+            sendEvent({
+              type: "error",
+              error: err.message,
+            });
+            sendEvent({
+              type: "exit",
+              code: 1,
+              status: "failed",
+              timestamp: new Date().toISOString(),
+            });
+            cleanup();
+            safeClose();
+          });
+
+          child.on("close", (code: number | null, signal: string | null) => {
+            const isAborted = Boolean(signal) || code === 130 || code === 143;
+            const exitCode = signal ? null : (code ?? 0);
+            sendEvent({
+              type: "exit",
+              code: exitCode,
+              signal: signal ?? null,
+              status: isAborted ? "aborted" : (exitCode === 0 ? "success" : "failed"),
+              timestamp: new Date().toISOString(),
+            });
+            cleanup();
+            safeClose();
+          });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
           sendEvent({
             type: "error",
-            error: err.message,
+            error: `Failed to spawn process: ${message}`,
           });
           sendEvent({
             type: "exit",
@@ -265,48 +392,25 @@ export async function POST(request: Request): Promise<Response> {
             status: "failed",
             timestamp: new Date().toISOString(),
           });
+          cleanup();
           safeClose();
-        });
-
-        child.on("close", (code: number | null, signal: string | null) => {
-          const isAborted = Boolean(signal) || code === 130 || code === 143;
-          const exitCode = signal ? null : (code ?? 0);
-          sendEvent({
-            type: "exit",
-            code: exitCode,
-            signal: signal ?? null,
-            status: isAborted ? "aborted" : (exitCode === 0 ? "success" : "failed"),
-            timestamp: new Date().toISOString(),
-          });
-          safeClose();
-        });
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
-        sendEvent({
-          type: "error",
-          error: `Failed to spawn process: ${message}`,
-        });
-        sendEvent({
-          type: "exit",
-          code: 1,
-          status: "failed",
-          timestamp: new Date().toISOString(),
-        });
-        safeClose();
-      }
-
-      // Handle client cancellation/abort
-      request.signal.addEventListener("abort", () => {
-        if (child && !child.killed) {
-          try {
-            child.kill("SIGTERM");
-          } catch {
-            // ignore
-          }
         }
-      });
-    },
-  });
+
+        // Handle client cancellation/abort
+        if (request.signal.aborted) {
+          onAbort();
+        } else {
+          request.signal.addEventListener("abort", onAbort);
+        }
+      },
+      cancel() {
+        terminateChild();
+      },
+    });
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
 
   return new Response(stream, {
     headers: {

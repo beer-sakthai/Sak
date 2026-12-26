@@ -140,6 +140,7 @@ _PATTERN_SAMPLES = {
     "telegram-bot": "1234567890" + ":" + "i9" * 18,
     "AKIA": "AK" + "IA" + "J0" * 8,
     "ASIA (STS)": "AS" + "IA" + "K1" * 8,
+    "sdk": "sdk-" + "a1b2c3d4-" + "e5f6-7890-abcd-ef1234567890",
 }
 
 
@@ -338,12 +339,56 @@ def test_redact_url_query_secrets(raw: str, expected: str) -> None:
         "A2A_BUS_TOKEN_SAKTHAI",
         "FIGMA_ACCESS_TOKEN",
         "FIGMA_TOKEN",
+        "LAUNCHDARKLY_SDK_KEY",
+        "LD_SDK_KEY",
+        "EDGE_CONFIG",
     ],
 )
 def test_redact_runtime_and_figma_env_tokens(monkeypatch: pytest.MonkeyPatch, env_var: str) -> None:
-    """SEC-15: prefix-less runtime/webhook/runner/Figma tokens must be redacted."""
+    """SEC-15 / SEC-36: prefix-less runtime, Figma, LaunchDarkly, and Edge Config tokens must be redacted."""
     from sakthai.config import redact_secrets
 
     token = f"rand_9f8e7d6c5b4a3210_{env_var.lower()}"
     monkeypatch.setenv(env_var, token)
     assert redact_secrets(f"tok={token}") == "tok=[REDACTED]"
+
+
+def test_sec36_redact_launchdarkly_sdk_key_pattern() -> None:
+    """SEC-36: LaunchDarkly sdk-<uuid> keys are redacted by SECRET_PATTERN even without env var."""
+    from sakthai.config import redact_secrets
+
+    sdk_key = "sdk-" + "a1b2c3d4-" + "e5f6-7890-abcd-ef1234567890"
+    assert redact_secrets(f"ld={sdk_key}") == "ld=[REDACTED]"
+
+
+def test_sec34_forget_fact_protects_private_facts(store: MemoryStore) -> None:
+    """SEC-34: forget_fact must refuse to delete private (web_auth / no-export) facts unless include_private=True."""
+    from sakthai.memory.store import PRIVATE_FACT_KIND, PRIVATE_FACT_TAG
+
+    auth_id = store.add_fact(
+        value="bearer-token-secret-value",
+        kind=PRIVATE_FACT_KIND,
+        key="bearer_token",
+        tags=["system", PRIVATE_FACT_TAG],
+    )
+    tagged_id = store.add_fact(
+        value="local-only-secret",
+        kind="note",
+        tags=[PRIVATE_FACT_TAG],
+    )
+    normal_id = store.add_fact(value="ordinary note", kind="note")
+
+    # Default forget_fact refuses private rows (by kind or tag), but deletes ordinary rows.
+    assert store.forget_fact(auth_id) is False
+    assert store.forget_fact(tagged_id) is False
+    assert store.get_fact_by_key(PRIVATE_FACT_KIND, "bearer_token") is not None
+    assert store.get_fact(tagged_id) is not None
+
+    assert store.forget_fact(normal_id) is True
+    assert store.get_fact(normal_id) is None
+
+    # Explicit include_private=True allows deleting private rows.
+    assert store.forget_fact(auth_id, include_private=True) is True
+    assert store.get_fact_by_key(PRIVATE_FACT_KIND, "bearer_token") is None
+    assert store.forget_fact(tagged_id, include_private=True) is True
+    assert store.get_fact(tagged_id) is None

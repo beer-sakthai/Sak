@@ -36,6 +36,11 @@ describe("POST /api/gateway/runner", () => {
   });
 
   afterEach(() => {
+    mockChild.emit("close", 0, null);
+    mockChild.removeAllListeners();
+    mockChild.stdout.removeAllListeners();
+    mockChild.stderr.removeAllListeners();
+    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 
@@ -283,5 +288,117 @@ describe("POST /api/gateway/runner", () => {
     expect(modelIdx).toBeGreaterThan(-1);
     expect(validArgs[modelIdx + 1]).toBe("google/gemini-2.5-pro");
     expect(validArgs.slice(-2)).toEqual(["--", "hello"]);
+  });
+
+  describe("SEC-35 concurrency cap, rate limiting, and subprocess timeout", () => {
+    function createMockChild(): MockChildProcess {
+      const child = new EventEmitter() as unknown as MockChildProcess;
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.killed = false;
+      child.kill = vi.fn().mockImplementation(() => {
+        child.killed = true;
+        return true;
+      });
+      return child;
+    }
+
+    function makeReq(task = "hello") {
+      return new Request("http://localhost/api/gateway/runner", {
+        method: "POST",
+        body: JSON.stringify({ persona: "sakthai", task }),
+        headers: AUTH_HEADERS,
+      });
+    }
+
+    it("returns 429 when concurrent runner cap is reached and releases slot on close/error", async () => {
+      vi.resetModules();
+      const children: MockChildProcess[] = [];
+      vi.mocked(spawn).mockImplementation(() => {
+        const c = createMockChild();
+        children.push(c);
+        return c as unknown as ReturnType<typeof spawn>;
+      });
+
+      const { POST } = await import("@/app/api/gateway/runner/route");
+
+      const r1 = await POST(makeReq("run-1"));
+      const r2 = await POST(makeReq("run-2"));
+      const r3 = await POST(makeReq("run-3"));
+      expect(r1.status).toBe(200);
+      expect(r2.status).toBe(200);
+      expect(r3.status).toBe(200);
+
+      const r4 = await POST(makeReq("run-4"));
+      expect(r4.status).toBe(429);
+      expect(r4.headers.get("Retry-After")).toBeTruthy();
+
+      // Releasing one slot via close allows a new run
+      children[0].emit("close", 0, null);
+      const r5 = await POST(makeReq("run-5"));
+      expect(r5.status).toBe(200);
+
+      // Releasing another slot via error allows another run
+      children[1].emit("error", new Error("boom"));
+      const r6 = await POST(makeReq("run-6"));
+      expect(r6.status).toBe(200);
+
+      // Clean up remaining children
+      for (const c of children) c.emit("close", 0, null);
+    });
+
+    it("enforces per-minute rate limit with 429 and resets after window", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      vi.resetModules();
+
+      vi.mocked(spawn).mockImplementation(() => {
+        const c = createMockChild();
+        queueMicrotask(() => c.emit("close", 0, null));
+        return c as unknown as ReturnType<typeof spawn>;
+      });
+
+      const { POST } = await import("@/app/api/gateway/runner/route");
+
+      for (let i = 0; i < 20; i++) {
+        const res = await POST(makeReq(`task-${i}`));
+        expect(res.status).toBe(200);
+        await Promise.resolve();
+      }
+
+      const limited = await POST(makeReq("task-21"));
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get("Retry-After")).toBe("60");
+
+      vi.advanceTimersByTime(60_001);
+      const afterWindow = await POST(makeReq("task-22"));
+      expect(afterWindow.status).toBe(200);
+      await Promise.resolve();
+    });
+
+    it("sends SIGTERM at 300s timeout and escalates to SIGKILL if process ignores SIGTERM", async () => {
+      vi.useFakeTimers();
+      vi.resetModules();
+
+      const stubbornChild = createMockChild();
+      vi.mocked(spawn).mockReturnValueOnce(
+        stubbornChild as unknown as ReturnType<typeof spawn>,
+      );
+
+      const { POST } = await import("@/app/api/gateway/runner/route");
+      const res = await POST(makeReq("long-task"));
+      expect(res.status).toBe(200);
+
+      expect(stubbornChild.kill).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(300_000);
+      expect(stubbornChild.kill).toHaveBeenCalledWith("SIGTERM");
+      expect(stubbornChild.kill).not.toHaveBeenCalledWith("SIGKILL");
+
+      vi.advanceTimersByTime(5_000);
+      expect(stubbornChild.kill).toHaveBeenCalledWith("SIGKILL");
+
+      stubbornChild.emit("close", null, "SIGKILL");
+    });
   });
 });

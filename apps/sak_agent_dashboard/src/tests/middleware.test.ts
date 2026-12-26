@@ -135,6 +135,38 @@ describe("dashboard API middleware", () => {
         secFetchSite: "same-site",
       },
     ],
+    [
+      "POST with neither Origin nor Sec-Fetch-Site (SEC-32 fail-closed)",
+      {
+        method: "POST",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+      },
+    ],
+    [
+      "DELETE with neither Origin nor Sec-Fetch-Site (SEC-32 fail-closed)",
+      {
+        method: "DELETE",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+      },
+    ],
+    [
+      "POST with cross-origin Origin despite Sec-Fetch-Site: same-origin",
+      {
+        method: "POST",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        origin: "https://evil.example",
+        secFetchSite: "same-origin",
+      },
+    ],
+    [
+      "POST with same-origin Origin despite Sec-Fetch-Site: cross-site",
+      {
+        method: "POST",
+        cookie: `sakthai_dashboard_token=${TOKEN}`,
+        origin: "http://localhost",
+        secFetchSite: "cross-site",
+      },
+    ],
   ])("rejects cookie-authenticated %s with 403", async (_label, init) => {
     vi.stubEnv("SAKTHAI_DASHBOARD_TOKEN", TOKEN);
     const res = middleware(request("/api/workflows", init));
@@ -155,6 +187,30 @@ describe("dashboard API middleware", () => {
             method: "POST",
             cookie: `sakthai_dashboard_token=${TOKEN}`,
             origin: "http://localhost",
+            secFetchSite: "same-origin",
+          }),
+        ),
+      ),
+    ).toBe(true);
+
+    expect(
+      passedThrough(
+        middleware(
+          request("/api/workflows", {
+            method: "POST",
+            cookie: `sakthai_dashboard_token=${TOKEN}`,
+            origin: "http://localhost",
+          }),
+        ),
+      ),
+    ).toBe(true);
+
+    expect(
+      passedThrough(
+        middleware(
+          request("/api/workflows", {
+            method: "POST",
+            cookie: `sakthai_dashboard_token=${TOKEN}`,
             secFetchSite: "same-origin",
           }),
         ),
@@ -206,7 +262,7 @@ describe("timingSafeEqual", () => {
   });
 });
 
-describe("vercel.json Content-Security-Policy", () => {
+describe("vercel.json Content-Security-Policy & next.config.mjs standalone headers", () => {
   it("does not allow vercel.live or preview toolbar websocket origins", () => {
     const vercelConfig = JSON.parse(
       readFileSync(path.resolve(__dirname, "../../vercel.json"), "utf8"),
@@ -228,5 +284,52 @@ describe("vercel.json Content-Security-Policy", () => {
       expect(header.value).not.toContain("pusher.com");
       expect(header.value).toContain("frame-src 'none'");
     }
+  });
+
+  it("mirrors vercel.json security headers and /api/:path* Cache-Control in next.config.mjs (SEC-39)", async () => {
+    const vercelConfig = JSON.parse(
+      readFileSync(path.resolve(__dirname, "../../vercel.json"), "utf8"),
+    ) as {
+      headers?: Array<{
+        source?: string;
+        headers?: Array<{ key: string; value: string }>;
+      }>;
+    };
+    const nextConfigMod = (await import("../../next.config.mjs")) as {
+      default: {
+        headers?: () => Promise<
+          Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+        >;
+      };
+    };
+
+    expect(typeof nextConfigMod.default.headers).toBe("function");
+    const rules = await nextConfigMod.default.headers!();
+    const globalRule = rules.find((r) => r.source === "/:path*" || r.source === "/(.*)");
+    expect(globalRule).toBeDefined();
+
+    const globalHeaderMap = new Map(
+      (globalRule?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value]),
+    );
+    const vercelGlobal = vercelConfig.headers?.find((r) => r.source === "/(.*)");
+    const vercelHeaderMap = new Map(
+      (vercelGlobal?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value]),
+    );
+
+    for (const key of [
+      "content-security-policy",
+      "strict-transport-security",
+      "x-frame-options",
+      "x-content-type-options",
+      "referrer-policy",
+      "permissions-policy",
+    ]) {
+      expect(globalHeaderMap.get(key), key).toBe(vercelHeaderMap.get(key));
+    }
+
+    const apiRule = rules.find((r) => r.source === "/api/:path*");
+    expect(apiRule).toBeDefined();
+    const cacheControl = apiRule?.headers.find((h) => h.key.toLowerCase() === "cache-control");
+    expect(cacheControl?.value).toContain("no-store");
   });
 });

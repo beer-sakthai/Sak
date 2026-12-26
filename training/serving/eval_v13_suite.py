@@ -33,6 +33,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -61,8 +62,10 @@ from evaluation_tasks.sakthai_eval.run_v13_benchmark import (  # noqa: E402
 
 PINNED_MODEL = "Nanthasit/sakthai-context-0.5b-merged-v3"
 #: Immutable commit for `PINNED_MODEL` (bandit B615). Only that model carries
-#: the pin; any other model uses `--revision` or its repo's default branch.
+#: the pin; any other Hub model must supply a 40-char hex commit SHA via
+#: `--revision` / `REVISION` (SEC-38).
 PINNED_REVISION = "1286ace5627094471c93be29ab7053be9580643a"
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 DEFAULT_MODEL = os.environ.get("MODEL", PINNED_MODEL)
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "192"))
 #: CPU weight dtype. ``float32`` is the default because it is the most
@@ -73,6 +76,32 @@ SYSTEM_PROMPT = (
     "You are SakThai-Agent, Beer's Growth Partner — sharp, calm, and direct. "
     "Call tools when needed, answer directly otherwise."
 )
+
+
+def _validate_hub_revision(
+    repo_id: str,
+    revision: str | None,
+    *,
+    label: str = "model",
+    required: bool = True,
+) -> str | None:
+    """Require a 40-char hex commit SHA for Hub repo IDs (SEC-38)."""
+    if Path(repo_id).is_dir():
+        return revision.strip() if isinstance(revision, str) and revision.strip() else None
+    cleaned = revision.strip() if isinstance(revision, str) else ""
+    if not cleaned:
+        if required:
+            raise SystemExit(
+                f"Refusing to load Hub {label} {repo_id!r} without a pinned 40-char hex commit SHA "
+                f"(pass --revision / REVISION with a full commit hash, or point to an existing local directory)."
+            )
+        return None
+    if not _COMMIT_SHA_RE.fullmatch(cleaned):
+        raise SystemExit(
+            f"Refusing to load Hub {label} {repo_id!r} with non-SHA revision {cleaned!r}: "
+            "expected a 40-char hexadecimal commit SHA."
+        )
+    return cleaned
 
 
 def _resolve_dtype(torch) -> tuple[object, bool]:
@@ -388,8 +417,9 @@ def main() -> None:
             raise SystemExit(1)
         return
 
-    revision = args.revision or (PINNED_REVISION if args.model == PINNED_MODEL else None)
-    print(f"== Loading {args.model} @ {revision or 'default branch'}")
+    raw_revision = args.revision or (PINNED_REVISION if args.model == PINNED_MODEL else None)
+    revision = _validate_hub_revision(args.model, raw_revision, label="model", required=True)
+    print(f"== Loading {args.model} @ {revision or 'local directory'}")
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 

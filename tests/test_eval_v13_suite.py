@@ -222,19 +222,21 @@ def fake_ml_stack(monkeypatch):
     return model
 
 
+_TEST_SHA = "a" * 40
+
+
 @pytest.mark.parametrize(
     ("argv", "expected"),
     [
         ([], "pinned"),
-        (["--model", "other/model"], None),
-        (["--revision", "abc123"], "abc123"),
-        (["--model", "other/model", "--revision", "abc123"], "abc123"),
+        (["--revision", _TEST_SHA], _TEST_SHA),
+        (["--model", "other/model", "--revision", _TEST_SHA], _TEST_SHA),
     ],
 )
 def test_model_and_tokenizer_load_at_the_same_pinned_revision(
     runner, tmp_path, fake_ml_stack, monkeypatch, argv, expected
 ):
-    """The default model is pinned to a commit; that pin never leaks to another model."""
+    """The default model is pinned to a commit; Hub overrides require a 40-char SHA."""
     seen = []
     transformers = sys.modules["transformers"]
     for name in ("AutoTokenizer", "AutoModelForCausalLM"):
@@ -255,6 +257,63 @@ def test_model_and_tokenizer_load_at_the_same_pinned_revision(
     want = runner.PINNED_REVISION if expected == "pinned" else expected
     assert seen == [want, want]
     assert len(runner.PINNED_REVISION) == 40
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--model", "other/model"],
+        ["--revision", "main"],
+        ["--revision", "abc123"],
+        ["--model", "other/model", "--revision", "z" * 40],
+        ["--model", "other/model", "--revision", "a" * 39],
+    ],
+)
+def test_hub_model_without_valid_40_char_sha_fails_closed(
+    runner, tmp_path, fake_ml_stack, monkeypatch, argv
+):
+    """SEC-38: Hub model overrides without a 40-char hex SHA fail closed before loading."""
+    loaded = []
+    transformers = sys.modules["transformers"]
+    for name in ("AutoTokenizer", "AutoModelForCausalLM"):
+        monkeypatch.setattr(
+            getattr(transformers, name),
+            "from_pretrained",
+            lambda *a, _name=name, **k: loaded.append(_name),
+        )
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys, "argv", ["eval_v13_suite.py", "--out", str(out), "--limit", "1", *argv]
+    )
+    with pytest.raises(SystemExit, match="40-char"):
+        runner.main()
+    assert loaded == []
+
+
+def test_local_model_directory_is_allowed_without_revision(
+    runner, tmp_path, fake_ml_stack, monkeypatch
+):
+    """SEC-38: existing local model directories do not require a Hub commit SHA."""
+    local_dir = tmp_path / "local-model"
+    local_dir.mkdir()
+    seen = []
+    transformers = sys.modules["transformers"]
+    for name in ("AutoTokenizer", "AutoModelForCausalLM"):
+        auto = getattr(transformers, name)
+        real = auto.from_pretrained
+        monkeypatch.setattr(
+            auto,
+            "from_pretrained",
+            lambda *a, _real=real, **k: seen.append(k.get("revision")) or _real(*a, **k),
+        )
+    out = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["eval_v13_suite.py", "--model", str(local_dir), "--out", str(out), "--limit", "1"],
+    )
+    runner.main()
+    assert seen == [None, None]
 
 
 def _seed_partial_report(path, model, rubric, prediction="already scored"):
@@ -294,7 +353,18 @@ def test_resume_refuses_a_checkpoint_from_another_model(
     before = out.read_text(encoding="utf-8")
 
     monkeypatch.setattr(
-        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--resume",
+        ],
     )
     with pytest.raises(SystemExit) as excinfo:
         runner.main()
@@ -313,7 +383,18 @@ def test_resume_refuses_a_checkpoint_from_another_rubric(
     before = out.read_text(encoding="utf-8")
 
     monkeypatch.setattr(
-        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--resume",
+        ],
     )
     with pytest.raises(SystemExit) as excinfo:
         runner.main()
@@ -328,9 +409,20 @@ def test_resume_refuses_an_unversioned_checkpoint(runner, tmp_path, fake_ml_stac
     _seed_partial_report(out, "fake", None)
 
     monkeypatch.setattr(
-        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--resume",
+        ],
     )
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="rubric"):
         runner.main()
 
 
@@ -348,6 +440,8 @@ def test_resume_adopts_an_unversioned_checkpoint_when_asked(
             "eval_v13_suite.py",
             "--model",
             "fake",
+            "--revision",
+            _TEST_SHA,
             "--out",
             str(out),
             "--resume",
@@ -369,7 +463,17 @@ def test_every_checkpoint_records_the_model_and_rubric(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--limit", "2"],
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--limit",
+            "2",
+        ],
     )
     writes: list[dict] = []
     monkeypatch.setattr(runner, "write_v13_report", lambda report, path: writes.append(report))
@@ -454,7 +558,18 @@ def test_resume_skips_cases_already_scored(runner, tmp_path, fake_ml_stack, monk
     _seed_partial_report(out, "fake", runner.RUBRIC_VERSION)
 
     monkeypatch.setattr(
-        sys, "argv", ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume"]
+        sys,
+        "argv",
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--resume",
+        ],
     )
     runner.main()
 
@@ -474,7 +589,18 @@ def test_resume_writes_a_checkpoint_after_every_case(runner, tmp_path, fake_ml_s
     monkeypatch.setattr(
         sys,
         "argv",
-        ["eval_v13_suite.py", "--model", "fake", "--out", str(out), "--resume", "--limit", "2"],
+        [
+            "eval_v13_suite.py",
+            "--model",
+            "fake",
+            "--revision",
+            _TEST_SHA,
+            "--out",
+            str(out),
+            "--resume",
+            "--limit",
+            "2",
+        ],
     )
 
     writes: list[str] = []
@@ -670,6 +796,8 @@ def test_normal_run_with_baseline_exits_nonzero_when_comparison_fails(
             "eval_v13_suite.py",
             "--model",
             "fake",
+            "--revision",
+            _TEST_SHA,
             "--out",
             str(out),
             "--limit",
@@ -868,6 +996,8 @@ def test_normal_run_records_gate_and_enforces_when_requested(
             "eval_v13_suite.py",
             "--model",
             "fake",
+            "--revision",
+            _TEST_SHA,
             "--out",
             str(out),
             "--limit",

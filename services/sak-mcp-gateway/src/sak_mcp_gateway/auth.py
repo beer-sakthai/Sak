@@ -83,9 +83,9 @@ class EntraJWTValidator:
         return claims
 
     def _verify_scopes(self, claims: dict) -> None:
-        required_scope = self.config.entra_required_scope
+        required_scope = (self.config.entra_required_scope or "").strip()
         if not required_scope:
-            return
+            raise AuthenticationError("ENTRA_REQUIRED_SCOPE must be configured")
 
         # Scopes can appear as space-delimited string in 'scp' or list in 'roles'
         raw_scp = claims.get("scp", "")

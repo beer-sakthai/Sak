@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import threading
 import time
 import urllib.parse
 
@@ -32,7 +33,18 @@ class GraphClient:
         self._app: msal.ConfidentialClientApplication | None = None
         self._token: str | None = None
         self._token_expires_at: float = 0.0
+        self._lock = threading.Lock()
         self._http = httpx.Client(base_url=GRAPH_BASE, timeout=30.0)
+
+    def close(self) -> None:
+        """Close the underlying HTTP client."""
+        self._http.close()
+
+    def __enter__(self) -> GraphClient:
+        return self
+
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+        self.close()
 
     def _require_config(self) -> None:
         missing = [
@@ -51,7 +63,7 @@ class GraphClient:
                 + ". See services/teams-copilot-mcp/README.md."
             )
 
-    def _get_app(self) -> msal.ConfidentialClientApplication:
+    def _get_app_unlocked(self) -> msal.ConfidentialClientApplication:
         if self._app is None:
             self._require_config()
             self._app = msal.ConfidentialClientApplication(
@@ -61,22 +73,27 @@ class GraphClient:
             )
         return self._app
 
+    def _get_app(self) -> msal.ConfidentialClientApplication:
+        with self._lock:
+            return self._get_app_unlocked()
+
     def _get_token(self) -> str:
-        if self._token and time.monotonic() < self._token_expires_at:
+        with self._lock:
+            if self._token and time.monotonic() < self._token_expires_at:
+                return self._token
+
+            app = self._get_app_unlocked()
+            result = app.acquire_token_for_client(scopes=GRAPH_SCOPE)
+            if "access_token" not in result:
+                raise GraphAuthError(
+                    f"Token acquisition failed: {result.get('error')} — "
+                    f"{result.get('error_description')}"
+                )
+
+            self._token = result["access_token"]
+            # Refresh a minute early to avoid edge-of-expiry failures mid-call.
+            self._token_expires_at = time.monotonic() + int(result.get("expires_in", 3600)) - 60
             return self._token
-
-        app = self._get_app()
-        result = app.acquire_token_for_client(scopes=GRAPH_SCOPE)
-        if "access_token" not in result:
-            raise GraphAuthError(
-                f"Token acquisition failed: {result.get('error')} — "
-                f"{result.get('error_description')}"
-            )
-
-        self._token = result["access_token"]
-        # Refresh a minute early to avoid edge-of-expiry failures mid-call.
-        self._token_expires_at = time.monotonic() + int(result.get("expires_in", 3600)) - 60
-        return self._token
 
     def granted_permissions(self) -> set[str]:
         """Application permissions admins granted this app: the token's `roles` claim.
@@ -161,10 +178,12 @@ class GraphClient:
 
 
 _client: GraphClient | None = None
+_client_lock = threading.Lock()
 
 
 def get_client() -> GraphClient:
     global _client
-    if _client is None:
-        _client = GraphClient()
-    return _client
+    with _client_lock:
+        if _client is None:
+            _client = GraphClient()
+        return _client

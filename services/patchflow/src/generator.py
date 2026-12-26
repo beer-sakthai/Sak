@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import difflib
+import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from .path_guard import resolve_in_repo
 from .scanners.finding import Finding
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -70,5 +73,6 @@ class PatchGenerator:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(candidate.patched_content, encoding="utf-8")
             return True
-        except OSError:
+        except OSError as exc:
+            logger.warning("Failed to apply patch to %s: %s", candidate.target_file, exc)
             return False

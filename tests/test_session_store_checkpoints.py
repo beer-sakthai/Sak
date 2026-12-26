@@ -198,3 +198,69 @@ def test_firestore_store_namespace_isolates_checkpoints_client_and_fallback(
     fb.create_checkpoint("s1", session_data={"k": "v"})
     assert fb.list_checkpoints() == ["s1"]
     assert fb.get_checkpoint("s1") is not None
+
+
+def test_sec36_checkpoints_redact_nested_secrets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SEC-36: Both FileSessionStore and FirestoreSessionStore redact secrets recursively."""
+    api_secret = "sk-ant-" + "api03-123456789012345678901234567890"
+    ld_secret = "sdk-" + "11223344-5566-7788-99aa-bbccddeeff00"
+    edge_secret = "https://edge-config.vercel.com/ecfg_123?token=secret_edge_val_999"
+    monkeypatch.setenv("EDGE_CONFIG", edge_secret)
+
+    raw_session = {
+        "prompt": f"use {api_secret}",
+        "nested": {"ld": ld_secret, "count": 42, "flag": True, "empty": None},
+        "items": [f"edge={edge_secret}", ("tuple-secret", api_secret)],
+        f"key-{ld_secret}": "ok",
+    }
+    raw_meta = {
+        "tags": [api_secret, "safe"],
+        "pair": ("a", ld_secret),
+    }
+
+    # FileSessionStore
+    file_store = FileSessionStore(tmp_path / "cp")
+    file_store.create_checkpoint("sec-snap", session_data=raw_session, metadata=raw_meta)
+    on_disk = (tmp_path / "cp" / "sec-snap.json").read_text(encoding="utf-8")
+    assert api_secret not in on_disk
+    assert ld_secret not in on_disk
+    assert edge_secret not in on_disk
+    assert "[REDACTED]" in on_disk
+
+    snap = file_store.get_checkpoint("sec-snap")
+    assert snap is not None
+    assert snap.session_data["nested"]["count"] == 42
+    assert snap.session_data["nested"]["flag"] is True
+    assert snap.session_data["nested"]["empty"] is None
+    assert snap.session_data["prompt"] == "use [REDACTED]"
+    assert snap.session_data["key-[REDACTED]"] == "ok"
+    assert snap.metadata["tags"] == ["[REDACTED]", "safe"]
+    assert snap.metadata["pair"] == ["a", "[REDACTED]"]
+
+    # FirestoreSessionStore (with client)
+    client = _Client()
+    fs_store = FirestoreSessionStore(collection_name="cps", client=client)
+    fs_store.create_checkpoint("fs-sec", session_data=raw_session, metadata=raw_meta)
+    stored_doc = client.collections["cps"].docs["fs-sec"]
+    assert stored_doc["session_data"]["prompt"] == "use [REDACTED]"
+    assert stored_doc["session_data"]["nested"]["ld"] == "[REDACTED]"
+    assert stored_doc["session_data"]["items"][1] == ("tuple-secret", "[REDACTED]")
+    assert stored_doc["metadata"]["tags"] == ["[REDACTED]", "safe"]
+
+
+def test_qual07_firestore_fallback_logs_warning(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """QUAL-07: FirestoreSessionStore._get_collection logs a warning when falling back to memory."""
+    monkeypatch.setitem(sys.modules, "google.cloud", None)
+    sessions = FirestoreSessionStore(collection_name="audit_cps")
+
+    with caplog.at_level("WARNING", logger="sakthai.memory.session_store"):
+        sessions.create_checkpoint("warn-snap", session_data={"x": 1})
+
+    assert any(
+        "audit_cps" in rec.message and "falling back to in-memory" in rec.message
+        for rec in caplog.records
+    )

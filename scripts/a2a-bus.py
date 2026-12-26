@@ -7,8 +7,33 @@ from threading import RLock
 MSG_FILE = "/opt/data/profiles/sakthai/cache/a2a_messages.json"
 TASKS_FILE = "/opt/data/profiles/sakthai/cache/a2a_tasks.json"
 MAX_BODY_BYTES = 1_048_576
+MAX_STORED_TASKS = 500
+RATE_LIMIT_MAX_REQUESTS = 60
+RATE_LIMIT_WINDOW_SECONDS = 60.0
 ENV_PREFIX = 'A2A_BUS_TOKEN_'
 lock = RLock()
+_rate_limit_buckets = {}
+
+
+def _check_rate_limit(caller):
+    """Return True if caller is within the sliding-window rate limit."""
+    now = time.monotonic()
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    with lock:
+        timestamps = [ts for ts in _rate_limit_buckets.get(caller, []) if ts > cutoff]
+        if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+            _rate_limit_buckets[caller] = timestamps
+            return False
+        timestamps.append(now)
+        _rate_limit_buckets[caller] = timestamps
+        return True
+
+
+def _task_visible_to(task, caller):
+    """Return True if caller created the task, targets is empty, or caller is a target."""
+    targets = task.get('targets')
+    return caller == task.get('from') or not targets or caller in targets
+
 
 def load_msgs():
     with lock:
@@ -34,8 +59,9 @@ def load_tasks():
 
 def save_tasks(tasks):
     with lock:
+        capped = tasks[-MAX_STORED_TASKS:] if MAX_STORED_TASKS > 0 else []
         with open(TASKS_FILE, 'w') as f:
-            json.dump(tasks, f, indent=2)
+            json.dump(capped, f, indent=2)
 
 class A2AHandler(BaseHTTPRequestHandler):
     timeout = 15  # an idle connection must not hold its thread
@@ -63,6 +89,9 @@ class A2AHandler(BaseHTTPRequestHandler):
         caller = self._caller()
         if caller is None:
             self.send_json({'status': 'error', 'message': 'unauthorized'}, 401)
+            return
+        if not _check_rate_limit(caller):
+            self.send_json({'status': 'error', 'message': 'rate limit exceeded'}, 429)
             return
         try:
             length = int(self.headers.get('Content-Length', 0))
@@ -144,7 +173,7 @@ class A2AHandler(BaseHTTPRequestHandler):
             return
 
         elif self.path == '/task/list':
-            tasks = load_tasks()
+            tasks = [t for t in load_tasks() if _task_visible_to(t, caller)]
             self.send_json({'tasks': tasks, 'count': len(tasks)})
             return
 
@@ -154,17 +183,23 @@ class A2AHandler(BaseHTTPRequestHandler):
             task = next((t for t in tasks if t['task_id'] == task_id), None)
             if not task:
                 self.send_json({'status': 'not_found', 'task_id': task_id})
+            elif not _task_visible_to(task, caller):
+                self.send_json({'status': 'error', 'message': 'not authorized to view task'}, 403)
             else:
                 self.send_json({'status': 'ok', 'task': task})
 
         elif self.path == '/task/claim':
             task_id = str(body.get('task_id', '')).strip()
             shard_id = body.get('shard_id', '')
+            status_code = 200
             with lock:
                 tasks = load_tasks()
                 task = next((t for t in tasks if t['task_id'] == task_id), None)
                 if not task:
                     resp = {'status': 'error', 'message': f'task {task_id} not found'}
+                elif task.get('targets') and caller not in task['targets']:
+                    resp = {'status': 'error', 'message': 'caller is not in task targets'}
+                    status_code = 403
                 else:
                     # Find the shard and try to claim it
                     shard = None
@@ -201,7 +236,7 @@ class A2AHandler(BaseHTTPRequestHandler):
                             shard['claimed_at'] = time.time()
                             save_tasks(tasks)
                             resp = {'status': 'ok', 'task_id': task_id, 'shard_id': shard_id, 'input': dict(shard)}
-            self.send_json(resp)
+            self.send_json(resp, status_code)
 
         elif self.path == '/task/complete':
             task_id = str(body.get('task_id', '')).strip()

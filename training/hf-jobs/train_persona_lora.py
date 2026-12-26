@@ -25,6 +25,10 @@ Run with:
     hf jobs uv run --flavor t4-small --secrets HF_TOKEN --timeout 30m train_persona_lora.py
 """
 
+import os
+import re
+from pathlib import Path
+
 import torch
 from datasets import load_dataset
 from peft import LoraConfig
@@ -35,13 +39,21 @@ from transformers import (
 )
 from trl import SFTConfig, SFTTrainer
 
-BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
-# Pinned to an immutable commit (bandit B615). A mutable branch ref lets an
-# upstream force-push silently change what this job downloads, and an unpinned
-# run is not reproducible.
-BASE_MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
-DATASET_ID = "Nanthasit/hermes-dataset"
-OUTPUT_REPO = "Nanthasit/sakthai-persona-0.5b-lora"
+_DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+_DEFAULT_BASE_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+BASE_MODEL = os.environ.get("BASE_MODEL", _DEFAULT_BASE_MODEL)
+# Pinned to an immutable commit (bandit B615 / SEC-38). A mutable branch ref
+# lets an upstream force-push silently change what this job downloads, and an
+# unpinned run is not reproducible. Any Hub BASE_MODEL override must supply a
+# 40-char hex commit SHA via BASE_MODEL_REVISION (local directories excluded).
+BASE_MODEL_REVISION = os.environ.get(
+    "BASE_MODEL_REVISION",
+    _DEFAULT_BASE_REVISION if BASE_MODEL == _DEFAULT_BASE_MODEL else None,
+)
+DATASET_ID = os.environ.get("DATASET_ID", "Nanthasit/hermes-dataset")
+DATASET_REVISION = os.environ.get("DATASET_REVISION")
+OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "Nanthasit/sakthai-persona-0.5b-lora")
 
 SYSTEM_PROMPT = (
     "You are SakThai-Agent, Beer's Growth Partner. You are sharp, calm, and "
@@ -51,9 +63,42 @@ SYSTEM_PROMPT = (
 )
 
 
+def _validate_hub_revision(
+    repo_id: str,
+    revision: str | None,
+    *,
+    label: str,
+    required: bool = True,
+) -> str | None:
+    """Require a 40-char hex commit SHA for Hub repo IDs (SEC-38)."""
+    if Path(repo_id).is_dir():
+        return revision.strip() if isinstance(revision, str) and revision.strip() else None
+    cleaned = revision.strip() if isinstance(revision, str) else ""
+    if not cleaned:
+        if required:
+            raise SystemExit(
+                f"Refusing to load Hub {label} {repo_id!r} without a pinned 40-char hex commit SHA "
+                f"(set {label.upper().replace(' ', '_')}_REVISION to a full commit hash, or point to an existing local directory)."
+            )
+        return None
+    if not _COMMIT_SHA_RE.fullmatch(cleaned):
+        raise SystemExit(
+            f"Refusing to load Hub {label} {repo_id!r} with non-SHA revision {cleaned!r}: "
+            "expected a 40-char hexadecimal commit SHA."
+        )
+    return cleaned
+
+
 def main() -> None:
+    base_revision = _validate_hub_revision(
+        BASE_MODEL, BASE_MODEL_REVISION, label="base model", required=True
+    )
+    dataset_revision = _validate_hub_revision(
+        DATASET_ID, DATASET_REVISION, label="dataset", required=False
+    )
+
     print(f"== Loading tokenizer + base model: {BASE_MODEL}")
-    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=BASE_MODEL_REVISION)
+    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=base_revision)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -65,7 +110,7 @@ def main() -> None:
     )
     model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
-        revision=BASE_MODEL_REVISION,
+        revision=base_revision,
         quantization_config=bnb_config,
         device_map="auto",
     )
@@ -73,8 +118,10 @@ def main() -> None:
 
     print(f"== Loading dataset: {DATASET_ID}")
     # Own-namespace dataset, republished by this project's own pipeline;
-    # pinning it would train against a stale snapshot of our own data.
-    ds = load_dataset(DATASET_ID, split="train")  # nosec B615
+    # pinning it would train against a stale snapshot of our own data unless
+    # DATASET_REVISION is explicitly supplied.
+    dataset_kwargs = {"revision": dataset_revision} if dataset_revision else {}
+    ds = load_dataset(DATASET_ID, split="train", **dataset_kwargs)  # nosec B615
     print(f"   rows={len(ds)} columns={ds.column_names}")
 
     def to_text(example):

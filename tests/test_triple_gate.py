@@ -114,7 +114,12 @@ def test_triple_gate_hub_write_decorator(tmp_path: Any) -> None:
 
 def test_deputy_break_glass_quorum_with_emergency_delegate_tag(tmp_path: Any) -> None:
     store = MemoryStore(tmp_path / "memory.db")
-    store.add_fact(kind="decision", value="Approved", key="appr", tags=["hub-approved"])
+    store.add_fact(
+        kind="decision",
+        value="Approved for Nanthasit/sakthai-combined-v6",
+        key="appr",
+        tags=["hub-approved"],
+    )
     store.add_fact(kind="status", value="Active deputy", key="dep", tags=["deputy-chain"])
     store.add_fact(
         kind="decision",
@@ -134,7 +139,12 @@ def test_deputy_break_glass_quorum_with_emergency_delegate_tag(tmp_path: Any) ->
 
 def test_deputy_break_glass_quorum_with_quorum_approved_tag(tmp_path: Any) -> None:
     store = MemoryStore(tmp_path / "memory.db")
-    store.add_fact(kind="decision", value="Approved", key="appr", tags=["hub-approved"])
+    store.add_fact(
+        kind="decision",
+        value="Approved for Nanthasit/sakthai-combined-v6",
+        key="appr",
+        tags=["hub-approved"],
+    )
     store.add_fact(kind="status", value="Active deputy", key="dep", tags=["deputy-chain"])
     store.add_fact(
         kind="decision",
