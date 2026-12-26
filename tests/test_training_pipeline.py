@@ -136,3 +136,74 @@ def test_submit_job_dry_run(capsys) -> None:
     assert "[dry-run]" in captured.out
     assert "HF Jobs 7B Training Submission Plan" in captured.out
     assert "train.py" in captured.out
+
+
+def test_colab_eval_notebook_pins_commit_and_sha256() -> None:
+    """Verify eval_sakthai_bench_colab.ipynb pins remote scripts by commit SHA and SHA-256."""
+    import json
+
+    nb_path = Path("training/notebooks/eval_sakthai_bench_colab.ipynb")
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    code_sources = "\n".join(
+        "".join(cell.get("source", []))
+        for cell in nb.get("cells", [])
+        if cell.get("cell_type") == "code"
+    )
+    commit = "dfa9c102a57de6d10b314111e83600d8f1db85a9"
+    assert "/resolve/main/" not in code_sources
+    assert f"/resolve/{commit}/eval_bench.py" in code_sources
+    assert f"/resolve/{commit}/bench_history.py" in code_sources
+    assert "1a81f65b54d40739dee1bf69daadda8794f05cf864d055b4d141279cb2864485" in code_sources
+    assert "2df513b7ddc0e6eeb1a9f814563f32c0c40da1af4c79b238126fccd62d018373" in code_sources
+    assert "hashlib.sha256" in code_sources
+
+
+def test_training_scripts_pin_exact_dependencies() -> None:
+    """Verify PEP 723 headers and submit_job.py dependencies all use exact == version pins."""
+    import ast
+    import re
+    import tomllib
+
+    scripts = [
+        Path("training/sakthai-7b-lora/submit_job.py"),
+        Path("training/sakthai-7b-lora/train.py"),
+        Path("training/hf-jobs/merge_lora.py"),
+        Path("training/hf-jobs/train_toolcalling_lora.py"),
+        Path("training/hf-jobs/train_eval_coder_lora.py"),
+        Path("training/hf-jobs/train_persona_lora.py"),
+    ]
+    block_re = re.compile(r"^# /// script\n((?:#(?: .*)?\n)+)# ///", re.MULTILINE)
+    exact_pin_re = re.compile(r"^[A-Za-z0-9_.-]+==[A-Za-z0-9_.+-]+$")
+
+    for script in scripts:
+        text = script.read_text(encoding="utf-8")
+        match = block_re.search(text)
+        assert match is not None, f"Missing PEP 723 block in {script}"
+        toml_body = "\n".join(
+            line[2:] if line.startswith("# ") else line[1:] for line in match.group(1).splitlines()
+        )
+        deps = tomllib.loads(toml_body).get("dependencies", [])
+        assert deps, f"Empty dependencies in {script}"
+        for dep in deps:
+            assert exact_pin_re.match(dep), f"Unpinned dependency {dep!r} in {script}"
+
+    submit_tree = ast.parse(
+        Path("training/sakthai-7b-lora/submit_job.py").read_text(encoding="utf-8")
+    )
+    found_run_uv_job = False
+    for node in ast.walk(submit_tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "run_uv_job"
+        ):
+            found_run_uv_job = True
+            for kw in node.keywords:
+                if kw.arg == "dependencies" and isinstance(kw.value, ast.List):
+                    deps = [elt.value for elt in kw.value.elts if isinstance(elt, ast.Constant)]
+                    assert deps
+                    for dep in deps:
+                        assert isinstance(dep, str) and exact_pin_re.match(dep), (
+                            f"Unpinned run_uv_job dependency {dep!r}"
+                        )
+    assert found_run_uv_job

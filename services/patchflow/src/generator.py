@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .path_guard import resolve_in_repo
 from .scanners.finding import Finding
 
 
@@ -64,10 +65,10 @@ class PatchGenerator:
     @staticmethod
     def apply_patch_to_disk(candidate: PatchCandidate, repo_root: Path | str) -> bool:
         """Write candidate patch content directly to file."""
-        target = Path(repo_root) / candidate.target_file
+        target = resolve_in_repo(Path(repo_root), candidate.target_file)
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(candidate.patched_content, encoding="utf-8")
             return True
-        except Exception:
+        except OSError:
             return False

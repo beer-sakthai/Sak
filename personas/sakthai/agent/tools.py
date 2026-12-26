@@ -615,6 +615,9 @@ def _compute_unified_diff(
     return diff_text, added, removed
 
 
+_DIFF_PREVIEW_MAX_BYTES = 256 * 1024
+
+
 def build_file_diff_preview(tool_name: str, args: Mapping[str, Any]) -> tuple[str, int, int]:
     """Generate a pre-execution unified diff preview for ``edit_file`` or ``write_file``.
 
@@ -622,40 +625,58 @@ def build_file_diff_preview(tool_name: str, args: Mapping[str, Any]) -> tuple[st
         ``(diff_text, added_lines, removed_lines)``. Never raises; returns an explanatory
         preview string if the target file cannot be read or matched.
     """
+    if tool_name not in {"write_file", "edit_file"}:
+        return ("", 0, 0)
     raw_path = args.get("path")
     if not isinstance(raw_path, str) or not raw_path.strip():
         return ("", 0, 0)
     display_path = raw_path.strip()
     try:
-        candidate = Path(display_path).expanduser()
-        old_content = (
-            candidate.read_text(encoding="utf-8", errors="replace") if candidate.is_file() else ""
+        resolved = _resolve_and_validate_write_path(
+            display_path, must_exist=(tool_name == "edit_file")
         )
-    except OSError:
-        old_content = ""
+    except (PermissionError, OSError, ValueError):
+        return ("", 0, 0)
+
+    old_content = ""
+    if resolved.is_file():
+        try:
+            with resolved.open("rb") as fh:
+                raw_bytes = fh.read(_DIFF_PREVIEW_MAX_BYTES + 1)
+        except OSError:
+            return ("", 0, 0)
+        if len(raw_bytes) > _DIFF_PREVIEW_MAX_BYTES:
+            return (
+                redact_secrets(
+                    f"(diff preview skipped: {display_path} exceeds "
+                    f"{_DIFF_PREVIEW_MAX_BYTES // 1024} KB)"
+                ),
+                0,
+                0,
+            )
+        old_content = raw_bytes.decode("utf-8", errors="replace")
 
     if tool_name == "write_file":
         new_content = args.get("content")
         if not isinstance(new_content, str):
             return ("", 0, 0)
-        return _compute_unified_diff(old_content, new_content, display_path)
+        diff_text, added, removed = _compute_unified_diff(old_content, new_content, display_path)
+        return (redact_secrets(diff_text), added, removed)
 
-    if tool_name == "edit_file":
-        old_text = args.get("old_text")
-        new_text = args.get("new_text")
-        replace_all = bool(args.get("replace_all", False))
-        if not isinstance(old_text, str) or not isinstance(new_text, str) or not old_text:
-            return ("", 0, 0)
-        if old_text not in old_content:
-            return (f"(old_text not found in {display_path})", 0, 0)
-        new_content = (
-            old_content.replace(old_text, new_text)
-            if replace_all
-            else old_content.replace(old_text, new_text, 1)
-        )
-        return _compute_unified_diff(old_content, new_content, display_path)
-
-    return ("", 0, 0)
+    old_text = args.get("old_text")
+    new_text = args.get("new_text")
+    replace_all = bool(args.get("replace_all", False))
+    if not isinstance(old_text, str) or not isinstance(new_text, str) or not old_text:
+        return ("", 0, 0)
+    if old_text not in old_content:
+        return (redact_secrets(f"(old_text not found in {display_path})"), 0, 0)
+    new_content = (
+        old_content.replace(old_text, new_text)
+        if replace_all
+        else old_content.replace(old_text, new_text, 1)
+    )
+    diff_text, added, removed = _compute_unified_diff(old_content, new_content, display_path)
+    return (redact_secrets(diff_text), added, removed)
 
 
 def _find_occurrence_lines(content: str, needle: str) -> list[int]:
@@ -1464,6 +1485,8 @@ def _delegate_to_persona(args: dict[str, Any], store: MemoryStore) -> str:
         "task": task.strip(),
         "with_skills": resolved_skills,
         "max_iterations": resolved_iter,
+        "caller_store": store,
+        "untrusted_task": True,
     }
     if "allow_mcp" in args:
         allow_mcp_opt_in = os.environ.get("SAKTHAI_DELEGATE_ALLOW_MCP", "").strip().lower() in {
@@ -1714,6 +1737,8 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
             with_skills=skills,
             max_iterations=max_iter,
             max_seconds=remaining,
+            caller_store=store,
+            untrusted_task=True,
         )
         safe_text = redact_secrets(res.text or "")
         stage_record = {

@@ -2730,3 +2730,59 @@ def test_run_agent_loop_tool_is_bounded(
     assert _run_agent_loop(args, store) == "ok"
     assert seen.get("max_iterations") == expected
     assert seen["max_seconds"] == loop_mod.DEFAULT_UNATTENDED_MAX_SECONDS
+
+
+@pytest.mark.parametrize("tool_name", ["delegate_to_persona", "decompose_and_dispatch"])
+@pytest.mark.parametrize(
+    ("env_val", "expected_allowed"),
+    [
+        (None, False),
+        ("", False),
+        ("0", False),
+        ("false", False),
+        ("enabled", False),
+        ("1", True),
+        ("true", True),
+        ("YES", True),
+        ("on", True),
+    ],
+)
+def test_delegation_tools_require_sakthai_delegate_allow_unattended(
+    store: MemoryStore,
+    monkeypatch: pytest.MonkeyPatch,
+    tool_name: str,
+    env_val: str | None,
+    expected_allowed: bool,
+) -> None:
+    """SEC-26: unattended delegation requires SAKTHAI_DELEGATE_ALLOW even if SAKTHAI_UNATTENDED_ALLOW=1."""
+    from sakthai.agent.guardrails import DEFAULT_POLICY
+    from sakthai.agent.loop import _execute_tool_with_guardrails
+    from sakthai.agent.tools import Tool
+
+    monkeypatch.setenv("SAKTHAI_UNATTENDED_ALLOW", "1")
+    if env_val is None:
+        monkeypatch.delenv("SAKTHAI_DELEGATE_ALLOW", raising=False)
+    else:
+        monkeypatch.setenv("SAKTHAI_DELEGATE_ALLOW", env_val)
+
+    called = False
+
+    def _handler(args: dict[str, Any], s: MemoryStore) -> str:
+        nonlocal called
+        called = True
+        return "delegated"
+
+    tool = Tool(
+        name=tool_name,
+        description="delegation tool",
+        input_schema={"type": "object", "properties": {}},
+        handler=_handler,
+        requires_confirmation=True,
+    )
+    output, is_error = _execute_tool_with_guardrails(tool, {}, store, DEFAULT_POLICY, None)
+    assert called is expected_allowed
+    assert is_error is (not expected_allowed)
+    if expected_allowed:
+        assert output == "delegated"
+    else:
+        assert "SAKTHAI_DELEGATE_ALLOW" in output

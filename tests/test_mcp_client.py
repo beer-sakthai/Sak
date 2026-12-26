@@ -604,22 +604,22 @@ class _FakeHTTPResponse:
 def test_remote_mcp_client_send_http_urllib() -> None:
     from sakthai.mcp.client import RemoteMCPClient
 
-    # Real send_http with mocked urllib.request.urlopen
+    # Real send_http with mocked OpenerDirector.open
     client = RemoteMCPClient("https://example.com/mcp", headers={"X-Test": "1"})
 
     # Success case with content
     mock_resp = _FakeHTTPResponse(b'{"jsonrpc": "2.0", "id": 1, "result": {"ok": true}}')
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("urllib.request.OpenerDirector.open", return_value=mock_resp):
         res = client._send_http({"jsonrpc": "2.0", "id": 1, "method": "ping"})
         assert res == {"jsonrpc": "2.0", "id": 1, "result": {"ok": True}}
 
     # Empty response bytes
-    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(b"")):
+    with patch("urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(b"")):
         res_empty = client._send_http({"jsonrpc": "2.0", "id": 2, "method": "ping"})
         assert res_empty == {}
 
     # Non-dict JSON response
-    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(b"[1, 2, 3]")):
+    with patch("urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(b"[1, 2, 3]")):
         res_list = client._send_http({"jsonrpc": "2.0", "id": 3, "method": "ping"})
         assert res_list == {}
 
@@ -627,7 +627,10 @@ def test_remote_mcp_client_send_http_urllib() -> None:
     import urllib.error
 
     with (
-        patch("urllib.request.urlopen", side_effect=urllib.error.URLError("connection refused")),
+        patch(
+            "urllib.request.OpenerDirector.open",
+            side_effect=urllib.error.URLError("connection refused"),
+        ),
         pytest.raises(MCPClientError, match="HTTP error communicating"),
     ):
         client._send_http({"jsonrpc": "2.0", "id": 4, "method": "ping"})
@@ -642,7 +645,7 @@ def test_remote_client_accepts_streamable_http() -> None:
 
     client = RemoteMCPClient("https://example.com/mcp")
     with patch(
-        "urllib.request.urlopen", return_value=_FakeHTTPResponse(b'{"result": {}}')
+        "urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(b'{"result": {}}')
     ) as urlopen:
         client._send_http({"jsonrpc": "2.0", "id": 1, "method": "ping"})
     sent = urlopen.call_args.args[0]
@@ -654,7 +657,9 @@ def test_remote_client_reads_sse_framed_reply() -> None:
 
     body = b'event: message\ndata: {"jsonrpc": "2.0", "id": 7, "result": {"ok": true}}\n\n'
     client = RemoteMCPClient("https://example.com/mcp")
-    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(body, _SSE_HEADERS)):
+    with patch(
+        "urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(body, _SSE_HEADERS)
+    ):
         res = client._send_http({"jsonrpc": "2.0", "id": 7, "method": "tools/list"})
     assert res == {"jsonrpc": "2.0", "id": 7, "result": {"ok": True}}
 
@@ -665,7 +670,7 @@ def test_remote_client_content_type_parameters_do_not_hide_sse() -> None:
     headers = {"Content-Type": "Text/Event-Stream; charset=utf-8"}
     body = b'data: {"id": 1, "result": {"n": 1}}\n\n'
     client = RemoteMCPClient("https://example.com/mcp")
-    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(body, headers)):
+    with patch("urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(body, headers)):
         assert client._send_http({"id": 1, "method": "ping"}) == {"id": 1, "result": {"n": 1}}
 
 
@@ -711,12 +716,12 @@ def test_remote_client_echoes_the_session_id() -> None:
 
     client = RemoteMCPClient("https://example.com/mcp")
     first = _FakeHTTPResponse(b'{"result": {}}', {"Mcp-Session-Id": "sess-1"})
-    with patch("urllib.request.urlopen", return_value=first) as urlopen:
+    with patch("urllib.request.OpenerDirector.open", return_value=first) as urlopen:
         client._send_http({"id": 1, "method": "initialize"})
     assert urlopen.call_args.args[0].get_header("Mcp-session-id") is None
 
     with patch(
-        "urllib.request.urlopen", return_value=_FakeHTTPResponse(b'{"result": {}}')
+        "urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(b'{"result": {}}')
     ) as urlopen:
         client._send_http({"id": 2, "method": "tools/list"})
     assert urlopen.call_args.args[0].get_header("Mcp-session-id") == "sess-1"
@@ -731,7 +736,7 @@ def test_remote_client_user_headers_override_defaults() -> None:
 
     client = RemoteMCPClient("https://example.com/mcp", headers={"Accept": "application/json"})
     with patch(
-        "urllib.request.urlopen", return_value=_FakeHTTPResponse(b'{"result": {}}')
+        "urllib.request.OpenerDirector.open", return_value=_FakeHTTPResponse(b'{"result": {}}')
     ) as urlopen:
         client._send_http({"id": 1, "method": "ping"})
     assert urlopen.call_args.args[0].get_header("Accept") == "application/json"
