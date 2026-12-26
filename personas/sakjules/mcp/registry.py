@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import config
+from ..netsafe import assert_public_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -184,11 +185,12 @@ def _httpx_fetcher(timeout: float) -> Fetcher:
         import httpx
 
         try:
+            assert_public_http_url(url)
             response = httpx.get(
                 url,
                 params=params,
                 timeout=timeout,
-                follow_redirects=True,
+                follow_redirects=False,
                 headers={"Accept": "application/json"},
             )
             response.raise_for_status()

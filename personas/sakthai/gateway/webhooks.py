@@ -27,6 +27,7 @@ from ..config import redact_secrets
 logger = logging.getLogger(__name__)
 
 _SAFE_OWNER_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+_DEFAULT_ALLOWED_OWNERS: frozenset[str] = frozenset({"Nanthasit"})
 _DELIVERY_HEADER_NAMES = (
     "x-webhook-delivery",
     "x-huggingface-delivery",
@@ -447,6 +448,17 @@ def handle_bucket_job(payload: WebhookPayload) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _allowed_webhook_owners() -> frozenset[str]:
+    """Return allowed HF repository owners for webhook-triggered portfolio cache refresh.
+
+    Reads ``HF_WEBHOOK_ALLOWED_OWNERS`` (comma- or whitespace-separated); defaults to
+    ``{"Nanthasit"}`` when unset or blank.
+    """
+    raw = os.environ.get("HF_WEBHOOK_ALLOWED_OWNERS", "")
+    owners = {tok for tok in re.split(r"[\s,]+", raw.strip()) if tok}
+    return frozenset(owners) if owners else _DEFAULT_ALLOWED_OWNERS
+
+
 def dispatch_webhook_event(
     payload: WebhookPayload,
     repo_card_data: dict[str, Any] | None = None,
@@ -489,6 +501,15 @@ def dispatch_webhook_event(
             results["portfolio_cache_refresh"] = {
                 "processed": False,
                 "error": "Invalid repository owner",
+            }
+        elif owner not in _allowed_webhook_owners():
+            logger.warning(
+                "Rejected non-allowlisted webhook repo owner %r for portfolio cache refresh",
+                owner,
+            )
+            results["portfolio_cache_refresh"] = {
+                "processed": False,
+                "error": "Repository owner is not allowlisted",
             }
         else:
             try:

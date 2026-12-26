@@ -230,6 +230,56 @@ def test_run_pkce_oauth_flow_error_and_state_mismatch_and_timeout() -> None:
         )
 
 
+def test_run_pkce_oauth_flow_state_non_ascii_and_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _send_callback(auth_url: str, query: str) -> None:
+        parsed = urllib.parse.urlparse(auth_url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        cb_url = qs.get("redirect_uri", qs.get("callback_url", [""]))[0]
+        httpx.get(f"{cb_url}?{query}", timeout=5.0)
+
+    def _on_non_ascii_state(u: str) -> None:
+        encoded = urllib.parse.urlencode({"code": "c1", "state": "état-invalide"})
+        threading.Thread(target=_send_callback, args=(u, encoded), daemon=True).start()
+
+    with pytest.raises(auth.AuthError, match="state mismatch"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            on_url=_on_non_ascii_state,
+        )
+
+    def _on_missing_state(u: str) -> None:
+        threading.Thread(target=_send_callback, args=(u, "code=c1"), daemon=True).start()
+
+    with pytest.raises(auth.AuthError, match="state mismatch"):
+        oauth.run_pkce_oauth_flow(
+            authorize_url="https://auth.example/authorize",
+            token_url="https://auth.example/token",
+            open_browser=False,
+            on_url=_on_missing_state,
+        )
+
+    class _FakeResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {"key": "sk-or-nostate"}
+
+    monkeypatch.setattr(httpx, "post", lambda *args, **kwargs: _FakeResp())
+    res = oauth.run_pkce_oauth_flow(
+        authorize_url="https://openrouter.ai/auth",
+        token_url="https://openrouter.ai/api/v1/auth/keys",
+        exchange_format="openrouter",
+        open_browser=False,
+        on_url=_on_missing_state,
+    )
+    assert res["access_token"] == "sk-or-nostate"
+
+
 def test_run_device_code_oauth_flow_pending_slow_down_and_success(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

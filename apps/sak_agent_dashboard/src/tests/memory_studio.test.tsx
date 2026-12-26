@@ -62,29 +62,37 @@ describe("Memory Shard Studio & Endpoints", () => {
 
   describe("Memory Gateway API Routes", () => {
     it("shards route returns shard metadata", async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          ok: true,
-          shards: [{ persona: "sakthai", name: "SakThai", facts_count: 5 }],
-          total_facts: 5,
-        }),
-      });
+      const fetchSpy = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            shards: [{ persona: "sakthai", name: "SakThai", facts_count: 5 }],
+            total_facts: 5,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      global.fetch = fetchSpy;
 
       const res = await shardsGET();
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.ok).toBe(true);
       expect(data.shards.length).toBe(1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/memory/shards"),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     it("mutate route POST proxies add fact", async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, status: "created", fact: { id: 1 } }),
-      });
+      const fetchSpy = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ ok: true, status: "created", fact: { id: 1 } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      global.fetch = fetchSpy;
 
       const req = new NextRequest("http://localhost:3000/api/gateway/memory/mutate", {
         method: "POST",
@@ -94,14 +102,20 @@ describe("Memory Shard Studio & Endpoints", () => {
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.ok).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/memory/facts"),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     it("mutate route DELETE proxies delete fact", async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, status: "deleted" }),
-      });
+      const fetchSpy = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ ok: true, status: "deleted" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      global.fetch = fetchSpy;
 
       const req = new NextRequest("http://localhost:3000/api/gateway/memory/mutate?id=1&persona=sakjules&confirmed=true", {
         method: "DELETE",
@@ -110,19 +124,25 @@ describe("Memory Shard Studio & Endpoints", () => {
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.ok).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/memory/facts/delete"),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     it("preview route POST proxies memory context simulator", async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          ok: true,
-          prompt_context: "### Persistent Memory Context for SakJules",
-          facts: [],
-          observations: [],
-        }),
-      });
+      const fetchSpy = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            prompt_context: "### Persistent Memory Context for SakJules",
+            facts: [],
+            observations: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      global.fetch = fetchSpy;
 
       const req = new NextRequest("http://localhost:3000/api/gateway/memory/preview", {
         method: "POST",
@@ -133,6 +153,62 @@ describe("Memory Shard Studio & Endpoints", () => {
       const data = await res.json();
       expect(data.ok).toBe(true);
       expect(data.prompt_context).toContain("SakJules");
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/memory/preview"),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    });
+
+    it("handles non-JSON upstream error responses cleanly across preview, shards, and mutate routes", async () => {
+      global.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("<html>502 Bad Gateway</html>", { status: 502 }))
+        .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
+        .mockResolvedValueOnce(new Response("<html>502 Bad Gateway</html>", { status: 502 }))
+        .mockResolvedValueOnce(new Response("Internal Server Error", { status: 500 }));
+
+      const previewRes = await previewPOST(
+        new NextRequest("http://localhost:3000/api/gateway/memory/preview", {
+          method: "POST",
+          body: JSON.stringify({ persona: "sakjules", query: "CI" }),
+        }),
+      );
+      expect(previewRes.status).toBe(502);
+      const previewData = await previewRes.json();
+      expect(previewData.ok).toBe(false);
+      expect(previewData.error).toContain("non-JSON response (status 502)");
+
+      const shardsRes = await shardsGET(
+        new NextRequest("http://localhost:3000/api/gateway/memory/shards"),
+      );
+      expect(shardsRes.status).toBe(503);
+      const shardsData = await shardsRes.json();
+      expect(shardsData.ok).toBe(false);
+      expect(shardsData.shards).toEqual([]);
+      expect(shardsData.error).toContain("non-JSON response (status 503)");
+
+      const mutatePostRes = await mutatePOST(
+        new NextRequest("http://localhost:3000/api/gateway/memory/mutate", {
+          method: "POST",
+          body: JSON.stringify({ persona: "sakjules", value: "fact" }),
+        }),
+      );
+      expect(mutatePostRes.status).toBe(502);
+      const mutatePostData = await mutatePostRes.json();
+      expect(mutatePostData.ok).toBe(false);
+      expect(mutatePostData.status).toBe("error");
+      expect(mutatePostData.error).toContain("non-JSON response (status 502)");
+
+      const mutateDeleteRes = await mutateDELETE(
+        new NextRequest("http://localhost:3000/api/gateway/memory/mutate?id=1&persona=sakjules&confirmed=true", {
+          method: "DELETE",
+        }),
+      );
+      expect(mutateDeleteRes.status).toBe(500);
+      const mutateDeleteData = await mutateDeleteRes.json();
+      expect(mutateDeleteData.ok).toBe(false);
+      expect(mutateDeleteData.status).toBe("error");
+      expect(mutateDeleteData.error).toContain("non-JSON response (status 500)");
     });
   });
 

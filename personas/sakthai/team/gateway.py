@@ -6,6 +6,7 @@ local or remote networked Gateway instances with DAG execution traces.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import time
@@ -423,8 +424,16 @@ class PortfolioCacheEngine:
 
         path = persona_memory_db_path("sakthai")
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._store = MemoryStore(path)
-        return self._store
+        return MemoryStore(path)
+
+    @contextlib.contextmanager
+    def _open_store(self) -> Generator[Any, None, None]:
+        store = self._get_store()
+        if self._store is not None:
+            yield store
+            return
+        with store:
+            yield store
 
     @staticmethod
     def _parse_entry(value: str) -> dict[str, Any] | None:
@@ -445,7 +454,9 @@ class PortfolioCacheEngine:
     ) -> dict[str, Any]:
         """Return the cached summary while it is fresh, else fetch a new one."""
         # Match on the entry's own owner: the store redacts keys shaped like an hf_ token.
-        for fact in self._get_store().list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100):
+        with self._open_store() as store:
+            facts = store.list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100)
+        for fact in facts:
             data = self._parse_entry(fact.value)
             if (
                 data is not None
@@ -468,17 +479,17 @@ class PortfolioCacheEngine:
             "cached_at": time.time(),
         }
         try:
-            store = self._get_store()
-            for fact in store.list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100):
-                old = self._parse_entry(fact.value)
-                if old is None or old.get("owner") == owner:
-                    store.forget_fact(fact.id)
-            store.add_fact(
-                kind=_PORTFOLIO_CACHE_KIND,
-                value=json.dumps(data, indent=2),
-                key=f"portfolio:{owner}",
-                tags=["hf-portfolio", "gate1-cache", owner],
-            )
+            with self._open_store() as store:
+                for fact in store.list_facts(kind=_PORTFOLIO_CACHE_KIND, limit=100):
+                    old = self._parse_entry(fact.value)
+                    if old is None or old.get("owner") == owner:
+                        store.forget_fact(fact.id)
+                store.add_fact(
+                    kind=_PORTFOLIO_CACHE_KIND,
+                    value=json.dumps(data, indent=2),
+                    key=f"portfolio:{owner}",
+                    tags=["hf-portfolio", "gate1-cache", owner],
+                )
         except Exception as exc:
             logger.warning("Failed to persist portfolio cache: %s", exc)
         return data

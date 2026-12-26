@@ -321,9 +321,14 @@ class _FakeResponse:
 
 
 def _patch_httpx_get(
-    monkeypatch: pytest.MonkeyPatch, response: _FakeResponse
+    monkeypatch: pytest.MonkeyPatch,
+    response: _FakeResponse,
+    *,
+    allow_any_url: bool = True,
 ) -> list[dict[str, Any]]:
     import httpx
+
+    from sakthai.mcp import registry as registry_mod
 
     calls: list[dict[str, Any]] = []
 
@@ -332,6 +337,8 @@ def _patch_httpx_get(
         return response
 
     monkeypatch.setattr(httpx, "get", fake_get)
+    if allow_any_url:
+        monkeypatch.setattr(registry_mod, "assert_public_http_url", lambda _url: None)
     return calls
 
 
@@ -342,7 +349,19 @@ def test_httpx_fetcher_returns_the_decoded_object(monkeypatch: pytest.MonkeyPatc
     assert _httpx_fetcher(5.0)("https://r.example/v0/servers", {"limit": 1}) == {"servers": []}
     assert calls[0]["params"] == {"limit": 1}
     assert calls[0]["timeout"] == 5.0
-    assert calls[0]["follow_redirects"] is True
+    assert calls[0]["follow_redirects"] is False
+
+
+def test_httpx_fetcher_rejects_non_public_and_invalid_urls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.mcp.registry import _httpx_fetcher
+
+    calls = _patch_httpx_get(monkeypatch, _FakeResponse({"servers": []}), allow_any_url=False)
+    for bad_url in ("http://127.0.0.1:8080/v0.1/servers", "file:///etc/passwd"):
+        with pytest.raises(RegistryError, match="failed:"):
+            _httpx_fetcher(1.0)(bad_url, {})
+    assert calls == []
 
 
 def test_httpx_fetcher_wraps_http_errors(monkeypatch: pytest.MonkeyPatch) -> None:

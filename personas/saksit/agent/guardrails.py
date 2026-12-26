@@ -2677,12 +2677,16 @@ def scan_content_for_leaks(text: str) -> list[str]:
     return leaks
 
 
+_UNTRUSTED_CONTENT_CLOSE_RE = re.compile(r"\[/\s*untrusted_content\s*\]", re.IGNORECASE)
+
+
 def sanitize_external_content(text: str) -> str:
     """Sanitize untrusted external quotes or social replies against prompt injection."""
     if not text:
         return ""
-    # Defang common injection phrases
+    # Defang common injection phrases and escape closing boundary markers case-insensitively
     sanitized = _INJECTION_RE.sub("[DEFANGED_PROMPT_INJECTION]", text)
+    sanitized = _UNTRUSTED_CONTENT_CLOSE_RE.sub("[DEFANGED_BOUNDARY]", sanitized)
     # Wrap in explicit untrusted data container
     return f"[UNTRUSTED_CONTENT]\n{sanitized}\n[/UNTRUSTED_CONTENT]"
 

@@ -42,6 +42,7 @@ PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
+INTERNAL_ERROR = -32603
 #: Resource-not-found, per the targeted revisions. ``resources/read`` answered
 #: with ``-32602`` (invalid params); the spec reserves a distinct code so a
 #: client can tell "no such resource" from "malformed request". It only becomes
@@ -267,7 +268,18 @@ def handle_request(
     if method == "prompts/get":
         name = params.get("name")
         if name == "sakthai_prompt":
-            task_arg = (params.get("arguments") or {}).get("task", "")
+            raw_args = params.get("arguments")
+            if raw_args is None:
+                prompt_args: dict[str, Any] = {}
+            elif isinstance(raw_args, dict):
+                prompt_args = raw_args
+            else:
+                return (
+                    None
+                    if is_notification
+                    else _error(req_id, INVALID_PARAMS, "Prompt arguments must be an object.")
+                )
+            task_arg = prompt_args.get("task", "")
             return (
                 None
                 if is_notification
@@ -327,7 +339,12 @@ def serve(
             except json.JSONDecodeError:
                 _write(out_stream, _error(None, PARSE_ERROR, "Parse error."))
                 continue
-            response = handle_request(request, store, tools=tools, policy=policy)
+            try:
+                response = handle_request(request, store, tools=tools, policy=policy)
+            except Exception:  # noqa: BLE001 — keep stdio server alive on unexpected errors
+                logger.exception("Unhandled error while processing MCP request")
+                req_id = request.get("id") if isinstance(request, dict) else None
+                response = _error(req_id, INTERNAL_ERROR, "Internal error.")
             if response is not None:
                 _write(out_stream, response)
     finally:

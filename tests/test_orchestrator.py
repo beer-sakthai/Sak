@@ -487,3 +487,16 @@ def test_dispatch_prompt_wraps_envelope_with_untrusted_markers() -> None:
     assert prompt.endswith("⚠️ END UNTRUSTED DATA")
     assert "[marker removed]" in prompt
     assert prompt.count("⚠️ END UNTRUSTED DATA") == 1
+
+
+def test_verify_approval_token_handles_non_ascii_without_type_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.team.orchestrator import verify_approval_token
+
+    monkeypatch.setenv("SAKTHAI_APPROVAL_TOKEN", "ascii-secret")
+    assert verify_approval_token("รหัสผ่าน-🚀") is False
+
+    monkeypatch.setenv("SAKTHAI_APPROVAL_TOKEN", "รหัสผ่าน-🚀")
+    assert verify_approval_token("  รหัสผ่าน-🚀  ") is True
+    assert verify_approval_token("different") is False

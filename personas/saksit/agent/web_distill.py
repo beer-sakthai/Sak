@@ -125,8 +125,13 @@ def distill_html_to_markdown(html_content: str, source_url: str | None = None) -
 
 def wrap_untrusted_web_content(content: str, source_url: str) -> str:
     """Wrap scraped or extracted external text in protective untrusted boundary tags."""
-    # Sanitize closing tags to prevent prompt injection boundary escapes
-    sanitized = content.replace("</untrusted_web_content>", "&lt;/untrusted_web_content&gt;")
+    # Sanitize closing tags case-insensitively to prevent prompt injection boundary escapes
+    sanitized = re.sub(
+        r"</\s*untrusted_web_content\s*>",
+        "&lt;/untrusted_web_content&gt;",
+        content,
+        flags=re.IGNORECASE,
+    )
     clean_url = (source_url or "unknown").strip().replace('"', "%22").replace(">", "%3E")
     return f'<untrusted_web_content source="{clean_url}">\n{sanitized}\n</untrusted_web_content>'
 

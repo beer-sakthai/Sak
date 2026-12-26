@@ -78,6 +78,24 @@ describe("gateway memory and team proxy routes", () => {
     });
   });
 
+  it("rejects invalid persona query params (including '..') with HTTP 400 before calling upstream", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    for (const badPersona of ["..", "../etc/passwd", "admin", "sakthai/.."]) {
+      const res = await getGatewayMemory(
+        new NextRequest(
+          `http://localhost/api/gateway/memory?persona=${encodeURIComponent(badPersona)}`,
+        ),
+      );
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.ok).toBe(false);
+      expect(body.error).toContain("Invalid persona");
+    }
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("proxies GET and POST /api/gateway/team and handles upstream errors cleanly", async () => {
     vi.stubEnv("SAKTHAI_GATEWAY_URL", "http://127.0.0.1:8123");
     vi.stubEnv("SAKTHAI_API_TOKEN", "team-token");

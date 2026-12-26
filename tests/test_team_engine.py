@@ -49,6 +49,14 @@ def test_interpolate_prompt() -> None:
     assert "Task: My Task" in res
 
 
+def test_interpolate_prompt_single_pass_prevents_second_order_expansion() -> None:
+    template = "Step1: {step1}\nMissing: {missing}"
+    context = {"step1": "leak attempt {secret}", "secret": "TOP_SECRET_VALUE"}
+    res = interpolate_prompt(template, context)
+    assert res == "Step1: leak attempt {secret}\nMissing: {missing}"
+    assert "TOP_SECRET_VALUE" not in res
+
+
 def test_load_pipeline_from_dict_valid() -> None:
     data = {
         "name": "custom-test",
