@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .gate import AntiGamingGate, GateVerdict
 from .generator import PatchCandidate, PatchGenerator
+from .path_guard import resolve_in_repo
 from .pr_emitter import PREmitter, PullRequestPayload
 from .scanners.finding import Finding
 
@@ -47,7 +48,17 @@ class PatchFlowEngine:
         breaking_changes: list[str] | None = None,
     ) -> PatchExecutionResult:
         """Remediate a single finding through synthesis, anti-gaming gating, and PR preparation."""
-        target_path = self.repo_root / finding.file_path
+        try:
+            target_path = resolve_in_repo(self.repo_root, finding.file_path)
+        except ValueError as exc:
+            return PatchExecutionResult(
+                finding=finding,
+                candidate=None,
+                verdict=None,
+                pr_payload=None,
+                success=False,
+                message=f"Rejected unsafe target path '{finding.file_path}': {exc}",
+            )
         if not target_path.is_file():
             return PatchExecutionResult(
                 finding=finding,

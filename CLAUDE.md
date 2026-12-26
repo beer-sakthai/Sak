@@ -514,10 +514,12 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any value but `0`, `false`, `no` or `off` also lets unattended runs use the four file-writing tools |
 | `SAKTHAI_UNATTENDED_ALLOW` | Lets unattended runs call every confirm-required tool, such as `forget` and external MCP tools without an allowlist (same truthy set as `SAKTHAI_FAST`; mail, shell, Telegram, calendar and delegation have their own opt-in) |
 | `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs, plus GETs of the team stream and `github-subagents`, per minute, all clients together (default 120; `0` = no limit) |
+| `SAKTHAI_GATEWAY_BENCH_LIVE` | Opt-in for gateway `/v1/bench` to run live `chat_executor` workloads (`personas/sakthai/gateway/bench.py`, same truthy set as `SAKTHAI_FAST`; capped at `concurrency<=10`, `num_requests<=50`; **unset fails closed**) |
 | `A2A_BUS_TOKEN_<AGENT>` | One bearer token per agent for `scripts/a2a-bus.py`; the token is the caller's identity. **None set refuses every request**, and the bus ignores the old shared `A2A_BUS_TOKEN` |
 | `SAKTHAI_MCP_SECURITY_LEVEL` / `SAKTHAI_APPROVED_MCP` | `strict` with no approved list denies every external MCP server |
 | `SAKTHAI_MCP_HTTP_WRITE_ALLOW` / `SAKTHAI_MCP_HTTP_ORIGIN` | HTTP MCP and gateway `/v1/tools/execute`: allow confirm-required tools (same truthy set as `SAKTHAI_FAST`; `false` keeps them hidden) / extra allowed origins |
 | `SAKTHAI_MCP_ALLOW_PRIVATE` | Opt-in for `RemoteMCPClient` to connect to loopback/private/link-local HTTP MCP URLs (same truthy set as `SAKTHAI_FAST`; **unset fails closed** via `netsafe.assert_public_http_url`) |
+| `SAKTHAI_DELEGATE_ALLOW` | Opt-in for unattended `delegate_to_persona` / `decompose_and_dispatch` tool calls (`personas/sakthai/agent/loop.py`, same truthy set as `SAKTHAI_FAST`; **unset fails closed**) |
 | `SAKTHAI_DELEGATE_ALLOW_MCP` | Opt-in for `delegate_to_persona` tool calls to honor `allow_mcp=True` (same truthy set as `SAKTHAI_FAST`; **unset forces `allow_mcp=False`**) |
 | `SAKTHAI_WEB_ALLOW_PUBLIC` / `SAKTHAI_WEB_CORS_ORIGIN` | Web API non-loopback bind (same truthy set as `SAKTHAI_FAST`; `0` keeps it on loopback) / the single CORS origin |
 | `SAKTHAI_SANDBOX_NETWORK` | Docker `--network` for `run --sandbox` (e.g. `none`) |

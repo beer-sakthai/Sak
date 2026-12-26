@@ -7,13 +7,23 @@ and live runtime telemetry collection.
 from __future__ import annotations
 
 import concurrent.futures
+import os
 import statistics
+import threading
 import time
 from collections import deque
 from collections.abc import Generator
 from typing import Any
 
 from .router import GatewayRouter
+
+_TRUTHY = frozenset({"1", "true", "yes", "on"})
+_BENCH_LOCK = threading.Lock()
+
+
+def _bench_live_enabled() -> bool:
+    """Whether live model execution is explicitly opted in for gateway benchmarks."""
+    return os.environ.get("SAKTHAI_GATEWAY_BENCH_LIVE", "").strip().lower() in _TRUTHY
 
 
 class GatewayTelemetryTracker:
@@ -105,13 +115,21 @@ def run_gateway_benchmark(
 ) -> dict[str, Any]:
     """Execute a high-concurrency benchmark suite against the GatewayRouter.
 
-    A router without a model backend is benchmarked with a stub reply.
+    Benchmarks always run against :func:`_stub_executor` unless
+    ``SAKTHAI_GATEWAY_BENCH_LIVE`` is set to a truthy value (``1``, ``true``,
+    ``yes``, ``on``), preventing ``/v1/bench`` from amplifying requests into
+    live LLM provider calls. Execution is serialized via ``_BENCH_LOCK``.
     """
+    live_mode = _bench_live_enabled()
     active_router = router or GatewayRouter()
-    if active_router.chat_executor is None:
+    if isinstance(active_router, GatewayRouter) and (
+        not live_mode or active_router.chat_executor is None
+    ):
         active_router = GatewayRouter(config=active_router.config, chat_executor=_stub_executor)
-    concurrency = max(1, min(100, int(concurrency)))
-    num_requests = max(1, min(2000, int(num_requests)))
+    max_concurrency = 10 if live_mode else 100
+    max_requests = 50 if live_mode else 2000
+    concurrency = max(1, min(max_concurrency, int(concurrency)))
+    num_requests = max(1, min(max_requests, int(num_requests)))
 
     latencies: list[float] = []
     ttfts: list[float] = []
@@ -150,18 +168,19 @@ def run_gateway_benchmark(
             total_ms = (end_ts - req_start) * 1000.0
             return total_ms, total_ms, 0, True
 
-    bench_start = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
-        futures = [pool.submit(_worker, i) for i in range(num_requests)]
-        for fut in concurrent.futures.as_completed(futures):
-            lat_ms, ttft_ms, tok, err = fut.result()
-            latencies.append(lat_ms)
-            ttfts.append(ttft_ms)
-            token_counts.append(tok)
-            if err:
-                errors += 1
+    with _BENCH_LOCK:
+        bench_start = time.perf_counter()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+            futures = [pool.submit(_worker, i) for i in range(num_requests)]
+            for fut in concurrent.futures.as_completed(futures):
+                lat_ms, ttft_ms, tok, err = fut.result()
+                latencies.append(lat_ms)
+                ttfts.append(ttft_ms)
+                token_counts.append(tok)
+                if err:
+                    errors += 1
 
-    wall_sec = max(0.0001, time.perf_counter() - bench_start)
+        wall_sec = max(0.0001, time.perf_counter() - bench_start)
     lats_sorted = sorted(latencies)
     ttfts_sorted = sorted(ttfts)
     total_toks = sum(token_counts)

@@ -8,7 +8,7 @@
 #     "accelerate==1.15.0",
 #     "datasets==5.2.0",
 #     "bitsandbytes==0.50.2",
-#     "huggingface_hub",
+#     "huggingface_hub==2.8.0",
 # ]
 # ///
 """Train and evaluate the SakThai 1.5B coding adapter on a Hugging Face GPU.

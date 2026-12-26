@@ -37,7 +37,9 @@ jobs:
           enable-cache: true
 
       - name: Install Ruff
-        run: uv pip install --system ruff
+        run: |
+          python -m pip install --disable-pip-version-check \
+            --require-hashes -r .github/ruff-requirements.lock
 
       - name: Apply formatters and linters
         run: |

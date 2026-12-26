@@ -20,6 +20,7 @@ from sakthai.memory.session_store import FileSessionStore  # noqa: E402
 from sakthai.memory.store import MemoryStore  # noqa: E402
 
 from .generator import PatchCandidate  # noqa: E402
+from .path_guard import resolve_in_repo  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,14 @@ class AntiGamingGate:
                 reason="Rejected: no test runner supplied; patch cannot be verified.",
             )
 
+        try:
+            target_path = resolve_in_repo(repo_root, candidate.target_file)
+        except ValueError as exc:
+            return GateVerdict(
+                passed=False,
+                reason=f"Rejected unsafe target path: {exc}",
+            )
+
         # 3. Snapshot Checkpoint Creation before applying
         snapshot_id = f"pre_patch_{candidate.finding_id}"
         self.session_store.create_checkpoint(
@@ -95,15 +104,15 @@ class AntiGamingGate:
         )
 
         # 4. Apply patch and test
-        target_path = repo_root / candidate.target_file
         existed = target_path.is_file()
         original_disk_content = target_path.read_text(encoding="utf-8") if existed else ""
 
         def _restore() -> None:
+            safe_target = resolve_in_repo(repo_root, candidate.target_file)
             if existed:
-                target_path.write_text(original_disk_content, encoding="utf-8")
-            elif target_path.exists():
-                target_path.unlink()
+                safe_target.write_text(original_disk_content, encoding="utf-8")
+            elif safe_target.exists():
+                safe_target.unlink()
 
         try:
             target_path.parent.mkdir(parents=True, exist_ok=True)

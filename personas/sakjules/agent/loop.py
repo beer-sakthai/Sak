@@ -448,15 +448,13 @@ def _execute_tool(tool: Tool, args: dict[str, Any], store: MemoryStore) -> tuple
 
 
 # Confirm-required tools with their own operator opt-in (a shell or mail allowlist, or
-# credentials that fix the one chat or calendar they reach) or a bounded delegate.
+# credentials that fix the one chat or calendar they reach).
 _OWN_OPT_IN_TOOLS = frozenset(
     {
         "run_command",
         "send_outlook_mail",
         "send_telegram_message",
         "create_calendar_event",
-        "delegate_to_persona",
-        "decompose_and_dispatch",
     }
 )
 
@@ -465,9 +463,24 @@ _WRITE_ROOT_TOOLS = frozenset(
     {"edit_file", "write_file", "hf_scaffold_card", "generate_model_card_assets"}
 )
 
+# Confirm-required cross-persona delegation tools requiring explicit opt-in.
+_DELEGATE_TOOLS = frozenset({"delegate_to_persona", "decompose_and_dispatch"})
+
+
+def _delegate_tools_allowed() -> bool:
+    """Return whether unattended cross-persona delegation is explicitly opted in."""
+    return os.environ.get("SAKTHAI_DELEGATE_ALLOW", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
 
 def _allowed_unattended(tool_name: str) -> bool:
     """Return whether a confirm-required tool may run with nobody there to confirm it."""
+    if tool_name in _DELEGATE_TOOLS:
+        return _delegate_tools_allowed()
     if tool_name in _OWN_OPT_IN_TOOLS or unattended_tools_allowed():
         return True
     return tool_name in _WRITE_ROOT_TOOLS and write_allow_set()
@@ -503,11 +516,12 @@ def _execute_tool_with_guardrails(
             if not on_confirm(tool.name, final_args):
                 return f"Tool '{tool.name}' was denied by the user.", True
         elif not _allowed_unattended(tool.name):
-            opt_in = (
-                "SAKTHAI_WRITE_ALLOW"
-                if tool.name in _WRITE_ROOT_TOOLS
-                else "SAKTHAI_UNATTENDED_ALLOW"
-            )
+            if tool.name in _DELEGATE_TOOLS:
+                opt_in = "SAKTHAI_DELEGATE_ALLOW"
+            elif tool.name in _WRITE_ROOT_TOOLS:
+                opt_in = "SAKTHAI_WRITE_ALLOW"
+            else:
+                opt_in = "SAKTHAI_UNATTENDED_ALLOW"
             return (
                 f"Tool '{tool.name}' requires interactive confirmation or {opt_in} in unattended mode.",
                 True,
