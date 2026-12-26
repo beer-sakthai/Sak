@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -96,6 +97,9 @@ def get_pipeline(name_or_path: str) -> PipelineDefinition:
     raise ValueError(f"Unknown pipeline '{name_or_path}'. Built-ins: {available}")
 
 
+_PLACEHOLDER_RE = re.compile(r"\{([^{}]+)\}")
+
+
 def interpolate_prompt(template: str, context: dict[str, Any]) -> str:
     """Safely format prompt template using context variables."""
     # Convert all context values to string representation
@@ -103,11 +107,11 @@ def interpolate_prompt(template: str, context: dict[str, Any]) -> str:
     try:
         return template.format_map(str_context)
     except KeyError:
-        # Fallback for missing keys: format available ones without crashing
-        result = template
-        for k, v in str_context.items():
-            result = result.replace(f"{{{k}}}", v)
-        return result
+        # Single-pass fallback for missing keys so earlier outputs cannot expand later placeholders
+        return _PLACEHOLDER_RE.sub(
+            lambda match: str_context.get(match.group(1), match.group(0)),
+            template,
+        )
 
 
 def _group_steps(steps: Sequence[PipelineStep]) -> list[list[PipelineStep]]:

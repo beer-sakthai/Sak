@@ -339,7 +339,7 @@ Important: zero-out attention-projection biases after merge if the base initiali
 ```python
 from transformers import AutoModelForCausalLM
 
-model = AutoModelForCausalLM.from_pretrained("repaired-merged", trust_remote_code=True)
+model = AutoModelForCausalLM.from_pretrained("repaired-merged")
 for name, param in model.named_parameters():
     if "bias" in name and "attn" in name and "k_proj" in name:
         param.data.zero_()

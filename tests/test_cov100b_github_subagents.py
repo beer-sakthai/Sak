@@ -58,6 +58,44 @@ async def test_maintenance_ignores_non_database_files_while_vacuuming(
 
 
 @pytest.mark.anyio
+async def test_maintenance_closes_sqlite_connection_on_vacuum_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import sqlite3
+
+    _gh(monkeypatch, {"issue list": (1, ""), "pr list": (1, "")})
+    (tmp_path / "broken.db").write_bytes(b"")
+    monkeypatch.setenv("SAKTHAI_HOME", str(tmp_path))
+
+    closed = False
+
+    class _FakeCursor:
+        def execute(self, _sql: str) -> None:
+            return None
+
+        def fetchone(self) -> tuple[str]:
+            return ("ok",)
+
+    class _FakeConn:
+        def cursor(self) -> _FakeCursor:
+            return _FakeCursor()
+
+        def execute(self, _sql: str) -> None:
+            raise sqlite3.OperationalError("database is locked")
+
+        def close(self) -> None:
+            nonlocal closed
+            closed = True
+
+    monkeypatch.setattr(sqlite3, "connect", lambda _p: _FakeConn())
+
+    report = await run_github_maintenance_pipeline(vacuum=True)
+
+    assert closed is True
+    assert {"phase": "shards", "vacuumed": 0} in report.details
+
+
+@pytest.mark.anyio
 async def test_maintenance_reports_zero_when_gh_list_calls_fail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

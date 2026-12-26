@@ -558,9 +558,12 @@ def test_dispatch_webhook_event_refreshes_portfolio_cache() -> None:
         mock_refresh.assert_called_once_with(owner="Nanthasit")
 
 
-def test_dispatch_webhook_event_portfolio_cache_explicit_owner_and_error() -> None:
+def test_dispatch_webhook_event_portfolio_cache_explicit_owner_and_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from sakthai.gateway.webhooks import WebhookPayloadRepoOwner
 
+    monkeypatch.setenv("HF_WEBHOOK_ALLOWED_OWNERS", "ExplicitOwner")
     payload = WebhookPayload(
         event=WebhookPayloadEvent(action="update", scope="repo.content"),
         repo=WebhookPayloadRepo(
@@ -580,6 +583,56 @@ def test_dispatch_webhook_event_portfolio_cache_explicit_owner_and_error() -> No
     refresh_res = summary["handlers"]["portfolio_cache_refresh"]
     assert refresh_res["processed"] is False
     assert "cache db unavailable" in refresh_res["error"]
+
+
+def test_dispatch_webhook_event_enforces_allowed_owners(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sakthai.gateway.webhooks import WebhookPayloadRepoOwner
+
+    monkeypatch.delenv("HF_WEBHOOK_ALLOWED_OWNERS", raising=False)
+    other_payload = WebhookPayload(
+        event=WebhookPayloadEvent(action="update", scope="repo.content"),
+        repo=WebhookPayloadRepo(
+            type="model",
+            name="OtherOrg/model",
+            owner=WebhookPayloadRepoOwner(id="OtherOrg"),
+            headSha="abc123",
+        ),
+    )
+    with patch("sakthai.team.gateway.PortfolioCacheEngine.refresh_portfolio_cache") as mock_refresh:
+        summary = dispatch_webhook_event(other_payload)
+    mock_refresh.assert_not_called()
+    assert summary["handlers"]["portfolio_cache_refresh"] == {
+        "processed": False,
+        "error": "Repository owner is not allowlisted",
+    }
+
+    # Blank / separator-only env var falls back to default {"Nanthasit"}
+    monkeypatch.setenv("HF_WEBHOOK_ALLOWED_OWNERS", " ,  ")
+    default_payload = _make_payload(
+        action="update",
+        scope="repo.content",
+        repo_name="Nanthasit/model",
+        repo_type="model",
+    )
+    with patch(
+        "sakthai.team.gateway.PortfolioCacheEngine.refresh_portfolio_cache",
+        return_value={"status": "ok", "total_repos": 5},
+    ) as mock_refresh:
+        summary_default = dispatch_webhook_event(default_payload)
+    mock_refresh.assert_called_once_with(owner="Nanthasit")
+    assert summary_default["handlers"]["portfolio_cache_refresh"]["processed"] is True
+
+    # Comma- and space-separated custom allowlist permits listed owner and blocks unlisted
+    monkeypatch.setenv("HF_WEBHOOK_ALLOWED_OWNERS", "OrgA, OtherOrg  OrgC")
+    with patch(
+        "sakthai.team.gateway.PortfolioCacheEngine.refresh_portfolio_cache",
+        return_value={"status": "ok", "total_repos": 7},
+    ) as mock_refresh:
+        summary_allowed = dispatch_webhook_event(other_payload)
+    mock_refresh.assert_called_once_with(owner="OtherOrg")
+    assert summary_allowed["handlers"]["portfolio_cache_refresh"]["processed"] is True
 
 
 @pytest.mark.parametrize("bad_owner", ["../bad", "owner/slash", "..", ".", "a" * 65, "bad owner"])
