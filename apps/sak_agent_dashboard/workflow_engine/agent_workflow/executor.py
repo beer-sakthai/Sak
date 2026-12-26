@@ -255,6 +255,7 @@ def _open_pinned_connection(target: _ValidatedURL, timeout: float) -> http.clien
     connection_host = f"[{target.hostname}]" if ":" in target.hostname else target.hostname
     ssl_context = ssl.create_default_context() if target.scheme == "https" else None
     if ssl_context is not None:
+        ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
         connection: http.client.HTTPConnection = http.client.HTTPSConnection(
             connection_host,
             port=target.port,

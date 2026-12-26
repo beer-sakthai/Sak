@@ -3,6 +3,7 @@
 import asyncio
 import os
 import socket
+import ssl
 import tempfile
 import threading
 import unittest
@@ -191,6 +192,52 @@ class TestHttpRedirects(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "proxy is configured"),
         ):
             self._get("/end")
+
+    def test_pinned_https_connection_enforces_tls_v1_2_minimum(self):
+        target = executor_module._ValidatedURL(
+            url="https://example.com/",
+            scheme="https",
+            hostname="example.com",
+            port=443,
+            request_target="/",
+            addresses=(
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    socket.IPPROTO_TCP,
+                    ("93.184.216.34", 443),
+                ),
+            ),
+        )
+        raw_socket = mock.Mock()
+        wrapped_socket = mock.Mock()
+        wrap_calls = []
+
+        class _FakeSSLContext:
+            minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
+
+            def wrap_socket(self, sock, *, server_hostname=None):
+                wrap_calls.append((sock, server_hostname))
+                return wrapped_socket
+
+        fake_context = _FakeSSLContext()
+        with (
+            mock.patch.object(
+                executor_module.ssl,
+                "create_default_context",
+                return_value=fake_context,
+            ),
+            mock.patch.object(
+                executor_module,
+                "_connect_pinned_socket",
+                return_value=raw_socket,
+            ),
+        ):
+            connection = executor_module._open_pinned_connection(target, 5.0)
+
+        self.assertGreaterEqual(fake_context.minimum_version, ssl.TLSVersion.TLSv1_2)
+        self.assertEqual(wrap_calls, [(raw_socket, "example.com")])
+        self.assertIs(connection.sock, wrapped_socket)
 
     def test_body_size_is_capped(self):
         with (
