@@ -215,6 +215,8 @@ class TestHttpRedirects(unittest.TestCase):
 
         class _FakeSSLContext:
             minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
+            verify_mode = ssl.CERT_REQUIRED
+            check_hostname = True
 
             def wrap_socket(self, sock, *, server_hostname=None):
                 wrap_calls.append((sock, server_hostname))
