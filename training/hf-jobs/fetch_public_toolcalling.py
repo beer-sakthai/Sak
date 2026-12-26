@@ -9,10 +9,20 @@ assistant tool call. Drops rows we can't parse cleanly.
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from scripts.dataset_prep.normalize import (  # noqa: E402
+    scan_row_secrets_and_pii,
+    strip_control_tokens,
+)
 
 DATASET = "glaiveai/glaive-function-calling-v2"
 WANT = 300  # target converted rows
@@ -24,14 +34,8 @@ NEUTRAL_SYS = (
 
 
 def _strip_control_tokens(value):
-    """Recursively strip ChatML control tokens from strings, lists, and dicts."""
-    if isinstance(value, str):
-        return value.replace("<|im_start|>", "").replace("<|im_end|>", "")
-    if isinstance(value, list):
-        return [_strip_control_tokens(item) for item in value]
-    if isinstance(value, dict):
-        return {_strip_control_tokens(k): _strip_control_tokens(v) for k, v in value.items()}
-    return value
+    """Recursively strip all Qwen/ChatML control tokens from strings, lists, and dicts."""
+    return strip_control_tokens(value)
 
 
 def fetch_page(offset):
@@ -143,27 +147,28 @@ def main():
             user, name, args = parsed
             if name not in {t["function"]["name"] for t in tools}:
                 continue
-            out_rows.append(
-                _strip_control_tokens(
-                    {
-                        "tools": tools,
-                        "messages": [
-                            {"role": "system", "content": NEUTRAL_SYS},
-                            {"role": "user", "content": user},
-                            {
-                                "role": "assistant",
-                                "content": "",
-                                "tool_calls": [
-                                    {
-                                        "type": "function",
-                                        "function": {"name": name, "arguments": args},
-                                    }
-                                ],
-                            },
-                        ],
-                    }
-                )
+            candidate = _strip_control_tokens(
+                {
+                    "tools": tools,
+                    "messages": [
+                        {"role": "system", "content": NEUTRAL_SYS},
+                        {"role": "user", "content": user},
+                        {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "type": "function",
+                                    "function": {"name": name, "arguments": args},
+                                }
+                            ],
+                        },
+                    ],
+                }
             )
+            if scan_row_secrets_and_pii(candidate):
+                continue
+            out_rows.append(candidate)
             if len(out_rows) >= WANT:
                 break
         offset += PAGE

@@ -1212,3 +1212,90 @@ class TestSec18WebServerHardening:
                 cookie = resp.headers.get("Set-Cookie", "")
         assert f"token={token}" in cookie
         assert "; Secure" in cookie
+
+
+class TestQual06BearerTokenLockingAndFallback:
+    """QUAL-06: _get_or_create_bearer_token uses double-checked locking and registers fallback secrets."""
+
+    def test_fallback_token_is_registered_as_secret(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import sakthai.web.server as srv_mod
+        from sakthai.config import redact_secrets
+
+        monkeypatch.setattr(srv_mod, "_BEARER_TOKEN", None)
+        with patch("sakthai.memory.store.MemoryStore", side_effect=RuntimeError("db offline")):
+            token = srv_mod._get_or_create_bearer_token()
+
+        assert len(token) == 32
+        assert (
+            redact_secrets(f"Authorization: Bearer {token}") == "Authorization: Bearer [REDACTED]"
+        )
+
+    def test_double_checked_locking_returns_token_populated_under_lock(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sakthai.web.server as srv_mod
+
+        monkeypatch.setattr(srv_mod, "_BEARER_TOKEN", None)
+
+        class _RacingLock:
+            def __enter__(self) -> None:
+                # Simulate another thread populating _BEARER_TOKEN before we acquired the lock.
+                srv_mod._BEARER_TOKEN = "raced-token-0123456789abcdef"
+
+            def __exit__(self, *_: object) -> None:
+                return None
+
+        monkeypatch.setattr(srv_mod, "_TOKEN_LOCK", _RacingLock())
+        with patch("sakthai.memory.store.MemoryStore") as mock_store:
+            token = srv_mod._get_or_create_bearer_token()
+
+        assert token == "raced-token-0123456789abcdef"
+        mock_store.assert_not_called()
+
+    def test_concurrent_calls_initialize_single_token(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import sakthai.web.server as srv_mod
+
+        monkeypatch.setattr(srv_mod, "_BEARER_TOKEN", None)
+        barrier = threading.Barrier(8)
+        results: list[str] = []
+        results_lock = threading.Lock()
+        open_count = 0
+
+        class _CountingStore:
+            def __init__(self) -> None:
+                nonlocal open_count
+                open_count += 1
+
+            def __enter__(self) -> _CountingStore:
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                return None
+
+            def get_fact_by_key(self, **_kwargs: Any) -> Any:
+                return None
+
+            def delete_facts_by_key(self, **_kwargs: Any) -> int:
+                return 0
+
+            def add_fact(self, **_kwargs: Any) -> int:
+                return 1
+
+        def _worker() -> None:
+            barrier.wait()
+            tok = srv_mod._get_or_create_bearer_token()
+            with results_lock:
+                results.append(tok)
+
+        with patch("sakthai.memory.store.MemoryStore", _CountingStore):
+            threads = [threading.Thread(target=_worker) for _ in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=10)
+
+        assert len(results) == 8
+        assert len(set(results)) == 1
+        assert open_count == 1

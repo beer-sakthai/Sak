@@ -177,6 +177,19 @@ def assert_hf_write_allowed(
             "All Hub writes require explicit pre-approval logged with --tag hub-approved."
         )
 
+    if target_repo:
+        repo_approved = any(
+            target_repo in (getattr(fact, "key", None) or "")
+            or target_repo in (getattr(fact, "value", None) or "")
+            for fact in approved_facts
+        )
+        if not repo_approved:
+            raise TripleGateError(
+                f"Gate 3 violation: No 'hub-approved' fact in family memory explicitly "
+                f"references target_repo {target_repo!r}. "
+                "All Hub writes require repo-scoped pre-approval logged with --tag hub-approved."
+            )
+
     return True
 
 

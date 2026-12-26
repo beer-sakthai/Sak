@@ -145,3 +145,23 @@ def test_tenant_id_case_and_spaces_do_not_matter(monkeypatch: pytest.MonkeyPatch
     issuer = "https://login.microsoftonline.com/tenant-a/v2.0"
     assert validator.validate_token(_access_token(key, issuer))["iss"] == issuer
     assert "/tenant-a/discovery" in validator._jwks_url
+
+
+@pytest.mark.parametrize("required_scope", ["", "   ", "\t\n"])
+def test_empty_or_whitespace_required_scope_fails_closed(required_scope: str) -> None:
+    config = GatewayConfig(
+        entra_tenant_id="test-tenant-id",
+        entra_audience="api://test-audience",
+        entra_required_scope=required_scope,
+        public_host="test.example.com",
+        mock_auth=True,
+        runtime_environment="test",
+    )
+    validator = EntraJWTValidator(config)
+    token = jwt.encode(
+        {"aud": "api://test-audience", "scp": "Sak.Read"},
+        "mock-test-secret-key-with-at-least-32-bytes!",
+        algorithm="HS256",
+    )
+    with pytest.raises(AuthenticationError, match="ENTRA_REQUIRED_SCOPE"):
+        validator.validate_token(token)

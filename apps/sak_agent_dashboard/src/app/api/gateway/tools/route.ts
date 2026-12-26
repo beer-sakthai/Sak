@@ -28,11 +28,16 @@ function getGatewayConfig() {
   return { gatewayUrl, headers };
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(request?: Request): Promise<Response> {
   const { gatewayUrl, headers } = getGatewayConfig();
   try {
-    const res = await fetch(`${gatewayUrl}/v1/tools`, { headers, cache: "no-store" });
+    const res = await fetch(`${gatewayUrl}/v1/tools`, {
+      headers,
+      cache: "no-store",
+      signal: request?.signal,
+    });
     if (!res.ok) {
+      await res.body?.cancel();
       return Response.json(
         { error: `Upstream error ${res.status}` },
         { status: res.status }
@@ -58,7 +63,27 @@ export async function POST(request: Request): Promise<Response> {
       headers,
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: request.signal,
     });
+
+    if (!res.ok) {
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        if (!res.bodyUsed) {
+          await res.body?.cancel().catch(() => {});
+        }
+        return Response.json(
+          { error: `Upstream error ${res.status}` },
+          { status: res.status }
+        );
+      }
+      if (!res.bodyUsed) {
+        await res.body?.cancel().catch(() => {});
+      }
+      return Response.json(data, { status: res.status });
+    }
 
     const data = await res.json();
     return Response.json(data, { status: res.status });

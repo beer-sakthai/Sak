@@ -35,12 +35,19 @@ from collections.abc import Iterable
 from typing import Any
 
 __all__ = [
+    "CONTROL_TOKENS",
+    "SECRET_PII_PATTERNS",
     "canonical_tool",
     "coerce_message_content",
+    "detect_secrets_and_pii",
+    "find_control_tokens",
     "is_placeholder_tool",
     "normalize_row",
     "normalize_rows",
     "normalize_tool_call_arguments",
+    "sanitize_row_control_tokens",
+    "scan_row_secrets_and_pii",
+    "strip_control_tokens",
 ]
 
 #: Placeholder tools emitted by ``scripts/dataset_prep/build_v12.py`` all carry a
@@ -233,3 +240,107 @@ def is_placeholder_tool(tool: dict[str, Any]) -> bool:
     # ``synthesize_parallel`` / ``synthesize_held_out`` use one- or
     # two-character descriptions ("a", "b", "x").
     return len(description) <= _PLACEHOLDER_DESC_MAX
+
+
+# --- SEC-37: control-token sanitization & secret/PII detection -------------
+
+#: Qwen/ChatML special tokens that must not appear inside untrusted dataset
+#: text, because they can spoof turn boundaries or tool-call/response framing.
+CONTROL_TOKENS: tuple[str, ...] = (
+    "<|im_start|>",
+    "<|im_end|>",
+    "<|endoftext|>",
+    "<tool_call>",
+    "</tool_call>",
+    "<tool_response>",
+    "</tool_response>",
+)
+
+_CONTROL_TOKEN_RE = re.compile("|".join(re.escape(tok) for tok in CONTROL_TOKENS))
+
+#: Common secret and PII signatures rejected from training datasets (SEC-37).
+SECRET_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("hf_token", re.compile(r"\bhf_[A-Za-z0-9]{10,}\b")),
+    ("openai_api_key", re.compile(r"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{16,}\b")),
+    ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b")),
+    ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("github_token", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
+    ("pem_private_key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("bearer_token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{16,}\b")),
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+)
+
+
+def find_control_tokens(text: str) -> list[str]:
+    """Return every Qwen/ChatML special control token found in ``text``."""
+    return _CONTROL_TOKEN_RE.findall(text)
+
+
+def _strip_control_tokens_counted(value: Any) -> tuple[Any, int]:
+    if isinstance(value, str):
+        return _CONTROL_TOKEN_RE.subn("", value)
+    if isinstance(value, list):
+        total = 0
+        out_list = []
+        for item in value:
+            cleaned, count = _strip_control_tokens_counted(item)
+            total += count
+            out_list.append(cleaned)
+        return out_list, total
+    if isinstance(value, dict):
+        total = 0
+        out_dict = {}
+        for key, item in value.items():
+            cleaned_key, key_count = _strip_control_tokens_counted(key)
+            cleaned_item, item_count = _strip_control_tokens_counted(item)
+            total += key_count + item_count
+            out_dict[cleaned_key] = cleaned_item
+        return out_dict, total
+    return value, 0
+
+
+def strip_control_tokens(value: Any) -> Any:
+    """Recursively strip all Qwen/ChatML special tokens from strings, lists, and dicts."""
+    cleaned, _count = _strip_control_tokens_counted(value)
+    return cleaned
+
+
+def sanitize_row_control_tokens(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """Return ``(sanitized_row, stripped_count)`` without mutating ``row``."""
+    cleaned, count = _strip_control_tokens_counted(row)
+    return cleaned, count
+
+
+def detect_secrets_and_pii(text: str) -> list[str]:
+    """Return the matched secret/PII rule names found in ``text`` (never raw values)."""
+    return [kind for kind, pattern in SECRET_PII_PATTERNS if pattern.search(text)]
+
+
+def _scan_value_secrets_and_pii(
+    value: Any,
+    path: str,
+    findings: list[dict[str, str]],
+) -> None:
+    if isinstance(value, str):
+        for kind in detect_secrets_and_pii(value):
+            findings.append({"field": path, "kind": kind})
+        return
+    if isinstance(value, list):
+        for idx, item in enumerate(value):
+            _scan_value_secrets_and_pii(item, f"{path}[{idx}]", findings)
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            key_str = str(key)
+            child_path = f"{path}.{key_str}" if path else key_str
+            if isinstance(key, str):
+                for kind in detect_secrets_and_pii(key):
+                    findings.append({"field": f"{child_path}.<key>", "kind": kind})
+            _scan_value_secrets_and_pii(item, child_path, findings)
+
+
+def scan_row_secrets_and_pii(row: dict[str, Any]) -> list[dict[str, str]]:
+    """Recursively scan ``row`` for secrets/PII, returning ``[{"field", "kind"}]``."""
+    findings: list[dict[str, str]] = []
+    _scan_value_secrets_and_pii(row, "", findings)
+    return findings

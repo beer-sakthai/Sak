@@ -19,11 +19,16 @@ type AllowedPersona = (typeof ALLOWED_PERSONAS)[number];
 
 const RUNTIME_SECRET_ENV_VARS = [
   "SAKTHAI_GATEWAY_TOKEN",
+  "SAKTHAI_API_TOKEN",
+  "SAKTHAI_GATEWAY_BEARER_TOKEN",
   "SAKTHAI_DASHBOARD_TOKEN",
   "SAKTHAI_RUNNER_SECRET",
   "SAKTHAI_RUNNER_TOKEN",
   "FIGMA_ACCESS_TOKEN",
   "FIGMA_TOKEN",
+  "EDGE_CONFIG",
+  "LAUNCHDARKLY_SDK_KEY",
+  "LD_SDK_KEY",
 ] as const;
 
 function redactSecrets(text: string): string {
@@ -31,6 +36,7 @@ function redactSecrets(text: string): string {
     .replace(/\b(sk-[a-zA-Z0-9_-]{20,})\b/g, "[REDACTED_API_KEY]")
     .replace(/\b(ghp_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_TOKEN]")
     .replace(/\b(hf_[a-zA-Z0-9]{20,})\b/g, "[REDACTED_HF_TOKEN]")
+    .replace(/\b(sdk-[A-Za-z0-9-]{20,})\b/g, "[REDACTED_TOKEN]")
     .replace(/\b(AIza[0-9A-Za-z_-]{20,})\b/g, "[REDACTED_API_KEY]")
     .replace(/\b(AKIA[0-9A-Z]{16})\b/g, "[REDACTED_AWS_KEY]")
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [REDACTED_TOKEN]");

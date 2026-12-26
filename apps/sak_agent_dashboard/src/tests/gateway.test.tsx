@@ -85,6 +85,53 @@ describe("Gateway API Routes", () => {
       expect(data.status).toBe("success");
       expect(data.result).toBe("file contents");
     });
+
+    it("GET forwards request.signal and cancels upstream body on non-OK status (QUAL-05)", async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        body: { cancel },
+      });
+      global.fetch = fetchMock;
+
+      const req = new Request("http://localhost/api/gateway/tools");
+      const res = await toolsGET(req);
+      expect(res.status).toBe(503);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/tools"),
+        expect.objectContaining({ signal: req.signal }),
+      );
+    });
+
+    it("POST forwards request.signal and cancels upstream body on non-OK non-JSON error (QUAL-05)", async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        bodyUsed: false,
+        body: { cancel },
+        json: async () => {
+          throw new SyntaxError("Unexpected token");
+        },
+      });
+      global.fetch = fetchMock;
+
+      const req = new Request("http://localhost/api/gateway/tools", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool: "read_file", arguments: {} }),
+      });
+
+      const res = await toolsPOST(req);
+      expect(res.status).toBe(502);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/tools/execute"),
+        expect.objectContaining({ signal: req.signal }),
+      );
+    });
   });
 
   describe("Chat API (/api/gateway/chat)", () => {
@@ -118,6 +165,32 @@ describe("Gateway API Routes", () => {
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.choices[0].message.content).toBe("Hello from SakThai gateway!");
+    });
+
+    it("POST forwards request.signal and cancels unconsumed body on non-OK status (QUAL-05)", async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        bodyUsed: false,
+        body: { cancel },
+        text: async () => "upstream exploded",
+      });
+      global.fetch = fetchMock;
+
+      const req = new Request("http://localhost/api/gateway/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }),
+      });
+
+      const res = await chatPOST(req);
+      expect(res.status).toBe(500);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/chat/completions"),
+        expect.objectContaining({ signal: req.signal }),
+      );
     });
   });
 

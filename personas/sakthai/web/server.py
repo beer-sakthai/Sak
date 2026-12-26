@@ -10,11 +10,13 @@ Defaults to `http://localhost:3001/` with `web/` as static root.
 
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import json
 import logging
 import os
 import secrets
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_HOST = "127.0.0.1"
 _BEARER_TOKEN: str | None = None
+_TOKEN_LOCK = threading.Lock()
 
 
 def _token_matches(candidate: str, expected: str) -> bool:
@@ -46,34 +49,42 @@ def _get_or_create_bearer_token() -> str:
     if _BEARER_TOKEN is not None:
         return _BEARER_TOKEN
 
-    try:
-        from ..config import register_secret
-        from ..memory.store import MemoryStore
+    with _TOKEN_LOCK:
+        if _BEARER_TOKEN is not None:
+            return _BEARER_TOKEN
 
-        with MemoryStore() as store:
-            fact = store.get_fact_by_key(kind="web_auth", key="bearer_token")
-            if fact:
-                _BEARER_TOKEN = fact.value
-                register_secret(_BEARER_TOKEN)
-                return _BEARER_TOKEN
+        try:
+            from ..config import register_secret
+            from ..memory.store import MemoryStore
 
-            # Generate new token
-            token = secrets.token_hex(16)
-            store.delete_facts_by_key(kind="web_auth", key="bearer_token")
-            store.add_fact(
-                value=token,
-                kind="web_auth",
-                key="bearer_token",
-                tags=["system", "no-export"],
-            )
-            register_secret(token)
-            _BEARER_TOKEN = token
-            return token
-    except Exception as exc:
-        logger.warning("Failed to get or create bearer token from MemoryStore: %s", exc)
-        if _BEARER_TOKEN is None:
-            _BEARER_TOKEN = secrets.token_hex(16)
-        return _BEARER_TOKEN
+            with MemoryStore() as store:
+                fact = store.get_fact_by_key(kind="web_auth", key="bearer_token")
+                if fact:
+                    _BEARER_TOKEN = fact.value
+                    register_secret(_BEARER_TOKEN)
+                    return _BEARER_TOKEN
+
+                # Generate new token
+                token = secrets.token_hex(16)
+                store.delete_facts_by_key(kind="web_auth", key="bearer_token")
+                store.add_fact(
+                    value=token,
+                    kind="web_auth",
+                    key="bearer_token",
+                    tags=["system", "no-export"],
+                )
+                register_secret(token)
+                _BEARER_TOKEN = token
+                return token
+        except Exception as exc:
+            logger.warning("Failed to get or create bearer token from MemoryStore: %s", exc)
+            if _BEARER_TOKEN is None:
+                _BEARER_TOKEN = secrets.token_hex(16)
+                with contextlib.suppress(Exception):
+                    from ..config import register_secret
+
+                    register_secret(_BEARER_TOKEN)
+            return _BEARER_TOKEN
 
 
 _DEFAULT_PORT = 3001

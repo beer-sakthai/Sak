@@ -41,7 +41,11 @@ from scripts.dataset_prep.build_v13 import (  # noqa: E402
     load_jsonl,
     quality_report,
 )
-from scripts.dataset_prep.normalize import normalize_rows  # noqa: E402
+from scripts.dataset_prep.normalize import (  # noqa: E402
+    normalize_rows,
+    sanitize_row_control_tokens,
+    scan_row_secrets_and_pii,
+)
 
 __all__ = [
     "build_v14",
@@ -182,9 +186,20 @@ def build_v14(
     # (matching build_v13), but ignore _category in the canonical dedupe key.
     normalized = normalize_rows(kept)
 
+    # SEC-37: strip Qwen/ChatML control tokens from untrusted text before dedupe.
+    control_tokens_stripped = 0
+    rows_with_control_tokens_sanitized = 0
+    sanitized: list[dict[str, Any]] = []
+    for row in normalized:
+        cleaned_row, stripped = sanitize_row_control_tokens(row)
+        if stripped:
+            control_tokens_stripped += stripped
+            rows_with_control_tokens_sanitized += 1
+        sanitized.append(cleaned_row)
+
     # Deterministic exact-row deduplication preserving first-seen order.
     deduped, duplicates_dropped, duplicate_groups = deduplicate_rows(
-        normalized, ignore_keys=("_category",)
+        sanitized, ignore_keys=("_category",)
     )
 
     # Benchmark target-leakage filtering & fail-closed checks.
@@ -247,6 +262,8 @@ def build_v14(
     result["rows_with_undeclared_calls_dropped"] = rows_with_undeclared_calls
     result["undeclared_calls_dropped"] = undeclared_calls_dropped
     result["rows_dropped_by_undeclared_calls"] = rows_dropped_by_undeclared_calls
+    result["control_tokens_stripped"] = control_tokens_stripped
+    result["rows_with_control_tokens_sanitized"] = rows_with_control_tokens_sanitized
     result["rows_before_dedupe"] = len(normalized)
     result["duplicates_dropped"] = duplicates_dropped
     result["duplicate_groups"] = duplicate_groups
@@ -257,6 +274,29 @@ def build_v14(
     result["min_counts"] = effective_min_counts
     result["strict_source"] = strict_source
     result["fail_on_raw_target_overlap"] = fail_on_raw_target_overlap
+
+    # SEC-37: fail closed on any secret or PII detected in emitted rows.
+    secret_pii_findings: list[dict[str, Any]] = []
+    secret_pii_by_kind: Counter[str] = Counter()
+    secret_pii_rows = 0
+    for idx, row in enumerate(final_rows):
+        row_hits = scan_row_secrets_and_pii(row)
+        if row_hits:
+            secret_pii_rows += 1
+            for hit in row_hits:
+                secret_pii_by_kind[hit["kind"]] += 1
+                secret_pii_findings.append({"row": idx, "field": hit["field"], "kind": hit["kind"]})
+    result["secret_pii_hits"] = len(secret_pii_findings)
+    result["secret_pii_rows"] = secret_pii_rows
+    result["secret_pii_by_kind"] = dict(sorted(secret_pii_by_kind.items()))
+    result["secret_pii_findings"] = secret_pii_findings[:50]
+    if secret_pii_findings:
+        kind_summary = ", ".join(f"{k}={v}" for k, v in sorted(secret_pii_by_kind.items()))
+        result["passed"] = False
+        result["failures"] = result["failures"] + [
+            f"secret/PII gate failed: {len(secret_pii_findings)} hit(s) across "
+            f"{secret_pii_rows} row(s) ({kind_summary})"
+        ]
 
     if not final_rows:
         result["passed"] = False
