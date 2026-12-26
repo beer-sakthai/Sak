@@ -7,16 +7,24 @@ state interpolation, step retries, downstream failure short-circuiting, and acti
 import ast
 import asyncio
 import contextlib
+import http.client
+import io
+import ipaddress
 import json
 import logging
+import math
 import os
 import re
 import shlex
 import signal
+import socket
+import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -42,79 +50,315 @@ class ExecutionError(Exception):
     pass
 
 
-def _validate_url(url_str: str) -> str:
-    """Validate a URL to prevent SSRF, option smuggling, and hostname confusion."""
-    url_str = str(url_str).strip()
+@dataclass(frozen=True)
+class _ValidatedURL:
+    """A URL plus the exact addresses that passed SSRF validation."""
 
-    # Strip fragment identifiers prior to parsing
-    if "#" in url_str:
-        url_str = url_str[: url_str.index("#")]
+    url: str
+    scheme: str
+    hostname: str
+    port: int
+    request_target: str
+    addresses: tuple[tuple[int, int, int, tuple[Any, ...]], ...]
+
+
+def _resolve_host(hostname: str, port: int) -> list[tuple[Any, ...]]:
+    """Resolve a host for TCP; the returned socket addresses are later used verbatim."""
+    return socket.getaddrinfo(
+        hostname,
+        port,
+        type=socket.SOCK_STREAM,
+        proto=socket.IPPROTO_TCP,
+    )
+
+
+def _validate_url(url_str: str) -> _ValidatedURL:
+    """Validate a URL and pin every approved DNS answer for the eventual socket connect."""
+    url_str = str(url_str).strip()
+    if not url_str:
+        raise ValueError("URL cannot be empty.")
+    if any(ord(char) < 32 or ord(char) == 127 for char in url_str):
+        raise ValueError("Control characters are prohibited in URLs.")
+
+    # Strip fragments before parsing; fragments are not sent in HTTP requests.
+    url_str = url_str.split("#", 1)[0]
 
     if url_str.startswith("-"):
         raise ValueError(f"Option smuggling detected in URL: {url_str}")
 
     try:
-        parsed = urllib.parse.urlparse(url_str)
-    except Exception as e:
-        raise ValueError(f"Invalid URL: {url_str}. Error: {e}") from e
+        parsed = urllib.parse.urlsplit(url_str)
+    except Exception as exc:
+        raise ValueError(f"Invalid URL: {url_str}. Error: {exc}") from exc
 
-    # Block backslashes in netloc to prevent SSRF authority confusion
     if "\\" in parsed.netloc:
         raise ValueError(f"Backslashes in network location are prohibited: {parsed.netloc}")
+    if "@" in parsed.netloc:
+        raise ValueError("Credentials in URLs are prohibited.")
 
     scheme = (parsed.scheme or "").lower()
     if scheme not in ("http", "https"):
         raise ValueError(f"Forbidden URL scheme '{scheme}'. Only HTTP and HTTPS are allowed.")
 
-    host = parsed.hostname
-    if not host:
+    raw_host = parsed.hostname
+    if not raw_host:
         raise ValueError(f"URL missing hostname: {url_str}")
-
-    port = parsed.port
-    if not port:
-        port = 443 if scheme == "https" else 80
+    if "%" in raw_host:
+        raise ValueError("Percent escapes and scoped IPv6 zones are prohibited in hostnames.")
 
     try:
-        import ipaddress
-        import socket
-
-        addrinfos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
-        for _family, _type, _proto, _canon, sockaddr in addrinfos:
-            ip_str = sockaddr[0]
-            try:
-                ip = ipaddress.ip_address(ip_str)
-            except ValueError:
-                continue
-
-            # Unwrap IPv4-mapped IPv6 bypasses
-            if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-                ip = ip.ipv4_mapped
-
-            if not ip.is_global or ip.is_multicast:
-                raise ValueError(
-                    f"SSRF Protection Blocked: Host '{host}' resolved to non-public/private IP: {ip_str}"
-                )
+        host_ip = ipaddress.ip_address(raw_host)
+        hostname = host_ip.compressed
     except ValueError:
-        raise
-    except Exception as e:
-        raise RuntimeError(f"DNS Resolution failed for host '{host}': {e}") from e
+        try:
+            hostname = raw_host.encode("idna").decode("ascii").lower().rstrip(".")
+        except UnicodeError as exc:
+            raise ValueError(f"Invalid hostname: {raw_host}") from exc
+        if not hostname:
+            raise ValueError("URL missing hostname.") from None
 
-    return url_str
+    try:
+        parsed_port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Invalid port in URL: {url_str}") from exc
+    port = parsed_port if parsed_port is not None else (443 if scheme == "https" else 80)
+    if not 1 <= port <= 65535:
+        raise ValueError(f"Invalid port in URL: {port}")
+
+    # Quote path/query data for the HTTP request line; never pass URL controls
+    # directly to http.client.
+    path = urllib.parse.quote(parsed.path or "/", safe="/%:@!$&'()*+,;=-._~")
+    query = urllib.parse.quote(parsed.query, safe="/?%:@!$&'()*+,;=-._~")
+    request_target = path + (f"?{query}" if query else "")
+
+    try:
+        addrinfos = _resolve_host(hostname, port)
+    except (OSError, UnicodeError) as exc:
+        raise RuntimeError(f"DNS resolution failed for host '{hostname}': {exc}") from exc
+    if not addrinfos:
+        raise ValueError(f"SSRF Protection Blocked: Host '{hostname}' resolved to no addresses.")
+
+    validated_addresses: list[tuple[int, int, int, tuple[Any, ...]]] = []
+    seen_addresses: set[tuple[Any, ...]] = set()
+    for family, socktype, proto, _canonname, sockaddr in addrinfos:
+        if family not in (socket.AF_INET, socket.AF_INET6):
+            continue
+        try:
+            ip = ipaddress.ip_address(sockaddr[0])
+        except (IndexError, ValueError) as exc:
+            raise ValueError(
+                f"SSRF Protection Blocked: Host '{hostname}' resolved to an invalid address."
+            ) from exc
+
+        # Unwrap IPv4-mapped IPv6 addresses before applying the global-address policy.
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global or ip.is_multicast:
+            raise ValueError(
+                f"SSRF Protection Blocked: Host '{hostname}' resolved to "
+                f"non-public/private IP: {sockaddr[0]}"
+            )
+
+        address = (family, socktype, proto, sockaddr)
+        if address not in seen_addresses:
+            seen_addresses.add(address)
+            validated_addresses.append(address)
+
+    if not validated_addresses:
+        raise ValueError(f"SSRF Protection Blocked: Host '{hostname}' resolved to no usable IPs.")
+
+    return _ValidatedURL(
+        url=url_str,
+        scheme=scheme,
+        hostname=hostname,
+        port=port,
+        request_target=request_target,
+        addresses=tuple(validated_addresses),
+    )
 
 
 _MAX_HTTP_BODY_BYTES = 5 * 1024 * 1024
+_MAX_HTTP_REDIRECTS = 10
+_HTTP_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+_FORBIDDEN_REQUEST_HEADERS = {
+    "connection",
+    "content-length",
+    "host",
+    "proxy-authorization",
+    "transfer-encoding",
+}
 
 
-class _ValidatingRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Check every redirect hop like the first URL; drop caller headers off-origin."""
+def _validate_request_headers(headers: Any) -> dict[str, str]:
+    """Validate caller headers and reserve routing/framing headers for the client."""
+    if headers is None:
+        return {}
+    if not isinstance(headers, dict):
+        raise ValueError("HTTP headers must be an object of string names and values.")
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        new = super().redirect_request(req, fp, code, msg, headers, _validate_url(newurl))
-        old_url = urllib.parse.urlsplit(req.full_url)
-        new_url = urllib.parse.urlsplit(newurl)
-        if new is not None and (old_url.scheme, old_url.netloc) != (new_url.scheme, new_url.netloc):
-            new.headers.clear()
-        return new
+    validated: dict[str, str] = {}
+    seen_names: set[str] = set()
+    token_pattern = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+    for name, value in headers.items():
+        if not isinstance(name, str) or not token_pattern.fullmatch(name):
+            raise ValueError("Invalid HTTP header name.")
+        if not isinstance(value, str):
+            raise ValueError(f"HTTP header '{name}' must have a string value.")
+        normalized_name = name.lower()
+        if normalized_name in _FORBIDDEN_REQUEST_HEADERS:
+            raise ValueError(f"HTTP header '{name}' is controlled by the outbound client.")
+        if normalized_name in seen_names:
+            raise ValueError(f"Duplicate HTTP header name: {name}")
+        if any((ord(char) < 32 and char != "\t") or ord(char) == 127 for char in value):
+            raise ValueError(f"Control characters are prohibited in HTTP header '{name}'.")
+        seen_names.add(normalized_name)
+        validated[name] = value
+    return validated
+
+
+def _connect_pinned_socket(
+    family: int,
+    socktype: int,
+    proto: int,
+    sockaddr: tuple[Any, ...],
+    timeout: float,
+) -> socket.socket:
+    """Connect directly to one previously validated sockaddr, without another DNS lookup."""
+    sock = socket.socket(family, socktype, proto)
+    try:
+        sock.settimeout(timeout)
+        sock.connect(sockaddr)
+    except Exception:
+        sock.close()
+        raise
+    return sock
+
+
+def _ensure_direct_connection_allowed(target: _ValidatedURL) -> None:
+    """Refuse to silently bypass an ambient proxy on a host not marked NO_PROXY."""
+    proxies = urllib.request.getproxies()
+    proxy_configured = bool(proxies.get(target.scheme) or proxies.get("all"))
+    if proxy_configured and not urllib.request.proxy_bypass(target.hostname):
+        raise ValueError(
+            "An outbound proxy is configured for this host, but DNS-pinned requests "
+            "connect directly. Add the host to NO_PROXY only if direct egress is intended, "
+            "or use a trusted proxy-aware pinned transport."
+        )
+
+
+def _open_pinned_connection(target: _ValidatedURL, timeout: float) -> http.client.HTTPConnection:
+    """Open HTTP(S) directly to a validated IP, preserving hostname-based TLS verification.
+
+    Ambient proxies are intentionally not used: a proxy that resolves the origin hostname
+    itself would move DNS resolution outside the address-pinning security boundary.
+    """
+    connection_host = f"[{target.hostname}]" if ":" in target.hostname else target.hostname
+    ssl_context = ssl.create_default_context() if target.scheme == "https" else None
+    if ssl_context is not None:
+        ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        connection: http.client.HTTPConnection = http.client.HTTPSConnection(
+            connection_host,
+            port=target.port,
+            timeout=timeout,
+            context=ssl_context,
+        )
+    else:
+        connection = http.client.HTTPConnection(
+            connection_host,
+            port=target.port,
+            timeout=timeout,
+        )
+
+    last_error: OSError | None = None
+    for family, socktype, proto, sockaddr in target.addresses:
+        try:
+            sock = _connect_pinned_socket(family, socktype, proto, sockaddr, timeout)
+        except OSError as exc:
+            last_error = exc
+            continue
+
+        if ssl_context is not None:
+            try:
+                sock = ssl_context.wrap_socket(sock, server_hostname=target.hostname)
+            except Exception:
+                sock.close()
+                connection.close()
+                raise
+        connection.sock = sock
+        return connection
+
+    connection.close()
+    raise OSError(
+        f"Could not connect to a validated address for '{target.hostname}'."
+    ) from last_error
+
+
+def _format_host_header(target: _ValidatedURL) -> str:
+    host = f"[{target.hostname}]" if ":" in target.hostname else target.hostname
+    default_port = 443 if target.scheme == "https" else 80
+    return host if target.port == default_port else f"{host}:{target.port}"
+
+
+def _fetch_url(url: str, headers: Any, timeout_value: Any) -> dict[str, Any]:
+    """Fetch an HTTP(S) URL using DNS-pinned connections and validated redirects."""
+    try:
+        timeout = float(timeout_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("HTTP timeout must be a positive finite number.") from exc
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("HTTP timeout must be a positive finite number.")
+
+    current = _validate_url(url)
+    request_headers = _validate_request_headers(headers)
+    redirects_followed = 0
+
+    while True:
+        _ensure_direct_connection_allowed(current)
+        connection = _open_pinned_connection(current, timeout)
+        try:
+            connection.putrequest("GET", current.request_target, skip_host=True)
+            connection.putheader("Host", _format_host_header(current))
+            connection.putheader("Connection", "close")
+            for name, value in request_headers.items():
+                connection.putheader(name, value)
+            connection.endheaders()
+
+            response = connection.getresponse()
+            location = response.getheader("Location")
+            if response.status in _HTTP_REDIRECT_STATUSES and location:
+                if redirects_followed >= _MAX_HTTP_REDIRECTS:
+                    raise ValueError(f"HTTP redirect limit ({_MAX_HTTP_REDIRECTS}) exceeded.")
+                next_target = _validate_url(urllib.parse.urljoin(current.url, location))
+                if (next_target.scheme, next_target.hostname, next_target.port) != (
+                    current.scheme,
+                    current.hostname,
+                    current.port,
+                ):
+                    request_headers = {}
+                current = next_target
+                redirects_followed += 1
+                continue
+
+            raw = response.read(_MAX_HTTP_BODY_BYTES + 1)
+            if len(raw) > _MAX_HTTP_BODY_BYTES:
+                raise ValueError(f"Response body is larger than {_MAX_HTTP_BODY_BYTES} bytes.")
+            if not 200 <= response.status < 300:
+                raise urllib.error.HTTPError(
+                    current.url,
+                    response.status,
+                    response.reason,
+                    response.headers,
+                    io.BytesIO(raw),
+                )
+
+            body = raw.decode("utf-8", errors="replace")
+            try:
+                data = json.loads(body)
+            except Exception:
+                data = None
+            return {"status": response.status, "body": body, "data": data, "json": data}
+        finally:
+            connection.close()
 
 
 def _validate_filepath(filepath: Any) -> Path:
@@ -583,32 +827,14 @@ class WorkflowExecutor:
             if not url:
                 raise ValueError(f"Step '{step_id}' action '{action}' missing 'url' parameter.")
 
-            url_str = _validate_url(str(url))
-
-            req = urllib.request.Request(url_str, headers=params.get("headers", {}))
-
-            loop = asyncio.get_event_loop()
-
-            def _fetch():
-                # _validate_url runs on the first URL and on every redirect. It
-                # resolves DNS separately from the request, so it does not
-                # defend against DNS rebinding.
-                opener = urllib.request.build_opener(_ValidatingRedirectHandler)
-                with opener.open(req, timeout=params.get("timeout", 10)) as resp:
-                    raw = resp.read(_MAX_HTTP_BODY_BYTES + 1)
-                    if len(raw) > _MAX_HTTP_BODY_BYTES:
-                        raise ValueError(
-                            f"Response body is larger than {_MAX_HTTP_BODY_BYTES} bytes."
-                        )
-                    body = raw.decode("utf-8", errors="replace")
-                    status_code = resp.status
-                    try:
-                        data = json.loads(body)
-                    except Exception:
-                        data = None
-                    return {"status": status_code, "body": body, "data": data, "json": data}
-
-            return await loop.run_in_executor(None, _fetch)
+            loop = asyncio.get_running_loop()
+            return await loop.run_in_executor(
+                None,
+                _fetch_url,
+                str(url),
+                params.get("headers", {}),
+                params.get("timeout", 10),
+            )
 
         elif act in ("file_write", "write_file"):
             filepath = params.get("path") or params.get("filepath")
