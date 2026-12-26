@@ -236,15 +236,17 @@ async def run_github_maintenance_pipeline(
                         db_p = os.path.join(root, f)
                         try:
                             conn = sqlite3.connect(db_p)
-                            cursor = conn.cursor()
-                            cursor.execute("PRAGMA integrity_check;")
-                            res = cursor.fetchone()
-                            if res and res[0] == "ok":
-                                conn.execute("VACUUM;")
-                                vacuum_count += 1
-                            else:
-                                logger.warning("Integrity check failed on %s: %s", db_p, res)
-                            conn.close()
+                            try:
+                                cursor = conn.cursor()
+                                cursor.execute("PRAGMA integrity_check;")
+                                res = cursor.fetchone()
+                                if res and res[0] == "ok":
+                                    conn.execute("VACUUM;")
+                                    vacuum_count += 1
+                                else:
+                                    logger.warning("Integrity check failed on %s: %s", db_p, res)
+                            finally:
+                                conn.close()
                         except Exception as e:
                             logger.warning("Vacuum failed on %s: %s", db_p, e)
     report.details.append({"phase": "shards", "vacuumed": vacuum_count})

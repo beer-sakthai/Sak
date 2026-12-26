@@ -63,7 +63,15 @@ def _load(monkeypatch, *, capability: tuple[int, int] | None = (7, 5)):
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    for name in ("SAK_DTYPE", "PUSH_TO_HUB", "OUTPUT_DIR"):
+    for name in (
+        "SAK_DTYPE",
+        "PUSH_TO_HUB",
+        "OUTPUT_DIR",
+        "BASE_MODEL",
+        "BASE_MODEL_REVISION",
+        "DATASET_ID",
+        "DATASET_REVISION",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -300,3 +308,71 @@ def test_main_keeps_the_adapter_local_when_push_to_hub_is_disabled(monkeypatch):
     assert "hub_model_id" not in captured
     assert trainer.pushed == 0
     assert tokenizer.pushed == []
+
+
+# --- SEC-38: 40-char SHA requirement on Hub overrides ----------------------
+
+
+@pytest.mark.parametrize(
+    ("env_vars", "match"),
+    [
+        ({"BASE_MODEL": "other/model"}, "40-char"),
+        ({"BASE_MODEL": "other/model", "BASE_MODEL_REVISION": "main"}, "40-char"),
+        ({"BASE_MODEL": "other/model", "BASE_MODEL_REVISION": "abc123"}, "40-char"),
+        ({"DATASET_REVISION": "main"}, "40-char"),
+    ],
+)
+def test_main_rejects_unpinned_or_non_sha_hub_overrides(monkeypatch, env_vars, match):
+    for key, value in env_vars.items():
+        monkeypatch.setenv(key, value)
+    with pytest.raises(SystemExit, match=match):
+        _run_main(monkeypatch, capability=(8, 0), push_to_hub=False)
+
+
+def test_main_allows_local_base_model_directory_and_pins_dataset_revision(monkeypatch, tmp_path):
+    local_dir = tmp_path / "local-base"
+    local_dir.mkdir()
+    dataset_sha = "b" * 40
+    monkeypatch.setenv("BASE_MODEL", str(local_dir))
+    monkeypatch.setenv("DATASET_REVISION", dataset_sha)
+    monkeypatch.setenv("PUSH_TO_HUB", "0")
+    monkeypatch.setenv("REQUIRE_CANONICAL_DATASET", "0")
+
+    module, _torch_stub = _load(monkeypatch, capability=(8, 0))
+    _RecordingTrainer.instances = []
+
+    seen: dict[str, object] = {}
+
+    class _Tokenizer:
+        pad_token = None
+        eos_token = "<eos>"
+
+        def apply_chat_template(self, messages, tools=None, **kwargs):  # noqa: ANN001, ANN003, ARG002
+            return "rendered"
+
+    class _Model:
+        class config:  # noqa: N801
+            use_cache = True
+
+    module.AutoTokenizer = types.SimpleNamespace(
+        from_pretrained=lambda *a, **k: (
+            seen.setdefault("tok_rev", k.get("revision")) or _Tokenizer()
+        )
+    )
+    module.AutoModelForCausalLM = types.SimpleNamespace(
+        from_pretrained=lambda *a, **k: seen.setdefault("model_rev", k.get("revision")) or _Model()
+    )
+    module.BitsAndBytesConfig = lambda **kwargs: kwargs
+    module.load_dataset = lambda *a, **k: (
+        seen.setdefault("ds_rev", k.get("revision")),
+        {"train": _Split(), "test": _Split()},
+    )[1]
+    module.SFTConfig = lambda **kwargs: types.SimpleNamespace(**kwargs)
+    module.SFTTrainer = _RecordingTrainer
+    module.assert_canonical_dataset = lambda ds: None
+    module.LoraConfig = lambda **kwargs: kwargs
+
+    module.main()
+    assert seen["tok_rev"] is None
+    assert seen["model_rev"] is None
+    assert seen["ds_rev"] == dataset_sha

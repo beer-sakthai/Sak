@@ -650,3 +650,75 @@ def test_serve_does_not_emit_output_for_notifications(store: MemoryStore) -> Non
     stdout = io.StringIO()
     serve(store=store, stdin=stdin, stdout=stdout)
     assert stdout.getvalue() == ""
+
+
+def test_prompts_get_validates_arguments_type_and_default(store: MemoryStore) -> None:
+    from sakthai.mcp.server import INVALID_PARAMS
+
+    # Missing arguments defaults to empty dict
+    default_resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 70,
+            "method": "prompts/get",
+            "params": {"name": "sakthai_prompt"},
+        },
+        store,
+    )
+    assert default_resp is not None
+    assert default_resp["result"]["messages"][0]["content"]["text"] == "Please provide a task."
+
+    # Non-dict arguments returns INVALID_PARAMS
+    err_resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 71,
+            "method": "prompts/get",
+            "params": {"name": "sakthai_prompt", "arguments": "not-an-object"},
+        },
+        store,
+    )
+    assert err_resp is not None
+    assert err_resp["error"]["code"] == INVALID_PARAMS
+    assert "object" in err_resp["error"]["message"]
+
+    # Non-dict arguments on a notification returns None
+    notif_resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "method": "prompts/get",
+            "params": {"name": "sakthai_prompt", "arguments": ["bad"]},
+        },
+        store,
+    )
+    assert notif_resp is None
+
+
+def test_serve_recovers_from_unhandled_handle_request_exception(
+    store: MemoryStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io
+    import json
+    from typing import Any
+
+    from sakthai.mcp import server as server_mod
+
+    real_handle = server_mod.handle_request
+
+    def flaky_handle(request: Any, *args: Any, **kwargs: Any) -> dict[str, Any] | None:
+        if isinstance(request, dict) and request.get("id") == 1:
+            raise RuntimeError("boom")
+        return real_handle(request, *args, **kwargs)
+
+    monkeypatch.setattr(server_mod, "handle_request", flaky_handle)
+    stdin = io.StringIO(
+        '{"jsonrpc":"2.0","id":1,"method":"ping"}\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n'
+    )
+    stdout = io.StringIO()
+    serve(store=store, stdin=stdin, stdout=stdout)
+
+    lines = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
+    assert len(lines) == 2
+    assert lines[0]["id"] == 1
+    assert lines[0]["error"]["code"] == server_mod.INTERNAL_ERROR
+    assert lines[1] == {"jsonrpc": "2.0", "id": 2, "result": {}}

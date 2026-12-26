@@ -30,6 +30,8 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [x] 2026-12-26 **Remediate Security Re-Audit Wave 3 Low findings (SEC-40..SEC-43, QUAL-08..QUAL-10)** — webhook owner allowlist, sanitizer/approval-token hardening, PKCE/MCP registry/Telegram/env-drift cleanup, dashboard persona/timeout/JSON checks, SQLite finally close, and stdio MCP error guard.
+- [x] 2026-12-26 **Remediate Security Re-Audit Wave 2 (SEC-32..SEC-39, QUAL-05..QUAL-07)** — dashboard CSRF/runner/streaming/headers, A2A bus scoping, forget_fact private guard, secret redaction, dataset control-token/PII gate, HF target_repo/SHA pinning, Entra fail-closed, and thread-safety/resource cleanup.
 - [x] 2026-12-25 **Remediate Security Re-Audit Wave 1 (SEC-25..SEC-31, SEC-44)** — PatchFlow path guard, unattended delegation opt-in, gateway /v1/bench cap, MCP redirect validation, extension self-approval block, diff-preview jail/redaction, and ML/workflow dependency pinning.
 - [x] 2026-12-24 **Self-review of the audit fixes** — close what the first pass missed: inline-code forms in workflow commands, templates inside step outputs, process groups on timeout, exception text in the other gateway modules, and stale docs.
 - [x] 2026-12-24 **Fix SEC-10 to SEC-14 and QUAL-02 to QUAL-04 of the 2026-12-24 security audit** — token echo, write opt-in, nested run limits, workflow file root, gateway errors and made-up status, empty POST bodies, and Telegram queue cap. SEC-15 withdrawn: `gemini-api-docs-mcp.dev` is Google's own documented server.

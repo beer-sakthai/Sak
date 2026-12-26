@@ -50,6 +50,7 @@ Knobs via env (all optional):
 import json
 import os
 import re
+from pathlib import Path
 
 import torch
 from datasets import load_dataset
@@ -63,18 +64,48 @@ from trl import SFTConfig, SFTTrainer
 
 _DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 _DEFAULT_BASE_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 BASE_MODEL = os.environ.get("BASE_MODEL", _DEFAULT_BASE_MODEL)
-# Pinned to an immutable commit (bandit B615). A mutable branch ref lets an
-# upstream force-push silently change what this job downloads, and an unpinned
-# run is not reproducible. Only the default model carries the pin — an override
-# supplies its own revision, or tracks that repo's default branch.
+# Pinned to an immutable commit (bandit B615 / SEC-38). A mutable branch ref
+# lets an upstream force-push silently change what this job downloads, and an
+# unpinned run is not reproducible. Any Hub BASE_MODEL override must supply a
+# 40-char hex commit SHA via BASE_MODEL_REVISION (local directories excluded).
 BASE_MODEL_REVISION = os.environ.get(
     "BASE_MODEL_REVISION",
     _DEFAULT_BASE_REVISION if BASE_MODEL == _DEFAULT_BASE_MODEL else None,
 )
 DATASET_ID = os.environ.get("DATASET_ID", "Nanthasit/sakthai-toolcalling-v1")
+DATASET_REVISION = os.environ.get("DATASET_REVISION")
 OUTPUT_REPO = os.environ.get("OUTPUT_REPO", "Nanthasit/sakthai-toolcalling-1.5b-lora")
 EPOCHS = float(os.environ.get("EPOCHS", "4"))
+
+
+def _validate_hub_revision(
+    repo_id: str,
+    revision: str | None,
+    *,
+    label: str,
+    required: bool = True,
+) -> str | None:
+    """Require a 40-char hex commit SHA for Hub repo IDs (SEC-38)."""
+    if Path(repo_id).is_dir():
+        return revision.strip() if isinstance(revision, str) and revision.strip() else None
+    cleaned = revision.strip() if isinstance(revision, str) else ""
+    if not cleaned:
+        if required:
+            raise SystemExit(
+                f"Refusing to load Hub {label} {repo_id!r} without a pinned 40-char hex commit SHA "
+                f"(set {label.upper().replace(' ', '_')}_REVISION to a full commit hash, or point to an existing local directory)."
+            )
+        return None
+    if not _COMMIT_SHA_RE.fullmatch(cleaned):
+        raise SystemExit(
+            f"Refusing to load Hub {label} {repo_id!r} with non-SHA revision {cleaned!r}: "
+            "expected a 40-char hexadecimal commit SHA."
+        )
+    return cleaned
+
+
 #: When "0", the job trains even when the dataset is not in the canonical
 #: wire format. The default is to refuse: a training run against the
 #: defective v12 dataset silently teaches the model a format the runtime
@@ -258,8 +289,15 @@ def main() -> None:
     dtype = compute_dtype()
     print(f"== Compute dtype: {dtype}")
 
+    base_revision = _validate_hub_revision(
+        BASE_MODEL, BASE_MODEL_REVISION, label="base model", required=True
+    )
+    dataset_revision = _validate_hub_revision(
+        DATASET_ID, DATASET_REVISION, label="dataset", required=False
+    )
+
     print(f"== Loading tokenizer + base model: {BASE_MODEL}")
-    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=BASE_MODEL_REVISION)
+    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, revision=base_revision)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -271,7 +309,7 @@ def main() -> None:
     )
     model = AutoModelForCausalLM.from_pretrained(
         BASE_MODEL,
-        revision=BASE_MODEL_REVISION,
+        revision=base_revision,
         quantization_config=bnb_config,
         device_map="auto",
     )
@@ -279,8 +317,10 @@ def main() -> None:
 
     print(f"== Loading dataset: {DATASET_ID}")
     # Own-namespace dataset, republished by this project's own pipeline;
-    # pinning it would train against a stale snapshot of our own data.
-    ds = load_dataset(DATASET_ID)  # nosec B615
+    # pinning it would train against a stale snapshot of our own data unless
+    # DATASET_REVISION is explicitly supplied.
+    dataset_kwargs = {"revision": dataset_revision} if dataset_revision else {}
+    ds = load_dataset(DATASET_ID, **dataset_kwargs)  # nosec B615
     print(f"   splits={list(ds.keys())}")
     if REQUIRE_CANONICAL_DATASET:
         assert_canonical_dataset(ds)

@@ -332,3 +332,101 @@ def test_granted_permissions_rejects_an_opaque_token_without_showing_it(monkeypa
         client.granted_permissions()
 
     assert "opaque-secret-token" not in str(exc_info.value)
+
+
+def test_close_closes_underlying_http_client():
+    client = GraphClient()
+    assert not client._http.is_closed
+    client.close()
+    assert client._http.is_closed
+
+
+def test_context_manager_closes_underlying_http_client():
+    with GraphClient() as client:
+        assert not client._http.is_closed
+    assert client._http.is_closed
+
+
+def test_get_client_is_thread_safe(monkeypatch):
+    import threading
+
+    from teams_copilot_mcp import graph_client
+
+    monkeypatch.setattr(graph_client, "_client", None)
+    created: list[GraphClient] = []
+    original_cls = graph_client.GraphClient
+
+    def _counting_factory() -> GraphClient:
+        instance = original_cls()
+        created.append(instance)
+        return instance
+
+    monkeypatch.setattr(graph_client, "GraphClient", _counting_factory)
+
+    workers = 8
+    barrier = threading.Barrier(workers)
+    results: list[GraphClient] = []
+    results_lock = threading.Lock()
+
+    def _worker() -> None:
+        barrier.wait()
+        inst = graph_client.get_client()
+        with results_lock:
+            results.append(inst)
+
+    threads = [threading.Thread(target=_worker) for _ in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=5)
+
+    try:
+        assert len(created) == 1
+        assert len(results) == workers
+        assert all(r is created[0] for r in results)
+    finally:
+        for inst in created:
+            inst.close()
+        monkeypatch.setattr(graph_client, "_client", None)
+
+
+def test_get_app_and_get_token_are_thread_safe(monkeypatch):
+    import threading
+    import time
+
+    _valid_credentials(monkeypatch)
+    fake_app = MagicMock()
+
+    def _slow_acquire(scopes):
+        time.sleep(0.02)
+        return {"access_token": "shared-token", "expires_in": 3600}
+
+    fake_app.acquire_token_for_client.side_effect = _slow_acquire
+
+    with (
+        patch(
+            "teams_copilot_mcp.graph_client.msal.ConfidentialClientApplication",
+            return_value=fake_app,
+        ) as mock_app_cls,
+        GraphClient() as client,
+    ):
+        workers = 8
+        barrier = threading.Barrier(workers)
+        tokens: list[str] = []
+        tokens_lock = threading.Lock()
+
+        def _worker() -> None:
+            barrier.wait()
+            tok = client._get_token()
+            with tokens_lock:
+                tokens.append(tok)
+
+        threads = [threading.Thread(target=_worker) for _ in range(workers)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=5)
+
+        assert mock_app_cls.call_count == 1
+        assert fake_app.acquire_token_for_client.call_count == 1
+        assert tokens == ["shared-token"] * workers

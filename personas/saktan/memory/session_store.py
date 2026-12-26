@@ -16,11 +16,24 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sakthai.config import sakthai_home
+from sakthai.config import redact_secrets, sakthai_home
 from sakthai.memory.store import MemoryStore
 
 logger = logging.getLogger(__name__)
 _SAFE_DOC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+
+def _redact_value(value: Any) -> Any:
+    """Recursively redact secrets from all strings inside checkpoint payloads."""
+    if isinstance(value, str):
+        return redact_secrets(value)
+    if isinstance(value, dict):
+        return {redact_secrets(str(k)): _redact_value(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_redact_value(item) for item in value)
+    return value
 
 
 @dataclass
@@ -105,8 +118,8 @@ class FileSessionStore(AbstractSessionStore):
             snapshot_id=snapshot_id,
             created_at=datetime.now(UTC).isoformat(),
             memory_snapshot=mem_snap,
-            session_data=session_data or {},
-            metadata=metadata or {},
+            session_data=_redact_value(session_data) if session_data else {},
+            metadata=_redact_value(metadata) if metadata else {},
         )
         p = self._snapshot_path(snapshot_id)
         payload = json.dumps(snap.to_dict(), indent=2)
@@ -179,7 +192,12 @@ class FirestoreSessionStore(AbstractSessionStore):
 
             self._client = firestore.Client()
             return self._client.collection(self.collection_name)
-        except Exception:
+        except Exception as exc:
+            logger.warning(
+                "Firestore unavailable for collection '%s' (%s); falling back to in-memory session store",
+                self.collection_name,
+                exc,
+            )
             return None
 
     def create_checkpoint(
@@ -195,8 +213,8 @@ class FirestoreSessionStore(AbstractSessionStore):
             snapshot_id=snapshot_id,
             created_at=datetime.now(UTC).isoformat(),
             memory_snapshot=mem_snap,
-            session_data=session_data or {},
-            metadata=metadata or {},
+            session_data=_redact_value(session_data) if session_data else {},
+            metadata=_redact_value(metadata) if metadata else {},
         )
         col = self._get_collection()
         if col is not None:

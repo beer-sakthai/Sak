@@ -196,7 +196,7 @@ def verify_approval_token(token: str | None) -> bool:
     expected = os.environ.get("SAKTHAI_APPROVAL_TOKEN", "").strip()
     if not expected or not token:
         return False
-    return secrets.compare_digest(token.strip(), expected)
+    return secrets.compare_digest(token.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
 class HandoffOrchestrator:

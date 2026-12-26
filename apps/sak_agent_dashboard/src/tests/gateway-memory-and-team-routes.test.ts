@@ -78,6 +78,24 @@ describe("gateway memory and team proxy routes", () => {
     });
   });
 
+  it("rejects invalid persona query params (including '..') with HTTP 400 before calling upstream", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    for (const badPersona of ["..", "../etc/passwd", "admin", "sakthai/.."]) {
+      const res = await getGatewayMemory(
+        new NextRequest(
+          `http://localhost/api/gateway/memory?persona=${encodeURIComponent(badPersona)}`,
+        ),
+      );
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.ok).toBe(false);
+      expect(body.error).toContain("Invalid persona");
+    }
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("proxies GET and POST /api/gateway/team and handles upstream errors cleanly", async () => {
     vi.stubEnv("SAKTHAI_GATEWAY_URL", "http://127.0.0.1:8123");
     vi.stubEnv("SAKTHAI_API_TOKEN", "team-token");
@@ -251,5 +269,51 @@ describe("gateway memory and team proxy routes", () => {
     expect(parsed.value).toContain("Bearer [REDACTED_TOKEN]");
     expect(parsed.key).toBe("k-[REDACTED_TOKEN]");
     expect(parsed.tags).toEqual(["tag-[REDACTED_TOKEN]"]);
+  });
+
+  it("redacts expanded runtime secret env vars and sdk- tokens in POST /api/gateway/memory/edit (SEC-36)", async () => {
+    vi.stubEnv("SAKTHAI_GATEWAY_URL", "http://127.0.0.1:8123");
+    vi.stubEnv("SAKTHAI_API_TOKEN", "api_tok_secret_123456");
+    vi.stubEnv("SAKTHAI_GATEWAY_BEARER_TOKEN", "gw_bearer_secret_654321");
+    vi.stubEnv("EDGE_CONFIG", "https://edge-config.vercel.com/ecfg_abc?token=ec_secret_987654");
+    vi.stubEnv("LAUNCHDARKLY_SDK_KEY", "ld_custom_key_11223344");
+    vi.stubEnv("LD_SDK_KEY", "ld_short_key_55667788");
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const leakedSecrets = [
+      "api_tok_secret_123456",
+      "gw_bearer_secret_654321",
+      "https://edge-config.vercel.com/ecfg_abc?token=ec_secret_987654",
+      "ld_custom_key_11223344",
+      "ld_short_key_55667788",
+      "sdk-12345678-abcd-efgh-ijkl-1234567890ab",
+    ];
+
+    const res = await postGatewayMemoryEdit(
+      new NextRequest("http://localhost/api/gateway/memory/edit", {
+        method: "POST",
+        body: JSON.stringify({
+          id: 99,
+          persona: "sakthai",
+          value: leakedSecrets.map((s, idx) => `s${idx}=${s}`).join(" "),
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [, init] = fetchSpy.mock.calls[0];
+    const forwardedBody = String(init?.body ?? "");
+    for (const secret of leakedSecrets) {
+      expect(forwardedBody).not.toContain(secret);
+    }
+    const parsed = JSON.parse(forwardedBody);
+    expect(parsed.value).toContain("s5=[REDACTED_TOKEN]");
   });
 });

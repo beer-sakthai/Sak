@@ -446,9 +446,11 @@ def run_pkce_oauth_flow(
         raise AuthError(f"OAuth authorization error: {desc}")
 
     returned_state = callback_data.get("state")
-    if (exchange_format != "openrouter" and returned_state != state) or (
-        returned_state is not None and returned_state != state
-    ):
+    if returned_state is None:
+        state_ok = exchange_format == "openrouter"
+    else:
+        state_ok = secrets.compare_digest(returned_state.encode("utf-8"), state.encode("utf-8"))
+    if not state_ok:
         raise AuthError("OAuth state mismatch; authorization aborted.")
 
     code = callback_data.get("code")

@@ -13,11 +13,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-# A regex for common API key prefixes (sk-, rk-, pk-, ck-, ghp-, hf-, github_pat-), Google keys (AIza),
+# A regex for common API key prefixes (sk-, rk-, pk-, ck-, ghp-, hf-, github_pat-, sdk-), Google keys (AIza),
 # Telegram bot tokens (123456789:ABC...), and AWS Access Key IDs (AKIA/ASIA).
 # Handles both underscore (sk_) and hyphen (sk-) used by Anthropic, OpenAI, and HF.
-# Updated to catch Stripe consumer keys (ck_ prefix).
-SECRET_PATTERN = r"\b(?:(?:sk|rk|pk|ck|ghp|hf|github_pat)[-_][a-zA-Z0-9\-_]{20,}|AIza[0-9A-Za-z\-_]{34,}|[0-9]{8,12}:[a-zA-Z0-9_-]{35,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b"  # nosec B105
+# Updated to catch Stripe consumer keys (ck_ prefix) and LaunchDarkly SDK keys (sdk- prefix).
+SECRET_PATTERN = r"\b(?:(?:sk|rk|pk|ck|ghp|hf|github_pat)[-_][a-zA-Z0-9\-_]{20,}|sdk-[0-9a-fA-F-]{20,}|AIza[0-9A-Za-z\-_]{34,}|[0-9]{8,12}:[a-zA-Z0-9_-]{35,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b"  # nosec B105
 _SECRET_RE = re.compile(SECRET_PATTERN)
 
 # Multiline regex pattern to detect PEM private key blocks.
@@ -798,6 +798,9 @@ def _get_exact_secrets() -> list[str]:
         *(f"A2A_BUS_TOKEN_{name.upper()}" for name in PERSONA_NAMES),
         "FIGMA_ACCESS_TOKEN",
         "FIGMA_TOKEN",
+        "LAUNCHDARKLY_SDK_KEY",
+        "LD_SDK_KEY",
+        "EDGE_CONFIG",
     ]
 
     env_changed = False

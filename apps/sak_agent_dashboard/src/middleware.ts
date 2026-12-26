@@ -36,10 +36,12 @@ export function middleware(request: NextRequest) {
     if (isMutating) {
       const origin = request.headers.get("origin");
       const fetchSite = request.headers.get("sec-fetch-site");
-      if (
-        (origin && origin !== request.nextUrl.origin) ||
-        (fetchSite && fetchSite !== "same-origin")
-      ) {
+      const hasOrigin = origin !== null;
+      const hasFetchSite = fetchSite !== null;
+      const originOk = !hasOrigin || origin === request.nextUrl.origin;
+      const fetchSiteOk = !hasFetchSite || fetchSite === "same-origin";
+      const sameOrigin = (hasOrigin || hasFetchSite) && originOk && fetchSiteOk;
+      if (!sameOrigin) {
         return NextResponse.json(
           { ok: false, error: "Forbidden: cross-origin mutation" },
           { status: 403 },

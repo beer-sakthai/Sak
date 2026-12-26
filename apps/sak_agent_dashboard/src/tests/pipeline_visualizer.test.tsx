@@ -2,9 +2,11 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GET as streamGET, POST as streamPOST } from "@/app/api/gateway/team/stream/route";
+import * as streamRoute from "@/app/api/gateway/team/stream/route";
 import { TeamPipelineVisualizer } from "@/components/TeamPipelineVisualizer";
 import { NextRequest } from "next/server";
+
+const streamPOST = streamRoute.POST;
 
 describe("TeamPipelineVisualizer & Streaming Route", () => {
   const originalFetch = global.fetch;
@@ -15,25 +17,11 @@ describe("TeamPipelineVisualizer & Streaming Route", () => {
   });
 
   describe("Stream API Route (/api/gateway/team/stream)", () => {
-    it("GET proxies SSE event stream from upstream gateway", async () => {
-      const mockStream = new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode("event: pipeline_start\ndata: {}\n\n"));
-          controller.close();
-        },
-      });
-
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        body: mockStream,
-      });
-
-      const req = new NextRequest("http://localhost:3000/api/gateway/team/stream?pipeline=code-review&task=Test");
-      const res = await streamGET(req);
-      expect(res.headers.get("content-type")).toContain("text/event-stream");
+    it("does not expose a state-changing GET handler (SEC-32)", () => {
+      expect("GET" in streamRoute).toBe(false);
     });
 
-    it("POST proxies JSON body to upstream gateway stream", async () => {
+    it("POST proxies JSON body to upstream gateway stream with request signal", async () => {
       const mockStream = new ReadableStream({
         start(controller) {
           controller.enqueue(new TextEncoder().encode("event: step_token\ndata: {}\n\n"));
@@ -41,10 +29,11 @@ describe("TeamPipelineVisualizer & Streaming Route", () => {
         },
       });
 
-      global.fetch = vi.fn().mockResolvedValue({
+      const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         body: mockStream,
       });
+      global.fetch = fetchMock;
 
       const req = new NextRequest("http://localhost:3000/api/gateway/team/stream", {
         method: "POST",
@@ -52,6 +41,30 @@ describe("TeamPipelineVisualizer & Streaming Route", () => {
       });
       const res = await streamPOST(req);
       expect(res.headers.get("content-type")).toContain("text/event-stream");
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/team/pipelines/stream"),
+        expect.objectContaining({
+          method: "POST",
+          signal: req.signal,
+        }),
+      );
+    });
+
+    it("POST cancels upstream response body on non-OK status (QUAL-05)", async () => {
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        body: { cancel },
+      });
+
+      const req = new NextRequest("http://localhost:3000/api/gateway/team/stream", {
+        method: "POST",
+        body: JSON.stringify({ pipeline: "code-review", task: "Review PR" }),
+      });
+      const res = await streamPOST(req);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(await res.text()).toContain("Upstream error: 503");
     });
   });
 
