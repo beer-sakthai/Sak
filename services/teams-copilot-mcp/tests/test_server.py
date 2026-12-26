@@ -21,6 +21,11 @@ def test_execute_action_raises_on_unknown_id():
         server.execute_action(action_id="does_not_exist")
 
 
+def test_execute_action_unknown_id_suggests_close_ids():
+    with pytest.raises(ValueError, match="Did you mean:.*list_channels"):
+        server.execute_action(action_id="list_channel")
+
+
 def test_execute_action_gates_delegated_auth_actions():
     with pytest.raises(NotImplementedError, match="delegated"):
         server.execute_action(action_id="copilot_retrieval_query")
@@ -87,14 +92,14 @@ def test_writes_are_refused_by_default(monkeypatch, value):
     if value is not None:
         monkeypatch.setenv("TEAMS_MCP_WRITE", value)
     fake_client = MagicMock()
-    writes = [
-        s for s in catalog.CATALOG if s.method != "GET" and not s.requires_delegated_auth
-    ]
+    writes = [s for s in catalog.CATALOG if s.method != "GET" and not s.requires_delegated_auth]
     assert writes
     with patch("teams_copilot_mcp.server.get_client", return_value=fake_client):
         for spec in writes:
             with pytest.raises(PermissionError, match="TEAMS_MCP_WRITE"):
-                server.execute_action(action_id=spec.id, path_params=dict.fromkeys(spec.params, "x"))
+                server.execute_action(
+                    action_id=spec.id, path_params=dict.fromkeys(spec.params, "x")
+                )
         with pytest.raises(PermissionError, match="TEAMS_MCP_WRITE"):
             server.send_channel_message(team_id="T1", channel_id="C1", content="hello")
     fake_client.request.assert_not_called()

@@ -9,15 +9,36 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastmcp import FastMCP
+from pydantic import Field
 
 from teams_copilot_mcp import catalog
 from teams_copilot_mcp.graph_client import get_client
 
 mcp = FastMCP("teams-copilot-mcp")
+
+TeamId = Annotated[
+    str,
+    Field(description="Team id (GUID) from list_teams_in_org or list_joined_teams."),
+]
+ChannelId = Annotated[
+    str,
+    Field(description="Channel id from list_channels (or search_actions) for that team."),
+]
+UserId = Annotated[
+    str,
+    Field(description="User id (GUID) or userPrincipalName (email address)."),
+]
+MeetingId = Annotated[
+    str, Field(description="Online meeting id from the meeting join URL or Graph.")
+]
+TranscriptId = Annotated[
+    str,
+    Field(description="Transcript id from execute_action action_id='list_meeting_transcripts'."),
+]
 
 
 def _resolve_path(template: str, path_params: dict[str, Any]) -> str:
@@ -40,13 +61,24 @@ def _require_write_opt_in() -> None:
 
 
 @mcp.tool()
-def search_actions(query: str) -> list[dict[str, Any]]:
+def search_actions(
+    query: Annotated[
+        str,
+        Field(
+            description=(
+                "Keywords matched case-insensitively against action ids, descriptions and "
+                "params; all words must match (e.g. 'send channel message')."
+            )
+        ),
+    ],
+) -> list[dict[str, Any]]:
     """Search the curated catalog of Teams/Graph/Copilot actions by keyword.
 
     Returns matching entries with their id, method, path template, required
     path params, a stability marker ("stable" | "beta" | "verify"), and
     whether the endpoint requires delegated auth this server doesn't support.
-    Feed the returned `id` into execute_action to run one.
+    Feed the returned `id` into execute_action to run one; if no entries come
+    back, try fewer or more generic words.
     """
     return [
         {
@@ -64,10 +96,32 @@ def search_actions(query: str) -> list[dict[str, Any]]:
 
 @mcp.tool()
 def execute_action(
-    action_id: str,
-    path_params: dict[str, Any] | None = None,
-    query_params: dict[str, Any] | None = None,
-    body: dict[str, Any] | None = None,
+    action_id: Annotated[
+        str,
+        Field(description="Catalog action id returned by search_actions (e.g. 'list_channels')."),
+    ],
+    path_params: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description=(
+                "Values for the action's {placeholders}, e.g. {'team_id': '...', "
+                "'channel_id': '...'}; names are listed in the action's params."
+            )
+        ),
+    ] = None,
+    query_params: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description=(
+                "Graph OData query parameters, e.g. {'$filter': '...', '$top': 10, "
+                "'$select': 'id,displayName'}."
+            )
+        ),
+    ] = None,
+    body: Annotated[
+        dict[str, Any] | None,
+        Field(description="JSON request body for POST/PATCH actions; omit for GET."),
+    ] = None,
 ) -> dict[str, Any]:
     """Run a catalog action by id (from search_actions) against Graph.
 
@@ -75,12 +129,16 @@ def execute_action(
     (e.g. {"team_id": "...", "channel_id": "..."}). query_params become
     Graph OData query params (e.g. {"$filter": "...", "$top": 10}). body is
     the JSON payload for POST/PATCH actions. Non-GET actions are refused unless
-    the operator sets TEAMS_MCP_WRITE=1.
+    the operator sets TEAMS_MCP_WRITE=1. If action_id is unknown, the error
+    suggests close ids; call search_actions or use execute_raw for a Graph path
+    that is not in the catalog.
     """
     spec = catalog.find(action_id)
     if spec is None:
+        hints = catalog.suggest_ids(action_id)
+        hint_text = f" Did you mean: {', '.join(hints)}?" if hints else ""
         raise ValueError(
-            f"Unknown action_id '{action_id}'. Use search_actions to find valid ids, "
+            f"Unknown action_id '{action_id}'.{hint_text} Use search_actions to find valid ids, "
             "or execute_raw for a Graph path not in the catalog."
         )
     if spec.requires_delegated_auth:
@@ -97,10 +155,27 @@ def execute_action(
 
 @mcp.tool()
 def execute_raw(
-    method: str,
-    path: str,
-    query_params: dict[str, Any] | None = None,
-    body: dict[str, Any] | None = None,
+    method: Annotated[
+        str,
+        Field(description="HTTP method such as GET or POST; non-GET needs TEAMS_MCP_RAW_WRITE=1."),
+    ],
+    path: Annotated[
+        str,
+        Field(
+            description=(
+                "Path relative to https://graph.microsoft.com/v1.0 (e.g. "
+                "'/users/{id}/joinedTeams') or a full @odata.nextLink URL."
+            )
+        ),
+    ],
+    query_params: Annotated[
+        dict[str, Any] | None,
+        Field(description="Optional Graph OData query parameters, e.g. {'$top': 5}."),
+    ] = None,
+    body: Annotated[
+        dict[str, Any] | None,
+        Field(description="Optional JSON body for POST/PATCH requests."),
+    ] = None,
 ) -> dict[str, Any]:
     """Call an arbitrary Microsoft Graph v1.0 endpoint not in the catalog.
 
@@ -108,7 +183,8 @@ def execute_raw(
     "/users/{id}/joinedTeams") or a full @odata.nextLink URL for pagination.
     Use this for anything search_actions/execute_action doesn't cover —
     the full Graph reference is at https://learn.microsoft.com/graph/api/overview.
-    Only GET is allowed unless the operator sets TEAMS_MCP_RAW_WRITE=1.
+    Only GET is allowed unless the operator sets TEAMS_MCP_RAW_WRITE=1; a
+    PermissionError means you must use a catalog action instead.
     """
     if method.upper() != "GET" and os.environ.get("TEAMS_MCP_RAW_WRITE") != "1":
         raise PermissionError(f"{method} needs TEAMS_MCP_RAW_WRITE=1; only GET is allowed")
@@ -119,16 +195,29 @@ def execute_raw(
 
 
 @mcp.tool()
-def list_channels(team_id: str) -> dict[str, Any]:
-    """List channels in a Team."""
+def list_channels(team_id: TeamId) -> dict[str, Any]:
+    """List channels in one Team (id, display name, description).
+
+    Use a team_id from list_teams_in_org or list_joined_teams, then pass a
+    returned channel id to send_channel_message or execute_action.
+    """
     path = _resolve_path("/teams/{team_id}/channels", {"team_id": team_id})
     return get_client().request("GET", path)
 
 
 @mcp.tool()
-def send_channel_message(team_id: str, channel_id: str, content: str) -> dict[str, Any]:
+def send_channel_message(
+    team_id: TeamId,
+    channel_id: ChannelId,
+    content: Annotated[
+        str,
+        Field(description="Message body as plain text or HTML."),
+    ],
+) -> dict[str, Any]:
     """Post a message to a Teams channel. `content` may be plain text or HTML.
 
+    Use list_channels to discover channel_id; succeeds when Graph returns the
+    created message object. Requires ChannelMessage.Send permission.
     Refused unless the operator sets TEAMS_MCP_WRITE=1.
     """
     path = _resolve_path(
@@ -144,8 +233,14 @@ def send_channel_message(team_id: str, channel_id: str, content: str) -> dict[st
 
 
 @mcp.tool()
-def list_calendar_events(user_id: str, top: int = 25) -> dict[str, Any]:
-    """List upcoming calendar events for a user (by id or userPrincipalName)."""
+def list_calendar_events(
+    user_id: UserId,
+    top: Annotated[
+        int,
+        Field(description="Maximum number of events to return (default 25)."),
+    ] = 25,
+) -> dict[str, Any]:
+    """List upcoming calendar events for a user (by id or userPrincipalName), ordered by start time."""
     path = _resolve_path("/users/{user_id}/calendar/events", {"user_id": user_id})
     return get_client().request(
         "GET",
@@ -155,8 +250,16 @@ def list_calendar_events(user_id: str, top: int = 25) -> dict[str, Any]:
 
 
 @mcp.tool()
-def get_meeting_transcript(user_id: str, meeting_id: str, transcript_id: str) -> dict[str, Any]:
-    """Fetch a Teams meeting transcript's content (VTT format)."""
+def get_meeting_transcript(
+    user_id: UserId,
+    meeting_id: MeetingId,
+    transcript_id: TranscriptId,
+) -> dict[str, Any]:
+    """Fetch a Teams meeting transcript's content (VTT format).
+
+    Get transcript_id from execute_action action_id='list_meeting_transcripts'
+    or search_actions('transcript') first; requires OnlineMeetings.Read.All.
+    """
     path = _resolve_path(
         "/users/{user_id}/onlineMeetings/{meeting_id}/transcripts/{transcript_id}/content",
         {"user_id": user_id, "meeting_id": meeting_id, "transcript_id": transcript_id},
@@ -166,11 +269,30 @@ def get_meeting_transcript(user_id: str, meeting_id: str, transcript_id: str) ->
 
 @mcp.tool()
 def copilot_retrieval_query(
-    query_text: str,
-    data_source: str,
-    filter_expression: str | None = None,
-    connection_id: str | None = None,
-    maximum_number_of_results: int = 25,
+    query_text: Annotated[
+        str,
+        Field(description="Search string, max 1,500 characters."),
+    ],
+    data_source: Annotated[
+        str,
+        Field(
+            description=("Exactly one source: 'sharePoint', 'oneDriveBusiness', or 'externalItem'.")
+        ),
+    ],
+    filter_expression: Annotated[
+        str | None,
+        Field(description="Optional KQL scoping filter (path, file type, author, dates)."),
+    ] = None,
+    connection_id: Annotated[
+        str | None,
+        Field(
+            description="Optional Copilot connector connection id, only for data_source='externalItem'."
+        ),
+    ] = None,
+    maximum_number_of_results: Annotated[
+        int,
+        Field(description="Maximum results to return, capped at 25 by the API."),
+    ] = 25,
 ) -> dict[str, Any]:
     """Query the M365 Copilot Retrieval API for grounding content.
 
