@@ -24,10 +24,55 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Run Multi-Linter
+  # PR check: read-only token. This job executes PR code (uv sync + mypy),
+  # so it must never hold write scopes — same-repo branches would run
+  # arbitrary code beside a write token. Fork PRs are already read-only;
+  # this makes same-repo PRs read-only too. auto_fix is forced off here.
+  lint-pr:
+    name: Run Multi-Linter (PR check)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Linting Action
+        uses: ryanclark/lint-action@316d8bd29e28a292657682f6c6e45ca1dab41496 # v1.15.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          continue_on_error: "true"
+          auto_fix: "false"
+          black: "false"
+          flake8: "false"
+          mypy: "true"
+          mypy_command_prefix: "uv run"
+          mypy_dir: "."
+          mypy_args: "personas/sakthai"
+
+  # Auto-fix: write token, dispatch only (dispatch requires write access,
+  # so the ref and inputs are trusted). This is the only job that may
+  # commit fixes back or write checks/PR comments.
+  lint-autofix:
+    name: Run Multi-Linter (auto-fix)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
       checks: write
