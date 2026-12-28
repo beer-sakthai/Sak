@@ -88,3 +88,38 @@ uv run sakthai wiki status
 1. **Canonical Wikilinks:** All internal graph connections use `[[Display Text|Target-Page]]`.
 2. **Deterministic Slugs:** Target page names must be lowercase kebab-case (e.g. `soul-cycle`, `beer-maintainer`).
 3. **Parity Enforcement:** All schema definitions and CLI interfaces must maintain 100% parity across all 6 family personas.
+
+---
+
+## 4. Tag Taxonomy
+
+> Adopted 2026-12-28 (Phase 0, #298) from `personas/sakthai/skills/SakThai-llm-wiki/references/wiki-taxonomies-and-templates.md`, adapted to the House of Sak domain. **Rule: every tag on a page must appear below. Add new tags here BEFORE using them.** Tags are lowercase kebab-case; prefer 2–5 tags per page.
+
+- **System & Architecture:** `architecture`, `agents`, `personas`, `memory`, `mcp`, `dashboard`, `runtime`, `models`, `skills`, `training`
+- **Knowledge & Docs:** `knowledge-base`, `wiki`, `documentation`, `karpathy`, `rag`, `query`
+- **Process & Method:** `lifecycle`, `philosophy`, `methodology`, `handoff`, `deputy-chain`, `evolution`
+- **Security & Quality:** `security`, `guardrails`, `ci-cd`, `testing`, `privacy`
+- **People & Org:** `person`, `maintainer`, `creator`, `user`, `community`
+- **Meta:** `comparison`, `timeline`, `controversy`, `prediction`, `open-question`
+
+Notes:
+
+- `creator` and `user` are retained for compatibility with the pre-taxonomy page `beer-maintainer` (2026-11-28); prefer `maintainer` for new pages.
+- The skill's generic ML tags (`benchmark`, `fine-tuning`, `inference`, `alignment`, `optimization`) are **not** adopted wholesale; add them here only when a KB page genuinely needs them.
+- Deprecated/never-use: freeform variants of the above (e.g. `k8s`, `multi-agent` — use `agents` instead).
+
+---
+
+## 5. Page Thresholds & Conventions
+
+Adopted from the `SakThai-llm-wiki` skill (SKILL.md + references):
+
+- **Create a page** when an entity/concept appears in 2+ sources OR is central to one source.
+- **Add to existing page** when a source mentions something already covered.
+- **Don't create a page** for passing mentions, minor details, or out-of-domain topics.
+- **Split a page** when it exceeds ~200 lines — break into sub-topics with cross-links.
+- **Archive a page** when fully superseded — move to `_archive/`, remove from `index.md`, log it.
+- **Cross-reference:** every new/updated page links to at least 2 other pages via wikilinks; check backlinks.
+- **Frontmatter:** every compiled page carries `title`, `category`, `tags` (from §4), `date`; bump `date` when updating. Raw sources additionally carry `source`/`author` when known (CLI `ingest` writes `title`/`category`/`tags`/`date`/`source`).
+- **Contradictions:** newer sources generally supersede older ones; genuinely contradictory claims keep both positions with dates/sources and are flagged for review — never silently overwritten.
+- **Orphans:** `sakthai wiki lint` reports docs pages with no inbound links. Phase 0 triage lives in `docs/knowledge-base/orphan-triage.md`; KB pages themselves must never be orphans (they are listed in `index.md`).

@@ -144,6 +144,13 @@ make test                        # Execute pytest suite (enforces >= 96% coverag
 - [[Runtimes & Model Providers|runtimes]] — CLI, agent loop, and local vs. cloud model backends.
 - [[Plugins & MCP Protocol|plugins]] — Extensibility model, MCP servers, and skill interfaces.
 - [[Inter-Agent Protocol|inter-agent-communication-protocol]] — Communication contracts and handoffs.
+- [[SakThai Memory & Agent Guide|SAKTHAI]] — Memory tools and the agent guide.
+- [[Telegram Bot Behavior|telegram-bot]] — Telegram bot behavior and operations.
+- [[Syncfusion Agents|syncfusion-agents]] — Syncfusion integration for coding agents.
+- [[MCP Deprecations|mcp-deprecations]] — Deprecated MCP surfaces and migrations.
+- [[MCP Roadmap|mcp-roadmap]] — Planned MCP server roadmap.
+- [[UF User Guide|uf-user-guide]] — SakThai-Agent v2 user guide.
+- [[UF Release Checklist|uf-release-checklist]] — Release checklist.
 
 ### 🛡️ Security & Quality Gates
 
@@ -151,6 +158,20 @@ make test                        # Execute pytest suite (enforces >= 96% coverag
 - [[CI/CD Analytics & Fleet Optimization|ci-cd-analytics]] — Comprehensive 190-workflow audit and PR bottleneck optimization.
 - [[Dependency Security Guide|manage-your-dependency-security]] — GitHub supply chain security implementation.
 - [[Marketplace Actions Catalog|marketplace-actions-catalog]] — Immutable SHA-pinned action registry.
+- [[Security Hardening Implementation|SECURITY_HARDENING_IMPLEMENTATION]] — Hardening implementation notes.
+- [[Repository Settings Runbook|github-repository-settings-runbook]] — GitHub repository settings runbook.
+- [[Human Reach Runbook|human-reach-runbook]] — Human-in-the-loop reach runbook.
+
+### 🤝 Community, Purpose & References
+
+- [[House of Sak Story|STORY]] — Origin story of the House of Sak.
+- [[Purpose|purpose]] — Why the House of Sak exists.
+- [[Code of Conduct|CODE_OF_CONDUCT]] — Community code of conduct.
+- [[Contributing|CONTRIBUTING]] — How to contribute.
+- [[Repository Initialization Roadmap|repository-initialization-roadmap]] — Repo initialization roadmap.
+- [[Gemini Rate Limits & Quotas|reference/gemini-rate-limits-and-quotas]] — Provider quota reference.
+- [[HF Learnings Log|reference/hf-learnings]] — Hugging Face learnings log.
+- [[Orphan Triage|orphan-triage]] — Phase 0 triage of unlinked docs pages (#298).
 
 ---
 
