@@ -40,5 +40,3 @@ jobs:
         uses: ghalactic/github-release-from-tag@30770b91acccc8e1e2f14562d813cb30af08f1c6 # v6
         with:
           generateReleaseNotes: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
