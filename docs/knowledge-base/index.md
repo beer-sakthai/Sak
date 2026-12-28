@@ -11,6 +11,7 @@ Master catalog of entities, concepts, and raw sources indexed within the House o
 
 - [[The 6-Stage Soul Cycle|soul-cycle]] — Sacred operational lifecycle (`Dream` → `Growth`).
 - [[LLM Knowledge Base Architecture|llm-wiki-architecture]] — Karpathy 3-layer knowledge graph pattern.
+- [[Sak Wiki Agent|sak-wiki-agent]] — Claude agent maintaining this wiki and knowledge base.
 
 ## Raw Sources
 

@@ -30,6 +30,7 @@ never duplicate content across files.
 
 ## 🚦 Open & Uncompleted Tasks (Consolidated Master Backlog)
 
+- [x] 2026-12-28 **Add the `sak-wiki` Claude agent** — new `.claude/agents/sak-wiki.md` (green, sonnet) owning the `docs/knowledge-base/` wiki and LLM Knowledge Base: source ingestion via `sakthai wiki ingest`, entity/concept synthesis per `SCHEMA.md` and the `SakThai-llm-wiki` skill, wikilink lint/status checks, and GitHub Wiki sync. CI now validates both `.claude/agents/` definitions with `scripts/validate_agent_definition.py`; the `.claude/agents/` path already triggers the `contracts` scope in `scripts/ci_changes.py`, so no classifier change was needed.
 - [x] 2026-12-26 **Remediate Security Re-Audit Wave 3 Low findings (SEC-40..SEC-43, QUAL-08..QUAL-10)** — webhook owner allowlist, sanitizer/approval-token hardening, PKCE/MCP registry/Telegram/env-drift cleanup, dashboard persona/timeout/JSON checks, SQLite finally close, and stdio MCP error guard.
 - [x] 2026-12-26 **Remediate Security Re-Audit Wave 2 (SEC-32..SEC-39, QUAL-05..QUAL-07)** — dashboard CSRF/runner/streaming/headers, A2A bus scoping, forget_fact private guard, secret redaction, dataset control-token/PII gate, HF target_repo/SHA pinning, Entra fail-closed, and thread-safety/resource cleanup.
 - [x] 2026-12-25 **Remediate Security Re-Audit Wave 1 (SEC-25..SEC-31, SEC-44)** — PatchFlow path guard, unattended delegation opt-in, gateway /v1/bench cap, MCP redirect validation, extension self-approval block, diff-preview jail/redaction, and ML/workflow dependency pinning.

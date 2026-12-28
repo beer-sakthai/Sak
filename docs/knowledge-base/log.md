@@ -7,3 +7,4 @@ Chronological audit log tracking knowledge base initialization and entity operat
 - 2026-11-28: Created entity node '[[House of Sak Personas|house-of-sak-personas]]'.
 - 2026-11-28: Created concept node '[[The 6-Stage Soul Cycle|soul-cycle]]'.
 - 2026-11-28: Created concept node '[[LLM Knowledge Base Architecture|llm-wiki-architecture]]'.
+- 2026-12-28: Created concept node '[[Sak Wiki Agent|sak-wiki-agent]]' and Claude agent `.claude/agents/sak-wiki.md`.
