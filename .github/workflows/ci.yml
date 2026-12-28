@@ -537,7 +537,9 @@ jobs:
 
       - name: Validate Claude agent definition
         if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
-        run: python scripts/validate_agent_definition.py .claude/agents/sak-family-agent-developer.md
+        run: |
+          python scripts/validate_agent_definition.py .claude/agents/sak-family-agent-developer.md
+          python scripts/validate_agent_definition.py .claude/agents/sak-wiki.md
 
       - name: Compose all persona skill trees
         if: needs.changes.outputs.contracts == 'true' || github.event_name != 'pull_request'
