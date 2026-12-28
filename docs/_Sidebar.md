@@ -59,6 +59,8 @@
 - [[LLM Knowledge Base Schema|SCHEMA]]
 - [[Master Knowledge Index|index]]
 - [[Knowledge Provenance Log|log]]
+- [[Orphan Triage|orphan-triage]]
+- [[ADR-0002: Cross-Agent Skills & MCP|ADR-0002-cross-agent-skills-mcp-instructions]]
 - [[Memory & Replication|replication]]
 
 ---
