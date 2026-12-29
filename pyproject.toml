@@ -69,7 +69,6 @@ markers = [
 [tool.coverage.run]
 source = ["sakthai"]
 omit = [
-    "*/telegram/bot.py",
     "*/tests/*",
     "*/skills/*",
     "*/evolution/*",

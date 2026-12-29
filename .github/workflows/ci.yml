@@ -148,6 +148,17 @@ jobs:
           OPENAI_API_BASE: ""
           OPENAI_BASE_URL: ""
 
+      - name: Run scripts coverage ratchet
+        # scripts/ was previously unmeasured. Ratchet: raise the floor as tests are
+        # added, never lower it to pass. Runs once per PR on 3.12 to bound cost.
+        if: matrix.python-version == '3.12'
+        run: uv run --locked pytest --cov=scripts --cov-report=term-missing --cov-fail-under=60.2 tests/
+        env:
+          COVERAGE_FILE: .coverage.scripts
+          OPENAI_API_KEY: ""
+          OPENAI_API_BASE: ""
+          OPENAI_BASE_URL: ""
+
       - name: Run PatchFlow service tests
         run: uv run --locked pytest services/patchflow/tests/ --cov=services/patchflow/src --cov-branch --cov-report=term-missing --cov-fail-under=85 -q
         env:
