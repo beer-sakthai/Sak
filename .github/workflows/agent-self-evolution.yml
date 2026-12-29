@@ -52,7 +52,7 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: uv pip install --system -e ".[dev]" pytest-cov
 
       - name: Tests (pytest)
         # Ratchet: raise as evolution/ gains tests, never lower to pass.
