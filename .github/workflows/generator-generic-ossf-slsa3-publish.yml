@@ -12,7 +12,19 @@
 
 name: SLSA generic generator
 on:
+  # Only run the release-triggered path on tags, matching the reusable
+  # workflow's upload-assets guard (refs/tags/*). On a `release` event
+  # github.ref is the tag ref, so upload-assets can attach provenance.
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      upload_tag_name:
+        description: 'Existing release tag to upload provenance to (leave blank for provenance-only, no upload)'
+        required: false
+        type: string
+        default: ''
   release:
     types: [created]
 
@@ -35,6 +47,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
       # ========================================================
       #
       # Step 1: Build your artifacts.
@@ -42,9 +59,7 @@ jobs:
       # ========================================================
       - name: Build artifacts
         run: |
-          # These are some amazing artifacts.
-          echo "artifact1" > artifact1
-          echo "artifact2" > artifact2
+          uv build --sdist --wheel --out-dir dist/
 
       # ========================================================
       #
@@ -59,10 +74,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          # List the artifacts the provenance will refer to.
-          files=$(ls artifact*)
+          # List the artifacts the provenance will refer to (same dist/
+          # outputs as attest-build-provenance.yml).
+          files=$(ls dist/*)
           # Generate the subjects (base64 encoded).
-          echo "hashes=$(sha256sum $files | base64 -w0)" >> "${GITHUB_OUTPUT}"
+          echo "hashes=$(sha256sum ${files} | base64 -w0)" >> "${GITHUB_OUTPUT}"
 
   provenance:
     needs: [build]
@@ -73,4 +89,10 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
     with:
       base64-subjects: "${{ needs.build.outputs.digests }}"
+      # Keep the SHA pin above: the prebuilt-builder download path requires a
+      # tag ref (refs/tags/vX.Y.Z) and rejects a SHA, which cascaded into
+      # "Input required and not supplied: path". Compiling from source
+      # accepts the pinned SHA.
+      compile-generator: true
       upload-assets: true # Optional: Upload to a new release
+      upload-tag-name: ${{ inputs.upload_tag_name }}
