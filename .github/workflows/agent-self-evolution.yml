@@ -55,4 +55,5 @@ jobs:
         run: uv pip install --system -e ".[dev]"
 
       - name: Tests (pytest)
-        run: pytest tests/ -q
+        # Ratchet: raise as evolution/ gains tests, never lower to pass.
+        run: pytest tests/ -q --cov=evolution --cov-branch --cov-report=term-missing --cov-fail-under=39
