@@ -120,6 +120,11 @@ def run_in_sandbox(
         # SAKTHAI_SHELL_ALLOW is baked into the image; pass it explicitly too
         "-e",
         "SAKTHAI_SHELL_ALLOW=1",
+        # Nobody can confirm a tool call in here, so run_command needs the second
+        # key as well. It adds no reach: a root shell in the container can already
+        # change everything the container can, the mounted memory.db included.
+        "-e",
+        "SAKTHAI_UNATTENDED_ALLOW=1",
         # Memory persistence: only the DB file, nothing else from the host
         "-v",
         f"{db}:/root/.sakthai/memory.db",

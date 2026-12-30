@@ -40,7 +40,7 @@ The agent and MCP server share a single tool registry (`sakthai/agent/tools.py`)
 | Tool | Boundary |
 |------|----------|
 | `read_file` | Restricted to `cwd`, `~/.sakthai`, and any paths in `SAKTHAI_READ_ALLOW`. Symlinks resolved with `Path.resolve(strict=True)` before the allowlist check. Known secret files (`.env*`, `id_rsa`, `*.pem`/`*.key`, `credentials.json`, `.netrc`, `.ssh/…`, `.git/config`, …) are refused regardless of root. Output capped at 20,000 characters per call; `offset` reads on, and secrets are redacted before the page is cut. |
-| `run_command` | **Off by default.** `SAKTHAI_SHELL_ALLOW=1` enables any program; setting it to an `os.pathsep`-separated list of program names restricts execution to exactly those. A program given by path (`./git`, `/usr/bin/git`) runs only if that exact path is listed. Runs with `shell=False` via `shlex.split`; timeout bounded 1–120 s; output capped at 20,000 characters. |
+| `run_command` | **Off by default.** Unattended runs (Telegram, cron, delegation, plain `sakthai run`) also need `SAKTHAI_UNATTENDED_ALLOW`. `SAKTHAI_SHELL_ALLOW=1` enables any program; setting it to an `os.pathsep`-separated list of program names restricts execution to exactly those. A program given by path (`./git`, `/usr/bin/git`) runs only if that exact path is listed. Runs with `shell=False` via `shlex.split`; timeout bounded 1–120 s; output capped at 20,000 characters. |
 | `send_telegram_message` | Requires `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; 10-second network timeout. |
 | `run_agent_loop` | Recursion guard is context-scoped (`contextvars.ContextVar` in `agent/runstate.py`), so concurrent gateway runs on separate threads no longer trip each other's guard; the nested loop excludes `run_agent_loop` from its own tool set. `SAKTHAI_AGENT_ACTIVE` is a read-only legacy fallback for external callers — the package no longer writes it, so the guard does not span process boundaries. |
 
@@ -162,15 +162,17 @@ Three OpenSSF Scorecard findings are accepted rather than fixed: Code-Review and
 
 | Variable | Effect | Recommendation |
 |----------|--------|---------------|
-| `SAKTHAI_SHELL_ALLOW` | Enables `run_command`. Unset = disabled; `1` = any program; a path-separator list = only those programs (a program given by path must be listed by that path). | Prefer a program allow-list over `1`. Do not set unless you need the agent to run shell commands. |
+| `SAKTHAI_SHELL_ALLOW` | Enables `run_command`. Unset = disabled; `1` = any program; a path-separator list = only those programs (a program given by path must be listed by that path). Unattended runs (Telegram, cron, delegation, plain `sakthai run`) also need `SAKTHAI_UNATTENDED_ALLOW`. | Prefer a program allow-list over `1`. Do not set unless you need the agent to run shell commands. |
 | `SAKTHAI_READ_ALLOW` | Adds extra filesystem roots the `read_file` tool can access (OS path-separator-delimited). | Specify exact paths, not broad directories like `/` or `$HOME`. |
 | `SAKTHAI_WRITE_ALLOW` | Adds write roots for the file-writing tools. Any value but `0`, `false`, `no` or `off` also lets unattended runs use those four tools. | Specify exact paths. |
-| `SAKTHAI_UNATTENDED_ALLOW` | `1`, `true`, `yes` or `on` lets unattended runs call every tool that needs confirmation, such as `forget` and external MCP tools without an allowlist. | Leave unset; give an MCP server a `tools` allowlist instead. |
+| `SAKTHAI_UNATTENDED_ALLOW` | `1`, `true`, `yes` or `on` lets unattended runs call every tool that needs confirmation, such as `forget` and external MCP tools without an allowlist. It is also the second key `run_command` needs. | Leave unset; give an MCP server a `tools` allowlist instead. |
 | `SAKTHAI_MCP_ENV_PASSTHROUGH` | `all` passes the full environment to spawned external MCP servers. Default passes only a minimal allow-list. | Leave unset; only child-needed vars plus the spec's `env` reach the child. |
 | `SAKTHAI_SANDBOX_NETWORK` | Sets `docker --network` for `--sandbox` (e.g. `none`). Default: unrestricted (needed to reach the model provider). | Set to `none`/an egress-restricted network when running local/offline models. |
 | `SAKTHAI_WEB_ALLOW_PUBLIC` | Must be `1`, `true`, `yes` or `on` to bind the unauthenticated web API to a non-loopback host; any other value, `0` and `false` included, keeps it on loopback. | Keep unset; put real auth in front before ever setting it. |
 | `SAKTHAI_HOME` | Overrides the data directory (default `~/.sakthai`). | Ensure the path is readable only by the owning user. |
 | `ANTHROPIC_API_KEY` | Primary Anthropic credential. | Store in `.env` (gitignored) or a secrets manager. Never export in shared shell profiles. |
+| `TELEGRAM_ADMIN_USER_IDS` | Allowed users who may use `/persona`. Unset = only the sole user of a single-user bot. | Set it on any bot with more than one user. |
+| `TELEGRAM_ALLOWED_MODELS` | Models `/model` may select. Unset = the bot's recommended models. | List only models you are willing to pay for. |
 | `TELEGRAM_BOT_TOKEN` | Activates Telegram outbound messaging. | Treat as a secret; rotate if leaked. |
 
 ## Contributor Guidelines
