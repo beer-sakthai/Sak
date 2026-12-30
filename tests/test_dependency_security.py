@@ -40,7 +40,7 @@ def test_dependency_review_config_exists_and_is_valid_yaml() -> None:
     licenses = data.get("allow-licenses")
     assert isinstance(licenses, list)
     assert len(licenses) >= 10
-    for expected_license in ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC"]:
+    for expected_license in ["MIT", "Apache-2.0", "BSD-3-Clause", "BlueOak-1.0.0", "ISC"]:
         assert expected_license in licenses
 
     # This advisory was withdrawn, so nothing should still exempt it.
