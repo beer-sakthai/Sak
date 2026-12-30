@@ -57,6 +57,9 @@ def build_system_prompt(
 ) -> str:
     """
     Assembles the final system prompt from various components.
+
+    ``memory_block`` is for prompt evaluation only. Never pass stored memory here:
+    ``run_agent`` sends it in the user message, because it is untrusted.
     """
     from .loop import SYSTEM_BASE
 

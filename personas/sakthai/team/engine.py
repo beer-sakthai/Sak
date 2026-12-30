@@ -7,10 +7,12 @@ import logging
 import re
 import time
 from collections.abc import Callable, Sequence
+from contextvars import copy_context
 from pathlib import Path
 from typing import Any
 
-from ..agent.coordinator import run_persona_task
+from ..agent.coordinator import MAX_PARALLEL_RUNS, run_persona_task
+from ..agent.runstate import MAX_DELEGATED_RUNS, MAX_FANOUT_SECONDS, shared_run_budget
 from ..memory.store import MemoryStore, strip_untrusted_markers
 from .builtin_pipelines import BUILTIN_PIPELINES
 from .models import PipelineDefinition, PipelineResult, PipelineStep, StepResult
@@ -152,14 +154,46 @@ def run_pipeline(
     on_step_start: Callable[[PipelineStep, int, int], None] | None = None,
     on_step_complete: Callable[[StepResult, int, int], None] | None = None,
     verbose: bool = False,
+    max_seconds: float | None = MAX_FANOUT_SECONDS,
 ) -> PipelineResult:
     """Execute a multi-agent team pipeline.
 
     Supports both sequential stages and parallel batches (steps sharing `parallel_group`).
+    The steps, and anything they delegate, share one budget of ``max_seconds`` and
+    `MAX_DELEGATED_RUNS` runs. A step that finds it used up fails without starting.
     """
-    import concurrent.futures
-
     definition = get_pipeline(pipeline) if isinstance(pipeline, str) else pipeline
+    if len(definition.steps) > MAX_DELEGATED_RUNS:
+        raise ValueError(
+            f"Pipeline '{definition.name}' has {len(definition.steps)} steps; "
+            f"at most {MAX_DELEGATED_RUNS} are allowed."
+        )
+    with shared_run_budget(max_seconds):
+        return _run_steps(
+            definition,
+            task,
+            initial_context=initial_context,
+            store=store,
+            client=client,
+            on_step_start=on_step_start,
+            on_step_complete=on_step_complete,
+            verbose=verbose,
+        )
+
+
+def _run_steps(
+    definition: PipelineDefinition,
+    task: str,
+    *,
+    initial_context: dict[str, Any] | None,
+    store: MemoryStore | None,
+    client: Any,
+    on_step_start: Callable[[PipelineStep, int, int], None] | None,
+    on_step_complete: Callable[[StepResult, int, int], None] | None,
+    verbose: bool,
+) -> PipelineResult:
+    """Run a pipeline's step groups in order and build the summary."""
+    import concurrent.futures
 
     context: dict[str, Any] = {"task": task}
     if initial_context:
@@ -294,8 +328,12 @@ def run_pipeline(
                     )
                     return (step_item, sr, f"ERROR: {exc}")
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=len(group)) as executor:
-                futures = [executor.submit(_execute_parallel_step, s) for s in group]
+            # A copied context carries the delegation chain and budget into the thread.
+            workers = min(len(group), MAX_PARALLEL_RUNS)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+                futures = [
+                    executor.submit(copy_context().run, _execute_parallel_step, s) for s in group
+                ]
                 batch_results = [f.result() for f in futures]
 
             has_batch_error = False
@@ -441,7 +479,7 @@ def stream_pipeline_events(
         finally:
             event_queue.put(None)
 
-    thread = threading.Thread(target=_worker, daemon=True)
+    thread = threading.Thread(target=copy_context().run, args=(_worker,), daemon=True)
     thread.start()
 
     while True:

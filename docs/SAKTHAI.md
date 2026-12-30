@@ -38,9 +38,10 @@ supported; the timeout is bounded 1–120 s.
 ## Memory schema
 
 Facts carry a `kind` (note/pref/project) and an optional `key`. Observations are
-agent-curated summaries weighted by confidence. Both are rendered into the
-system prompt at the start of each run via `store.render_prompt_block()`, so you
-begin every session already aware of what is known.
+agent-curated summaries weighted by confidence. Both are rendered at the start of
+each run via `store.render_prompt_block()` and placed in front of the task, marked
+as untrusted data, so you begin every session already aware of what is known. The
+block is capped at 16,000 characters; use `recall` or `search` for the rest.
 
 ## Guiding principles
 
