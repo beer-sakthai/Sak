@@ -52,10 +52,12 @@ from .providers import base as _providers_base
 from .registry import ToolRegistry
 from .runstate import (
     claim_session_owner,
+    current_run_budget,
     mark_agent_active,
     reset_agent_active,
     reset_session_owner,
     session_owner_db,
+    shared_run_budget,
 )
 from .tools import BUILTIN_TOOLS, Tool
 from .usage import UsageTracker, extract_usage
@@ -221,20 +223,32 @@ def _build_skills_block(
     return "\n\n".join(p for p in parts if p)
 
 
+def _with_memory(
+    messages: list[dict[str, Any]], task_index: int, memory_block: str
+) -> list[dict[str, Any]]:
+    """Return ``messages`` with the memory block in front of the task's text.
+
+    Stored memory is untrusted data, so it goes in the user's turn and never in the
+    system prompt. The result is only for the request: the caller's own list, which
+    becomes the session log and the next turn's history, stays free of memory.
+    """
+    if not memory_block:
+        return messages
+    task_message = messages[task_index]
+    merged = {**task_message, "content": f"{memory_block}\n\n{task_message['content']}"}
+    return [*messages[:task_index], merged, *messages[task_index + 1 :]]
+
+
 def _build_system(
-    store: MemoryStore,
     skills: Sequence[str],
     command_system: str,
     fast: bool,
-    stateless: bool,
     caveman: str | None,
     system_prompt_prefix: str = "",
     persona: str | None = None,
-    task: str = "",
 ) -> str:
-    """Assemble the complete system prompt from all its parts."""
+    """Assemble the complete system prompt from its trusted parts (no memory)."""
     return build_system_prompt(
-        memory_block=None if stateless else store.render_prompt_block(query=task),
         skills_block=_build_skills_block(skills, command_system, caveman, persona),
         prefix=system_prompt_prefix,
         fast=fast,
@@ -750,7 +764,8 @@ def run_agent(
     """Run one task to completion against Claude, Gemini, or an OpenAI endpoint.
 
     ``max_seconds`` adds an optional wall-clock budget on top of
-    ``max_iterations``. ``skills`` names skills whose instructions are injected
+    ``max_iterations``; a delegated run also gets no more time than its parent has
+    left. Stored memory is sent in the task's user message as untrusted data. ``skills`` names skills whose instructions are injected
     into the system prompt. ``on_token`` (when set) receives assistant text
     deltas as they stream from providers that support it.
     ``client`` and ``store`` are injectable for testing. ``persona``, when
@@ -773,6 +788,10 @@ def run_agent(
     if parsed:
         command_system, task = parsed
 
+    outer_budget = current_run_budget()
+    if outer_budget is not None:
+        max_seconds = outer_budget.clip(max_seconds)
+
     provider = normalize_provider(provider) if provider else _detect_provider(client, model)
     model = _resolve_model_name(model, provider)
     own_client = client is None
@@ -780,7 +799,10 @@ def run_agent(
     own_store = store is None
     active_token = None
     owner_token = None
+    budget_scope = contextlib.ExitStack()
     try:
+        # Everything this run delegates shares its deadline and one run count.
+        budget_scope.enter_context(shared_run_budget(max_seconds))
         if provider == "ollama":
             # Built as an Ollama client (default local host, no key), then served
             # through the OpenAI-compatible request path like any other.
@@ -794,7 +816,9 @@ def run_agent(
         policy = guardrail_policy or DEFAULT_POLICY
         messages: list[dict[str, Any]] = list(history) if history else []
         messages = (context_filter or DEFAULT_CONTEXT_FILTER).filter(messages)
+        task_index = len(messages)
         messages.append({"role": "user", "content": task})
+        memory_block = "" if stateless else store.render_prompt_block(query=task)
         deadline = time.monotonic() + max_seconds if max_seconds is not None else None
 
         usage_tracker = UsageTracker()
@@ -839,15 +863,12 @@ def run_agent(
             logger.debug("Agent iteration %d/%d", iteration, max_iterations)
 
             system = _build_system(
-                store,
                 skills,
                 command_system,
                 fast=fast,
-                stateless=stateless,
                 caveman=caveman,
                 system_prompt_prefix=system_prompt_prefix,
                 persona=persona,
-                task=task,
             )
             response = _agent_turn(
                 provider,
@@ -855,7 +876,7 @@ def run_agent(
                 model,
                 system,
                 tools,
-                messages,
+                _with_memory(messages, task_index, memory_block),
                 iteration,
                 on_token,
                 max_tokens,
@@ -942,6 +963,7 @@ def run_agent(
             "without producing a final response."
         )
     finally:
+        budget_scope.close()
         if active_token is not None:
             reset_agent_active(active_token)
         if owner_token is not None:

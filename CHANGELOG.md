@@ -20,6 +20,12 @@ carried forward here.
 - **Telegram `/persona` is limited to admins** (`TELEGRAM_ADMIN_USER_IDS`, or the
   sole user of a single-user bot), **and `/model` to an allowlist**
   (`TELEGRAM_ALLOWED_MODELS`, or the recommended models).
+- **Stored memory is no longer in the system prompt.** The agent loop and the
+  gateway send it in the user message as untrusted data, at most 16,000 characters
+  and 2,000 per record. The gateway caps `memory_limit` at 50.
+- **Delegated runs share one budget.** One run or pipeline may start at most 32
+  delegated runs, 8 at a time. A pipeline must finish within 30 minutes
+  (`run_pipeline(max_seconds=...)`) and may have at most 32 steps.
 
 ### Fixed
 

@@ -242,7 +242,8 @@ below are relative to `personas/sakthai/`.
   - It stores facts and observations in WAL mode.
   - Migrations in `_migrate_schema()` are additive only: `ALTER TABLE` under
     `BEGIN IMMEDIATE`.
-  - `render_prompt_block()` feeds the system prompt.
+  - `render_prompt_block()` feeds the task's user message, as untrusted data and
+    capped in size. Never put stored memory in the system prompt.
   - The rest of `memory/`: `provider` (context limiting), `backup`, `sync` (git
     JSONL and HTTP), `merged` and `session_search`.
 - **`agent/tools.py`**: `BUILTIN_TOOLS` is the one tool definition, used by both
@@ -270,6 +271,10 @@ below are relative to `personas/sakthai/`.
   does not load (`test_delegate_loads_shared_base_but_not_its_own_manifest`).
   - A `ContextVar` chain caps depth at 2 and raises `DelegationDepthError` or
     `DelegationCycleError`.
+  - Everything under one top-level run or pipeline shares a `RunBudget`
+    (`agent/runstate.py`): 32 delegated runs and one deadline, else
+    `DelegationBudgetError`. Submit thread work with `copy_context().run`, or the
+    chain and the budget are lost.
   - It backs `delegate_to_persona`, `team/engine.py` and `client/verifier.py`.
 - **`agent/prompt_builder.py`** is wired into `loop.py:_build_system()` and
   `evolution/prompts/prompt_module.py` (`context_manager.py` removed).

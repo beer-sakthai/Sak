@@ -1712,54 +1712,64 @@ def _decompose_and_dispatch(args: dict[str, Any], store: MemoryStore) -> str:
         tags=["delegation", "delegation-plan", "multi-agent"],
     )
 
-    from .coordinator import run_persona_task
+    from .coordinator import DelegationBudgetError, run_persona_task
     from .loop import DEFAULT_UNATTENDED_MAX_SECONDS
+    from .runstate import shared_run_budget
 
     dispatched_results: list[dict[str, Any]] = []
     # The stages share one budget; otherwise each would get a full one.
     deadline = time.monotonic() + DEFAULT_UNATTENDED_MAX_SECONDS
     skipped = False
-    for s in stages:
-        p = s["persona"]
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            skipped = True
-            dispatched_results.append(
-                {"stage": s["stage"], "persona": p, "status": "skipped: time budget"}
+    with shared_run_budget(DEFAULT_UNATTENDED_MAX_SECONDS):
+        for s in stages:
+            p = s["persona"]
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                skipped = True
+                dispatched_results.append(
+                    {"stage": s["stage"], "persona": p, "status": "skipped: time budget"}
+                )
+                continue
+            t = s["task"]
+            skills = tuple(s.get("skills", ()))
+            max_iter = s.get("max_iterations")
+            try:
+                res = run_persona_task(
+                    persona=p,
+                    task=t,
+                    with_skills=skills,
+                    max_iterations=max_iter,
+                    max_seconds=remaining,
+                    caller_store=store,
+                    untrusted_task=True,
+                )
+            except DelegationBudgetError as exc:
+                # Keep the results of the stages that did run.
+                skipped = True
+                dispatched_results.append(
+                    {"stage": s["stage"], "persona": p, "status": f"skipped: {exc}"}
+                )
+                continue
+            safe_text = redact_secrets(res.text or "")
+            stage_record = {
+                "stage": s["stage"],
+                "persona": p,
+                "task": t,
+                "iterations": res.iterations,
+                "tokens": res.usage.get("total_tokens", 0),
+                "result_summary": safe_text[:200],
+            }
+            dispatched_results.append(stage_record)
+            store.add_observation(
+                summary=f"Delegation Result Stage {s['stage']} ({p}): {safe_text[:120]}",
+                weight=0.85,
             )
-            continue
-        t = s["task"]
-        skills = tuple(s.get("skills", ()))
-        max_iter = s.get("max_iterations")
-        res = run_persona_task(
-            persona=p,
-            task=t,
-            with_skills=skills,
-            max_iterations=max_iter,
-            max_seconds=remaining,
-            caller_store=store,
-            untrusted_task=True,
-        )
-        safe_text = redact_secrets(res.text or "")
-        stage_record = {
-            "stage": s["stage"],
-            "persona": p,
-            "task": t,
-            "iterations": res.iterations,
-            "tokens": res.usage.get("total_tokens", 0),
-            "result_summary": safe_text[:200],
-        }
-        dispatched_results.append(stage_record)
-        store.add_observation(
-            summary=f"Delegation Result Stage {s['stage']} ({p}): {safe_text[:120]}",
-            weight=0.85,
-        )
-        store.add_fact(
-            value=safe_text[:500],
-            kind="delegation",
-            key=f"stage:{s['stage']}:{p}",
-            tags=["delegation", "delegation-result", p],
-        )
+            store.add_fact(
+                value=safe_text[:500],
+                kind="delegation",
+                key=f"stage:{s['stage']}:{p}",
+                tags=["delegation", "delegation-result", p],
+            )
 
     return json.dumps(
         {
