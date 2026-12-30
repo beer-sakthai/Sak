@@ -115,7 +115,9 @@ def test_run_in_sandbox_passes_api_keys_via_e_flag(tmp_path: Path) -> None:
 def test_run_in_sandbox_sets_shell_allow(tmp_path: Path) -> None:
     mock = _run_sandbox(tmp_path)
     docker_cmd = mock.call_args_list[1][0][0]
-    assert any("SAKTHAI_SHELL_ALLOW=1" in str(a) for a in docker_cmd)
+    # Nobody can confirm inside the container, so run_command needs both keys.
+    for key in ("SAKTHAI_SHELL_ALLOW=1", "SAKTHAI_UNATTENDED_ALLOW=1"):
+        assert docker_cmd[docker_cmd.index(key) - 1] == "-e"
 
 
 def test_run_in_sandbox_mounts_memory_db(tmp_path: Path) -> None:

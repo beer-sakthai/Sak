@@ -882,7 +882,7 @@ every command it ran inherited it, alongside an allow-list that included
   from the request body; give work that fans out one shared budget; split a
   command before filling in data; never report success for work not done.
 - **Residual risk:** the workflow engine's URL check does not stop DNS
-  rebinding, and separate `delegate_to_persona` calls do not share a budget.
+  rebinding. (Separate `delegate_to_persona` calls in one run now share a budget.)
   Workflow commands are not confined to the file root and inherit the
   engine's environment, and an output that starts
   with `-` is still read as an option unless the command puts `--` before it. The
@@ -894,6 +894,32 @@ every command it ran inherited it, alongside an allow-list that included
   `tests/test_cloudflare_dns.py`, `workflow_engine/tests/test_http_redirects.py`,
   `workflow_engine/tests/test_shell_arguments.py`, and the dashboard's
   `src/tests/runner-api.test.ts`.
+
+## Memory in the system role, and unbounded delegation (2026-12-30, SEC-02 and SEC-05)
+
+- **Risk:** the agent loop and the gateway put stored memory in the system prompt,
+  where a model gives it the most weight, although anyone who can talk to the agent
+  can shape it. The gateway passed the caller's memory limit to SQLite, which reads
+  a negative one as "no limit", and 25 facts of 32 KB each could fill a prompt.
+  Pipeline steps ran in threads without the delegation chain, so the depth and cycle
+  checks did not apply; one worker started per step, with no shared limit.
+- **Fix:** memory goes in front of the user's text, inside untrusted-data markers,
+  and stays out of the transcript. Limits are clamped before the query, a record is
+  cut at 2,000 characters and the block at 16,000, and the closing marker is always
+  kept. Threads run in a copied context, at most 8 at a time. Everything under one
+  run or pipeline shares a `RunBudget`: 32 delegated runs and one deadline (30
+  minutes for a pipeline or a parallel fan-out).
+- **Prevention pattern:** retrieved text is data, so never put it in the system role;
+  redact before truncating; carry the context into every thread; check the budget
+  before starting work.
+- **Residual risk:** the markers are advice to the model, not a barrier. The deadline
+  is checked before a run and between its iterations, so a model call in flight can
+  overrun it. Tokens are counted after each call and are not capped. An interactive
+  run has no deadline of its own, so there only the run count is shared and each
+  delegated run keeps its own 300 seconds. `team/gateway.py`, which sends steps to a
+  gateway one by one, does not use the budget.
+- **Regression tests:** `tests/test_memory_context_boundary.py`,
+  `tests/test_delegation_budget.py`.
 
 ## CI / supply-chain hardening
 

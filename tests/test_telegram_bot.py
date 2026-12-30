@@ -71,13 +71,13 @@ def test_set_model_command(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "123")
     monkeypatch.setattr(bot, "MemoryStore", _FakeStore)
     update = _Update(123)
-    context = _Context(args=["gemini-2.5-pro"])
+    context = _Context(args=["gemini-4-carbon"])
 
     asyncio.run(bot.set_model(update, context))
 
-    assert "Model set to 'gemini-2.5-pro'" in update.message.replies[-1]
+    assert "Model set to 'gemini-4-carbon'" in update.message.replies[-1]
     session = bot._get_chat_session(context, 123)
-    assert session.model == "gemini-2.5-pro"
+    assert session.model == "gemini-4-carbon"
 
 
 def test_set_persona_command(monkeypatch: pytest.MonkeyPatch) -> None:

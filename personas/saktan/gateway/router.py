@@ -79,6 +79,27 @@ class ChatBackendUnavailable(RuntimeError):
     """No ``chat_executor`` is configured, so there is no model to answer a chat."""
 
 
+def _with_memory_context(messages: list[dict[str, Any]], context: str) -> list[dict[str, Any]]:
+    """Put retrieved memory in front of the last user message.
+
+    Never in a system message: stored text is data, and some of it was written by
+    earlier callers. Sharing the user's message keeps roles alternating, which
+    some model backends require.
+    """
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        merged: Any
+        if isinstance(content, list):
+            merged = [{"type": "text", "text": context}, *content]
+        else:
+            merged = f"{context}\n\n{'' if content is None else content}"
+        return [*messages[:index], {**message, "content": merged}, *messages[index + 1 :]]
+    return [*messages, {"role": "user", "content": context}]
+
+
 class GatewayRouter:
     """Dispatches HTTP requests to runtime components."""
 
@@ -332,7 +353,7 @@ class GatewayRouter:
         )
         try:
             mem_limit = int(hdr.get("x-sakthai-memory-limit") or body.get("memory_limit", 5))
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, OverflowError):
             mem_limit = 5
 
         # Memory context injection
@@ -342,12 +363,7 @@ class GatewayRouter:
                 target_persona, query=prompt, limit=mem_limit
             )
             if mem_ctx:
-                if messages_to_use and messages_to_use[0].get("role") == "system":
-                    messages_to_use[0]["content"] = (
-                        str(messages_to_use[0].get("content", "")) + f"\n\n{mem_ctx}"
-                    )
-                else:
-                    messages_to_use.insert(0, {"role": "system", "content": mem_ctx})
+                messages_to_use = _with_memory_context(messages_to_use, mem_ctx)
 
         completion_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
         created = int(time.time())
@@ -679,7 +695,7 @@ class GatewayRouter:
         query = str(body.get("query") or body.get("prompt") or "")
         try:
             limit = int(body.get("limit", 5))
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, OverflowError):
             limit = 5
         return self.memory_manager.preview_memory_context(
             persona=persona,

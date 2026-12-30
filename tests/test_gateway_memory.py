@@ -122,14 +122,16 @@ def test_router_chat_completion_memory_injection_and_recording(tmp_path: Any) ->
     assert is_stream is False
     assert isinstance(res, dict)
     assert len(captured_messages) == 2
-    assert "Manual merge only by Beer" in captured_messages[0]["content"]
+    assert captured_messages[0] == {"role": "system", "content": "You are SakJules."}
+    assert "Manual merge only by Beer" in captured_messages[1]["content"]
+    assert captured_messages[1]["content"].endswith("What is our ci_policy?")
 
     # Check turn was recorded
     stats = router.handle_persona_memory("sakjules")
     assert stats["ok"] is True
     assert stats["observations_count"] == 1
 
-    # 2. Without existing system message (inserts new system message at index 0)
+    # 2. Without existing system message (memory still joins the user message)
     captured_messages.clear()
     body2 = {
         "model": "sakjules",
@@ -138,8 +140,8 @@ def test_router_chat_completion_memory_injection_and_recording(tmp_path: Any) ->
         ],
     }
     router.handle_chat_completion(body2)
-    assert len(captured_messages) == 2
-    assert captured_messages[0]["role"] == "system"
+    assert len(captured_messages) == 1
+    assert captured_messages[0]["role"] == "user"
     assert "Manual merge only by Beer" in captured_messages[0]["content"]
 
     # 3. With x-sakthai-disable-memory header

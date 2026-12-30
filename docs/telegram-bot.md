@@ -22,8 +22,8 @@ are ignored.
 | Command | Effect |
 |---|---|
 | `/start`, `/help` | Welcome text, command list. |
-| `/model <name>` (`/m`) | Use `<name>` for this chat. |
-| `/models` | List recommended models. |
+| `/model <name>` (`/m`) | Use `<name>` for this chat, if it is allowed. |
+| `/models` | List the allowed models. |
 | `/persona <name>` (`/agent`) | Set this chat's persona label (see the limitation below). |
 | `/status` | Show this chat's model and persona. |
 | `/workflows` | List installed workflow skills. |
@@ -32,7 +32,13 @@ are ignored.
 
 `/model` and `/persona` change only the one chat, and only until the bot
 restarts: the settings live in memory (`application.bot_data`), not on disk.
-`/model` takes the name as given and does not check it.
+`/model` accepts only the models in `TELEGRAM_ALLOWED_MODELS` (comma separated),
+or the bot's recommended models when that is unset. Include the bot's own default
+model in the list, or a chat that switches away cannot switch back until a restart.
+
+`/persona` is for admins: the users in `TELEGRAM_ADMIN_USER_IDS`, who must also be
+on the allowed list. When that is unset, only the sole user of a single-user bot
+may switch; a bot with several users refuses everyone.
 
 ### `/persona` does not switch persona
 

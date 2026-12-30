@@ -22,6 +22,8 @@ from ..config import (
     sakthai_fast_mode,
     sakthai_system_prompt_prefix,
     sakthai_with_skills,
+    telegram_admin_user_ids,
+    telegram_allowed_models,
     telegram_allowed_user_ids,
     telegram_bot_token,
     telegram_session_db_path,
@@ -85,6 +87,23 @@ def _ensure_main_thread_event_loop() -> None:
 def _is_authorized(user_id: int | None) -> bool:
     allowed = telegram_allowed_user_ids()
     return user_id is not None and user_id in allowed
+
+
+def _is_admin(user_id: int | None) -> bool:
+    """Return whether an allowlisted user may switch the bot's persona.
+
+    Without ``TELEGRAM_ADMIN_USER_IDS`` only the sole user of a single-user bot
+    qualifies, so a shared bot stays closed until an admin is named.
+    """
+    admins = telegram_admin_user_ids()
+    if admins is not None:
+        return user_id is not None and user_id in admins
+    return user_id is not None and set(telegram_allowed_user_ids()) == {user_id}
+
+
+def _allowed_models() -> tuple[str, ...]:
+    """Return the models ``/model`` accepts."""
+    return telegram_allowed_models() or RECOMMENDED_MODELS
 
 
 def _session_key(chat_id: int | None, user_id: int | None) -> int | None:
@@ -210,7 +229,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Welcome to the Sak bot.\n"
         "• Send any message to chat with the agent.\n"
         "• Use /model <name> to pick a model dynamically.\n"
-        "• Use /persona <name> to switch agent persona.\n"
+        "• Use /persona <name> to switch agent persona (admins only).\n"
         "• Use /models to list available models.\n"
         "• Use /status to check current session settings.\n"
         "• Use /workflow <name> to run a specific skill."
@@ -227,12 +246,19 @@ async def set_model(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     if not context.args:
         await update.message.reply_text(
-            "Please specify a model name. Example: /model gemini-4-neon or /model qwen2.5-coder\n"
-            "Use /models to see recommendations."
+            "Please specify a model name. Example: /model gemini-4-neon\n"
+            "Use /models to see the allowed models."
         )
         return
 
     chosen_model = context.args[0].strip()
+    allowed_models = _allowed_models()
+    if chosen_model not in allowed_models:
+        await update.message.reply_text(
+            f"Model '{chosen_model}' is not permitted. Allowed models: {', '.join(allowed_models)}"
+        )
+        return
+
     session_id = _session_key(update.effective_chat.id if update.effective_chat else None, user.id)
     session = _get_chat_session(context, session_id)
     session.model = chosen_model
@@ -247,6 +273,9 @@ async def set_persona(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     user = update.effective_user
     if not _is_authorized(user.id if user else None):
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
+        return
+    if not _is_admin(user.id if user else None):
+        await update.message.reply_text("Persona switching is restricted to bot admins.")
         return
     if not context.args:
         await update.message.reply_text(
@@ -272,7 +301,7 @@ async def set_persona(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 async def list_models(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """List recommended model choices."""
+    """List the models /model accepts."""
     if update.message is None:
         return
     user = update.effective_user
@@ -280,8 +309,8 @@ async def list_models(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         await update.message.reply_text("Sorry, you are not authorized to use this bot.")
         return
 
-    msg = "Available & Recommended Models:\n" + "\n".join(f"• `{m}`" for m in RECOMMENDED_MODELS)
-    msg += "\n\nTo pick any model: `/model <model-name>`"
+    msg = "Available & Recommended Models:\n" + "\n".join(f"• `{m}`" for m in _allowed_models())
+    msg += "\n\nTo pick one: `/model <model-name>`"
     await update.message.reply_text(msg, parse_mode="Markdown")
 
 
@@ -383,8 +412,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "You can use the following commands:\n"
         "/start - Start interacting with the bot\n"
         "/model <name> - Dynamically switch the LLM model for this chat\n"
-        "/persona <name> - Switch active agent persona (sakthai, sakking, saktan, saksee, saksit, sakjules)\n"
-        "/models - List recommended models\n"
+        "/persona <name> - Switch active agent persona, admins only (sakthai, sakking, saktan, saksee, saksit, sakjules)\n"
+        "/models - List the allowed models\n"
         "/status - Check current active model & persona\n"
         "/workflows - List available workflows\n"
         "/workflow <name> - Execute a specific workflow\n"
