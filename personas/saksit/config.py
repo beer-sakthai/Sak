@@ -157,7 +157,7 @@ OPTIONAL_ENV_VARS: dict[str, str] = {
     "SAKTHAI_HOME": "Override the data directory (default: ~/.sakthai)",
     "SAKTHAI_READ_ALLOW": "Extra paths the read_file tool may read (os.pathsep-separated)",
     "SAKTHAI_WRITE_ALLOW": "Extra paths the file-writing tools may write (os.pathsep-separated); also lets unattended runs use them",
-    "SAKTHAI_UNATTENDED_ALLOW": "Let unattended runs call every tool that needs confirmation: 1, true, yes or on (unset = no)",
+    "SAKTHAI_UNATTENDED_ALLOW": "Let unattended runs call every tool that needs confirmation: 1, true, yes or on (unset = no); run_command also needs SAKTHAI_SHELL_ALLOW",
     "SAKTHAI_MAIL_ALLOW": "Recipients send_outlook_mail may email: addresses or @domain, comma/space separated (unset = none)",
     "SAKTHAI_EGRESS_ALLOW": "Hosts read_url_content and web_fetch_resilient may fetch, comma/space separated; * = any (unset = none)",
     "SAKTHAI_MCP_CONFIG": "Path to a per-persona mcp.json whose servers override the defaults",
@@ -167,6 +167,8 @@ OPTIONAL_ENV_VARS: dict[str, str] = {
     "SAKTHAI_MCP_REGISTRY_URL": "Base URL of the MCP registry to sync from (default: the official registry)",
     "SAKTHAI_MCP_SECURITY_LEVEL": "How strictly external MCP servers are validated: strict, balanced (default) or permissive",
     "SAKTHAI_APPROVED_MCP": "External MCP server names allowed under the strict security level, comma/space separated",
+    "TELEGRAM_ADMIN_USER_IDS": "Telegram user IDs that may switch persona (unset = only the sole allowed user)",
+    "TELEGRAM_ALLOWED_MODELS": "Comma-separated models /model may select (unset = the bot's recommended models)",
     "TELEGRAM_ALLOWED_USER_IDS": "Comma- or space-separated Telegram user IDs allowed to use the bot",
     "TELEGRAM_BOT_TOKEN": "Telegram bot token used by the Telegram gateway",
     "SAKKING_HOME": "Override the SakKing data directory (default: ~/.sakking) for skill sync",
@@ -565,9 +567,29 @@ def telegram_allowed_user_ids() -> list[int]:
     The env var accepts comma, space, or newline separated integers. Invalid
     tokens are ignored rather than crashing startup.
     """
-    raw = os.environ.get("TELEGRAM_ALLOWED_USER_IDS", "")
-    if not raw.strip():
-        return []
+    return _int_ids("TELEGRAM_ALLOWED_USER_IDS")
+
+
+def telegram_admin_user_ids() -> list[int] | None:
+    """Return the Telegram user IDs that may switch persona, or None when unset.
+
+    A value with no valid ID returns an empty list, so a typo locks everyone out
+    instead of falling back to the unset behavior.
+    """
+    if not os.environ.get("TELEGRAM_ADMIN_USER_IDS", "").strip():
+        return None
+    return _int_ids("TELEGRAM_ADMIN_USER_IDS")
+
+
+def telegram_allowed_models() -> tuple[str, ...]:
+    """Return the models ``/model`` may select; empty means use the bot's own list."""
+    raw = os.environ.get("TELEGRAM_ALLOWED_MODELS", "")
+    return tuple(name.strip() for name in raw.split(",") if name.strip())
+
+
+def _int_ids(name: str) -> list[int]:
+    """Parse an env var of comma-, space- or newline-separated integers."""
+    raw = os.environ.get(name, "")
     values: list[int] = []
     for chunk in raw.replace(",", " ").split():
         try:

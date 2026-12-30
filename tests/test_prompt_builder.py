@@ -15,7 +15,6 @@ from sakthai.agent.prompt_builder import (
     SKILLS_GUIDANCE,
     build_system_prompt,
 )
-from sakthai.memory.store import MemoryStore
 
 
 def test_build_system_prompt_basic() -> None:
@@ -87,11 +86,10 @@ def test_build_system_prompt_omits_whitespace_only_inputs() -> None:
 
 
 def test_loop_build_system_delegates_to_build_system_prompt(
-    monkeypatch: pytest.MonkeyPatch, store: MemoryStore
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert loop_mod.build_system_prompt is prompt_builder.build_system_prompt
 
-    store.add_fact("prefers pytest", kind="pref")
     captured: list[dict[str, object]] = []
 
     def _spy(**kwargs: object) -> str:
@@ -102,42 +100,21 @@ def test_loop_build_system_delegates_to_build_system_prompt(
     monkeypatch.setattr(loop_mod, "_build_skills_block", lambda *_a: "SKILLS_BLOCK")
 
     result = loop_mod._build_system(
-        store=store,
         skills=["demo-skill"],
         command_system="CMD_SYS",
         fast=True,
-        stateless=False,
         caveman="ultra",
         system_prompt_prefix="PREFIX",
         persona="sakthai",
-        task="pytest setup",
     )
 
     assert result == "DELEGATED_PROMPT"
-    assert len(captured) == 1
-    assert captured[0]["prefix"] == "PREFIX"
-    assert captured[0]["fast"] is True
-    assert captured[0]["identity"] == SYSTEM_BASE
-    assert captured[0]["skills_block"] == "SKILLS_BLOCK"
-    assert "prefers pytest" in str(captured[0]["memory_block"])
-
-    stateless_result = loop_mod._build_system(
-        store=store,
-        skills=[],
-        command_system="",
-        fast=False,
-        stateless=True,
-        caveman=None,
-        system_prompt_prefix="",
-        persona=None,
-        task="ignored",
-    )
-
-    assert stateless_result == "DELEGATED_PROMPT"
-    assert captured[1] == {
-        "memory_block": None,
-        "skills_block": "SKILLS_BLOCK",
-        "prefix": "",
-        "fast": False,
-        "identity": SYSTEM_BASE,
-    }
+    # No memory_block: stored memory is untrusted and never joins the system prompt.
+    assert captured == [
+        {
+            "prefix": "PREFIX",
+            "fast": True,
+            "identity": SYSTEM_BASE,
+            "skills_block": "SKILLS_BLOCK",
+        }
+    ]

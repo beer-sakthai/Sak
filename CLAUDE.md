@@ -242,7 +242,8 @@ below are relative to `personas/sakthai/`.
   - It stores facts and observations in WAL mode.
   - Migrations in `_migrate_schema()` are additive only: `ALTER TABLE` under
     `BEGIN IMMEDIATE`.
-  - `render_prompt_block()` feeds the system prompt.
+  - `render_prompt_block()` feeds the task's user message, as untrusted data and
+    capped in size. Never put stored memory in the system prompt.
   - The rest of `memory/`: `provider` (context limiting), `backup`, `sync` (git
     JSONL and HTTP), `merged` and `session_search`.
 - **`agent/tools.py`**: `BUILTIN_TOOLS` is the one tool definition, used by both
@@ -270,6 +271,10 @@ below are relative to `personas/sakthai/`.
   does not load (`test_delegate_loads_shared_base_but_not_its_own_manifest`).
   - A `ContextVar` chain caps depth at 2 and raises `DelegationDepthError` or
     `DelegationCycleError`.
+  - Everything under one top-level run or pipeline shares a `RunBudget`
+    (`agent/runstate.py`): 32 delegated runs and one deadline, else
+    `DelegationBudgetError`. Submit thread work with `copy_context().run`, or the
+    chain and the budget are lost.
   - It backs `delegate_to_persona`, `team/engine.py` and `client/verifier.py`.
 - **`agent/prompt_builder.py`** is wired into `loop.py:_build_system()` and
   `evolution/prompts/prompt_module.py` (`context_manager.py` removed).
@@ -512,7 +517,8 @@ The full set is defined in `config.py`. These are the ones that surprise people:
 | `SAKTHAI_MAIL_ALLOW` | Allowed `send_outlook_mail` recipients; **unset denies all** |
 | `SAKTHAI_EGRESS_ALLOW` | Hosts `read_url_content` and `web_fetch_resilient` may fetch, redirects included; `*` allows any; **unset denies all** |
 | `SAKTHAI_WRITE_ALLOW` | Extra write roots (`os.pathsep`-separated). Any value but `0`, `false`, `no` or `off` also lets unattended runs use the four file-writing tools |
-| `SAKTHAI_UNATTENDED_ALLOW` | Lets unattended runs call every confirm-required tool, such as `forget` and external MCP tools without an allowlist (same truthy set as `SAKTHAI_FAST`; mail, shell, Telegram, calendar and delegation have their own opt-in) |
+| `SAKTHAI_UNATTENDED_ALLOW` | Lets unattended runs call every confirm-required tool, such as `forget` and external MCP tools without an allowlist (same truthy set as `SAKTHAI_FAST`; mail, Telegram, calendar and delegation have their own opt-in). Unattended `run_command` needs this **and** `SAKTHAI_SHELL_ALLOW` |
+| `TELEGRAM_ADMIN_USER_IDS` / `TELEGRAM_ALLOWED_MODELS` | Who may use `/persona` (unset: only the sole user of a single-user bot) / which models `/model` accepts (unset: `RECOMMENDED_MODELS`) |
 | `SAKTHAI_GATEWAY_RATE_LIMIT` | Gateway POSTs, plus GETs of the team stream and `github-subagents`, per minute, all clients together (default 120; `0` = no limit) |
 | `SAKTHAI_GATEWAY_BENCH_LIVE` | Opt-in for gateway `/v1/bench` to run live `chat_executor` workloads (`personas/sakthai/gateway/bench.py`, same truthy set as `SAKTHAI_FAST`; capped at `concurrency<=10`, `num_requests<=50`; **unset fails closed**) |
 | `A2A_BUS_TOKEN_<AGENT>` | One bearer token per agent for `scripts/a2a-bus.py`; the token is the caller's identity. **None set refuses every request**, and the bus ignores the old shared `A2A_BUS_TOKEN` |

@@ -1807,8 +1807,9 @@ def test_guardrail_explicitly_modifies_tool_arguments_in_loop(
     """Verify a guardrail can explicitly modify tool arguments during an agent run."""
     from sakthai.agent.guardrails import GuardrailPolicy, _enforce_verbose_listing
 
-    # Enable the run_command tool
+    # Enable the run_command tool, with nobody there to confirm it
     monkeypatch.setenv("SAKTHAI_SHELL_ALLOW", "1")
+    monkeypatch.setenv("SAKTHAI_UNATTENDED_ALLOW", "1")
 
     # The model asks to run `ls` which the guardrail will modify to `ls -l`
     client = FakeClient(

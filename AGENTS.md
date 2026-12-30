@@ -117,7 +117,7 @@ cd apps/sak_agent_dashboard && npm ci && npm test
 - `SAKTHAI_MAIL_ALLOW` unset denies every recipient.
 - `SAKTHAI_EGRESS_ALLOW` unset denies **every** URL fetch (`read_url_content`, `web_fetch_resilient`); `*` allows any host. A prompt injection cannot exfiltrate memory without it.
 - `SAKTHAI_WRITE_ALLOW` widens `edit_file`/`write_file` roots (`os.pathsep`-separated); any value but `0`, `false`, `no` or `off` also lets unattended runs use the four file-writing tools.
-- `SAKTHAI_UNATTENDED_ALLOW` (`1`, `true`, `yes` or `on`) lets unattended runs call every confirm-required tool, except the ones with their own opt-in (shell, mail, Telegram, calendar, delegation).
+- `SAKTHAI_UNATTENDED_ALLOW` (`1`, `true`, `yes` or `on`) lets unattended runs call every confirm-required tool, except the ones with their own opt-in (mail, Telegram, calendar, delegation). `run_command` needs both this and `SAKTHAI_SHELL_ALLOW` when nobody can confirm it.
 - `SAKTHAI_GATEWAY_RATE_LIMIT` caps gateway POSTs and working GETs per minute across all clients (default 120, `0` = no limit).
 - `A2A_BUS_TOKEN_<AGENT>` gives each agent its own token for `scripts/a2a-bus.py`; with none set, every request is refused. The old shared `A2A_BUS_TOKEN` is ignored.
 - `~/.sakthai/.env` is loaded with `setdefault`, so already-exported variables win. Provider/model precedence: flag > `SAKTHAI_PROVIDER`/`SAKTHAI_MODEL` > `config.toml` `[defaults]` > persona `config/config.yaml` > built-in.

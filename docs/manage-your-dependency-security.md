@@ -82,6 +82,7 @@ allow-licenses:
   - Apache-2.0
   - BSD-2-Clause
   - BSD-3-Clause
+  - BlueOak-1.0.0
   - CC-BY-3.0
   - CC-BY-4.0
   - CC0-1.0
@@ -111,7 +112,7 @@ To protect intellectual property, prevent viral copyleft infections, and ensure 
 
 ### Approved License Categories:
 
-- **Permissive**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, PSF-2.0, Python-2.0, Zlib, Unlicense, CC0-1.0.
+- **Permissive**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0, ISC, 0BSD, PSF-2.0, Python-2.0, Zlib, Unlicense, CC0-1.0.
 - **Weak Copyleft (File-Level)**: MPL-2.0, LGPL-2.1, LGPL-3.0 (acceptable for dynamically linked or standalone libraries).
 - **Prohibited Without Approval**: AGPL-1.0, AGPL-3.0, SSPL, Commons Clause, or non-commercial licenses.
 
