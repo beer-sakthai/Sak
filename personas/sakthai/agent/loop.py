@@ -447,11 +447,11 @@ def _execute_tool(tool: Tool, args: dict[str, Any], store: MemoryStore) -> tuple
     return tool.safe_call(args, store)
 
 
-# Confirm-required tools with their own operator opt-in (a shell or mail allowlist, or
-# credentials that fix the one chat or calendar they reach).
+# Confirm-required tools with their own operator opt-in (a mail allowlist, or
+# credentials that fix the one chat or calendar they reach). ``run_command`` is
+# deliberately absent: see ``_allowed_unattended``.
 _OWN_OPT_IN_TOOLS = frozenset(
     {
-        "run_command",
         "send_outlook_mail",
         "send_telegram_message",
         "create_calendar_event",
@@ -477,8 +477,20 @@ def _delegate_tools_allowed() -> bool:
     }
 
 
+def _shell_enabled() -> bool:
+    """Return whether the operator enabled ``run_command`` at all."""
+    return bool(os.environ.get("SAKTHAI_SHELL_ALLOW", "").strip())
+
+
 def _allowed_unattended(tool_name: str) -> bool:
-    """Return whether a confirm-required tool may run with nobody there to confirm it."""
+    """Return whether a confirm-required tool may run with nobody there to confirm it.
+
+    ``run_command`` needs two keys: ``SAKTHAI_SHELL_ALLOW`` enables the shell for
+    interactive use, and only ``SAKTHAI_UNATTENDED_ALLOW`` on top of it lets a run
+    nobody is watching use it.
+    """
+    if tool_name == "run_command":
+        return _shell_enabled() and unattended_tools_allowed()
     if tool_name in _DELEGATE_TOOLS:
         return _delegate_tools_allowed()
     if tool_name in _OWN_OPT_IN_TOOLS or unattended_tools_allowed():

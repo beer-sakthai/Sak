@@ -10,6 +10,17 @@ carried forward here.
 
 ## [Unreleased]
 
+### Security
+
+- **Unattended `run_command` needs two keys.** `SAKTHAI_SHELL_ALLOW` alone no
+  longer lets a run nobody can confirm (Telegram, cron, delegation, plain
+  `sakthai run`) use the shell; it also needs `SAKTHAI_UNATTENDED_ALLOW=1`.
+  **Set it where an automated run relies on the shell.** Chat and the TUI still
+  ask, and `--sandbox` sets both keys inside its container.
+- **Telegram `/persona` is limited to admins** (`TELEGRAM_ADMIN_USER_IDS`, or the
+  sole user of a single-user bot), **and `/model` to an allowlist**
+  (`TELEGRAM_ALLOWED_MODELS`, or the recommended models).
+
 ### Fixed
 
 - **Portfolio analysis CLI.** `scripts/portfolio/analyze_portfolio.py` could not

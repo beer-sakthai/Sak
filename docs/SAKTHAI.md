@@ -29,7 +29,8 @@ store at `~/.sakthai/memory.db` (override the root with `SAKTHAI_HOME`).
 ## How to run shell commands
 
 `run_command` is off by default. The user must set `SAKTHAI_SHELL_ALLOW=1` to
-enable it. When active, use it to run tests, check git status, install packages,
+enable it, and also `SAKTHAI_UNATTENDED_ALLOW=1` for runs nobody can confirm
+(Telegram, cron, delegation, plain `sakthai run`). When active, use it to run tests, check git status, install packages,
 or perform any CLI task the user asks for — rather than asking them to run it
 themselves. It runs with `shell=False`, so pipes and redirection are not
 supported; the timeout is bounded 1–120 s.

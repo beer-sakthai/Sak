@@ -16,6 +16,8 @@ Optional launch controls:
 - `SAKTHAI_FAST=1`
 - `SAKTHAI_STATELESS=1`
 - `SAKTHAI_WITH_SKILLS=skill-a,skill-b`
+- `TELEGRAM_ADMIN_USER_IDS` — who may use `/persona`; needed when more than one user is allowed
+- `TELEGRAM_ALLOWED_MODELS` — models `/model` may select
 
 ## Run
 
