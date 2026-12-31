@@ -86,3 +86,38 @@ jobs:
             --permission-mode dontAsk
             --allowedTools "Read(./**),mcp__github__get_pull_request_diff,mcp__github__get_pull_request_files,mcp__github__add_issue_comment,mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Read(./.git/**),Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent"
+
+      # A rejected token reaches this job as `is_error: true` with no message, so
+      # a dead token and an exhausted plan both look like a blank failure and the
+      # cause has to be guessed. Ask the same CLI, on the same runner, with the
+      # same token, and print what it says. The token is never echoed, and the
+      # output is redacted before it is printed: this repository is public.
+      - name: Explain a failed review
+        if: failure() && steps.token-check.outputs.available == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          set -uo pipefail
+          cli="$HOME/.local/bin/claude"
+          if [ ! -x "$cli" ]; then
+            cli="$(command -v claude || true)"
+          fi
+          if [ -z "$cli" ] || [ ! -x "$cli" ]; then
+            echo "::warning::No claude CLI on this runner, so the failure cannot be explained."
+            exit 0
+          fi
+          output="$("$cli" -p "Reply with the single word: ok" --max-turns 1 2>&1)"
+          echo "claude exit=$?"
+          redacted="$(printf '%s\n' "$output" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/(sk-|gh[pousr]_|oat)[A-Za-z0-9_-]{8,}/<token>/g')"
+          filtered="$(printf '%s\n' "$redacted" | grep -iE 'error|invalid|unauthor|401|403|limit|quota|credit|expire|usage|not found|forbidden|model' | head -12 || true)"
+          if [ -n "$filtered" ]; then
+            printf '%s\n' "$filtered"
+          else
+            printf '%s\n' "$redacted" | tail -6
+          fi
+          if printf '%s' "$output" | grep -qiE '401|authentication_error|invalid bearer|token has expired'; then
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is rejected: re-mint it with claude setup-token and update the secret."
+          elif printf '%s' "$output" | grep -qiE 'usage limit|credit balance|quota|rate limit'; then
+            echo "::notice::The Claude plan behind this token is out of quota; the review resumes when it resets."
+          fi
+          exit 0
