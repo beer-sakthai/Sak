@@ -23,8 +23,9 @@ Rules that are easy to break:
   online audits abort the whole run on a GitHub API blip. `.github/zizmor.yml`
   holds exactly two suppressions, each with its reason.
 - **Scorecard is not clean.** Read the live findings from the `SARIF file`
-  artifact of the latest `ossar.yml` run on `main`, via the Actions API (agent
-  tokens lack `security_events`). Pinned-Dependencies findings in developer-run
+  artifact of the latest `scorecard.yml` run on `main`, via the Actions API (agent
+  tokens lack `security_events`). Trivy and Patchbot keep theirs as
+  `trivy-sarif` and `patchbot-sarif`. Pinned-Dependencies findings in developer-run
   setup scripts and `infra/` Dockerfiles are left on purpose. Branch-Protection,
   Code-Review, CII and Fuzzing are repository settings, not commits.
 - **CodeQL is an advanced setup.** Default setup must stay disabled in

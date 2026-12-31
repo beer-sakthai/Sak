@@ -153,10 +153,10 @@ repository:
         integration: { adhoc: true, ci: true, release: false }
         results: {}
 
-      - name: OSSAR
+      - name: Trivy (Microsoft Security DevOps)
         type: SAST
         comment: |
-          ossar.yml, uploading SARIF to GitHub code scanning via
+          microsoft-security-devops.yml, uploading SARIF to GitHub code scanning via
           codeql-action/upload-sarif.
         rulesets:
           - default
@@ -176,8 +176,8 @@ repository:
       - name: Zizmor
         type: SAST
         comment: |
-          repository-security-quality.yml runs zizmor (configured via .github/zizmor.yml)
-          on every PR to analyze GitHub Actions workflows for security anti-patterns,
+          ci.yml (every PR) and daily-actions-security-audit.yml run zizmor (.github/zizmor.yml)
+          to analyze GitHub Actions workflows for security anti-patterns,
           privilege escalation, and credential exposure.
         rulesets:
           - .github/zizmor.yml

@@ -119,7 +119,7 @@ Links below are relative to
 
 | Criterion | Level | Suggested | Justification and evidence |
 |---|---|---|---|
-| `static_analysis` | MUST | Met | CodeQL (`codeql.yml`), Bandit (`bandit.yml` and `ci.yml`), Trivy (`ossar.yml`), ruff, mypy, pylint and SonarCloud run on every change. |
+| `static_analysis` | MUST | Met | CodeQL (`codeql.yml`), Bandit (`bandit.yml` and `ci.yml`), Trivy (`microsoft-security-devops.yml`), ruff, mypy, pylint and SonarCloud run on every change. |
 | `static_analysis_common_vulnerabilities` | SUGGESTED | Met | CodeQL security queries (`security-extended` for workflows) and Bandit both target common vulnerability classes. |
 | `static_analysis_fixed` | MUST | Met | CodeQL, Bandit and Trivy have no open alerts on `main`. Findings are fixed when confirmed. |
 | `static_analysis_often` | SUGGESTED | Met | They run on every push and pull request, and CodeQL, Bandit and Scorecard also run weekly. |
