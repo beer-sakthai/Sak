@@ -488,6 +488,7 @@ def test_pull_request_target_workflows_never_check_out_code() -> None:
 SARIF_PRODUCERS = {
     ("bandit.yml", "bandit"),
     ("codeql.yml", "analyze"),
+    ("microsoft-security-devops.yml", "msdo"),
     ("ossar.yml", "OSSAR-Scan"),
     ("patchbot-scanner.yml", "scan"),
     ("scorecard.yml", "analysis"),
@@ -518,6 +519,45 @@ def test_code_scanning_producers_match_register() -> None:
         f"missing producers: {sorted(SARIF_PRODUCERS - found)}. "
         "A missing producer leaves its alerts open for good (CLAUDE.md, CI)."
     )
+
+
+def test_msdo_jobs_upload_their_sarif() -> None:
+    """The MSDO action only writes a file, so its job must upload that file."""
+    checked = 0
+    for filename, workflow in _workflows().items():
+        for job_id, job in (workflow.get("jobs") or {}).items():
+            steps = job.get("steps") or []
+            for step in steps:
+                if not str(step.get("uses", "")).startswith("microsoft/security-devops-action@"):
+                    continue
+                checked += 1
+                wanted = f"${{{{ steps.{step.get('id')}.outputs.sarifFile }}}}"
+                assert any(
+                    str(later.get("uses", "")).startswith("github/codeql-action/upload-sarif@")
+                    and (later.get("with") or {}).get("sarif_file") == wanted
+                    for later in steps
+                ), f"{filename}:{job_id} scans but never uploads its findings"
+    assert checked
+
+
+def test_sarif_uploads_use_our_pinned_action() -> None:
+    """A third-party action's bundled uploader is not covered by our pins or Dependabot."""
+    for filename, workflow in _workflows().items():
+        for job_id, job in (workflow.get("jobs") or {}).items():
+            for step in job.get("steps") or []:
+                bundled = str((step.get("with") or {}).get("upload-sarif", "")).lower()
+                assert bundled != "true", f"{filename}:{job_id} uses a bundled SARIF uploader"
+
+
+def test_automatic_sarif_producers_are_not_cancelled_on_main() -> None:
+    workflows = _workflows()
+    for filename, _ in SARIF_PRODUCERS:
+        workflow = workflows[filename]
+        # PyYAML reads the bare key `on` as True.
+        triggers = workflow.get("on", workflow.get(True)) or {}
+        if "push" in triggers:
+            cancel = (workflow.get("concurrency") or {}).get("cancel-in-progress", False)
+            assert cancel is not True, f"{filename} can cancel its own analysis of main"
 
 
 # ---------------------------------------------------------------------------

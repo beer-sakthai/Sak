@@ -41,15 +41,15 @@ These run automatically and are the controls actually enforced on this repositor
 
 | Gate | Where it's defined | What it covers |
 |---|---|---|
-| Lint + static analysis | `ci.yml`, `repository-security-quality.yml` | `ruff`, strict `mypy`, `bandit`, and `pytest` (`--cov-fail-under=96`) on pushes/PRs to `main` |
+| Lint + static analysis | `ci.yml` | `ruff`, strict `mypy`, `bandit`, and `pytest` (`--cov-fail-under=99.8`) on pushes/PRs to `main` |
 | Bandit SAST (SARIF) | `bandit.yml` | Bandit static analysis with SARIF upload to GitHub Code Scanning |
 | Secret scanning | `secret-scan.yml` | `gitleaks` over the full git history (config: `.gitleaks.toml`) on pushes to `main` and every pull request |
-| Dependency review | `dependency-review.yml` | GitHub Dependency Review Action against `.github/dependency-review-config.yml` on every pull request |
+| Dependency review | `ci.yml` | GitHub Dependency Review Action against `.github/dependency-review-config.yml` on every pull request |
 | Dependency vulnerability audit | `dependency-audit.yml` | `pip-audit` over the locked dependency set (`uv.lock`) — weekly, on dependency changes, and on demand |
 | Code scanning (SAST) | `codeql.yml` | GitHub CodeQL, advanced setup (Python, JavaScript/TypeScript, Actions); default setup must stay off in repository settings or every run fails |
 | Supply Chain Security | `scorecard.yml` | OpenSSF Scorecard automated analysis (pinned dependencies, token permissions, dangerous workflow detection) |
-| Workflow Security Audit | `repository-security-quality.yml` | `zizmor` static analysis of all GitHub Actions workflows (config: `.github/zizmor.yml`) |
-| Container and dependency scanning | `ossar.yml` | Microsoft Security DevOps running Trivy, results uploaded to the Security tab |
+| Workflow Security Audit | `ci.yml`, `daily-actions-security-audit.yml` | `zizmor` static analysis of all GitHub Actions workflows (config: `.github/zizmor.yml`) |
+| Container and dependency scanning | `microsoft-security-devops.yml` | Microsoft Security DevOps running Trivy, results uploaded to the Security tab |
 | Multi-Linter Action | `multi-lint-action.yml` | Multi-linter validation across workflows, scripts, and configuration manifests |
 | Quality hotspots | `pylint.yml` | Pylint static analysis on the core package and tests |
 | Dependency updates | `.github/dependabot.yml` | Daily update PRs (7-day supply-chain cooldown on non-security updates) for Python (`uv`), npm, Docker, and SHA-pinned GitHub Actions |

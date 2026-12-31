@@ -7,7 +7,7 @@ Practices badge, and the passing level needs an open-source licence. This page
 records why they are accepted, what gates a merge instead, and what would let
 them close.
 
-As of 2026-12-24 all three are **open** on the Security tab, along with
+As of 2026-12-31 all three are **open** on the Security tab, along with
 Maintained (#2), which is not an accepted risk (see
 [Maintained](#maintained-alert-2)). The repository was recreated on 2026-12-03,
 so alert numbers and dismissals from before then no longer apply. To dismiss an
@@ -20,8 +20,8 @@ are met.
 **What Scorecard measures.** It looks at the most recent changesets on
 `main`. A changeset counts as reviewed when someone *other than its PR
 author* approved the PR or merged it. Changesets authored by bots, such as
-Dependabot, are skipped rather than counted. The score at the time of
-writing: 0 of 6 human changesets reviewed.
+Dependabot, are skipped rather than counted. The score on
+2026-12-30 was 1 of 10: 2 of 11 changesets approved.
 
 **Why it can't pass here.** Every human-authored PR is opened and merged from
 the maintainer's account, and GitHub does not let an author approve their
@@ -29,24 +29,26 @@ own PR. No configuration fixes that. Only a second reviewer does.
 
 ## Branch-Protection (alert #1)
 
-**What is enforced on `main`**, as read from the rules API on 2026-12-24:
+**What is enforced on `main`**, as read from the rules API on 2026-12-31:
 
 - branch deletion and force pushes are blocked;
-- changes go through a pull request, with all review threads resolved;
+- changes go through a pull request with one approval, code-owner review and
+  last-push approval, and all review threads resolved;
 - the seven status checks in `.github/required-checks.json` must pass.
 
-Actors on the ruleset's bypass list are exempt from these rules; review that list
-in the repository settings.
+Actors on the ruleset's bypass list are exempt. On 2026-12-31 deploy keys and 11
+GitHub Apps could always bypass, and the write, maintain and admin roles could
+bypass on a pull request, so the approval rule does not bind anyone who can
+write. Review that list in the repository settings.
 
-**What is not enforced.** Scorecard scores this 3 of 10 because no approval is
-required (`required_approving_review_count` is 0), stale approvals are not
-dismissed, code-owner review and last-push approval are off, branches need not
-be up to date with `main`, and administrators are not covered.
+**What is not enforced.** Scorecard scores this 5 of 10 because only one approval is
+required, stale approvals are not dismissed, branches need not be up to date
+with `main`, and administrators are not covered.
 
 **Why it can't fully pass here.** A full score needs an approval from a second
 person, and GitHub does not let an author approve their own PR. Requiring
-up-to-date branches needs no second person and should raise the score slightly.
-Stale-approval dismissal has no real effect while no approval is required.
+up-to-date branches and dismissing stale approvals are settings the maintainer can
+turn on alone.
 
 ## CII-Best-Practices (alert #4)
 
@@ -138,8 +140,8 @@ and `apply` ticked (leave `apply` unticked for a dry run). The workflow's
 **Branch-Protection (#1):**
 
 > Accepted risk: apart from listed bypass actors, main blocks force pushes and
-> requires PRs with resolved threads and passing checks. A full score needs a required
-> approval, which one maintainer can't give. Revisit with a second
+> requires PRs with an approval, resolved threads and passing checks. A full score
+> needs two approvals, which one maintainer can't give. Revisit with a second
 > maintainer; see docs/scorecard-accepted-risks.md.
 
 **CII-Best-Practices (#4):**

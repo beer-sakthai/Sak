@@ -1192,8 +1192,11 @@ Scans lockfiles and packages against vulnerability threat feeds and exports SARI
   with:
     path: "."
     fail-on: "none"
-    upload-sarif: "true"
+    upload-sarif: "false" # the bundled uploader is upload-sarif@v3; upload separately
     sarif-output: "patchbot.sarif"
+- uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+  with:
+    sarif_file: patchbot.sarif
 ```
 
 ### 3.86 Python Lint Code Scanning ([`.github/workflows/python-lint-sarif.yml`](../.github/workflows/python-lint-sarif.yml))
