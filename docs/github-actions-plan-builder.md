@@ -37,12 +37,11 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 | `bandit.yml` | Bandit | Push, pull request, and weekly schedule | Python security scanning |
 | `codeql.yml` | CodeQL Advanced | Push, pull request, weekly schedule, and manual | CodeQL analysis for Actions, JavaScript/TypeScript, and Python |
 | `dependency-audit.yml` | Dependency Audit | Dependency-related pull requests and weekly schedule | `pip-audit` dependency vulnerability scan |
-| `dependency-review.yml` | Dependency Review | Pull requests to `main` | Review dependency changes |
 | `secret-scan.yml` | Secret Scan | Push, pull request, daily schedule, and manual | Gitleaks scan and branch sweep |
-| `ossar.yml` | OSSAR | Push, pull request, and weekly schedule | OSSAR supply-chain scan |
+| `microsoft-security-devops.yml` | Microsoft Security DevOps | Push, pull request, and manual | Trivy dependency scan |
+| `ossar.yml` | OSSAR (Retired) | Manual | Superseded by `microsoft-security-devops.yml` |
 | `scorecard.yml` | Scorecard supply-chain security | Branch-protection event, push, and weekly schedule | OpenSSF Scorecard analysis |
 | `sonarcloud.yml` | SonarCloud analysis | Push, pull request, and manual | SonarCloud analysis and PR decoration |
-| `repository-security-quality.yml` | Repository Security and Quality | Pull requests to `main` | Skill validation, quality gates, and security gates |
 | `code-scanning-cleanup.yml` | Code scanning cleanup | Manual | Dry-run or apply cleanup/dismissal of code-scanning analyses |
 | `continuous-security.yml` | Continuous Security Scan | Manual | DevSecOps scan |
 
@@ -106,7 +105,6 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `dependabot-workflow.yml`
 - `dependafix-ai-remediation.yml`
 - `dependency-audit.yml`
-- `dependency-review.yml`
 - `dependfix-security-auto-fix.yml`
 - `fixed-issues-labeler.yml`
 - `gemini-actions.yml`
@@ -152,7 +150,6 @@ The plan is intentionally staged. First establish an accurate baseline and owner
 - `release-from-tag.yml`
 - `renovate.yml`
 - `repo-file-sync.yml`
-- `repository-security-quality.yml`
 - `reusable-app-token.yml`
 - `reusable-comment-pr.yml`
 - `reusable-deployment.yml`
