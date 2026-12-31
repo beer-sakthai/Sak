@@ -117,7 +117,7 @@ jobs:
           else
             printf '%s\n' "$redacted" | tail -6
           fi
-          if printf '%s' "$output" | grep -qiE '401|authentication_error|invalid bearer|token has expired'; then
+          if printf '%s' "$output" | grep -qiE '401|403|authentication_error|invalid bearer|token has expired|token revoked|failed to authenticate|not logged in'; then
             echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is rejected: re-mint it with claude setup-token and update the secret."
           elif printf '%s' "$output" | grep -qiE 'usage limit|credit balance|quota|rate limit'; then
             echo "::notice::The Claude plan behind this token is out of quota; the review resumes when it resets."
