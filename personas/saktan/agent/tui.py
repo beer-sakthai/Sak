@@ -28,6 +28,7 @@ from . import chat as chat_agent
 from .loop import AgentResult, run_agent
 from .persona_match import match_persona
 from .providers import opencode_session
+from .session_resume import ResumedSession
 from .theme import GLYPH_PROMPT, PERSONA_COLORS
 from .tools import Tool
 from .ui import SLASH_COMMANDS, status_bar, welcome_panel
@@ -254,8 +255,10 @@ class SakThaiApp(App[None]):
         caveman: str | None,
         with_skills: tuple[str, ...],
         store: MemoryStore,
+        resumed: ResumedSession | None = None,
     ) -> None:
         super().__init__()
+        self._resumed = resumed
         self.persona = persona
         self.soul_text = soul_text
         self.tools = tools
@@ -265,7 +268,7 @@ class SakThaiApp(App[None]):
         self.with_skills = with_skills
         self.store = store
         self.goal: str | None = None
-        self.prior_messages: list[dict[str, Any]] = []
+        self.prior_messages: list[dict[str, Any]] = list(resumed.messages) if resumed else []
         self._opencode_session_id = str(uuid.uuid4())  # one OpenCode session per TUI
         self._active_reply: ReplyView | None = None
         self._turn_started = 0.0
@@ -316,6 +319,9 @@ class SakThaiApp(App[None]):
 
     def on_mount(self) -> None:
         self.query_one("#compose", Input).focus()
+        if self._resumed is not None:
+            for renderable in chat_agent.resumed_renderables(self._resumed):
+                self.mount_renderable(renderable)
 
     def _status_renderable(self, elapsed: float | None = None) -> RenderableType:
         return status_bar(

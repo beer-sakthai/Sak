@@ -1,6 +1,6 @@
 # Sak CLI Uniform Output Contract (`sak.cli/v1`)
 
-The `sak` / `sakthai` CLI enforces a uniform machine-readable and terminal output contract across all 80 JSON-capable commands as well as subprocess passthrough and server commands.
+The `sak` / `sakthai` CLI enforces a uniform machine-readable and terminal output contract across all 97 JSON-capable commands as well as subprocess passthrough and server commands.
 
 ---
 
@@ -34,7 +34,7 @@ Every command decorated with `@output_options` supports `--json` and emits a det
 
 ## 2. Output & Control Flags
 
-### `@output_options` (all `--json` commands — 80 total)
+### `@output_options` (all `--json` commands — 97 total)
 
 | Flag / Env Var | Behavior |
 | :--- | :--- |
@@ -65,7 +65,7 @@ Long-running server and repository runner commands (`repo run`, `dashboard *`, `
 | `EXIT_OK` | `0` | Command succeeded (`ok: true`). |
 | `EXIT_ERROR` | `1` | Runtime error, verification failure, or command-level failure (`ok: false`). |
 | `EXIT_USAGE` | `2` | Invalid arguments, Click `UsageError` / `NoSuchCommand`, or `--json` confirmation missing (`CONFIRMATION_REQUIRED`). |
-| `EXIT_NOT_READY` | `3` | Subsystem preflight / readiness check failed (`sak doctor`, `sak status`). |
+| `EXIT_NOT_READY` | `3` | Subsystem preflight / readiness check failed (`sak doctor`, `sak status`, and `sak run --dry-run --json`, which exits 1 without `--json`). |
 | `EXIT_INTERRUPTED` | `130` | Interrupted by `SIGINT` / `Ctrl+C`, end of input at a prompt, or a confirmation whose refusal aborts the command, with or without `--json`. A command that handles a refusal itself keeps its own code: `sak doctor --fix` exits 1 when the provider check failed and nothing was saved. |
 
 ---
@@ -82,6 +82,7 @@ Arguments appearing after `--` (for example `sak repo run my-task -- --json`) be
 
 | `error.code` | Hint |
 | :--- | :--- |
+| `AGENT_ERROR` | `sak run --dry-run` |
 | `AUTH_ERROR` | `sak auth login`, then `sak auth status` |
 | `NOT_READY` | `sak doctor --fix` |
 | `GATEWAY_UNREACHABLE` | `sak gateway serve`, or `--url` |
@@ -100,7 +101,33 @@ Without `--json`, an unreadable file or a damaged `memory.db` prints a one-line 
 
 ---
 
-## 6. Migrating Scripts from Pre-`sak.cli/v1`
+## 6. `sak run --json`
+
+`sak run --json "<task>"`, `sak --json "<task>"` and `git diff | sak --json` are the same command. `data` holds:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `dry_run` | `boolean` | `false` for a run, `true` for `--dry-run`. |
+| `answer` | `string` | The final reply. |
+| `persona` | `string \| null` | The `--persona` value. |
+| `provider`, `model` | `string` | What the run resolved to. Ollama is reported as `openai`, the API it is called through. |
+| `session_id` | `string \| null` | The saved log, for `sak sessions show` and `sak chat --resume`. `null` if it could not be saved. |
+| `stop_reason`, `iterations` | `string`, `number` | How the run ended and how many model calls it took. |
+| `tool_calls` | `object[]` | `name`, `input`, `is_error` and `elapsed` (seconds) of each call. |
+| `usage` | `object` | `input_tokens`, `output_tokens` and `total_tokens`. |
+
+- Secrets are removed from the payload, `answer` included.
+- With `--optimize`, `stop_reason` is the final status, `usage` and `session_id` are `null`, and `optimizer` holds every round.
+- With `--dry-run`, `data` is the preflight report instead: `dry_run`, `persona`, `provider`, `model`, `credential_source`, `credentials_ok`, `runnable`, `tool_count`, `tools`, `stdin_chars`, `skills` (`resolved`, `missing`) and `problems`. Any problem makes `ok` false, with exit code 3.
+- `--verbose` writes to `stderr`. `--stream` and `--sandbox` cannot be used with `--json` (exit code 2).
+- A failed run has `error.code` `AGENT_ERROR`. Ctrl-C has `INTERRUPTED`, with exit code 130.
+- Without `--json`, `-q` prints the answer alone.
+
+`sak mcp ping --json` reports each server's `status` as `pong`, `no_pong`, `misconfigured` or `error`. As in text mode it exits 0 when a server does not answer, so compare `reachable` with `count`.
+
+---
+
+## 7. Migrating Scripts from Pre-`sak.cli/v1`
 
 Replace direct indexing of the top-level JSON output:
 

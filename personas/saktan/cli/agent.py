@@ -6,7 +6,7 @@ import contextlib
 import os
 import sys
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import click
 
@@ -16,6 +16,7 @@ from ..agent.loop import (
     DEFAULT_MAX_ITERATIONS,
     DEFAULT_MAX_TOKENS,
     AgentError,
+    AgentResult,
     preflight,
     resolve_run_model,
     run_agent,
@@ -25,8 +26,20 @@ from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
 from . import cli_prog_name
 from ._complete import complete_persona, complete_skill
-from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
+from ._output import (
+    EXIT_ERROR,
+    EXIT_INTERRUPTED,
+    EXIT_NOT_READY,
+    EXIT_OK,
+    OutputContext,
+    output_options,
+    passthrough_options,
+    redacted,
+)
 from ._stdin import combine_task, read_piped_input
+
+if TYPE_CHECKING:
+    from ..mcp.servers import MCPServerSpec
 
 
 @contextlib.contextmanager
@@ -146,6 +159,153 @@ def _run_in_sandbox(
     sys.exit(code)
 
 
+def _run_failed(out: OutputContext, exc: Exception) -> NoReturn:
+    """Report a failed run: an ``AGENT_ERROR`` envelope with ``--json``, else one line."""
+    if out.json:
+        out.error(str(exc), code="AGENT_ERROR", exc=exc)
+    raise click.ClickException(str(exc)) from exc
+
+
+def _run_interrupted(out: OutputContext) -> NoReturn:
+    """Exit 130 after Ctrl-C."""
+    if out.json:
+        out.error("Interrupted", code="INTERRUPTED", exit_code=EXIT_INTERRUPTED)
+    click.echo("\nInterrupted.", err=True)
+    sys.exit(EXIT_INTERRUPTED)
+
+
+def _result_payload(result: AgentResult, persona: str | None) -> dict[str, Any]:
+    """The ``data`` of ``sak run --json`` for a finished run."""
+    return {
+        "dry_run": False,
+        "answer": result.text,
+        "persona": persona,
+        "provider": result.provider,
+        "model": result.model,
+        "session_id": result.session_id,
+        "stop_reason": result.stop_reason,
+        "iterations": result.iterations,
+        "tool_calls": result.tool_calls,
+        "usage": result.usage,
+    }
+
+
+def _dry_run(
+    out: OutputContext,
+    *,
+    model: str,
+    provider: str | None,
+    persona: str | None,
+    no_mcp: bool,
+    verbose: bool,
+    with_skills: tuple[str, ...],
+    piped: str | None,
+) -> None:
+    """Report what the run would use, without calling a model.
+
+    A run that is not ready exits 1, or 3 (``EXIT_NOT_READY``) with ``--json``,
+    where the report lists its ``problems``.
+    """
+    with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
+        report = preflight(model=model, provider=provider, tools=tools)
+    resolved, missing = resolve_skill_names(list(with_skills), persona=persona)
+    problems = []
+    if not report["runnable"]:
+        problems.append(
+            f"Not runnable: no credentials found for provider {report['provider']!r}. "
+            "Run `sak auth login` or `sak doctor --fix`."
+        )
+    if missing:
+        problems.append(f"Unresolved --with-skills name(s): {', '.join(missing)}")
+    problems = redacted(problems)  # they quote the command line
+
+    def _render() -> None:
+        _print_preflight(report)
+        if piped is not None:
+            click.echo(f"[dry-run] stdin:       {len(piped)} characters")
+        if resolved:
+            click.echo(f"[dry-run] skills:      {len(resolved)} resolved ({', '.join(resolved)})")
+
+    payload = {
+        "dry_run": True,
+        "persona": persona,
+        **report,
+        "stdin_chars": len(piped) if piped is not None else 0,
+        "skills": {"resolved": resolved, "missing": missing},
+        "problems": problems,
+    }
+    exit_code = EXIT_NOT_READY if problems and out.json else EXIT_OK
+    out.emit(redacted(payload), text_fn=_render, exit_code=exit_code)
+    if problems:
+        raise click.ClickException(" ".join(problems))
+
+
+def _run_optimizer(
+    out: OutputContext,
+    *,
+    task: str,
+    criteria: str,
+    max_iterations: int,
+    model: str,
+    provider: str | None,
+    persona: str | None,
+) -> None:
+    """Run the Evaluator-Optimizer loop and print each round and the final solution."""
+    from ..agent.optimizer import optimize_solution
+
+    try:
+        result = optimize_solution(
+            task=task,
+            criteria=criteria,
+            max_iterations=max_iterations,
+            model=model,
+            provider=provider,
+        )
+    except KeyboardInterrupt:
+        _run_interrupted(out)
+    except Exception as exc:
+        _run_failed(out, exc)
+
+    if out.json:
+        # Each round resolves these the same way; optimize_solution does not return them.
+        used = preflight(model=model, provider=provider, tools=())
+        # Every round is its own model call, so there is no single session or usage.
+        out.emit(
+            redacted(
+                {
+                    "dry_run": False,
+                    "answer": result.final_response,
+                    "persona": persona,
+                    "provider": used["provider"],
+                    "model": used["model"],
+                    "session_id": None,
+                    "stop_reason": result.status,
+                    "iterations": result.iterations,
+                    "tool_calls": [],
+                    "usage": None,
+                    "optimizer": result.to_dict(),
+                }
+            )
+        )
+        return
+    if out.quiet:
+        click.echo(result.final_response)
+        return
+    for it in result.history:
+        click.echo(f"\n--- Iteration {it.iteration} [{it.status}] ({it.latency_s:.2f}s) ---")
+        if it.thoughts:
+            click.echo(f"Thoughts:\n{it.thoughts}")
+        click.echo(f"Candidate Solution:\n{it.response}")
+        if it.feedback:
+            click.echo(f"Feedback:\n{it.feedback}")
+
+    click.echo(
+        f"\n=== Final Solution [{result.status}] "
+        f"({result.total_duration_s:.2f}s, {result.iterations} iterations) ==="
+    )
+    click.echo(result.final_response)
+
+
 @click.command()
 @click.argument("task", nargs=-1)
 @click.option(
@@ -252,6 +412,7 @@ def _run_in_sandbox(
     default="",
     help="Optional evaluation criteria for the Evaluator-Optimizer loop.",
 )
+@output_options
 def run(
     task: str | tuple[str, ...],
     model: str | None,
@@ -269,8 +430,9 @@ def run(
     caveman: str | None,
     sandbox: bool,
     persona: str | None,
-    optimize: bool = False,
-    criteria: str = "",
+    optimize: bool,
+    criteria: str,
+    out: OutputContext,
 ) -> None:
     """Run TASK through the standalone SakThai agent.
 
@@ -282,7 +444,13 @@ def run(
     agent; pass --no-mcp to skip them. Pass --dry-run to check that the run is
     configured correctly (provider, credentials, model, tools) without spending
     any tokens.
+
+    With --json the answer, tool calls and token usage come as one JSON document;
+    --stream and --sandbox cannot be used with it.
     """
+    if out.json and (stream or sandbox):
+        flag = "--stream" if stream else "--sandbox"
+        raise click.UsageError(f"--json cannot be used with {flag}.")
     if persona and sandbox:
         raise click.UsageError(
             "--persona is not supported with --sandbox yet "
@@ -324,110 +492,83 @@ def run(
     )
     model = resolved_model
 
-    if dry_run:
-        with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
-            report = preflight(model=model, provider=provider, tools=tools)
-        _print_preflight(report)
-        if piped is not None:
-            click.echo(f"[dry-run] stdin:       {len(piped)} characters")
-        resolved, missing = resolve_skill_names(list(with_skills), persona=persona)
-        if resolved:
-            click.echo(f"[dry-run] skills:      {len(resolved)} resolved ({', '.join(resolved)})")
-        problems = []
-        if not report["runnable"]:
-            problems.append(
-                f"Not runnable: no credentials found for provider {report['provider']!r}. "
-                "Run `sak auth login` or `sak doctor --fix`."
+    # Anything printed while a JSON run is going would corrupt the one document on
+    # stdout. OutputContext kept the real stream, so only strays are redirected.
+    guard = contextlib.redirect_stdout(sys.stderr) if out.json else contextlib.nullcontext()
+    with guard:
+        if dry_run:
+            _dry_run(
+                out,
+                model=model,
+                provider=provider,
+                persona=persona,
+                no_mcp=no_mcp,
+                verbose=verbose,
+                with_skills=with_skills,
+                piped=piped,
             )
-        if missing:
-            problems.append(f"Unresolved --with-skills name(s): {', '.join(missing)}")
-        if problems:
-            raise click.ClickException(" ".join(problems))
-        return
-    if with_skills:
-        _, missing = resolve_skill_names(list(with_skills), persona=persona)
-        if missing:
-            click.echo(
-                f"warning: skill(s) not found and will be skipped: {', '.join(missing)}",
-                err=True,
-            )
-    if optimize:
-        from ..agent.optimizer import optimize_solution
-
-        opt_iterations = max_iterations if max_iterations != DEFAULT_MAX_ITERATIONS else 3
-        try:
-            opt_result = optimize_solution(
+            return
+        if with_skills:
+            _, missing = resolve_skill_names(list(with_skills), persona=persona)
+            if missing:
+                out.warn(f"skill(s) not found and will be skipped: {', '.join(missing)}")
+        if optimize:
+            _run_optimizer(
+                out,
                 task=task_str,
                 criteria=criteria,
-                max_iterations=opt_iterations,
+                max_iterations=max_iterations if max_iterations != DEFAULT_MAX_ITERATIONS else 3,
                 model=model,
                 provider=provider,
-            )
-        except KeyboardInterrupt:
-            click.echo("\nInterrupted.", err=True)
-            sys.exit(130)
-        except Exception as exc:
-            raise click.ClickException(str(exc)) from exc
-
-        for it in opt_result.history:
-            click.echo(f"\n--- Iteration {it.iteration} [{it.status}] ({it.latency_s:.2f}s) ---")
-            if it.thoughts:
-                click.echo(f"Thoughts:\n{it.thoughts}")
-            click.echo(f"Candidate Solution:\n{it.response}")
-            if it.feedback:
-                click.echo(f"Feedback:\n{it.feedback}")
-
-        click.echo(
-            f"\n=== Final Solution [{opt_result.status}] "
-            f"({opt_result.total_duration_s:.2f}s, {opt_result.iterations} iterations) ==="
-        )
-        click.echo(opt_result.final_response)
-        return
-
-    streamed = False
-
-    def _on_token(text: str) -> None:
-        nonlocal streamed
-        streamed = True
-        click.echo(text, nl=False)
-
-    # A --persona run gets its own memory shard and SOUL.md identity; without
-    # --persona, behavior is unchanged from before this flag existed (no store
-    # passed, run_agent() opens/closes its own default MemoryStore()).
-    persona_store = MemoryStore(config.persona_memory_db_path(persona)) if persona else None
-    system_prompt_prefix = load_persona_soul(persona) if persona else ""
-    try:
-        with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
-            result = run_agent(
-                task_str,
-                model=model,
-                max_tokens=max_tokens,
-                max_iterations=max_iterations,
-                max_seconds=max_seconds,
-                on_event=_event_emitter(verbose),
-                on_token=_on_token if stream else None,
-                provider=provider,
-                tools=tools,
-                skills=list(with_skills),
-                fast=fast,
-                stateless=stateless,
-                caveman=caveman,
-                store=persona_store,
-                system_prompt_prefix=system_prompt_prefix,
                 persona=persona,
             )
-    except AgentError as exc:
-        raise click.ClickException(str(exc)) from exc
-    except KeyboardInterrupt:
-        click.echo("\nInterrupted.", err=True)
-        sys.exit(130)
-    finally:
-        if persona_store is not None:
-            persona_store.close()
-    if streamed:
-        click.echo("")  # terminate the streamed line
-    else:
-        click.echo(result.text)
+            return
+
+        streamed = False
+
+        def _on_token(text: str) -> None:
+            nonlocal streamed
+            streamed = True
+            click.echo(text, nl=False)
+
+        # A --persona run gets its own memory shard and SOUL.md identity; without
+        # --persona, behavior is unchanged from before this flag existed (no store
+        # passed, run_agent() opens/closes its own default MemoryStore()).
+        persona_store = MemoryStore(config.persona_memory_db_path(persona)) if persona else None
+        system_prompt_prefix = load_persona_soul(persona) if persona else ""
+        try:
+            with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
+                result = run_agent(
+                    task_str,
+                    model=model,
+                    max_tokens=max_tokens,
+                    max_iterations=max_iterations,
+                    max_seconds=max_seconds,
+                    on_event=_event_emitter(verbose),
+                    on_token=_on_token if stream else None,
+                    provider=provider,
+                    tools=tools,
+                    skills=list(with_skills),
+                    fast=fast,
+                    stateless=stateless,
+                    caveman=caveman,
+                    store=persona_store,
+                    system_prompt_prefix=system_prompt_prefix,
+                    persona=persona,
+                )
+        except AgentError as exc:
+            _run_failed(out, exc)
+        except KeyboardInterrupt:
+            _run_interrupted(out)
+        finally:
+            if persona_store is not None:
+                persona_store.close()
+        if out.json:
+            out.emit(redacted(_result_payload(result, persona)))
+        elif streamed:
+            click.echo("")  # terminate the streamed line
+        else:
+            click.echo(result.text)
 
 
 @click.group(invoke_without_command=True)
@@ -504,6 +645,48 @@ def mcp_list(persona: str | None, builtins: bool, out: OutputContext) -> None:
     out.emit(data, text_fn=_render)
 
 
+_PING_LABELS = {
+    "pong": click.style("PONG", fg="green"),
+    "no_pong": click.style("NO PONG", fg="yellow"),
+    "misconfigured": "FAIL",
+    "error": click.style("ERROR", fg="red"),
+}
+
+
+def _ping_server(spec: MCPServerSpec) -> tuple[str, str | None]:
+    """Ping one server and return its status (a ``_PING_LABELS`` key) and any detail."""
+    from ..mcp import RemoteMCPClient, StdioMCPClient
+    from ..mcp.manager import _REMOTE_TRANSPORTS
+
+    client: StdioMCPClient | RemoteMCPClient
+    # Same routing rule the manager uses. This listed the pre-rename
+    # spellings only; a spec carrying the current "streamable-http" reached
+    # the remote branch by its `url` alone, so the transport test was dead.
+    if spec.transport in _REMOTE_TRANSPORTS or spec.url:
+        if not spec.url:
+            return "misconfigured", "missing url"
+        client = RemoteMCPClient(spec.url, name=spec.name, timeout=5.0)
+    else:
+        if not spec.command:
+            return "misconfigured", "missing command"
+        client = StdioMCPClient(
+            spec.command,
+            spec.args,
+            env=spec.env or None,
+            cwd=spec.cwd,
+            name=spec.name,
+            timeout=5.0,
+        )
+
+    try:
+        client.start()
+        return ("pong" if client.ping() else "no_pong"), None
+    except Exception as exc:
+        return "error", config.redact_secrets(str(exc))
+    finally:
+        client.close()
+
+
 @mcp.command(name="ping")
 @click.argument("name", required=False)
 @click.option(
@@ -513,10 +696,10 @@ def mcp_list(persona: str | None, builtins: bool, out: OutputContext) -> None:
     help="Inspect MCP servers for a specific persona.",
 )
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
-def mcp_ping(name: str | None, persona: str | None, builtins: bool) -> None:
+@output_options
+def mcp_ping(name: str | None, persona: str | None, builtins: bool, out: OutputContext) -> None:
     """Ping configured MCP servers to verify responsiveness."""
-    from ..mcp import RemoteMCPClient, StdioMCPClient, load_server_specs
-    from ..mcp.manager import _REMOTE_TRANSPORTS
+    from ..mcp import load_server_specs
 
     ctx_mgr = (
         _temp_env("SAKTHAI_MCP_CONFIG", str(config.persona_mcp_config_path(persona)))
@@ -532,42 +715,22 @@ def mcp_ping(name: str | None, persona: str | None, builtins: bool) -> None:
         if not specs:
             raise click.ClickException(f"No configured MCP server named {name!r}")
 
-    if not specs:
-        click.echo("No external MCP servers configured.")
-        return
+    servers = []
+    for spec in specs:
+        status, detail = _ping_server(spec)
+        servers.append(
+            {"name": spec.name, "transport": spec.transport, "status": status, "detail": detail}
+        )
+        if not out.json and not out.quiet:  # each as it answers: a dead server takes 5 s
+            suffix = f" ({detail})" if detail else ""
+            click.echo(f"  • {spec.name}: {_PING_LABELS[status]}{suffix}")
 
-    for s in specs:
-        client: StdioMCPClient | RemoteMCPClient
-        # Same routing rule the manager uses. This listed the pre-rename
-        # spellings only; a spec carrying the current "streamable-http" reached
-        # the remote branch by its `url` alone, so the transport test was dead.
-        if s.transport in _REMOTE_TRANSPORTS or s.url:
-            if not s.url:
-                click.echo(f"  • {s.name}: FAIL (missing url)")
-                continue
-            client = RemoteMCPClient(s.url, name=s.name, timeout=5.0)
-        else:
-            if not s.command:
-                click.echo(f"  • {s.name}: FAIL (missing command)")
-                continue
-            client = StdioMCPClient(
-                s.command,
-                s.args,
-                env=s.env or None,
-                cwd=s.cwd,
-                name=s.name,
-                timeout=5.0,
-            )
+    def _render() -> None:
+        if not servers:
+            click.echo("No external MCP servers configured.")
 
-        try:
-            client.start()
-            ok = client.ping()
-            status = click.style("PONG", fg="green") if ok else click.style("NO PONG", fg="yellow")
-            click.echo(f"  • {s.name}: {status}")
-        except Exception as exc:
-            click.echo(f"  • {s.name}: {click.style('ERROR', fg='red')} ({exc})")
-        finally:
-            client.close()
+    reachable = sum(server["status"] == "pong" for server in servers)
+    out.emit({"servers": servers, "count": len(servers), "reachable": reachable}, text_fn=_render)
 
 
 @mcp.command(name="tools")
@@ -578,7 +741,8 @@ def mcp_ping(name: str | None, persona: str | None, builtins: bool) -> None:
     help="Inspect MCP servers for a specific persona.",
 )
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
-def mcp_tools(persona: str | None, builtins: bool) -> None:
+@output_options
+def mcp_tools(persona: str | None, builtins: bool, out: OutputContext) -> None:
     """List tools exposed by configured external MCP servers."""
     from ..mcp.manager import connect_servers
 
@@ -589,12 +753,17 @@ def mcp_tools(persona: str | None, builtins: bool) -> None:
     )
 
     with ctx_mgr, connect_servers(persona=persona, include_builtins=builtins) as tools:
-        if not tools:
+        items = [{"name": t.name, "description": t.description} for t in tools]
+
+    def _render() -> None:
+        if not items:
             click.echo("No external MCP tools available.")
             return
-        click.echo(f"Available external MCP tool(s) ({len(tools)}):")
-        for t in tools:
-            click.echo(f"  • {click.style(t.name, bold=True)}: {t.description}")
+        click.echo(f"Available external MCP tool(s) ({len(items)}):")
+        for item in items:
+            click.echo(f"  • {click.style(item['name'], bold=True)}: {item['description']}")
+
+    out.emit({"tools": items, "count": len(items)}, text_fn=_render)
 
 
 @mcp.group(name="registry")
@@ -613,17 +782,23 @@ def mcp_registry() -> None:
 @mcp_registry.command(name="sync")
 @click.option("--since", default=None, help="RFC 3339 timestamp; fetch only what changed since.")
 @click.option("--url", default=None, help="Registry base URL (default: SAKTHAI_MCP_REGISTRY_URL).")
-def mcp_registry_sync(since: str | None, url: str | None) -> None:
+@output_options
+def mcp_registry_sync(since: str | None, url: str | None, out: OutputContext) -> None:
     """Fetch the registry listing into the local cache."""
     from ..mcp.registry import RegistryError, sync
 
-    target = url or config.mcp_registry_url()
-    click.echo(f"Syncing {target} …")
+    target = config.redact_secrets(url or config.mcp_registry_url())
+    if not out.json and not out.quiet:
+        click.echo(f"Syncing {target} …")
     try:
         count = sync(base_url=url, updated_since=since)
     except RegistryError as exc:
         raise click.ClickException(str(exc)) from exc
-    click.echo(f"Cached {count} server(s) to {config.registry_cache_path()}")
+    cache = config.registry_cache_path()
+    out.emit(
+        {"url": target, "since": since, "count": count, "cache_path": str(cache)},
+        text_fn=lambda: click.echo(f"Cached {count} server(s) to {cache}"),
+    )
 
 
 @mcp_registry.command(name="search")

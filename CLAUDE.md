@@ -194,7 +194,8 @@ with `SAKTHAI_HOME`):
 2. **Agent loop.** `sakthai run "<task>"`, with providers anthropic, google,
    openai, ollama, gateway and huggingface.
    - `--dry-run` resolves the provider, credentials, model and tools without an
-     API call. It exits 1 without a credential; a placeholder key is enough.
+     API call. It exits 1 without a credential (3 with `--json`); a placeholder key
+     is enough.
    - `--with-skills` fails a dry run on an unknown skill name; a live run warns
      and continues.
    - `--sandbox` re-runs inside the `Dockerfile.sandbox` container with only

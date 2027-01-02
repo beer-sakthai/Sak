@@ -18,8 +18,14 @@ from rich.console import Console
 
 from .. import config, user_config
 from ..agent.chat import load_persona_soul, run_chat
+from ..agent.session_resume import (
+    ResumedSession,
+    SessionLogError,
+    load_session,
+    newest_session,
+)
 from ..memory.store import MemoryStore
-from ._complete import complete_skill
+from ._complete import complete_session, complete_skill
 from ._output import OutputContext, passthrough_options
 from .agent import _tool_context
 
@@ -154,6 +160,24 @@ def _make_confirm_tool(
     return _confirm
 
 
+def _session_to_resume(session_id: str | None, continue_last: bool) -> ResumedSession | None:
+    """Load the session ``--resume`` or ``--continue`` names; ``None`` when neither is given."""
+    if session_id is not None and continue_last:
+        raise click.UsageError("--resume and --continue cannot be used together.")
+    hint = "List saved sessions with `sak sessions list`."
+    try:
+        if session_id is not None:
+            return load_session(config.sessions_dir(), session_id)
+        session = newest_session(config.sessions_dir()) if continue_last else None
+    except SessionLogError as exc:
+        raise click.ClickException(f"{exc} {hint}") from exc
+    except ValueError as exc:
+        raise click.BadParameter(str(exc), param_hint="'--resume'") from exc
+    if continue_last and session is None:
+        raise click.ClickException("No saved session to continue. Start one with `sak chat`.")
+    return session
+
+
 @click.command()
 @click.option(
     "--persona",
@@ -208,6 +232,16 @@ def _make_confirm_tool(
     show_default=True,
     help="auto = full-screen TUI on a terminal, inline REPL otherwise.",
 )
+@click.option(
+    "--resume",
+    "resume_id",
+    metavar="SESSION_ID",
+    shell_complete=complete_session,
+    help="Go on from a saved session (see `sak sessions list`).",
+)
+@click.option(
+    "-c", "--continue", "continue_last", is_flag=True, help="Go on from the newest saved session."
+)
 @passthrough_options
 def chat(
     persona: str,
@@ -217,21 +251,29 @@ def chat(
     with_skills: tuple[str, ...],
     caveman: str | None,
     ui: str,
+    resume_id: str | None,
+    continue_last: bool,
     out: OutputContext,
 ) -> None:
     """Open an interactive multi-turn chat session with a Sak Family persona.
 
-    Type /exit or press Ctrl+D to end the session. Conversation history is
-    kept in-process for this session only; continuity across separate
-    `sakthai chat` runs comes from persistent memory, same as `sakthai run`.
+    Type /exit or press Ctrl+D to end the session. A new session starts without
+    earlier conversations; only persistent memory carries over. To go on from one,
+    pass --resume SESSION_ID or --continue. It keeps that session's persona unless
+    you pass --persona. The saved session is not changed: each turn saves a new one.
     """
+    ctx = click.get_current_context()
+    resumed = _session_to_resume(resume_id, continue_last)
+    persona_given = ctx.get_parameter_source("persona") is not click.core.ParameterSource.DEFAULT
+    if resumed is not None and resumed.persona is not None and not persona_given:
+        persona = resumed.persona
+
     # Like `run --persona`, the persona's own config.yaml picks the model when
     # the caller did not. Unlike `run`, the pair is taken whole and only when
     # neither flag was passed (asked of click, not inferred from the value):
     # `--provider ollama` alone keeps the CLI's own pair rather than sending a
     # Hub model name to Ollama, and `--provider ollama --model sakthai` still
     # means local Ollama even though those are also the defaults.
-    ctx = click.get_current_context()
     model_given = ctx.get_parameter_source("model") is not click.core.ParameterSource.DEFAULT
     provider_given = ctx.get_parameter_source("provider") is not click.core.ParameterSource.DEFAULT
     if not model_given and not provider_given:
@@ -273,6 +315,7 @@ def chat(
                     caveman=caveman,
                     with_skills=with_skills,
                     store=store,
+                    resumed=resumed,
                 ).run()
                 return
             active_p = [persona]
@@ -291,6 +334,7 @@ def chat(
                 read_input=_make_read_input(),
                 on_persona_change=lambda new_p: active_p.__setitem__(0, new_p),
                 confirm_tool=confirm_tool,
+                resumed=resumed,
             )
     finally:
         store.close()

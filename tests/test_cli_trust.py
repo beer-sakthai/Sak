@@ -104,7 +104,7 @@ def test_move_output_flags(args: list[str], expected: list[str] | str) -> None:
 
 
 def test_json_before_a_command_without_json_is_a_usage_envelope(runner: CliRunner) -> None:
-    result = runner.invoke(main, ["--json", "run", "x"])
+    result = runner.invoke(main, ["--json", "chat"])
     assert result.exit_code == EXIT_USAGE
     assert _envelope(result.stdout)["error"]["code"] == "USAGE_ERROR"
 
@@ -159,7 +159,7 @@ def test_ctrl_c_while_waiting_for_piped_input_exits_130(tmp_path: Path) -> None:
         assert proc.wait(timeout=20) == EXIT_INTERRUPTED
         err = proc.stderr.read()
         assert "Traceback" not in err
-        assert "Aborted!" in err
+        assert "Interrupted" in err
     finally:
         proc.kill()
         proc.wait()

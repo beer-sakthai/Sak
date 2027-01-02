@@ -62,6 +62,21 @@ def session_files(directory: Path) -> list[Path]:
     return sorted(path for path in directory.glob("*.json") if not path.is_symlink())
 
 
+def session_log_path(directory: Path, session_id: str) -> Path:
+    """Return the path of SESSION_ID's log in DIRECTORY; the file may not exist.
+
+    Raises ``ValueError`` when the ID is a path rather than a name, so ``../x``
+    cannot leave DIRECTORY, or when it names a symlink.
+    """
+    target = directory / f"{session_id}.json"
+    # `./x` has the same parent as `x`, so the separators are checked as well.
+    if "/" in session_id or "\\" in session_id or target.parent != directory:
+        raise ValueError("must be a session ID, not a path.")
+    if target.is_symlink():
+        raise ValueError("is a symlink, not a session log.")
+    return target
+
+
 def read_session_text(path: Path) -> str:
     """Read one session log, raising ``OSError`` if PATH is a symlink.
 
