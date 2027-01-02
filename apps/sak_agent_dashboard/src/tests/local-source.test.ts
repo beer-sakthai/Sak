@@ -204,6 +204,15 @@ describe("LocalFsSource.getSessions", () => {
     expect(ids).toEqual([`${NOW + 20}_s`, `${NOW + 10}_s`, `${NOW}_s`]);
   });
 
+  it("does not follow a symlink out of the sessions folder", async () => {
+    fs.mkdirSync(path.join(home, "sessions"), { recursive: true });
+    const outside = path.join(home, "outside.json");
+    fs.writeFileSync(outside, sessionDoc());
+    fs.symlinkSync(outside, path.join(home, "sessions", `${NOW}_link.json`));
+    const payload = await new LocalFsSource(home).getSessions({ id: `${NOW}_link` });
+    expect(payload).toEqual({ sessions: [], total: 0, detail: null });
+  });
+
   it("skips a corrupt session file", async () => {
     fs.mkdirSync(path.join(home, "sessions"), { recursive: true });
     fs.writeFileSync(path.join(home, "sessions", `${NOW}_bad.json`), "{{{");

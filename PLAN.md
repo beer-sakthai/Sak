@@ -751,7 +751,7 @@ One `sak cycle` pass over `personas/sakthai/cli/`.
 
 Follow-up to the review of PR #314.
 
-- [x] 2027-01-02 **Refuse symlinked session logs** in every reader: `sessions list|show|search`, `memory consolidate-sessions`, the `search_sessions` tool and TAB completion.
+- [x] 2027-01-02 **Refuse symlinked session logs** in every reader: `sessions list|show|search`, `memory consolidate-sessions`, the `search_sessions` tool, TAB completion, the web API and the dashboard's local reader.
 
 ## 📋 Sub-Plans
 

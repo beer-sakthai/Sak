@@ -13,6 +13,7 @@ from sakthai.cli import main
 from sakthai.cli._complete import complete_session
 from sakthai.config import sessions_dir
 from sakthai.memory.session_search import search_sessions, session_files
+from sakthai.web import api
 
 MARKER = "outside-the-folder"
 
@@ -66,6 +67,13 @@ def test_consolidate_sessions_never_sends_a_link_to_the_model(
     result = CliRunner().invoke(main, ["memory", "consolidate-sessions", "--json"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["data"]["status"] == "no_logs"
+
+
+def test_web_api_serves_neither_a_link_nor_its_transcript(linked: Path) -> None:
+    payload = api.sessions_payload(session_id="200_link")
+    assert [session["id"] for session in payload["sessions"]] == ["100_real"]
+    assert payload["detail"] is None
+    assert MARKER not in json.dumps(payload)
 
 
 def test_completion_does_not_offer_links(linked: Path) -> None:

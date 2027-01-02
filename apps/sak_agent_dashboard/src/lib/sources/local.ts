@@ -223,15 +223,16 @@ function loadSessions(home: string): SessionSummary[] {
 
   const files: { file: string; stem: string; persona: string | null }[] = [];
   for (const { dir, persona } of dirs) {
-    let entries: string[];
+    let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(dir);
+      entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
-      if (!entry.endsWith(".json")) continue;
-      files.push({ file: path.join(dir, entry), stem: entry.slice(0, -5), persona });
+      // `isFile()` is false for a symlink, which could point outside the folder.
+      if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+      files.push({ file: path.join(dir, entry.name), stem: entry.name.slice(0, -5), persona });
     }
   }
   // Filenames are `<unix_seconds>_<uuid>`, so a reverse sort is chronological.
@@ -483,7 +484,7 @@ export class LocalFsSource implements DashboardSource {
     if (!SAFE_ID.test(sessionId)) return null;
     for (const { dir, persona } of sessionDirs(this.home)) {
       const file = path.join(dir, `${sessionId}.json`);
-      if (!fs.existsSync(file)) continue;
+      if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
       const data = readJson(file);
       if (!data) return null;
       const result = asDict(data.result);

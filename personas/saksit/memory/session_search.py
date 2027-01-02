@@ -55,8 +55,8 @@ def session_files(directory: Path) -> list[Path]:
     """Return the session logs in DIRECTORY, oldest name first.
 
     The agent writes plain files. A symlink could point anywhere the user can
-    read, and its content would reach a model through ``search_sessions`` or
-    ``memory consolidate-sessions``, so links are left out.
+    read, and its content would reach a model (``search_sessions``,
+    ``memory consolidate-sessions``) or the web API, so links are left out.
     """
     return sorted(path for path in directory.glob("*.json") if not path.is_symlink())
 
