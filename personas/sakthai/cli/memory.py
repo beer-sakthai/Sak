@@ -534,9 +534,10 @@ def memory_consolidate_sessions(
     """
     from ..agent.loop import DEFAULT_MODEL, run_agent
     from ..config import sakthai_home, sessions_dir
+    from ..memory.session_search import read_session_text, session_files
 
     s_dir = sessions_dir()
-    logs = sorted(s_dir.glob("*.json")) if s_dir.is_dir() else []
+    logs = session_files(s_dir) if s_dir.is_dir() else []
     if not logs:
         out.emit(
             {"sessions_processed": 0, "facts_learned": 0, "persona": ctx.obj, "status": "no_logs"},
@@ -574,7 +575,7 @@ def memory_consolidate_sessions(
     with _open_store(ctx.obj) as store:
         for f in pending:
             try:
-                data = json.loads(f.read_text(encoding="utf-8"))
+                data = json.loads(read_session_text(f))
             except (OSError, ValueError) as exc:
                 msg = f"Skipping unreadable session log {f.name}: {exc}"
                 if out.json:

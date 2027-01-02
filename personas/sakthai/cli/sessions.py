@@ -10,7 +10,7 @@ from typing import Any
 import click
 
 from ..config import sessions_dir
-from ..memory.session_search import search_sessions
+from ..memory.session_search import read_session_text, search_sessions, session_files
 from ._complete import complete_session
 from ._output import EXIT_ERROR, EXIT_USAGE, OutputContext, output_options
 
@@ -62,7 +62,7 @@ def sessions_list(limit: int, out: OutputContext) -> None:
     """List past agent sessions."""
     dir_path = sessions_dir()
     files = (
-        sorted(dir_path.glob("*.json"), key=lambda p: p.name, reverse=True)
+        sorted(session_files(dir_path), key=lambda p: p.name, reverse=True)
         if dir_path.exists()
         else []
     )
@@ -72,7 +72,7 @@ def sessions_list(limit: int, out: OutputContext) -> None:
         if len(items) >= limit:
             break
         try:
-            data = json.loads(f.read_text(encoding="utf-8"))
+            data = json.loads(read_session_text(f))
         except (json.JSONDecodeError, OSError):
             continue
         usage = data.get("usage") or {}
@@ -120,13 +120,15 @@ def sessions_show(session_id: str, out: OutputContext) -> None:
     target = dir_path / f"{session_id}.json"
     if target.parent != dir_path:
         raise click.BadParameter("must be a session ID, not a path.", param_hint="SESSION_ID")
+    if target.is_symlink():
+        raise click.BadParameter("is a symlink, not a session log.", param_hint="SESSION_ID")
     if not target.exists():
         if out.json:
             out.error(f"Session '{session_id}' not found.", code="NOT_FOUND", exit_code=EXIT_ERROR)
         raise click.ClickException(f"Session '{session_id}' not found.")
 
     try:
-        data = json.loads(target.read_text(encoding="utf-8"))
+        data = json.loads(read_session_text(target))
     except Exception as exc:
         raise click.ClickException(f"Failed to read session file: {exc}") from exc
 

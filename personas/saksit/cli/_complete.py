@@ -36,7 +36,8 @@ def complete_provider(_ctx: click.Context, _param: click.Parameter, incomplete: 
 def complete_session(_ctx: click.Context, _param: click.Parameter, incomplete: str) -> list[str]:
     """IDs of the newest saved sessions. Reads file names only, not the logs."""
     try:
-        files = os.listdir(sessions_dir())
+        with os.scandir(sessions_dir()) as entries:
+            files = [entry.name for entry in entries if not entry.is_symlink()]
     except OSError:
         return []
     ids = sorted((name[:-5] for name in files if name.endswith(".json")), reverse=True)
