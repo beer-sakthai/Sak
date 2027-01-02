@@ -666,7 +666,7 @@ def test_cycle_set_backward_allowed(runner: CliRunner) -> None:
 
 def test_cycle_set_invalid(runner: CliRunner) -> None:
     result = runner.invoke(main, ["cycle", "set", "bogus"])
-    assert result.exit_code != 0
+    assert result.exit_code == 2
     assert "Unknown stage" in result.output
 
 

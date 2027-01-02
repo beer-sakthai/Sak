@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 import click
+import yaml
 
 from ..config import LIBRARY_DIR, PERSONAS_DIR, SKILLS_DIR, sakking_skills_dir
 from ..sakking_skills import sync_sakking_skills
@@ -20,6 +22,9 @@ from ..skills import (
 )
 from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
 
+# A skill name becomes a directory name, so it must not hold a separator or start with a dot.
+_SKILL_SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
 
 @click.group()
 def skills() -> None:
@@ -33,6 +38,17 @@ def _roots(source: str) -> tuple[Path, ...]:
     if source == "library":
         return (LIBRARY_DIR,)
     return (SKILLS_DIR, LIBRARY_DIR)
+
+
+def _complete_listed_skill(
+    _ctx: click.Context, _param: click.Parameter, incomplete: str
+) -> list[str]:
+    """Complete the names ``skills show`` can find."""
+    try:
+        found = collect_skills(*_roots("all"))
+    except (OSError, ValueError):
+        return []
+    return [s.name for s in found if s.name.startswith(incomplete)]
 
 
 _SOURCE_OPTION = click.option(
@@ -88,7 +104,7 @@ def skills_list(category: str | None, source: str, out: OutputContext) -> None:
 
 
 @skills.command("show")
-@click.argument("name")
+@click.argument("name", shell_complete=_complete_listed_skill)
 @output_options
 def skills_show(name: str, out: OutputContext) -> None:
     """Show full metadata and body of skill NAME."""
@@ -237,6 +253,11 @@ def skills_create(
     skill passes ``skills validate --naming``.
     """
     slug = name.lower().replace("_", "-").replace(" ", "-")
+    if not _SKILL_SLUG_RE.fullmatch(slug):
+        raise click.BadParameter(
+            "use letters, digits, spaces, '-', '_' and '.', starting with a letter or digit.",
+            param_hint="NAME",
+        )
     if persona is not None:
         prefix = SHARED_SKILL_PREFIX if persona == "shared" else PERSONA_SKILL_PREFIXES[persona]
         prefix_lower = prefix.lower()
@@ -247,20 +268,20 @@ def skills_create(
     if skill_dir.exists():
         raise click.ClickException(f"skill directory '{skill_dir}' already exists")
     skill_dir.mkdir(parents=True, exist_ok=True)
+    front_matter = yaml.safe_dump(
+        {
+            "name": slug,
+            "category": category,
+            "description": description,
+            "version": "1.0.0",
+            "platforms": ["python", "shell"],
+            "metadata": {"sakthai": {"tags": ["custom"], "related_skills": []}},
+        },
+        sort_keys=False,
+        allow_unicode=True,
+    )
     template = f"""---
-name: {slug}
-category: {category}
-description: {description}
-version: 1.0.0
-platforms:
-  - python
-  - shell
-metadata:
-  sakthai:
-    tags:
-      - custom
-    related_skills: []
----
+{front_matter}---
 
 # {name}
 

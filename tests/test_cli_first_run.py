@@ -100,3 +100,29 @@ def test_non_interactive_bare_sak_never_runs_setup(
     assert result.exit_code == 0
     assert calls == []
     assert "Usage:" in result.output
+
+
+def test_first_run_never_mentions_the_deprecated_command(
+    runner: CliRunner, sakthai_home: Path, calls: list[str]
+) -> None:
+    result = runner.invoke(main, [], prog_name="sak")
+    assert "Welcome to Sak" in result.output
+    assert "sak doctor --fix" in result.output
+    assert "deprecated" not in result.output
+    assert "sak setup" not in result.output
+
+
+def test_declined_wizard_and_status_point_at_doctor_fix(
+    runner: CliRunner, sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(onboard, "_checker", lambda *_a: "no connection")
+    declined = runner.invoke(main, ["doctor", "--fix"], input="ollama\n\nn\nn\n", prog_name="sak")
+    assert "Run `sak doctor --fix` when ready." in declined.output
+    assert "sak setup" not in declined.output
+
+    import sakthai.cli.system as system
+
+    env = system.check_env()
+    monkeypatch.setattr(system, "check_env", lambda: {**env, "ready": False})
+    status = runner.invoke(main, ["status"], prog_name="sak")
+    assert "run `sak doctor --fix`" in status.output

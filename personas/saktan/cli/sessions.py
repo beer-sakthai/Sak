@@ -11,6 +11,7 @@ import click
 
 from ..config import sessions_dir
 from ..memory.session_search import search_sessions
+from ._complete import complete_session
 from ._output import EXIT_ERROR, EXIT_USAGE, OutputContext, output_options
 
 
@@ -111,12 +112,14 @@ def sessions_list(limit: int, out: OutputContext) -> None:
 
 
 @sessions.command("show")
-@click.argument("session_id")
+@click.argument("session_id", shell_complete=complete_session)
 @output_options
 def sessions_show(session_id: str, out: OutputContext) -> None:
     """Show detailed log of a session by its ID."""
     dir_path = sessions_dir()
     target = dir_path / f"{session_id}.json"
+    if target.parent != dir_path:
+        raise click.BadParameter("must be a session ID, not a path.", param_hint="SESSION_ID")
     if not target.exists():
         if out.json:
             out.error(f"Session '{session_id}' not found.", code="NOT_FOUND", exit_code=EXIT_ERROR)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import click
 
+from ._complete import complete_persona
 from ._output import OutputContext, passthrough_options
 
 
@@ -44,6 +45,7 @@ def serve_web(ctx: click.Context, host: str, port: int, out: OutputContext) -> N
 @click.option(
     "--default-persona",
     default="sakthai",
+    shell_complete=complete_persona,
     help="Default persona for unrouted chat requests.",
 )
 @passthrough_options

@@ -307,3 +307,11 @@ def test_run_in_sandbox_forwards_gemini_free_only_and_ollama_api_key(tmp_path: P
         cmd = mock_run.call_args_list[1][0][0]
         forwarded = [cmd[i + 1] for i, tok in enumerate(cmd[:-1]) if tok == "-e"]
         assert "OLLAMA_API_KEY" in forwarded
+
+
+def test_run_in_sandbox_rejects_a_task_too_long_for_one_argument() -> None:
+    """Piped input can exceed the 128 KiB Linux allows for a single argument."""
+    with pytest.raises(SandboxError, match="accepts up to 131071"):
+        run_in_sandbox(
+            "é" * 70_000, max_tokens=1, max_iterations=1, max_seconds=None, verbose=False
+        )

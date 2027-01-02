@@ -737,6 +737,17 @@ Review for the weekly tracker (issue #213). No milestones are open.
 - [ ] **Scorecard alerts (Beer)** — approve dismissing #3 and #4 as accepted risk; decide on #1 after the ruleset changes.
 - [x] 2026-12-24 **Withdrawn advisory** — removed the `GHSA-fc5q-39xc-vjpf` exceptions and the tests that require them.
 
+### 58. `sak` CLI Improvement Cycle (2027-01-02)
+
+One `sak cycle` pass over `personas/sakthai/cli/`.
+
+- [x] 2027-01-02 **Stage 1 DREAM: audit** — `--help`/`--version` already start in about 45 ms; `sak run --help`, and each completion of a `run`/`chat` option, take about 900 ms because `auth.py` imports the Anthropic SDK. Piped stdin is ignored. `sak skills create ../x` writes outside `skills/`. `sak --json <cmd>` is refused. `sak eval bench --suite v13` can't import its suite from an installed `sak`. Ctrl-C and aborted prompts exit 1, not 130. The contract documents an error `hint` that no command emits.
+- [x] 2027-01-02 **Stage 2 HOPE: core UX and structure** — piped stdin for `sak` and `sak run`, first-run text without the deprecated `setup`, a `_RUN_OPTIONS` drift test, and the `eval.py` renderers moved to their own module.
+- [x] 2027-01-02 **Stage 3 CARE: speed and completion** — defer heavy SDK imports, guard them with a test, and complete personas, providers, session IDs and skill names offline.
+- [x] 2027-01-02 **Stage 4 JOY: sync and gates** — `make sync-personas`, the full local CI gates, and a smoke test.
+- [x] 2027-01-02 **Stage 5 TRUST: contract and boundaries** — `--json` before or after the command, exit codes, error hints, redaction, `skills create` validation, and idempotency.
+- [x] 2027-01-02 **Stage 6 GROWTH: consolidate and open the PR** — left open for Beer.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

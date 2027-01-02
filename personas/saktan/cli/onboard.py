@@ -1,8 +1,9 @@
-"""``sak setup``: choose a provider, key and model, check them, and save them.
+"""The setup wizard: choose a provider, key and model, check them, and save them.
 
 Saves the provider and model to ``~/.sakthai/config.toml`` and any key or URL
 typed in to ``~/.sakthai/.env`` (owner-only); see :mod:`sakthai.user_config`.
-Bare ``sak`` runs this once on a machine that has never been set up.
+Bare ``sak`` runs this once on a machine that has never been set up;
+``sak doctor --fix`` runs it again. ``sak setup`` is its deprecated name.
 """
 
 from __future__ import annotations
@@ -252,7 +253,7 @@ def setup() -> None:
                 break
             _restore(previous)
             _restore_oauth_store(oauth_snapshot)
-            click.echo(f"Nothing saved. Run `{prog} setup` again when ready.")
+            click.echo(f"Nothing saved. Run `{prog} doctor --fix` when ready.")
             raise click.exceptions.Exit(1)
     except click.Abort:
         _restore(previous)
