@@ -76,8 +76,9 @@ def test_probe_redacts_emails_and_tokens(tmp_path: Path) -> None:
     # Assembled here so that secret scanners do not flag the file.
     secrets = ["person@example.com", "sk-" + "ant-" + "x" * 20, "ghp" + "_" + "y" * 36]
     secrets.append("github" + "_pat_" + "z" * 30)
+    secrets.append("oauth" + "_token_" + "w" * 30)
     stdout = _run_probe(tmp_path, "error: " + " ".join(secrets), 1)
-    assert "error: <email> <token> <token> <token>" in stdout
+    assert "error: <email> <token> <token> <token> <token>" in stdout
     for secret in secrets:
         assert secret not in stdout
 

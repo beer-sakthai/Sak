@@ -115,7 +115,7 @@ jobs:
           output="$("$cli" -p "Reply with the single word: ok" --max-turns 1 --permission-mode dontAsk --tools "" 2>&1)"
           status=$?
           echo "claude exit=$status"
-          redacted="$(printf '%s\n' "$output" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/(sk-|gh[pousr]_|github_pat_|oat)[A-Za-z0-9_-]{8,}/<token>/g')"
+          redacted="$(printf '%s\n' "$output" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/(sk-|gh[pousr]_|github_pat_|oauth_token_|oat)[A-Za-z0-9_-]{8,}/<token>/g')"
           filtered="$(printf '%s\n' "$redacted" | grep -iE 'error|invalid|authenticat|revoked|logged in|unauthor|401|403|429|limit|quota|credit|expire|usage|not found|forbidden|model' | head -12 || true)"
           # Output is text, not workflow commands: a `::` line in it must not run.
           resume="$(openssl rand -hex 16)"
