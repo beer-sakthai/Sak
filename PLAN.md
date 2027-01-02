@@ -754,6 +754,11 @@ Follow-up to the review of PR #314.
 
 - [x] 2027-01-02 **Refuse symlinked session logs** in every reader: `sessions list|show|search`, `memory consolidate-sessions`, the `search_sessions` tool, TAB completion, the web API and the dashboard's local reader.
 
+### 60. Version and README Accuracy (2027-01-02)
+
+- [x] 2027-01-02 **Report the released version** — `sak --version`, the MCP server, the gateway and the User-Agent said 2.0.0 while `pyproject.toml` and the latest release are 2.8.0. Add a test that keeps them equal.
+- [x] 2027-01-02 **Match the README's model section to Hugging Face** — current flagships, scores from the live leaderboard, dataset v2.0.5, per-size licences, and the aborted `3b-v7` run.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
