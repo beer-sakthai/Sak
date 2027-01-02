@@ -105,7 +105,7 @@ def _bench_prediction(result: Any) -> str:
     """Render an agent result as the prediction string the suite grades.
 
     The loop reports dispatched tool calls separately from the final text, so
-    the calls are re-serialised into the ``<tool_call>`` blocks the grader
+    the calls are re-serialized into the ``<tool_call>`` blocks the grader
     parses. The final text is kept so the "answer" and "refuse" routes read
     what the model actually said.
     """
