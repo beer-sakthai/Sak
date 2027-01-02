@@ -36,7 +36,7 @@ uv sync --all-extras     # creates .venv with `sakthai` + dev deps
 Verify:
 
 ```bash
-uv run sakthai --version   # → sakthai, version 2.0.0
+uv run sakthai --version   # → sakthai, version 2.8.0
 ```
 
 ## Run (agent path)

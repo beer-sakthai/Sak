@@ -6,7 +6,7 @@ This document outlines the security posture of the Sak project, including our au
 
 | Version | Supported | Notes |
 | :--- | :---: | :--- |
-| **2.x** (`main`, current `pyproject.toml` version `2.0.0`) | :white_check_mark: | Active release stream, receiving security and feature patches |
+| **2.x** (`main`, current `pyproject.toml` version `2.8.0`) | :white_check_mark: | Active release stream, receiving security and feature patches |
 | **1.x** | :x: | Legacy archived prototype (unsupported) |
 
 Only the `main` branch of this repository (v2.x) receives security updates.

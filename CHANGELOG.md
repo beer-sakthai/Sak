@@ -29,6 +29,8 @@ carried forward here.
 
 ### Fixed
 
+- **`sak --version` reports the released version.** It said 2.0.0 while the package
+  was 2.8.0, and so did the MCP server, the gateway and the HTTP User-Agent.
 - **Portfolio analysis CLI.** `scripts/portfolio/analyze_portfolio.py` could not
   run at all: `analyze_portfolio()` was called with an `output_csv` argument it
   never accepted (`TypeError`), and the body read an `output_csv` name that was
