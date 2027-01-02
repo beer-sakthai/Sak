@@ -28,12 +28,6 @@ from sakthai.agent_platform.harness_exporter import (
     export_v1_pipeline_step,
     generate_harness_uid,
 )
-from sakthai.agent_platform.jules_worker import (
-    build_apply_commands,
-    build_jules_task_command,
-    parse_git_repo_url,
-    validate_patch_targets,
-)
 from sakthai.agent_platform.safety import (
     DataLossGuardrail,
     SafetyCheckResult,
@@ -54,14 +48,10 @@ __all__ = [
     "SkillSummary",
     "UnifiedAgentConfig",
     "UnifiedAgentRuntime",
-    "build_apply_commands",
-    "build_jules_task_command",
     "detect_dependency_manager",
     "export_harness_agent_spec",
     "export_v1_pipeline_step",
     "generate_harness_uid",
-    "parse_git_repo_url",
     "resolve_model_preset",
-    "validate_patch_targets",
     "wrap_with_isolated_runner",
 ]

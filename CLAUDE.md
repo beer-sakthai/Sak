@@ -388,8 +388,8 @@ below are relative to `personas/sakthai/`.
 - **`cycle/`**: the Dream → Hope → Care → Joy → Trust → Growth state machine.
 - **`gateway/`**: the Runtime Gateway behind `sakthai gateway`. It serves
   OpenAI-compatible and REST APIs, and the HTTP MCP endpoint.
-- **`agent_platform/`**: agent-platform integrations (Antigravity agent, Jules
-  worker, harness export).
+- **`agent_platform/`**: agent-platform integrations (Antigravity agent,
+  harness export).
 - **`ci/`**: workflow analytics and health scoring (`ci/audit.py`), behind
   `sakthai ci`.
 - **`web/`**:
