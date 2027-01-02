@@ -151,5 +151,5 @@ agent folders. The repo's autouse `_isolate_home` fixture already redirects
 4. [ ] Phase 1.3: rubric gate, then the trigger eval baseline and after-refactor run.
 5. [ ] Phase 1.4–1.5: vendor curation lists, then `export_agent_skills.py`.
 6. [ ] Phase 2: `agents/mcp/catalog.yaml`, gateway profiles, then `export_agent_mcp.py`.
-7. [ ] Phase 3: `agents/instructions/`, then `gen_agent_instructions.py`; fix `.Jules`/`.jules`; add `make agents-check` to CI.
+7. [ ] Phase 3: `agents/instructions/`, then `gen_agent_instructions.py`; ~~fix `.Jules`/`.jules`~~ (both removed 2027-01-02); add `make agents-check` to CI.
 8. [ ] Phase 4: weekly drift and eval report.

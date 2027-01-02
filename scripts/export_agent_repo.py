@@ -72,9 +72,7 @@ COPY_FILES = (
 )
 
 COPY_DIRS = (
-    ".Jules",
     ".github",
-    ".jules",
     "assets",
     "dashboard",
     "data",
