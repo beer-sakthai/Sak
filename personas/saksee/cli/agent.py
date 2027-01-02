@@ -266,6 +266,8 @@ def _run_optimizer(
         _run_failed(out, exc)
 
     if out.json:
+        # Each round resolves these the same way; optimize_solution does not return them.
+        used = preflight(model=model, provider=provider, tools=())
         # Every round is its own model call, so there is no single session or usage.
         out.emit(
             redacted(
@@ -273,8 +275,8 @@ def _run_optimizer(
                     "dry_run": False,
                     "answer": result.final_response,
                     "persona": persona,
-                    "provider": provider,
-                    "model": model,
+                    "provider": used["provider"],
+                    "model": used["model"],
                     "session_id": None,
                     "stop_reason": result.status,
                     "iterations": result.iterations,

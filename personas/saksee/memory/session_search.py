@@ -69,7 +69,8 @@ def session_log_path(directory: Path, session_id: str) -> Path:
     cannot leave DIRECTORY, or when it names a symlink.
     """
     target = directory / f"{session_id}.json"
-    if "\\" in session_id or target.parent != directory:
+    # `./x` has the same parent as `x`, so the separators are checked as well.
+    if "/" in session_id or "\\" in session_id or target.parent != directory:
         raise ValueError("must be a session ID, not a path.")
     if target.is_symlink():
         raise ValueError("is a symlink, not a session log.")

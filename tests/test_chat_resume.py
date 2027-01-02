@@ -24,6 +24,7 @@ from sakthai.agent.session_resume import (
     newest_session,
     restore_messages,
 )
+from sakthai.agent.tools import Tool
 from sakthai.agent.tui import SakThaiApp
 from sakthai.cli import main
 from sakthai.config import sessions_dir
@@ -123,7 +124,8 @@ def test_continue_with_no_sessions(
 
 
 @pytest.mark.parametrize(
-    "session_id", ["../escape", "a/../../escape", "/etc/passwd", "sub/100_a", "..\\escape"]
+    "session_id",
+    ["../escape", "a/../../escape", "/etc/passwd", "sub/100_a", "./100_a", "..\\escape"],
 )
 def test_resume_refuses_a_path(logs: Path, launched: dict[str, Any], session_id: str) -> None:
     _log(logs.parent, "escape", "outside")
@@ -328,6 +330,38 @@ def test_a_resumed_chat_saves_the_whole_conversation_and_keeps_the_old_log(
     for text in ("first question", "reply to first question", "second question", "turn 1"):
         assert text in said
     assert "first question" in json.dumps(model.sent[0])
+
+
+def test_tool_calls_and_results_survive_the_log(logs: Path) -> None:
+    """A real run's log, read back, still pairs each tool result with its call."""
+    replies = [
+        ("tool_use", SimpleNamespace(type="tool_use", id="t1", name="echo", input={})),
+        ("end_turn", SimpleNamespace(type="text", text="done")),
+    ]
+    script = iter(replies)
+
+    def _create(**_kwargs: Any) -> Any:
+        stop_reason, block = next(script)
+        return SimpleNamespace(stop_reason=stop_reason, content=[block], usage=None)
+
+    tool = Tool(
+        name="echo",
+        description="",
+        input_schema={"type": "object"},
+        handler=lambda _args, _store: "the output",
+    )
+    store = MemoryStore(":memory:")
+    try:
+        client = SimpleNamespace(messages=SimpleNamespace(create=_create))
+        result = run_agent("go", client=client, provider="anthropic", tools=(tool,), store=store)
+    finally:
+        store.close()
+    assert result.session_id is not None
+    _, call, output, reply = load_session(logs, result.session_id).messages
+    assert call["content"] == [{"type": "tool_use", "id": "t1", "name": "echo", "input": {}}]
+    assert output["content"][0]["tool_use_id"] == "t1"
+    assert "the output" in output["content"][0]["content"]
+    assert reply["content"][0]["text"] == "done"
 
 
 def test_repl_shows_the_last_exchange(sakthai_home: Path) -> None:

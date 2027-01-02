@@ -269,7 +269,17 @@ def test_optimize_json_and_quiet(optimizer: MagicMock) -> None:
     data = _envelope(_sak("run", "--json", "--optimize", "x"))["data"]
     assert (data["answer"], data["stop_reason"], data["session_id"]) == ("final", "PASS", None)
     assert data["optimizer"]["history"][0]["response"] == "draft"
+    assert (data["provider"], data["model"]) == ("anthropic", "test-model")
     assert _sak("run", "-q", "--optimize", "x").stdout == "final\n"
+
+
+def test_optimize_reports_a_provider_the_model_name_does_not_tell(
+    optimizer: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("SAKTHAI_PROVIDER")
+    result = _sak("run", "--json", "--optimize", "--model", "mystery-model", "x")
+    assert optimizer.call_args.kwargs["provider"] is None
+    assert isinstance(_envelope(result)["data"]["provider"], str)
 
 
 @pytest.mark.parametrize(
