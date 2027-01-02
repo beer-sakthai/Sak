@@ -74,7 +74,7 @@
 >
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
 >
-> **Licences**: the 4B, 1.5B and 0.5B models in the table are Apache-2.0. **The 3B models are non-commercial** (Qwen Research License).
+> **Licenses**: the 4B, 1.5B and 0.5B models in the table are Apache-2.0. **The 3B models are non-commercial** (Qwen Research License).
 
 ### 🏆 Results (checked against Hugging Face on 2027-01-02)
 
