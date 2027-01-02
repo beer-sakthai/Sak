@@ -109,3 +109,10 @@ class TestDocsClaimsConsistency(unittest.TestCase):
             package,
             f"`sak --version` must report the package version {version} from pyproject.toml",
         )
+
+        security = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertIn(
+            f"current `pyproject.toml` version `{version}`",
+            security,
+            f"SECURITY.md must state the package version {version} from pyproject.toml",
+        )
