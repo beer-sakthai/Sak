@@ -122,6 +122,10 @@ class AgentResult:
         default_factory=lambda: {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
     )
     messages: list[dict[str, Any]] = field(default_factory=list)
+    # What the run resolved to, and the ID of its log (None when it was not saved).
+    provider: str = ""
+    model: str = ""
+    session_id: str | None = None
 
 
 # -- prompt + tool execution --------------------------------------------
@@ -905,8 +909,12 @@ def run_agent(
                     tool_calls=tool_calls,
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
+                    provider=provider,
+                    model=model,
                 )
-                _save_session_log(task, model, messages, result, persona, session_owner_db())
+                result.session_id = _save_session_log(
+                    task, model, messages, result, persona, session_owner_db()
+                )
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -923,8 +931,12 @@ def run_agent(
                     tool_calls=tool_calls,
                     usage=usage_tracker.to_dict(),
                     messages=[*messages, {"role": "assistant", "content": response.content}],
+                    provider=provider,
+                    model=model,
                 )
-                _save_session_log(task, model, messages, result, persona, session_owner_db())
+                result.session_id = _save_session_log(
+                    task, model, messages, result, persona, session_owner_db()
+                )
                 _record_run_eval(iteration, stop_reason, had_error=False)
                 return result
 
@@ -1098,7 +1110,8 @@ def _save_session_log(
     result: AgentResult,
     persona: str | None = None,
     memory_db: Path | None = None,
-) -> None:
+) -> str | None:
+    """Write the run to a new log file and return its session ID, or ``None`` on failure."""
     try:
         base = sessions_dir().resolve()
         # Restrict permissions on the sessions directory: rwx------ (0700)
@@ -1135,5 +1148,7 @@ def _save_session_log(
         fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(redacted_log)
+        return target.stem
     except Exception as exc:  # noqa: BLE001 — logging is best-effort
         logger.warning("Failed to save session log: %s", exc)
+        return None

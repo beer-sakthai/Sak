@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import click
 import pytest
@@ -134,6 +135,18 @@ def test_root_flags_load_no_third_party_library_but_click(flag: str) -> None:
 def test_command_help_loads_no_model_sdk(command: str) -> None:
     """Completing an option costs the same imports as ``--help``, on every TAB."""
     assert _loaded_after([command, "--help"], _HEAVY) == []
+
+
+def test_completing_a_session_to_resume_loads_no_model_sdk(
+    sakthai_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = sakthai_home / "sessions"
+    folder.mkdir()
+    (folder / "100_a.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("_SAK_COMPLETE", "bash_complete")
+    monkeypatch.setenv("COMP_WORDS", "sak chat --resume ")
+    monkeypatch.setenv("COMP_CWORD", "3")
+    assert _loaded_after([], _HEAVY) == []
 
 
 @pytest.mark.parametrize("module", ["sakthai", "sakthai.cli"])

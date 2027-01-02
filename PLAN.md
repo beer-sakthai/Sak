@@ -759,6 +759,17 @@ Follow-up to the review of PR #314.
 - [x] 2027-01-02 **Report the released version** — `sak --version`, the MCP server, the gateway and the User-Agent said 2.0.0 while `pyproject.toml` and the latest release are 2.8.0. Add a test that keeps them equal.
 - [x] 2027-01-02 **Match the README's model section to Hugging Face** — current flagships, scores from the live leaderboard, dataset v2.0.5, per-size licenses, and the aborted `3b-v7` run.
 
+### 61. `sak` CLI Cycle #2: `run --json` and `chat --resume` (2027-01-02)
+
+Two tracks only. `gateway.py` and `memory.py` are out of scope.
+
+- [x] 2027-01-02 **Stage 1 DREAM: contracts** — `sak run --json` returns `answer`, `persona`, `provider`, `model`, `session_id`, `stop_reason`, `iterations`, `tool_calls`, `usage` and `dry_run`, redacted; a failed `--dry-run --json` exits 3 with its report; `--stream` and `--sandbox` refuse `--json` (exit 2); `--verbose` stays on stderr. `chat --resume ID` and `-c` load a log through the symlink-safe reader, follow the log's persona unless `--persona` is given, and never rewrite the old log: each turn saves a new one holding the whole conversation.
+- [x] 2027-01-02 **Stage 2 HOPE: implement** — Track 1 (`run`, output flags in implicit runs, `mcp ping|tools|registry sync`) and Track 2 (REPL, TUI, TAB completion), with tests.
+- [x] 2027-01-02 **Stage 3 CARE: speed, JSON purity and branch coverage.**
+- [x] 2027-01-02 **Stage 4 JOY: sync, full gate and smoke test.**
+- [x] 2027-01-02 **Stage 5 TRUST: symlink, traversal and idempotency checks.**
+- [x] 2027-01-02 **Stage 6 GROWTH: consolidate and open the PR** — left open for Beer.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

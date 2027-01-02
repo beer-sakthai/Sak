@@ -33,6 +33,7 @@ from .. import __version__, config
 from ..memory.store import MemoryStore
 from .loop import AgentError, run_agent
 from .providers import opencode_session
+from .session_resume import ResumedSession
 from .theme import (
     GLYPH_CANCEL,
     GLYPH_ERROR,
@@ -170,6 +171,7 @@ def run_chat(
     read_input: Callable[[], str | None],
     on_persona_change: Callable[[str], None] | None = None,
     confirm_tool: Callable[[str, dict[str, Any]], bool] | None = None,
+    resumed: ResumedSession | None = None,
 ) -> None:
     """Run an interactive multi-turn chat session (inline REPL).
 
@@ -179,8 +181,10 @@ def run_chat(
       /skills, /memory, /learn, /doctor, /clear, /reset, /goal, /exit).
     - Direct shell command execution with !<command>.
     - Graceful cancellation with Ctrl+C and clean termination with Ctrl+D / /exit.
+
+    ``resumed`` starts the session with an earlier conversation already in it.
     """
-    prior_messages: list[dict[str, Any]] = []
+    prior_messages: list[dict[str, Any]] = list(resumed.messages) if resumed else []
     chat_session_id = str(uuid.uuid4())  # one OpenCode session per REPL
     tool_renderer = make_tool_renderer(console)
     goal: str | None = None
@@ -201,6 +205,9 @@ def run_chat(
             goal=goal,
         )
     )
+    if resumed is not None:
+        for renderable in resumed_renderables(resumed):
+            console.print(renderable)
 
     try:
         while True:
@@ -508,6 +515,31 @@ def reply_panel(
         subtitle_align="right",
         border_style=color,
     )
+
+
+def _last_text(messages: list[dict[str, Any]], role: str) -> str:
+    """The newest text ROLE wrote in MESSAGES, skipping tool calls and their results."""
+    for message in reversed(messages):
+        if message["role"] != role:
+            continue
+        content = message["content"]
+        if isinstance(content, str):
+            return content
+        texts = [block["text"] for block in content if block["type"] == "text"]
+        if texts:
+            return "\n".join(texts)
+    return ""
+
+
+def resumed_renderables(session: ResumedSession) -> list[RenderableType]:
+    """What a resumed chat shows first: which session it is and its last exchange."""
+    count = len(session.messages)
+    asked = _truncate(_last_text(session.messages, "user"), 500)
+    return [
+        Text(f"Resumed session {session.session_id} ({count} messages)", style="dim"),
+        Text(f"{USER_AVATAR} {asked}"),
+        Markdown(_last_text(session.messages, "assistant")),
+    ]
 
 
 def error_text(exc: Exception) -> Text:

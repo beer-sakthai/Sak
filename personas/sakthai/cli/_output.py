@@ -42,20 +42,21 @@ EXIT_INTERRUPTED = 130
 
 # What to do about an error, by error code. Sent as ``error.hint``.
 _HINTS: dict[str, str] = {
+    "AGENT_ERROR": "Check the provider, key and model with `sak run --dry-run`.",
     "AUTH_ERROR": "Sign in with `sak auth login`, then check with `sak auth status`.",
     "GATEWAY_UNREACHABLE": "Start the gateway with `sak gateway serve`, or pass its --url.",
     "NOT_READY": "Run `sak doctor --fix` to choose a provider, key and model.",
 }
 
 
-def _redacted(value: Any) -> Any:
+def redacted(value: Any) -> Any:
     """Return VALUE with secrets removed from every string inside it."""
     if isinstance(value, str):
         return redact_secrets(value)
     if isinstance(value, dict):
-        return {key: _redacted(item) for key, item in value.items()}
+        return {key: redacted(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_redacted(item) for item in value]
+        return [redacted(item) for item in value]
     return value
 
 
@@ -176,7 +177,7 @@ class OutputContext:
         removed from MESSAGE and DETAILS first.
         """
         message = redact_secrets(message)
-        details = _redacted(details)
+        details = redacted(details)
         hint = _HINTS.get(code)
         if self.json:
             if self.legacy_json:
@@ -406,4 +407,5 @@ __all__ = [
     "OutputContext",
     "output_options",
     "passthrough_options",
+    "redacted",
 ]

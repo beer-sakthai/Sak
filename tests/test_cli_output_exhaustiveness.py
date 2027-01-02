@@ -37,7 +37,9 @@ def test_every_json_command_uses_output_options_contract() -> None:
             if not {"-q", "--no-color", "--legacy-json"}.issubset(opts):
                 offenders.append(full_name)
     assert offenders == [], f"Commands with raw --json bypassing @output_options: {offenders}"
-    assert len(json_cmds) >= 80
+    assert len(json_cmds) >= 84
+    assert {"sak run", "sak mcp ping", "sak mcp tools", "sak mcp registry sync"} <= set(json_cmds)
+    assert "sak mcp serve" not in json_cmds  # its stdout is the JSON-RPC stream
 
 
 def test_passthrough_and_server_commands_support_quiet_and_no_color() -> None:

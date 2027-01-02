@@ -242,6 +242,11 @@ _RUN_OPTIONS: frozenset[str] = frozenset(
         "--persona",
         "--optimize",
         "--criteria",
+        "--json",
+        "-q",
+        "--quiet",
+        "--no-color",
+        "--legacy-json",
     }
 )
 
@@ -286,7 +291,9 @@ def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterabl
     word = args[0]
     if word.startswith("-") or any(ch.isspace() for ch in word) or word.endswith("?"):
         return  # options for `run`, a quoted prompt, or an explicit question
-    lone = len(args) == 1 or args[1].startswith("-")
+    # `sak --json read the docs` arrives as `read --json the docs`.
+    rest = [arg for arg in args[1:] if arg not in _OUTPUT_FLAGS]
+    lone = not rest or rest[0].startswith("-")
     # Before more words, only a near-miss counts: "read the docs" is a task, not "lead".
     near = difflib.get_close_matches(word, names, n=1, cutoff=0.6 if lone else 0.8)
     if near:
