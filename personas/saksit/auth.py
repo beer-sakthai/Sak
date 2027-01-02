@@ -25,12 +25,13 @@ import os
 import time
 from datetime import UTC
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-import anthropic
-
 from .config import register_secret
+
+if TYPE_CHECKING:
+    import anthropic
 
 PROVIDER_ALIASES: dict[str, str] = {
     "claude": "anthropic",
@@ -412,17 +413,20 @@ def resolve_anthropic_client(**kwargs: Any) -> anthropic.Anthropic:
 
     Raises :class:`AuthError` when nothing usable is found.
     """
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return anthropic.Anthropic(**kwargs)
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        token = os.environ.get("ANTHROPIC_AUTH_TOKEN") or load_claude_cli_token()
+        if not token:
+            raise AuthError(
+                "No Anthropic credentials found. Set ANTHROPIC_API_KEY, sign in with "
+                "Claude Code (`claude login`), or set ANTHROPIC_AUTH_TOKEN."
+            )
+        kwargs["auth_token"] = token
 
-    token = os.environ.get("ANTHROPIC_AUTH_TOKEN") or load_claude_cli_token()
-    if token:
-        return anthropic.Anthropic(auth_token=token, **kwargs)
+    # Imported here because the SDK takes over half a second to load, and most
+    # commands import this module without calling a model.
+    import anthropic
 
-    raise AuthError(
-        "No Anthropic credentials found. Set ANTHROPIC_API_KEY, sign in with "
-        "Claude Code (`claude login`), or set ANTHROPIC_AUTH_TOKEN."
-    )
+    return anthropic.Anthropic(**kwargs)
 
 
 def anthropic_credential_source() -> str | None:

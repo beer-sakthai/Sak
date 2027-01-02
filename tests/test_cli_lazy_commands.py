@@ -88,3 +88,67 @@ def test_cli_prog_name_resolves_sak_and_sakthai() -> None:
         assert cli_prog_name() == "sakthai"
     with click.Context(main, info_name="python -m sakthai") as ctx:
         assert cli_prog_name(ctx) == "sak"
+
+
+def test_run_options_match_the_real_run_command() -> None:
+    """`_RUN_OPTIONS` is a hand-written copy, so that `sak -p x "task"` needs no import."""
+    from sakthai.cli import _RUN_OPTIONS
+    from sakthai.cli.agent import run
+
+    actual = {
+        name
+        for param in run.params
+        if isinstance(param, click.Option)
+        for name in (*param.opts, *param.secondary_opts)
+    }
+    assert actual == _RUN_OPTIONS
+
+
+# Loading any of these costs 30 to 600 ms, which is the whole start-up budget.
+_HEAVY = ("anthropic", "google.genai", "httpx", "mcp", "pydantic", "textual")
+
+
+def _loaded_after(argv: list[str], candidates: tuple[str, ...]) -> list[str]:
+    """Run ``sak ARGV`` in a fresh interpreter and report which CANDIDATES it imported."""
+    probe = (
+        "import json, sys\n"
+        "from sakthai.cli import main\n"
+        "try:\n"
+        f"    main({argv!r}, prog_name='sak')\n"
+        "except SystemExit:\n"
+        "    pass\n"
+        f"print(json.dumps([m for m in {candidates!r} if m in sys.modules]))\n"
+    )
+    result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    loaded: list[str] = json.loads(result.stdout.strip().splitlines()[-1])
+    return loaded
+
+
+@pytest.mark.parametrize("flag", ["--help", "--version"])
+def test_root_flags_load_no_third_party_library_but_click(flag: str) -> None:
+    assert _loaded_after([flag], (*_HEAVY, "rich", "yaml")) == []
+
+
+@pytest.mark.parametrize("command", ["run", "chat", "mcp", "memory", "sessions"])
+def test_command_help_loads_no_model_sdk(command: str) -> None:
+    """Completing an option costs the same imports as ``--help``, on every TAB."""
+    assert _loaded_after([command, "--help"], _HEAVY) == []
+
+
+@pytest.mark.parametrize("module", ["sakthai", "sakthai.cli"])
+def test_python_dash_m_entry_points(module: str) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", module, "--version"], capture_output=True, text=True, check=True
+    )
+    assert result.stdout.startswith("sak, version ")
+
+
+def test_cli_package_runs_as_a_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    import runpy
+
+    monkeypatch.setattr(sys, "argv", ["sak", "--version"])
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_module("sakthai.cli", run_name="__main__")
+    assert stopped.value.code == 0
+    runpy.run_module("sakthai.cli.__main__", run_name="imported")  # importing it runs nothing

@@ -237,7 +237,7 @@ def _serialize_config(
     defaults: Mapping[str, str],
     personas: Mapping[str, Mapping[str, str]],
 ) -> str:
-    lines = ["# Written by `sak setup` / `sak config`. Keys live in .env next to this file."]
+    lines = ["# Written by `sak doctor --fix` / `sak config`. Keys live in .env next to this file."]
     wrote_section = False
     if defaults:
         lines.append("[defaults]")

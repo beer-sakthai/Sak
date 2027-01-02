@@ -277,7 +277,7 @@ def status(out: OutputContext | None = None, **_kwargs: Any) -> None:
     else:
         click.echo(
             click.style(
-                f"  ✗ Not ready — run `{prog} setup` for a guided fix.", fg="red", bold=True
+                f"  ✗ Not ready — run `{prog} doctor --fix` for a guided fix.", fg="red", bold=True
             )
         )
     click.echo()

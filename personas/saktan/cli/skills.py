@@ -35,6 +35,13 @@ def _roots(source: str) -> tuple[Path, ...]:
     return (SKILLS_DIR, LIBRARY_DIR)
 
 
+def _complete_listed_skill(
+    _ctx: click.Context, _param: click.Parameter, incomplete: str
+) -> list[str]:
+    """Complete the names ``skills show`` can find."""
+    return [s.name for s in collect_skills(*_roots("all")) if s.name.startswith(incomplete)]
+
+
 _SOURCE_OPTION = click.option(
     "--source",
     type=click.Choice(["all", "skills", "library"]),
@@ -88,7 +95,7 @@ def skills_list(category: str | None, source: str, out: OutputContext) -> None:
 
 
 @skills.command("show")
-@click.argument("name")
+@click.argument("name", shell_complete=_complete_listed_skill)
 @output_options
 def skills_show(name: str, out: OutputContext) -> None:
     """Show full metadata and body of skill NAME."""

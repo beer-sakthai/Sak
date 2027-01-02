@@ -18,6 +18,7 @@ from ..oauth import (
     refresh_oauth_token,
     remove_oauth_credential,
 )
+from ._complete import complete_provider
 from ._output import EXIT_ERROR, EXIT_OK, EXIT_USAGE, OutputContext, output_options
 
 _MENU_PROVIDERS: tuple[str, ...] = (
@@ -261,7 +262,7 @@ def auth_list(out: OutputContext) -> None:
 
 
 @auth_cmd.command("login")
-@click.argument("provider", required=False, default=None)
+@click.argument("provider", required=False, default=None, shell_complete=complete_provider)
 @click.option(
     "--method",
     type=click.Choice(["auto", "cli", "import", "pkce", "device", "token"]),
@@ -299,7 +300,7 @@ def auth_login(
 
 
 @auth_cmd.command("logout")
-@click.argument("provider", required=False, default=None)
+@click.argument("provider", required=False, default=None, shell_complete=complete_provider)
 @click.option("--all", "clear_all", is_flag=True, help="Remove all saved OAuth credentials.")
 @output_options
 def auth_logout(out: OutputContext, provider: str | None, clear_all: bool) -> None:
@@ -308,7 +309,7 @@ def auth_logout(out: OutputContext, provider: str | None, clear_all: bool) -> No
 
 
 @auth_cmd.command("refresh")
-@click.argument("provider")
+@click.argument("provider", shell_complete=complete_provider)
 @click.option("--token-url", required=True, help="OAuth2 token endpoint URL.")
 @click.option("--client-id", default=None, help="Optional OAuth2 client_id.")
 @output_options
@@ -336,7 +337,7 @@ def auth_refresh(
 
 
 @click.command("login")
-@click.argument("provider", required=False, default=None)
+@click.argument("provider", required=False, default=None, shell_complete=complete_provider)
 @click.option(
     "--method",
     type=click.Choice(["auto", "cli", "import", "pkce", "device", "token"]),
@@ -374,7 +375,7 @@ def login_cmd(
 
 
 @click.command("logout")
-@click.argument("provider", required=False, default=None)
+@click.argument("provider", required=False, default=None, shell_complete=complete_provider)
 @click.option("--all", "clear_all", is_flag=True, help="Remove all saved OAuth credentials.")
 @output_options
 def logout_cmd(out: OutputContext, provider: str | None, clear_all: bool) -> None:

@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-import anthropic
-
 from .base import AgentError, logger, with_retry
 
 
@@ -26,6 +24,7 @@ def call_anthropic(
     the assembled final message is returned, identical in shape to the
     non-streaming ``messages.create`` response.
     """
+    import anthropic
 
     def _create() -> Any:
         return client.messages.create(

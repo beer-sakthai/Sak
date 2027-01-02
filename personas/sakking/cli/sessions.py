@@ -11,6 +11,7 @@ import click
 
 from ..config import sessions_dir
 from ..memory.session_search import search_sessions
+from ._complete import complete_session
 from ._output import EXIT_ERROR, EXIT_USAGE, OutputContext, output_options
 
 
@@ -111,7 +112,7 @@ def sessions_list(limit: int, out: OutputContext) -> None:
 
 
 @sessions.command("show")
-@click.argument("session_id")
+@click.argument("session_id", shell_complete=complete_session)
 @output_options
 def sessions_show(session_id: str, out: OutputContext) -> None:
     """Show detailed log of a session by its ID."""

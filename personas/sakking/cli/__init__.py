@@ -7,9 +7,12 @@ import importlib
 import os
 import sys
 from collections.abc import Iterable, Iterator, MutableMapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import click
+
+if TYPE_CHECKING:
+    from click.shell_completion import CompletionItem
 
 # On Windows the default console encoding is often cp1252, which cannot
 # represent the box-drawing and check-mark characters used by this CLI.
@@ -263,7 +266,13 @@ def _is_option_first_run(args: list[str]) -> bool:
         return len(args) > 1
     flag = head.split("=", 1)[0]
     is_known = flag in _RUN_OPTIONS or (head.startswith("-p") and len(head) > 2)
-    return is_known and _has_run_prompt(args[1:])
+    if not is_known:
+        return False
+    if _has_run_prompt(args[1:]):
+        return True
+    from ._stdin import stdin_is_piped
+
+    return stdin_is_piped()
 
 
 def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterable[str]) -> None:
@@ -305,6 +314,7 @@ class SakThaiGroup(click.Group):
       automatically dispatches them to `run` (unless `SAK_NO_IMPLICIT_RUN` is set).
       A lone unknown word, lone unknown flag, or near-miss of a command name is a
       usage error with a suggestion instead.
+    - Text piped to stdin is added to the task, or is the task when none is typed.
     - `sak --help` or `sak --version` display standard CLI info (with `sakthai` alias).
     - All existing subcommands (`status`, `doctor`, `mcp`, `gateway`, etc.) dispatch normally.
     """
@@ -403,9 +413,22 @@ class SakThaiGroup(click.Group):
                 if _is_option_first_run(args):
                     args = ["run", *args]
             else:
-                _reject_mistyped_command(ctx, args, self.commands)
+                # Completing a line must not fail on a word it does not know.
+                if not ctx.resilient_parsing:
+                    _reject_mistyped_command(ctx, args, self.commands)
                 args = ["run", *args]
         return super().parse_args(ctx, args)
+
+    def shell_complete(self, ctx: click.Context, incomplete: str) -> list[CompletionItem]:
+        """Complete command names from the table; click's version imports every module."""
+        from click.shell_completion import CompletionItem
+
+        names = [
+            CompletionItem(name, help=self.commands.short_help(name, 80))
+            for name in self.list_commands(ctx)
+            if name.startswith(incomplete) and not self.commands.is_hidden(name)
+        ]
+        return names + click.Command.shell_complete(self, ctx, incomplete)
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         visible = [name for name in self.list_commands(ctx) if not self.commands.is_hidden(name)]
@@ -458,8 +481,17 @@ def main(ctx: click.Context) -> None:
     elif ctx.invoked_subcommand is None:
         if _is_interactive():
             if not user_config.is_configured():
+                click.echo(
+                    "Welcome to Sak. First, choose a model provider "
+                    f"(change it later with `{cli_prog_name(ctx)} doctor --fix`)."
+                )
                 ctx.invoke(main.commands["setup"])
             ctx.invoke(main.commands["chat"])
+            return
+        from ._stdin import read_piped_input
+
+        if not _implicit_run_disabled() and read_piped_input(ctx) is not None:
+            ctx.invoke(main.commands["run"])  # picks the same input up from the context
         else:
             click.echo(ctx.get_help())
 
