@@ -26,6 +26,16 @@ def complete_persona(_ctx: click.Context, _param: click.Parameter, incomplete: s
     return _matching(PERSONA_NAMES, incomplete)
 
 
+def complete_persona_list(
+    _ctx: click.Context, _param: click.Parameter, incomplete: str
+) -> list[str]:
+    """Comma-separated persona names: completes the last one, leaving out those already typed."""
+    typed, comma, last = incomplete.rpartition(",")
+    used = {name.strip() for name in typed.split(",")}
+    left = [name for name in PERSONA_NAMES if name not in used]
+    return [f"{typed}{comma}{name}" for name in _matching(left, last)]
+
+
 def complete_provider(_ctx: click.Context, _param: click.Parameter, incomplete: str) -> list[str]:
     """Names of the providers ``sak login`` supports."""
     from ..oauth import OAUTH_PROVIDERS
@@ -55,4 +65,10 @@ def complete_skill(ctx: click.Context, _param: click.Parameter, incomplete: str)
     return _matching((skill.name for skill in found), incomplete)
 
 
-__all__ = ["complete_persona", "complete_provider", "complete_session", "complete_skill"]
+__all__ = [
+    "complete_persona",
+    "complete_persona_list",
+    "complete_provider",
+    "complete_session",
+    "complete_skill",
+]

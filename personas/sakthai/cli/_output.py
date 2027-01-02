@@ -44,6 +44,7 @@ EXIT_INTERRUPTED = 130
 _HINTS: dict[str, str] = {
     "AUTH_ERROR": "Sign in with `sak auth login`, then check with `sak auth status`.",
     "GATEWAY_UNREACHABLE": "Start the gateway with `sak gateway serve`, or pass its --url.",
+    "GATEWAY_ERROR": "Check --token and --model, and the output of `sak gateway serve`.",
     "NOT_READY": "Run `sak doctor --fix` to choose a provider, key and model.",
 }
 
