@@ -747,6 +747,12 @@ One `sak cycle` pass over `personas/sakthai/cli/`.
 - [x] 2027-01-02 **Stage 5 TRUST: contract and boundaries** — `--json` before or after the command, exit codes, error hints, redaction, `skills create` validation, and idempotency.
 - [x] 2027-01-02 **Stage 6 GROWTH: consolidate and open the PR** — left open for Beer.
 
+### 59. Session Log Symlinks (2027-01-02)
+
+Follow-up to the review of PR #314.
+
+- [x] 2027-01-02 **Refuse symlinked session logs** in every reader: `sessions list|show|search`, `memory consolidate-sessions`, the `search_sessions` tool and TAB completion.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |

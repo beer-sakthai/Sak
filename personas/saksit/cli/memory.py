@@ -534,9 +534,10 @@ def memory_consolidate_sessions(
     """
     from ..agent.loop import DEFAULT_MODEL, run_agent
     from ..config import sakthai_home, sessions_dir
+    from ..memory.session_search import session_files
 
     s_dir = sessions_dir()
-    logs = sorted(s_dir.glob("*.json")) if s_dir.is_dir() else []
+    logs = session_files(s_dir) if s_dir.is_dir() else []
     if not logs:
         out.emit(
             {"sessions_processed": 0, "facts_learned": 0, "persona": ctx.obj, "status": "no_logs"},

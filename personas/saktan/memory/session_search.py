@@ -51,6 +51,16 @@ def _snippet(haystack: str, term: str) -> str:
     return (prefix + haystack[start:end].replace("\n", " ") + suffix).strip()
 
 
+def session_files(directory: Path) -> list[Path]:
+    """Return the session logs in DIRECTORY, oldest name first.
+
+    The agent writes plain files. A symlink could point anywhere the user can
+    read, and its content would reach a model through ``search_sessions`` or
+    ``memory consolidate-sessions``, so links are left out.
+    """
+    return sorted(path for path in directory.glob("*.json") if not path.is_symlink())
+
+
 def search_sessions(
     query: str,
     limit: int = 20,
@@ -76,7 +86,7 @@ def search_sessions(
     default_db = str(memory_db_path().resolve())
     terms = query.strip().lower().split()
     matches: list[SessionMatch] = []
-    for path in directory.glob("*.json"):
+    for path in session_files(directory):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
