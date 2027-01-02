@@ -8,8 +8,6 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "eval_skills_10x.py"
 
@@ -36,16 +34,6 @@ def test_eval_skills_10x_script_executes(tmp_path: Path) -> None:
     assert "House of Sak — 10x Skills Evaluation Benchmark" in html_text
     assert "sakking" in html_text
     assert "The 10-Factor Skills Evaluation Rubric Standard" in html_text
-
-
-@pytest.fixture(autouse=True)
-def _restore_sys_path(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The script adds ``personas/sakthai`` to ``sys.path``.
-
-    Left there, ``import telegram`` finds the package's own ``telegram/`` folder
-    and every later test that loads the bot fails.
-    """
-    monkeypatch.setattr(sys, "path", list(sys.path))
 
 
 def _load_script() -> ModuleType:

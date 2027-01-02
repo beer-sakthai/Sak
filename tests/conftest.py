@@ -44,6 +44,18 @@ def real_sakthai_home() -> Path:
 
 
 @pytest.fixture(autouse=True)
+def _restore_sys_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Undo ``sys.path`` edits after each test, and keep the package folder last.
+
+    Several scripts put ``personas/sakthai`` first when loaded. Left there,
+    ``import telegram`` finds the package's own ``telegram/`` folder instead of
+    the library, and every later test that loads the bot fails.
+    """
+    others = [entry for entry in sys.path if entry != _sakthai_pkg_dir]
+    monkeypatch.setattr(sys, "path", [*others, _sakthai_pkg_dir])
+
+
+@pytest.fixture(autouse=True)
 def _isolate_home(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Point `HOME` at `tmp_path` for every test in the suite.
 
