@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,18 @@ def session_files(directory: Path) -> list[Path]:
     return sorted(path for path in directory.glob("*.json") if not path.is_symlink())
 
 
+def read_session_text(path: Path) -> str:
+    """Read one session log, raising ``OSError`` if PATH is a symlink.
+
+    The open itself refuses the link, so a file swapped for one after
+    :func:`session_files` listed it is caught too. Windows has no such flag and
+    relies on the listing.
+    """
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with open(fd, encoding="utf-8") as log:
+        return log.read()
+
+
 def search_sessions(
     query: str,
     limit: int = 20,
@@ -88,7 +101,7 @@ def search_sessions(
     matches: list[SessionMatch] = []
     for path in session_files(directory):
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(read_session_text(path))
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
             continue
         if not isinstance(data, dict):

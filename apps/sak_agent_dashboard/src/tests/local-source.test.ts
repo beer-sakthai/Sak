@@ -11,7 +11,7 @@
  * against the same generated contract.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "fs";
 import path from "path";
 
@@ -211,6 +211,26 @@ describe("LocalFsSource.getSessions", () => {
     fs.symlinkSync(outside, path.join(home, "sessions", `${NOW}_link.json`));
     const payload = await new LocalFsSource(home).getSessions({ id: `${NOW}_link` });
     expect(payload).toEqual({ sessions: [], total: 0, detail: null });
+  });
+
+  it("opens a transcript although another persona's folder is unreadable", async () => {
+    for (const dir of ["sessions", "saksit/sessions"]) {
+      fs.mkdirSync(path.join(home, dir), { recursive: true });
+    }
+    fs.writeFileSync(path.join(home, "saksit", "sessions", `${NOW}_y.json`), sessionDoc());
+    const lstat = fs.lstatSync;
+    const spy = vi.spyOn(fs, "lstatSync").mockImplementation(((file: fs.PathLike) => {
+      if (String(file).startsWith(path.join(home, "sessions"))) {
+        throw Object.assign(new Error("denied"), { code: "EACCES" });
+      }
+      return lstat(file);
+    }) as typeof fs.lstatSync);
+    try {
+      const payload = await new LocalFsSource(home).getSessions({ id: `${NOW}_y` });
+      expect(payload.detail?.summary.persona).toBe("saksit");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("skips a corrupt session file", async () => {

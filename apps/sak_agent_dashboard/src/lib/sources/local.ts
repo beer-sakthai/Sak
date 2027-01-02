@@ -92,7 +92,7 @@ function readJsonl(file: string, maxLines: number): Record<string, unknown>[] {
   return out;
 }
 
-function readJson(file: string): Record<string, unknown> | null {
+function readJson(file: string | number): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
@@ -102,6 +102,25 @@ function readJson(file: string): Record<string, unknown> | null {
     return null;
   }
   return null;
+}
+
+/**
+ * Read a session log, or null if it is missing, unreadable or a symlink, which
+ * could point outside the folder. Opening with `O_NOFOLLOW` also catches a file
+ * swapped for a link after the check; Windows lacks the flag.
+ */
+function readSessionJson(file: string): Record<string, unknown> | null {
+  try {
+    if (!fs.lstatSync(file).isFile()) return null;
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+    try {
+      return readJson(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
 }
 
 function asDict(value: unknown): Record<string, unknown> {
@@ -240,7 +259,7 @@ function loadSessions(home: string): SessionSummary[] {
 
   const summaries: SessionSummary[] = [];
   for (const { file, stem, persona } of files.slice(0, MAX_SESSION_SCAN)) {
-    const data = readJson(file);
+    const data = readSessionJson(file);
     if (data) summaries.push(sessionSummary(stem, data, persona));
   }
 
@@ -484,9 +503,8 @@ export class LocalFsSource implements DashboardSource {
     if (!SAFE_ID.test(sessionId)) return null;
     for (const { dir, persona } of sessionDirs(this.home)) {
       const file = path.join(dir, `${sessionId}.json`);
-      if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
-      const data = readJson(file);
-      if (!data) return null;
+      const data = readSessionJson(file);
+      if (!data) continue;
       const result = asDict(data.result);
       const rawMessages = Array.isArray(data.messages) ? data.messages : [];
       return {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import click
@@ -12,7 +13,7 @@ from click.testing import CliRunner
 from sakthai.cli import main
 from sakthai.cli._complete import complete_session
 from sakthai.config import sessions_dir
-from sakthai.memory.session_search import search_sessions, session_files
+from sakthai.memory.session_search import read_session_text, search_sessions, session_files
 from sakthai.web import api
 
 MARKER = "outside-the-folder"
@@ -39,6 +40,13 @@ def test_session_files_and_search_skip_links(linked: Path) -> None:
     assert [path.stem for path in session_files(sessions_dir())] == ["100_real"]
     assert search_sessions(MARKER) == []
     assert [match.session_id for match in search_sessions("real")] == ["100_real"]
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="no O_NOFOLLOW on this system")
+def test_a_file_swapped_for_a_link_after_listing_is_not_read(linked: Path) -> None:
+    assert json.loads(read_session_text(sessions_dir() / "100_real.json"))["task"] == "real task"
+    with pytest.raises(OSError):
+        read_session_text(sessions_dir() / "200_link.json")
 
 
 def test_sessions_list_skips_links(linked: Path) -> None:
