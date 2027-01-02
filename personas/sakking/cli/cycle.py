@@ -76,7 +76,7 @@ def cycle_set(stage_name: str, force: bool, out: OutputContext) -> None:
         stage = Stage(stage_name.lower())
     except ValueError:
         valid = ", ".join(s.value for s in Stage)
-        raise click.ClickException(f"Unknown stage '{stage_name}'. Valid: {valid}") from None
+        raise click.UsageError(f"Unknown stage '{stage_name}'. Valid: {valid}") from None
     with MemoryStore() as store:
         current = get_current_stage(store)
         skipped = stage_info(stage).number - stage_info(current).number - 1

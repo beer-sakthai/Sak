@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 import click
+import yaml
 
 from ..config import LIBRARY_DIR, PERSONAS_DIR, SKILLS_DIR, sakking_skills_dir
 from ..sakking_skills import sync_sakking_skills
@@ -19,6 +21,9 @@ from ..skills import (
     validate_tree,
 )
 from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options
+
+# A skill name becomes a directory name, so it must not hold a separator or start with a dot.
+_SKILL_SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 @click.group()
@@ -244,6 +249,11 @@ def skills_create(
     skill passes ``skills validate --naming``.
     """
     slug = name.lower().replace("_", "-").replace(" ", "-")
+    if not _SKILL_SLUG_RE.fullmatch(slug):
+        raise click.BadParameter(
+            "use letters, digits, spaces, '-', '_' and '.', starting with a letter or digit.",
+            param_hint="NAME",
+        )
     if persona is not None:
         prefix = SHARED_SKILL_PREFIX if persona == "shared" else PERSONA_SKILL_PREFIXES[persona]
         prefix_lower = prefix.lower()
@@ -254,20 +264,20 @@ def skills_create(
     if skill_dir.exists():
         raise click.ClickException(f"skill directory '{skill_dir}' already exists")
     skill_dir.mkdir(parents=True, exist_ok=True)
+    front_matter = yaml.safe_dump(
+        {
+            "name": slug,
+            "category": category,
+            "description": description,
+            "version": "1.0.0",
+            "platforms": ["python", "shell"],
+            "metadata": {"sakthai": {"tags": ["custom"], "related_skills": []}},
+        },
+        sort_keys=False,
+        allow_unicode=True,
+    )
     template = f"""---
-name: {slug}
-category: {category}
-description: {description}
-version: 1.0.0
-platforms:
-  - python
-  - shell
-metadata:
-  sakthai:
-    tags:
-      - custom
-    related_skills: []
----
+{front_matter}---
 
 # {name}
 

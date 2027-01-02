@@ -25,8 +25,10 @@ from typing import Any, NoReturn, TextIO
 
 import click
 from rich.console import Console
+from rich.markup import escape
 
 from ..agent.theme import PERSONA_AVATARS
+from ..config import redact_secrets
 
 CLI_SCHEMA_VERSION = "sak.cli/v1"
 CLI_ENVELOPE_SCHEMA = "https://schemas.sakthai.family/v1/cli-envelope.json"
@@ -36,6 +38,25 @@ EXIT_ERROR = 1
 EXIT_USAGE = 2
 EXIT_NOT_READY = 3
 EXIT_INTERRUPTED = 130
+
+
+# What to do about an error, by error code. Sent as ``error.hint``.
+_HINTS: dict[str, str] = {
+    "AUTH_ERROR": "Sign in with `sak auth login`, then check with `sak auth status`.",
+    "GATEWAY_UNREACHABLE": "Start the gateway with `sak gateway serve`, or pass its --url.",
+    "NOT_READY": "Run `sak doctor --fix` to choose a provider, key and model.",
+}
+
+
+def _redacted(value: Any) -> Any:
+    """Return VALUE with secrets removed from every string inside it."""
+    if isinstance(value, str):
+        return redact_secrets(value)
+    if isinstance(value, dict):
+        return {key: _redacted(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redacted(item) for item in value]
+    return value
 
 
 class OutputContext:
@@ -149,7 +170,14 @@ class OutputContext:
         exc: Exception | None = None,
         exit_code: int = EXIT_ERROR,
     ) -> NoReturn:
-        """Emit an error according to active flags, adhering to the stream contract."""
+        """Emit an error according to active flags, adhering to the stream contract.
+
+        Error text often quotes a request or a subprocess, so secrets are
+        removed from MESSAGE and DETAILS first.
+        """
+        message = redact_secrets(message)
+        details = _redacted(details)
+        hint = _HINTS.get(code)
         if self.json:
             if self.legacy_json:
                 payload = {"error": message, "code": code, "details": details}
@@ -163,6 +191,7 @@ class OutputContext:
                         "code": code,
                         "message": message,
                         "type": type(exc).__name__ if exc else code,
+                        **({"hint": hint} if hint is not None else {}),
                         "details": details,
                     },
                     "warnings": list(self.warnings),
@@ -180,10 +209,12 @@ class OutputContext:
 
         # Human-readable / TTY error output
         if not self.no_color:
-            self.err_console.print(f"[bold red]✗ Error ({code}):[/bold red] {message}")
+            self.err_console.print(f"[bold red]✗ Error ({code}):[/bold red] {escape(message)}")
         else:
             self.stderr.write(f"✗ Error ({code}): {message}\n")
             self.stderr.flush()
+        if hint is not None:
+            click.echo(f"  {hint}", file=self.stderr)
 
         debug_active = os.environ.get("SAK_DEBUG") == "1" or "--debug" in sys.argv
         if debug_active and exc is not None:
@@ -306,7 +337,7 @@ def output_options(fn: Any) -> Any:
                     exit_code=exc.exit_code or EXIT_ERROR,
                 )
             raise
-        except SystemExit:
+        except (SystemExit, BrokenPipeError):
             raise
         except (KeyboardInterrupt, click.Abort):
             out.error("Interrupted", code="INTERRUPTED", exit_code=EXIT_INTERRUPTED)

@@ -205,9 +205,24 @@ def _read_raw_toml(path: Path | None = None) -> dict[str, Any]:
         return tomllib.loads(target.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         logger.warning("Ignoring unreadable %s: %s", target, exc)
         return {}
+
+
+def _write_config(
+    target: Path, defaults: Mapping[str, str], personas: Mapping[str, Mapping[str, str]]
+) -> None:
+    """Rewrite TARGET, first moving aside a file whose settings could not be read."""
+    try:
+        tomllib.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        pass
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        backup = target.with_name(f"{target.name}.invalid")
+        os.replace(target, backup)
+        logger.warning("%s was not valid TOML; kept the old file as %s", target, backup.name)
+    _write_private(target, _serialize_config(defaults, personas))
 
 
 def _clean_string_table(table: Any) -> dict[str, str]:
@@ -311,7 +326,7 @@ def write_defaults(provider: str, model: str, path: Path | None = None) -> Path:
     defaults["provider"] = provider
     defaults["model"] = model
     personas: dict[str, dict[str, str]] = full["persona"]
-    _write_private(target, _serialize_config(defaults, personas))
+    _write_config(target, defaults, personas)
     return target
 
 
@@ -335,7 +350,7 @@ def write_config_value(
         defaults[cleaned_key] = cleaned_value
     else:
         personas.setdefault(persona, {})[cleaned_key] = cleaned_value
-    _write_private(target, _serialize_config(defaults, personas))
+    _write_config(target, defaults, personas)
     return target
 
 
@@ -364,7 +379,7 @@ def unset_config_value(
         del table[cleaned_key]
         if not table:
             del personas[persona]
-    _write_private(target, _serialize_config(defaults, personas))
+    _write_config(target, defaults, personas)
     return True
 
 

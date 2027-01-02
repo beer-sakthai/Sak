@@ -336,7 +336,8 @@ def run(
         problems = []
         if not report["runnable"]:
             problems.append(
-                f"Not runnable: no credentials found for provider {report['provider']!r}."
+                f"Not runnable: no credentials found for provider {report['provider']!r}. "
+                "Run `sak auth login` or `sak doctor --fix`."
             )
         if missing:
             problems.append(f"Unresolved --with-skills name(s): {', '.join(missing)}")
