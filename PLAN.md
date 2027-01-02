@@ -759,6 +759,17 @@ Follow-up to the review of PR #314.
 - [x] 2027-01-02 **Report the released version** — `sak --version`, the MCP server, the gateway and the User-Agent said 2.0.0 while `pyproject.toml` and the latest release are 2.8.0. Add a test that keeps them equal.
 - [x] 2027-01-02 **Match the README's model section to Hugging Face** — current flagships, scores from the live leaderboard, dataset v2.0.5, per-size licenses, and the aborted `3b-v7` run.
 
+### 62. `sak` CLI Cycle #3: gateway startup and the `memory.py` split (2027-01-02)
+
+Two tracks only. `cli/wiki.py` and `cli/agent.py` are out of scope. §61 is Cycle #2, in PR #317.
+
+- [x] 2027-01-02 **Stage 1 DREAM: baseline and plan** — `sak gateway --help` takes about 1,560 ms because `gateway/__init__.py` imports the router, and with it `mcp` and `google.antigravity`. Target: under 180 ms. Tests patch `_make_request`, `resolve_gateway_config` and `RuntimeGatewayServer` on `cli.gateway`, so those names stay.
+- [x] 2027-01-02 **Stage 2 HOPE: implement** — Track 1 (lazy `sakthai.gateway`, `http(s)`-only `--url`, `gateway chat --json`, error hints) and Track 2 (`cli/memory.py` keeps the Click layer; rendering, session mining and sync move to `_memory_*.py`; TAB completion for `memory family --personas`), with tests.
+- [x] 2027-01-02 **Stage 3 CARE: speed, JSON purity and branch coverage** — `sak gateway --help` 160 ms and `sak gateway <TAB>` 157 ms; one envelope with `--json` before or after every `gateway` and `memory` command tried.
+- [x] 2027-01-02 **Stage 4 JOY: sync, full gate and smoke test** — 8,296 passed, 99.9831% branch coverage on Python 3.12.
+- [x] 2027-01-02 **Stage 5 TRUST: boundaries and idempotency** — a second persona sync changes nothing.
+- [x] 2027-01-02 **Stage 6 GROWTH: consolidate and open the PR** — left open for Beer.
+
 ## 📋 Sub-Plans
 
 | Plan | Location | Status |
