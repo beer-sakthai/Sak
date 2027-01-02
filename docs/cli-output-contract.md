@@ -85,6 +85,7 @@ Arguments appearing after `--` (for example `sak repo run my-task -- --json`) be
 | `AUTH_ERROR` | `sak auth login`, then `sak auth status` |
 | `NOT_READY` | `sak doctor --fix` |
 | `GATEWAY_UNREACHABLE` | `sak gateway serve`, or `--url` |
+| `GATEWAY_ERROR` | `--token`, `--model`, and the output of `sak gateway serve` |
 
 Secrets are removed from `error.message` and `error.details` before they are written.
 

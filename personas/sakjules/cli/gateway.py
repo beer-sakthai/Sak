@@ -6,14 +6,72 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from typing import Any
+from collections.abc import Iterator
+from typing import Any, NoReturn
+from urllib.parse import urlsplit
 
 import click
 
+from ..config import redact_secrets, register_secret
 from ..gateway.config import resolve_gateway_config
-from ..gateway.server import RuntimeGatewayServer
 from ._complete import complete_persona
 from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
+
+
+def __getattr__(name: str) -> object:
+    """Import the server class on first use: it brings in the router and the MCP SDK.
+
+    It stays an attribute of this module because that is where tests replace it.
+    """
+    if name != "RuntimeGatewayServer":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from ..gateway.server import RuntimeGatewayServer
+
+    return RuntimeGatewayServer
+
+
+def _gateway_url(_ctx: click.Context, _param: click.Parameter, value: str) -> str:
+    """Accept only http(s): ``urlopen`` would also read ``file:`` and ``ftp:`` URLs."""
+    try:
+        parts = urlsplit(value)
+        valid = parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:  # such as an unclosed IPv6 bracket
+        valid = False
+    if not valid:
+        raise click.BadParameter("must be an http:// or https:// URL.")
+    return value.rstrip("/")
+
+
+def _hide_token(_ctx: click.Context, _param: click.Parameter, value: str | None) -> str | None:
+    """Have the token masked wherever an error quotes a request or a response."""
+    if value:
+        register_secret(value)
+    return value
+
+
+def _client_options(fn: Any) -> Any:
+    """Add ``--url`` and ``--token`` to a command that calls a running gateway."""
+    fn = click.option(
+        "--token", "-t", default=None, callback=_hide_token, help="Optional Bearer token."
+    )(fn)
+    return click.option(
+        "--url",
+        "-u",
+        default="http://127.0.0.1:8080",
+        callback=_gateway_url,
+        help="Gateway URL (http or https).",
+    )(fn)
+
+
+def _bad_response(out: OutputContext, message: str, code: int, data: object) -> NoReturn:
+    """Exit 1 for an answer that is not the expected one."""
+    if out.json and out.legacy_json:
+        out.emit(data, exit_code=EXIT_ERROR)
+    out.error(
+        f"{message}: {data}",
+        code="GATEWAY_ERROR",
+        details={"status_code": code, "response": data},
+    )
 
 
 def _make_request(
@@ -81,7 +139,7 @@ def serve_cmd(
         cors_origin=cors,
         default_persona=default_persona,
     )
-    server = RuntimeGatewayServer(config=cfg)
+    server = sys.modules[__name__].RuntimeGatewayServer(config=cfg)
 
     if not out.quiet:
         click.echo(f"🚀 Launching SakThai Runtime Gateway on http://{cfg.host}:{cfg.port}")
@@ -108,155 +166,129 @@ def serve_cmd(
 
 
 @gateway_cmd.command("status")
-@click.option("--url", "-u", default="http://127.0.0.1:8080", help="Gateway URL.")
-@click.option("--token", "-t", default=None, help="Optional Bearer token.")
+@_client_options
 @output_options
 def status_cmd(url: str, token: str | None, out: OutputContext) -> None:
     """Check the health and operational status of a Runtime Gateway."""
-    clean_url = url.rstrip("/")
     try:
-        code, data = _make_request(f"{clean_url}/health", token=token)
+        code, data = _make_request(f"{url}/health", token=token)
     except Exception as exc:
-        if out.json:
-            out.error(f"Failed to reach Gateway at {clean_url}: {exc}", code="GATEWAY_UNREACHABLE")
-        click.echo(f"❌ Failed to reach Gateway at {clean_url}: {exc}", err=True)
-        sys.exit(1)
+        out.error(f"Failed to reach Gateway at {url}: {exc}", code="GATEWAY_UNREACHABLE", exc=exc)
 
     if code != 200 or not isinstance(data, dict):
-        if out.json:
-            if out.legacy_json:
-                out.emit(data, exit_code=EXIT_ERROR)
-            else:
-                out.error(
-                    f"Gateway returned status {code}: {data}",
-                    code="GATEWAY_ERROR",
-                    details={"status_code": code, "response": data},
-                )
-        else:
-            click.echo(f"❌ Gateway returned status {code}: {data}", err=True)
-            sys.exit(1)
-    else:
+        _bad_response(out, f"Gateway returned status {code}", code, data)
 
-        def _render() -> None:
-            click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
-            click.echo(f"  Version:           {data.get('version')}")
-            click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
-            click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
-            click.echo(f"  Available Models:  {data.get('models_count')}")
-            click.echo(f"  Registered Tools:  {data.get('tools_count')}")
+    def _render() -> None:
+        click.echo(f"✓ Gateway Status:    {data.get('status', 'ok').upper()}")
+        click.echo(f"  Version:           {data.get('version')}")
+        click.echo(f"  Uptime:            {data.get('uptime_seconds')}s")
+        click.echo(f"  Active Personas:   {', '.join(data.get('personas', []))}")
+        click.echo(f"  Available Models:  {data.get('models_count')}")
+        click.echo(f"  Registered Tools:  {data.get('tools_count')}")
 
-        out.emit(data, text_fn=_render)
+    out.emit(data, text_fn=_render)
 
 
 @gateway_cmd.command("models")
-@click.option("--url", "-u", default="http://127.0.0.1:8080", help="Gateway URL.")
-@click.option("--token", "-t", default=None, help="Optional Bearer token.")
+@_client_options
 @output_options
 def models_cmd(url: str, token: str | None, out: OutputContext) -> None:
     """List models and personas served by the Runtime Gateway."""
-    clean_url = url.rstrip("/")
     try:
-        code, data = _make_request(f"{clean_url}/v1/models", token=token)
+        code, data = _make_request(f"{url}/v1/models", token=token)
     except Exception as exc:
-        if out.json:
-            out.error(f"Error querying Gateway: {exc}", code="GATEWAY_UNREACHABLE")
-        click.echo(f"❌ Error querying Gateway: {exc}", err=True)
-        sys.exit(1)
+        out.error(f"Error querying Gateway: {exc}", code="GATEWAY_UNREACHABLE", exc=exc)
 
     if code != 200 or not isinstance(data, dict) or "data" not in data:
-        if out.json:
-            if out.legacy_json:
-                out.emit(data, exit_code=EXIT_ERROR)
-            else:
-                out.error(
-                    f"Failed to retrieve models (status {code}): {data}",
-                    code="GATEWAY_ERROR",
-                    details={"status_code": code, "response": data},
-                )
-        else:
-            click.echo(f"❌ Failed to retrieve models (status {code}): {data}", err=True)
-            sys.exit(1)
-    else:
-        models_list = data["data"]
+        _bad_response(out, f"Failed to retrieve models (status {code})", code, data)
+    models_list = data["data"]
 
-        def _render() -> None:
-            click.echo(f"Models served by Gateway at {clean_url} ({len(models_list)}):")
-            for m in models_list:
-                m_id = m.get("id")
-                desc = m.get("description", "")
-                owner = m.get("owned_by", "")
-                click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
+    def _render() -> None:
+        click.echo(f"Models served by Gateway at {redact_secrets(url)} ({len(models_list)}):")
+        for m in models_list:
+            m_id = m.get("id")
+            desc = m.get("description", "")
+            owner = m.get("owned_by", "")
+            click.echo(f"  • {m_id:<32} ({owner}) - {desc}")
 
-        out.emit(data, text_fn=_render)
+    out.emit(data, text_fn=_render)
+
+
+def _stream_deltas(url: str, body: dict[str, Any], token: str | None) -> Iterator[str]:
+    """POST a streaming chat request and yield the reply's text as it arrives."""
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=30.0) as resp:  # nosec B310
+        for line in resp:
+            decoded = line.decode("utf-8").strip()
+            if not decoded.startswith("data: "):
+                continue
+            payload = decoded[6:].strip()
+            if payload == "[DONE]":
+                break
+            try:
+                choices = json.loads(payload).get("choices", [])
+            except json.JSONDecodeError:
+                continue
+            content = choices[0].get("delta", {}).get("content", "") if choices else ""
+            if content:
+                yield content
 
 
 @gateway_cmd.command("chat")
 @click.argument("prompt", type=str)
-@click.option("--url", "-u", default="http://127.0.0.1:8080", help="Gateway URL.")
+@_client_options
 @click.option("--model", "-m", default="sakthai", help="Target model or persona name.")
-@click.option("--token", "-t", default=None, help="Optional Bearer token.")
 @click.option("--stream", "-s", is_flag=True, help="Stream response tokens.")
-def chat_cmd(prompt: str, url: str, model: str, token: str | None, stream: bool) -> None:
+@output_options
+def chat_cmd(
+    prompt: str, url: str, token: str | None, model: str, stream: bool, out: OutputContext
+) -> None:
     """Send a chat completion request to the Runtime Gateway."""
-    clean_url = url.rstrip("/")
+    if out.json and stream:
+        raise click.UsageError("--json cannot be used with --stream.")
+    endpoint = f"{url}/v1/chat/completions"
     body = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "stream": stream,
     }
 
-    if not stream:
+    if stream:
         try:
-            code, data = _make_request(
-                f"{clean_url}/v1/chat/completions", method="POST", body=body, token=token
+            for content in _stream_deltas(endpoint, body, token):
+                sys.stdout.write(content)
+                sys.stdout.flush()
+        except Exception as exc:
+            click.echo(err=True)  # the reply may have stopped in the middle of a line
+            refused = isinstance(exc, urllib.error.HTTPError)
+            out.error(
+                f"Streaming error: {exc}",
+                code="GATEWAY_ERROR" if refused else "GATEWAY_UNREACHABLE",
+                exc=exc,
             )
-            if code == 200 and isinstance(data, dict):
-                choices = data.get("choices", [])
-                if choices and "message" in choices[0]:
-                    click.echo(choices[0]["message"].get("content", ""))
-                else:
-                    click.echo(json.dumps(data, indent=2))
-            else:
-                click.echo(f"❌ Request failed (status {code}): {data}", err=True)
-                sys.exit(1)
-        except Exception as exc:
-            click.echo(f"❌ Error communicating with Gateway: {exc}", err=True)
-            sys.exit(1)
-    else:
-        # Streaming SSE
-        import urllib.request
+        click.echo()
+        return
 
-        data_bytes = json.dumps(body).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(
-            f"{clean_url}/v1/chat/completions", data=data_bytes, headers=headers, method="POST"
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30.0) as resp:  # nosec B310
-                for line in resp:
-                    decoded = line.decode("utf-8").strip()
-                    if not decoded.startswith("data: "):
-                        continue
-                    payload = decoded[6:].strip()
-                    if payload == "[DONE]":
-                        break
-                    try:
-                        chunk = json.loads(payload)
-                        choices = chunk.get("choices", [])
-                        if choices:
-                            delta = choices[0].get("delta", {})
-                            content = delta.get("content", "")
-                            if content:
-                                sys.stdout.write(content)
-                                sys.stdout.flush()
-                    except json.JSONDecodeError:
-                        pass
-                click.echo()
-        except Exception as exc:
-            click.echo(f"\n❌ Streaming error: {exc}", err=True)
-            sys.exit(1)
+    try:
+        code, data = _make_request(endpoint, method="POST", body=body, token=token)
+    except Exception as exc:
+        out.error(f"Error communicating with Gateway: {exc}", code="GATEWAY_UNREACHABLE", exc=exc)
+    if code != 200 or not isinstance(data, dict):
+        _bad_response(out, f"Request failed (status {code})", code, data)
+    if out.json:
+        out.emit(data)
+        return
+    # Printed with --quiet too: the reply is the result, not a banner.
+    choices = data.get("choices", [])
+    if choices and "message" in choices[0]:
+        click.echo(choices[0]["message"].get("content", ""))
+    else:
+        click.echo(json.dumps(data, indent=2))
 
 
 @gateway_cmd.command("bench")
