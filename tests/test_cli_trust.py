@@ -136,6 +136,8 @@ def test_interruption_exits_130(
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
 def test_ctrl_c_while_waiting_for_piped_input_exits_130(tmp_path: Path) -> None:
     script = (
+        # A test run started with `&` passes on an ignored SIGINT; put the default back.
+        "import signal; signal.signal(signal.SIGINT, signal.default_int_handler); "
         "import sakthai.cli._stdin as s, sys; s.STDIN_WAIT_SECONDS = 60; "
         "real = s._first_chunk; "
         "s._first_chunk = lambda *a: (print('waiting', flush=True), real(*a))[1]; "

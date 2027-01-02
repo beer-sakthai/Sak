@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,7 @@ from ..config import (
 )
 from ..config import workflow_runs_dir as config_workflow_runs_dir
 from ..memory.merged import FamilyMemoryView
+from ..memory.session_search import read_session_text, session_files
 from ..memory.store import MemoryStore
 from .contracts import (
     UNATTRIBUTED,
@@ -470,14 +472,20 @@ def _session_files(home: Path | None = None) -> list[tuple[Path, str | None]]:
         directory = root / "sessions"
         if not directory.is_dir():
             continue
-        found.extend((path, persona) for path in directory.glob("*.json"))
+        found.extend((path, persona) for path in session_files(directory))
     found.sort(key=lambda pair: pair[0].stem, reverse=True)
     return found
 
 
 def _load_session(path: Path) -> dict[str, Any] | None:
+    return _load_json(path, read_session_text)
+
+
+def _load_json(
+    path: Path, read: Callable[[Path], str] = lambda path: path.read_text(encoding="utf-8")
+) -> dict[str, Any] | None:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(read(path))
     except (json.JSONDecodeError, OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -841,7 +849,7 @@ def workflows_payload(limit: int = 100, home: Path | None = None) -> WorkflowsPa
 
     runs: list[WorkflowRunSummary] = []
     for path in directory.glob("*.json"):
-        data = _load_session(path)
+        data = _load_json(path)
         if data is not None:
             runs.append(_workflow_summary(path.stem, data))
     runs.sort(key=lambda run: run["started_at"] or "", reverse=True)
@@ -859,7 +867,7 @@ def workflow_detail(run_id: str, home: Path | None = None) -> WorkflowRunDetail 
     path = workflow_runs_dir(home) / f"{run_id}.json"
     if not path.is_file():
         return None
-    data = _load_session(path)
+    data = _load_json(path)
     if data is None:
         return None
     steps = _as_dict(data.get("step_results"))
