@@ -51,6 +51,13 @@ carried forward here.
   `scripts/eval_soul_100x.py` already uses, and the resolution is a testable
   `resolve_output_path()` helper covered in `tests/test_eval_skills_10x.py`.
 
+### Removed
+
+- **The Google Jules worker.** `sakthai.agent_platform.jules_worker` is gone, and
+  with it `build_jules_task_command`, `parse_git_repo_url`,
+  `validate_patch_targets` and `build_apply_commands`. The service it drove has
+  shut down, and nothing in the package called it. The SakJules persona stays.
+
 ## [2.8.0] - 2026-12-12
 
 > This release covers the v2 clean-room rewrite. The work that landed since —
