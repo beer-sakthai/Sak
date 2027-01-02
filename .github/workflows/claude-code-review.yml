@@ -94,6 +94,7 @@ jobs:
       # output is redacted before it is printed: this repository is public.
       - name: Explain a failed review
         if: failure() && steps.token-check.outputs.available == 'true'
+        timeout-minutes: 3
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
@@ -108,8 +109,12 @@ jobs:
             echo "::warning::No claude CLI on this runner, so the failure cannot be explained."
             exit 0
           fi
+          # An empty directory keeps the repository's settings and CLAUDE.md out of
+          # the probe.
+          cd "$(mktemp -d)" || exit 0
           output="$("$cli" -p "Reply with the single word: ok" --max-turns 1 2>&1)"
-          echo "claude exit=$?"
+          status=$?
+          echo "claude exit=$status"
           redacted="$(printf '%s\n' "$output" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/(sk-|gh[pousr]_|oat)[A-Za-z0-9_-]{8,}/<token>/g')"
           filtered="$(printf '%s\n' "$redacted" | grep -iE 'error|invalid|unauthor|401|403|limit|quota|credit|expire|usage|not found|forbidden|model' | head -12 || true)"
           if [ -n "$filtered" ]; then
@@ -117,9 +122,11 @@ jobs:
           else
             printf '%s\n' "$redacted" | tail -6
           fi
-          if printf '%s' "$output" | grep -qiE '401|403|authentication_error|invalid bearer|token has expired|token revoked|failed to authenticate|not logged in'; then
+          if [ "$status" -eq 0 ]; then
+            echo "::notice::The token works, so the review failed for another reason: see the review step's log."
+          elif printf '%s' "$output" | grep -qiE '\b(401|403)\b|authentication_error|invalid bearer|token has expired|token revoked|failed to authenticate|not logged in'; then
             echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is rejected: re-mint it with claude setup-token and update the secret."
-          elif printf '%s' "$output" | grep -qiE 'usage limit|credit balance|quota|rate limit'; then
+          elif printf '%s' "$output" | grep -qiE 'usage limit|hit your .*limit|limit reached|credit balance|quota|rate limit'; then
             echo "::notice::The Claude plan behind this token is out of quota; the review resumes when it resets."
           fi
           exit 0
