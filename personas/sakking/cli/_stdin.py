@@ -24,6 +24,7 @@ import click
 STDIN_MAX_BYTES = 256 * 1024
 STDIN_WAIT_SECONDS = 3.0
 
+_TEXT_CONTROLS = "\a\b\t\n\v\f\r\x1b"
 _CHUNK_BYTES = 64 * 1024
 _META_KEY = "sakthai.cli.stdin"
 
@@ -87,13 +88,26 @@ def _read_bytes(fd: int) -> bytes:
     return bytes(data)
 
 
+def _looks_binary(text: str) -> bool:
+    """True when decoded input is not text.
+
+    One NUL is enough. Otherwise more than 30% of the characters must be
+    undecodable or control characters, so a log with a few stray bytes or
+    terminal colors still counts as text.
+    """
+    if "\0" in text:
+        return True
+    odd = sum(char == "\ufffd" or (char < " " and char not in _TEXT_CONTROLS) for char in text)
+    return odd > len(text) * 0.3
+
+
 def _decode(raw: bytes, *, truncated: bool) -> str:
     """Decode RAW as UTF-8, or as UTF-16 when it starts with that byte-order mark."""
     is_utf16 = raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
     decoder = codecs.getincrementaldecoder("utf-16" if is_utf16 else "utf-8-sig")("replace")
     # A cut can fall inside a character; final=False drops that partial character.
     text = decoder.decode(raw, final=not truncated)
-    if "\0" in text:
+    if _looks_binary(text):
         raise click.UsageError("Piped input is binary. Pipe text, or name the file in the task.")
     return text
 

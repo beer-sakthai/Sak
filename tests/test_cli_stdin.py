@@ -218,3 +218,16 @@ def test_real_pipe_reaches_the_run_command() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert b"stdin:       3 characters" in proc.stdout
+
+
+@pytest.mark.parametrize("raw", [b"\x01\x02\x03", b"\x89PNG\xff\xfe\xfa\x1a\x02", b"\xc1" * 20])
+def test_binary_input_without_a_nul_is_rejected(raw: bytes) -> None:
+    with pytest.raises(click.UsageError, match="binary"):
+        _stdin._decode(raw, truncated=False)
+
+
+@pytest.mark.parametrize(
+    "raw", [b"", b"\x1b[31mred\x1b[0m\n", b"id\x01name\x01value", b"caf\xe9 au lait"]
+)
+def test_text_with_a_few_odd_bytes_is_accepted(raw: bytes) -> None:
+    _stdin._decode(raw, truncated=False)

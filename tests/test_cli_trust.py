@@ -368,3 +368,14 @@ def test_skills_show_completion_survives_an_unreadable_skill(
     monkeypatch.setattr(skills_mod, "collect_skills", broken)
     ctx = click.Context(click.Command("show"))
     assert skills_mod._complete_listed_skill(ctx, click.Argument(["name"]), "") == []
+
+
+def test_config_set_leaves_a_file_it_may_not_read_alone(runner: CliRunner) -> None:
+    """Only invalid content is moved aside; a read error stops the command instead."""
+    target = user_config.config_path()
+    target.mkdir(parents=True)  # reading a folder fails for every user, root included
+    result = runner.invoke(main, ["config", "set", "model", "some/model"])
+    assert result.exit_code == 1
+    assert "sak doctor" in result.stderr
+    assert target.is_dir()
+    assert [p.name for p in target.parent.glob("config.toml*")] == ["config.toml"]

@@ -66,7 +66,7 @@ Long-running server and repository runner commands (`repo run`, `dashboard *`, `
 | `EXIT_ERROR` | `1` | Runtime error, verification failure, or command-level failure (`ok: false`). |
 | `EXIT_USAGE` | `2` | Invalid arguments, Click `UsageError` / `NoSuchCommand`, or `--json` confirmation missing (`CONFIRMATION_REQUIRED`). |
 | `EXIT_NOT_READY` | `3` | Subsystem preflight / readiness check failed (`sak doctor`, `sak status`). |
-| `EXIT_INTERRUPTED` | `130` | Interrupted by `SIGINT` / `Ctrl+C`, a declined confirmation, or end of input at a prompt, with or without `--json`. |
+| `EXIT_INTERRUPTED` | `130` | Interrupted by `SIGINT` / `Ctrl+C`, end of input at a prompt, or a confirmation whose refusal aborts the command, with or without `--json`. A command that handles a refusal itself keeps its own code: `sak doctor --fix` exits 1 when the provider check failed and nothing was saved. |
 
 ---
 
@@ -96,7 +96,7 @@ Without `--json`, an unreadable file or a damaged `memory.db` prints a one-line 
 
 ## 5. Piped input
 
-`sak run`, `sak "<task>"` and bare `sak` accept piped text, for example `git diff | sak "review this"`. The text reaches the model as quoted data, separate from the task. Input over 256 KiB is cut with a warning, and binary input is a usage error.
+`sak run`, `sak "<task>"` and bare `sak` accept piped text, for example `git diff | sak "review this"`. The text reaches the model as quoted data, separate from the task. Input over 256 KiB is cut with a warning, and binary input (any NUL byte, or more than 30% undecodable or control characters) is a usage error.
 
 ---
 
