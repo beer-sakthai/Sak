@@ -27,7 +27,7 @@ Every command decorated with `@output_options` supports `--json` and emits a det
 | `schema` | `"sak.cli/v1"` | Required contract discriminator string. |
 | `ok` | `boolean` | `true` when the command succeeded (`exit_code == 0`), `false` on errors or failed checks. |
 | `data` | `any` | Command payload (`object`, `array`, `string`, `number`, `boolean`, or `null`). |
-| `error` | `object \| null` | Structured error object `{"code", "message", "hint?", "details?"}` when `out.error(...)` or root error boundary handles an error; `null` on structured check reports (`ok: false` with `data`). |
+| `error` | `object \| null` | Structured error object `{"code", "message", "type?", "hint?", "details?"}` when `out.error(...)` or root error boundary handles an error; `null` on structured check reports (`ok: false` with `data`). |
 | `warnings` | `string[]` | Non-fatal warning messages collected during execution (suppressed from plain text in `-q` mode, preserved in envelope `warnings`). |
 
 ---
@@ -42,6 +42,8 @@ Every command decorated with `@output_options` supports `--json` and emits a det
 | `-q`, `--quiet` | Suppress human-mode banners, progress text, and plain-text warnings. Combined with `--json`, still emits the valid JSON envelope on `stdout`. |
 | `--no-color` | Disable Rich ANSI color sequences and click styling. Also sets `NO_COLOR=1` in child subprocess environments. |
 | `--legacy-json` | Used with `--json` to unwrap the envelope and emit the raw `data` payload only (escape hatch for pre-`sak.cli/v1` callers). |
+
+These flags may come before or after the command: `sak --json cycle status`, `sak cycle --json status` and `sak cycle status --json` are the same call. A command that does not support a flag still rejects it, with exit code 2.
 
 ### Environment Variables
 
@@ -64,7 +66,7 @@ Long-running server and repository runner commands (`repo run`, `dashboard *`, `
 | `EXIT_ERROR` | `1` | Runtime error, verification failure, or command-level failure (`ok: false`). |
 | `EXIT_USAGE` | `2` | Invalid arguments, Click `UsageError` / `NoSuchCommand`, or `--json` confirmation missing (`CONFIRMATION_REQUIRED`). |
 | `EXIT_NOT_READY` | `3` | Subsystem preflight / readiness check failed (`sak doctor`, `sak status`). |
-| `EXIT_INTERRUPTED` | `130` | Execution aborted via `SIGINT` / `Ctrl+C` (`click.Abort`). |
+| `EXIT_INTERRUPTED` | `130` | Interrupted by `SIGINT` / `Ctrl+C`, end of input at a prompt, or a confirmation whose refusal aborts the command, with or without `--json`. A command that handles a refusal itself keeps its own code: `sak doctor --fix` exits 1 when the provider check failed and nothing was saved. |
 
 ---
 
@@ -74,9 +76,31 @@ Long-running server and repository runner commands (`repo run`, `dashboard *`, `
 
 Arguments appearing after `--` (for example `sak repo run my-task -- --json`) belong to the target child script and do not trigger the root Click JSON error wrapper.
 
+### Error hints
+
+`error.hint` names the next step for these codes. Plain-text mode prints it under the error.
+
+| `error.code` | Hint |
+| :--- | :--- |
+| `AUTH_ERROR` | `sak auth login`, then `sak auth status` |
+| `NOT_READY` | `sak doctor --fix` |
+| `GATEWAY_UNREACHABLE` | `sak gateway serve`, or `--url` |
+
+Secrets are removed from `error.message` and `error.details` before they are written.
+
+### File and database errors
+
+Without `--json`, an unreadable file or a damaged `memory.db` prints a one-line error and exits 1. Set `SAK_DEBUG=1` to see the traceback.
+
 ---
 
-## 5. Migrating Scripts from Pre-`sak.cli/v1`
+## 5. Piped input
+
+`sak run`, `sak "<task>"` and bare `sak` accept piped text, for example `git diff | sak "review this"`. The text reaches the model as quoted data, separate from the task. Input over 256 KiB is cut with a warning, and binary input (any NUL byte, or more than 30% undecodable or control characters) is a usage error.
+
+---
+
+## 6. Migrating Scripts from Pre-`sak.cli/v1`
 
 Replace direct indexing of the top-level JSON output:
 

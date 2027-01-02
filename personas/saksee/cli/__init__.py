@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import difflib
 import importlib
+import io
+import itertools
 import os
 import sys
 from collections.abc import Iterable, Iterator, MutableMapping, Sequence
-from typing import Any
+from typing import IO, TYPE_CHECKING, Any
 
 import click
+
+if TYPE_CHECKING:
+    from click.shell_completion import CompletionItem
 
 # On Windows the default console encoding is often cp1252, which cannot
 # represent the box-drawing and check-mark characters used by this CLI.
@@ -263,7 +268,13 @@ def _is_option_first_run(args: list[str]) -> bool:
         return len(args) > 1
     flag = head.split("=", 1)[0]
     is_known = flag in _RUN_OPTIONS or (head.startswith("-p") and len(head) > 2)
-    return is_known and _has_run_prompt(args[1:])
+    if not is_known:
+        return False
+    if _has_run_prompt(args[1:]):
+        return True
+    from ._stdin import stdin_is_piped
+
+    return stdin_is_piped()
 
 
 def _reject_mistyped_command(ctx: click.Context, args: list[str], names: Iterable[str]) -> None:
@@ -295,6 +306,73 @@ def _pre_sep_tokens(args: Sequence[str]) -> list[str]:
     return tokens
 
 
+_OUTPUT_FLAGS = frozenset({"--json", "-q", "--quiet", "--no-color", "--legacy-json"})
+
+
+def _takes_value(group: click.Group, option: str) -> bool:
+    """True when OPTION of GROUP is followed by a separate value."""
+    return any(
+        isinstance(param, click.Option) and option in param.opts and not param.is_flag
+        for param in group.params
+    )
+
+
+def _move_output_flags(root: click.Group, args: list[str]) -> list[str]:
+    """Move output flags typed before a command to just after it.
+
+    ``sak --json cycle status`` and ``sak cycle --json status`` become
+    ``sak cycle status --json``. The command still decides whether it accepts
+    the flag. ARGS come back unchanged when nothing follows for the flags to join.
+    """
+    group = root
+    kept: list[str] = []
+    moved: list[str] = []
+    rest = iter(enumerate(args, start=1))
+    for index, arg in rest:
+        if arg in _OUTPUT_FLAGS:
+            moved.append(arg)
+            continue
+        kept.append(arg)
+        if arg == "--":
+            break
+        if arg.startswith("-"):
+            if _takes_value(group, arg):
+                kept.extend(value for _, value in itertools.islice(rest, 1))
+            continue
+        command = group.commands.get(arg)
+        if not isinstance(command, click.Group):
+            return [*kept, *moved, *args[index:]]
+        group = command
+    return args
+
+
+class _Interrupted(click.ClickException):
+    """Ctrl-C, end of input at a prompt, or a declined confirmation."""
+
+    exit_code = 130
+
+    def __init__(self) -> None:
+        super().__init__("Interrupted")
+
+    def show(self, file: IO[Any] | None = None) -> None:
+        click.echo("Aborted!", file=file, err=True)
+
+
+def _environment_error(exc: Exception) -> click.ClickException | None:
+    """Turn a file or database failure into a one-line error; ``None`` for anything else."""
+    import sqlite3
+
+    if isinstance(exc, BrokenPipeError) or not isinstance(exc, (OSError, sqlite3.Error)):
+        return None
+    from ..config import redact_secrets
+
+    what = "Memory database error" if isinstance(exc, sqlite3.Error) else type(exc).__name__
+    return click.ClickException(
+        f"{what}: {redact_secrets(str(exc))}\n"
+        "Run `sak doctor` to check your setup, or set SAK_DEBUG=1 for the traceback."
+    )
+
+
 class SakThaiGroup(click.Group):
     """Smart CLI group for Sak and Sak Family agents.
 
@@ -305,6 +383,7 @@ class SakThaiGroup(click.Group):
       automatically dispatches them to `run` (unless `SAK_NO_IMPLICIT_RUN` is set).
       A lone unknown word, lone unknown flag, or near-miss of a command name is a
       usage error with a suggestion instead.
+    - Text piped to stdin is added to the task, or is the task when none is typed.
     - `sak --help` or `sak --version` display standard CLI info (with `sakthai` alias).
     - All existing subcommands (`status`, `doctor`, `mcp`, `gateway`, etc.) dispatch normally.
     """
@@ -352,6 +431,8 @@ class SakThaiGroup(click.Group):
                 **extra,
             )
             sys.exit(rv if isinstance(rv, int) and not isinstance(rv, bool) else 0)
+        except _Interrupted as exc:
+            _json_out().error(exc.message, code="INTERRUPTED", exc=exc, exit_code=exc.exit_code)
         except click.UsageError as exc:
             from ._output import EXIT_USAGE
 
@@ -370,15 +451,11 @@ class SakThaiGroup(click.Group):
                 exc=exc,
                 exit_code=exc.exit_code or EXIT_ERROR,
             )
-        except (click.Abort, KeyboardInterrupt) as exc:
-            from ._output import EXIT_INTERRUPTED
-
-            _json_out().error(
-                "Interrupted",
-                code="INTERRUPTED",
-                exc=exc if isinstance(exc, Exception) else None,
-                exit_code=EXIT_INTERRUPTED,
-            )
+        except BrokenPipeError:
+            # The reader (`| head`) is gone, so there is nobody to send an envelope to.
+            # Python flushes stdout again on exit; give it something that can be flushed.
+            sys.stdout = io.StringIO()
+            sys.exit(1)
         except Exception as exc:
             from ._output import EXIT_ERROR
 
@@ -389,7 +466,21 @@ class SakThaiGroup(click.Group):
                 exit_code=EXIT_ERROR,
             )
 
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except (KeyboardInterrupt, EOFError, click.Abort) as exc:
+            # Click itself would exit 1, the same as a failure.
+            raise _Interrupted from exc
+        except Exception as exc:
+            error = None if os.environ.get("SAK_DEBUG") == "1" else _environment_error(exc)
+            if error is None:
+                raise
+            raise error from exc
+
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        if _OUTPUT_FLAGS.intersection(_pre_sep_tokens(args)):
+            args = _move_output_flags(self, args)
         has_help = any(a in ("--help", "-h") for a in args)
         has_version = any(a in ("--version", "-V") for a in args)
         if (
@@ -403,9 +494,22 @@ class SakThaiGroup(click.Group):
                 if _is_option_first_run(args):
                     args = ["run", *args]
             else:
-                _reject_mistyped_command(ctx, args, self.commands)
+                # Completing a line must not fail on a word it does not know.
+                if not ctx.resilient_parsing:
+                    _reject_mistyped_command(ctx, args, self.commands)
                 args = ["run", *args]
         return super().parse_args(ctx, args)
+
+    def shell_complete(self, ctx: click.Context, incomplete: str) -> list[CompletionItem]:
+        """Complete command names from the table; click's version imports every module."""
+        from click.shell_completion import CompletionItem
+
+        names = [
+            CompletionItem(name, help=self.commands.short_help(name, 80))
+            for name in self.list_commands(ctx)
+            if name.startswith(incomplete) and not self.commands.is_hidden(name)
+        ]
+        return names + click.Command.shell_complete(self, ctx, incomplete)
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         visible = [name for name in self.list_commands(ctx) if not self.commands.is_hidden(name)]
@@ -458,8 +562,17 @@ def main(ctx: click.Context) -> None:
     elif ctx.invoked_subcommand is None:
         if _is_interactive():
             if not user_config.is_configured():
+                click.echo(
+                    "Welcome to Sak. First, choose a model provider "
+                    f"(change it later with `{cli_prog_name(ctx)} doctor --fix`)."
+                )
                 ctx.invoke(main.commands["setup"])
             ctx.invoke(main.commands["chat"])
+            return
+        from ._stdin import read_piped_input
+
+        if not _implicit_run_disabled() and read_piped_input(ctx) is not None:
+            ctx.invoke(main.commands["run"])  # picks the same input up from the context
         else:
             click.echo(ctx.get_help())
 

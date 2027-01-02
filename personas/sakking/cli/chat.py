@@ -19,6 +19,7 @@ from rich.console import Console
 from .. import config, user_config
 from ..agent.chat import load_persona_soul, run_chat
 from ..memory.store import MemoryStore
+from ._complete import complete_skill
 from ._output import OutputContext, passthrough_options
 from .agent import _tool_context
 
@@ -192,6 +193,7 @@ def _make_confirm_tool(
     "--with-skills",
     "with_skills",
     multiple=True,
+    shell_complete=complete_skill,
     help="Inject the named skill's instructions into the system prompt (repeatable).",
 )
 @click.option(

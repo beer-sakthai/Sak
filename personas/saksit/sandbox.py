@@ -16,6 +16,8 @@ from .config import REPO_ROOT, memory_db_path
 
 SANDBOX_IMAGE = "sakthai-sandbox:latest"
 _DOCKERFILE = "Dockerfile.sandbox"
+# The task is one argument to `docker run`; Linux limits an argument to 128 KiB.
+_MAX_TASK_BYTES = 128 * 1024 - 1
 
 
 class SandboxError(RuntimeError):
@@ -77,6 +79,12 @@ def run_in_sandbox(
     The host's memory.db is bind-mounted read-write so facts persist across
     sandbox runs. Everything else is ephemeral. Returns the container exit code.
     """
+    task_bytes = len(task.encode("utf-8"))
+    if task_bytes > _MAX_TASK_BYTES:
+        raise SandboxError(
+            f"The task and its piped input are {task_bytes} bytes; "
+            f"--sandbox accepts up to {_MAX_TASK_BYTES}."
+        )
     docker = _docker()
     build_image()
 

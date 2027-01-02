@@ -208,8 +208,8 @@ def test_cycle_sessions_skills_json_envelope(
     assert c_next["data"]["number"] == 2
     c_set = _invoke_json(runner, ["cycle", "set", "dream"])
     assert c_set["data"]["stage"] == "dream"
-    c_bad = _invoke_json_error(runner, ["cycle", "set", "not-a-stage"])
-    assert c_bad["error"]["code"] == "CLI_ERROR"
+    c_bad = _invoke_json_error(runner, ["cycle", "set", "not-a-stage"], expected_exit=EXIT_USAGE)
+    assert c_bad["error"]["code"] == "USAGE_ERROR"
 
     # Sessions commands (empty -> populated -> show -> search -> clean)
     s_empty = _invoke_json(runner, ["sessions", "list"])

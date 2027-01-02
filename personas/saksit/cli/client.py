@@ -16,6 +16,7 @@ from ..client.manager import (
 )
 from ..client.models import ClientConfig
 from ..client.verifier import run_client_verification
+from ._complete import complete_provider
 from ._output import EXIT_ERROR, EXIT_OK, EXIT_USAGE, OutputContext, output_options
 
 
@@ -107,7 +108,13 @@ def show_cmd(client_id: str, out: OutputContext) -> None:
 @click.option(
     "--model", default="anthropic/claude-3-5-sonnet", show_default=True, help="LLM model."
 )
-@click.option("--provider", default="anthropic", show_default=True, help="LLM provider.")
+@click.option(
+    "--provider",
+    default="anthropic",
+    show_default=True,
+    shell_complete=complete_provider,
+    help="LLM provider.",
+)
 @click.option("--port", default=8080, type=int, show_default=True, help="Container/webhook port.")
 @output_options
 def onboard_cmd(

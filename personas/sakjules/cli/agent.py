@@ -24,7 +24,9 @@ from ..agent.tools import BUILTIN_TOOLS, Tool
 from ..memory.store import MemoryStore
 from ..skills import resolve_skill_names
 from . import cli_prog_name
+from ._complete import complete_persona, complete_skill
 from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
+from ._stdin import combine_task, read_piped_input
 
 
 @contextlib.contextmanager
@@ -145,7 +147,7 @@ def _run_in_sandbox(
 
 
 @click.command()
-@click.argument("task", nargs=-1, required=True)
+@click.argument("task", nargs=-1)
 @click.option(
     "--model",
     default=None,
@@ -196,6 +198,7 @@ def _run_in_sandbox(
     "--with-skills",
     "with_skills",
     multiple=True,
+    shell_complete=complete_skill,
     help="Inject the named skill's instructions into the system prompt (repeatable).",
 )
 @click.option(
@@ -271,17 +274,30 @@ def run(
 ) -> None:
     """Run TASK through the standalone SakThai agent.
 
+    Text piped to stdin is added to TASK, or is the task when TASK is omitted:
+    `git diff | sak run "review this"`. Use `< /dev/null` to ignore stdin.
+
     External MCP servers configured in ~/.sakthai/mcp.json (or installed
     extensions) are loaded automatically and their tools become available to the
     agent; pass --no-mcp to skip them. Pass --dry-run to check that the run is
     configured correctly (provider, credentials, model, tools) without spending
     any tokens.
     """
-    task_str = " ".join(task) if isinstance(task, (tuple, list)) else str(task)
     if persona and sandbox:
         raise click.UsageError(
             "--persona is not supported with --sandbox yet "
             "(the sandbox only bind-mounts the default, unscoped memory.db)."
+        )
+    ctx = click.get_current_context()
+    typed = " ".join(task) if isinstance(task, (tuple, list)) else str(task)
+    piped = read_piped_input(ctx)
+    task_str = combine_task(typed, piped)
+    if not task_str:
+        raise click.MissingParameter(
+            "Give a task, or pipe one to stdin.",
+            ctx=ctx,
+            param_hint="'TASK...'",
+            param_type="argument",
         )
     if sandbox:
         _run_in_sandbox(
@@ -312,13 +328,16 @@ def run(
         with _tool_context(no_mcp=no_mcp, verbose=verbose, persona=persona) as tools:
             report = preflight(model=model, provider=provider, tools=tools)
         _print_preflight(report)
+        if piped is not None:
+            click.echo(f"[dry-run] stdin:       {len(piped)} characters")
         resolved, missing = resolve_skill_names(list(with_skills), persona=persona)
         if resolved:
             click.echo(f"[dry-run] skills:      {len(resolved)} resolved ({', '.join(resolved)})")
         problems = []
         if not report["runnable"]:
             problems.append(
-                f"Not runnable: no credentials found for provider {report['provider']!r}."
+                f"Not runnable: no credentials found for provider {report['provider']!r}. "
+                "Run `sak auth login` or `sak doctor --fix`."
             )
         if missing:
             problems.append(f"Unresolved --with-skills name(s): {', '.join(missing)}")
@@ -439,7 +458,12 @@ def mcp_serve(out: OutputContext) -> None:
 
 
 @mcp.command(name="list")
-@click.option("--persona", default=None, help="Inspect MCP servers for a specific persona.")
+@click.option(
+    "--persona",
+    default=None,
+    shell_complete=complete_persona,
+    help="Inspect MCP servers for a specific persona.",
+)
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
 @output_options
 def mcp_list(persona: str | None, builtins: bool, out: OutputContext) -> None:
@@ -482,7 +506,12 @@ def mcp_list(persona: str | None, builtins: bool, out: OutputContext) -> None:
 
 @mcp.command(name="ping")
 @click.argument("name", required=False)
-@click.option("--persona", default=None, help="Inspect MCP servers for a specific persona.")
+@click.option(
+    "--persona",
+    default=None,
+    shell_complete=complete_persona,
+    help="Inspect MCP servers for a specific persona.",
+)
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
 def mcp_ping(name: str | None, persona: str | None, builtins: bool) -> None:
     """Ping configured MCP servers to verify responsiveness."""
@@ -542,7 +571,12 @@ def mcp_ping(name: str | None, persona: str | None, builtins: bool) -> None:
 
 
 @mcp.command(name="tools")
-@click.option("--persona", default=None, help="Inspect MCP servers for a specific persona.")
+@click.option(
+    "--persona",
+    default=None,
+    shell_complete=complete_persona,
+    help="Inspect MCP servers for a specific persona.",
+)
 @click.option("--builtins/--no-builtins", default=False, help="Include built-in ecosystem servers.")
 def mcp_tools(persona: str | None, builtins: bool) -> None:
     """List tools exposed by configured external MCP servers."""
@@ -625,7 +659,12 @@ def mcp_registry_search(query: str, limit: int, include_problems: bool, out: Out
 
 
 @mcp_registry.command(name="check")
-@click.option("--persona", default=None, help="Check the servers a specific persona configures.")
+@click.option(
+    "--persona",
+    default=None,
+    shell_complete=complete_persona,
+    help="Check the servers a specific persona configures.",
+)
 @output_options
 def mcp_registry_check(persona: str | None, out: OutputContext) -> None:
     """Report configured servers the registry marks deprecated or deleted.

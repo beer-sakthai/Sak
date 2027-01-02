@@ -12,6 +12,7 @@ import click
 
 from ..gateway.config import resolve_gateway_config
 from ..gateway.server import RuntimeGatewayServer
+from ._complete import complete_persona
 from ._output import EXIT_ERROR, EXIT_OK, OutputContext, output_options, passthrough_options
 
 
@@ -60,6 +61,7 @@ def gateway_cmd() -> None:
 @click.option(
     "--default-persona",
     default="sakthai",
+    shell_complete=complete_persona,
     help="Default persona for unrouted chat requests.",
 )
 @passthrough_options
@@ -260,7 +262,13 @@ def chat_cmd(prompt: str, url: str, model: str, token: str | None, stream: bool)
 @gateway_cmd.command("bench")
 @click.option("--concurrency", "-c", default=10, type=int, help="Number of concurrent workers.")
 @click.option("--requests", "-n", default=50, type=int, help="Total benchmark requests.")
-@click.option("--persona", "-p", default="sakjules", help="Target persona to benchmark.")
+@click.option(
+    "--persona",
+    "-p",
+    default="sakjules",
+    shell_complete=complete_persona,
+    help="Target persona to benchmark.",
+)
 @click.option("--stream/--no-stream", default=True, help="Benchmark streaming SSE vs buffered.")
 @output_options
 def bench_cmd(

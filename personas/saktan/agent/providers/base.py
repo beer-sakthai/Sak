@@ -12,10 +12,6 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-import anthropic
-import httpx
-import tenacity
-
 logger = logging.getLogger("sakthai.agent.providers")
 
 
@@ -67,6 +63,10 @@ RETRYABLE_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504})
 
 def is_retryable(exc: BaseException) -> bool:
     """True for transient API failures worth retrying (rate limit, 5xx, network)."""
+    # These SDKs are slow to load, so only a real API call pays for them.
+    import anthropic
+    import httpx
+
     if isinstance(exc, anthropic.APIConnectionError | httpx.TransportError | OSError):
         return True
     # HTTP status surfaced differently across SDKs: anthropic uses ``status_code``,
@@ -85,6 +85,8 @@ def with_retry(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     Non-retryable errors (bad request, auth, not found) propagate on the first
     attempt; the original exception is re-raised once attempts are exhausted.
     """
+    import tenacity
+
     retryer = tenacity.Retrying(
         retry=tenacity.retry_if_exception(is_retryable),
         stop=tenacity.stop_after_attempt(RETRY_ATTEMPTS),

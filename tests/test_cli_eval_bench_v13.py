@@ -420,3 +420,18 @@ def test_eval_bench_v13_invalid_target_categories_exits_usage(
     assert result.exit_code == 2
     assert json.loads(result.output)["error"]["code"] == "INVALID_TARGET_CATEGORIES"
     mock_agent.assert_not_called()
+
+
+def test_v13_suite_is_importable_outside_the_repository(tmp_path: Path) -> None:
+    """An installed ``sak`` does not have the repository root on ``sys.path``."""
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-m", "sakthai", "eval", "bench", "--suite", "v13", "--dry-run", "--json"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(result.stdout)["data"]["suite"] == "v13"

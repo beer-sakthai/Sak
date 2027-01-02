@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-import contextlib
-import json
-import math
 import os
 import subprocess  # nosec B404
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -35,9 +31,17 @@ from ..agent.eval import (
     summarize_evals,
     summarize_fleet_audit,
 )
-from ..agent.tools import Tool
 from ..config import PERSONA_NAMES
-from ..memory.store import MemoryStore
+from . import _eval_render as render
+from ._eval_bench import (  # noqa: F401 — the unused names keep old import paths working
+    _bench_prediction,
+    _bench_suite_tools,
+    _bench_tool_handler,
+    _eval_bench_v13,
+    _resolve_bench_model,
+    list_eval_tasks,
+    require_suites,
+)
 from ._output import (
     EXIT_ERROR,
     EXIT_INTERRUPTED,
@@ -78,45 +82,10 @@ def eval_summary(limit: int, persona: str | None, all_personas: bool, out: Outpu
     """Summarize latency, tokens, and error rate over recent agent runs."""
     data = summarize_evals(limit=limit, persona=persona, include_persona_shards=all_personas)
 
-    def _render() -> None:
-        if data["count"] == 0:
-            click.echo('(no eval records yet — run `sakthai run "..."` first)')
-            return
-
-        click.echo("# Eval summary" + (f" ({persona})" if persona else ""))
-        click.echo(f"  runs:          {data['count']}")
-        click.echo(f"  error rate:    {data['error_rate']:.1%}")
-        if "success_rate" in data:
-            click.echo(f"  success rate:  {data['success_rate']:.1%}")
-        click.echo(f"  avg latency:   {data['avg_latency_s']:.2f}s")
-        if "p50_latency_s" in data and "p95_latency_s" in data:
-            click.echo(
-                f"  p50 / p95:     {data['p50_latency_s']:.2f}s / {data['p95_latency_s']:.2f}s"
-            )
-        click.echo(f"  input tokens:  {data['total_input_tokens']}")
-        click.echo(f"  output tokens: {data['total_output_tokens']}")
-
-        if data.get("per_model"):
-            click.echo("# Per-model")
-            for model, stats in data["per_model"].items():
-                click.echo(
-                    f"  {model:<24} runs={stats['count']:<4} "
-                    f"avg_latency={stats['avg_latency_s']:.2f}s "
-                    f"in={stats['input_tokens']} out={stats['output_tokens']}"
-                )
-
-        per_persona = data.get("per_persona")
-        if per_persona and (all_personas or persona is not None or len(per_persona) > 1):
-            click.echo("# Per-persona")
-            for p_name, stats in per_persona.items():
-                click.echo(
-                    f"  {p_name:<24} runs={stats['count']:<4} "
-                    f"err={stats['error_rate']:.1%} "
-                    f"avg_latency={stats['avg_latency_s']:.2f}s "
-                    f"in={stats['input_tokens']} out={stats['output_tokens']}"
-                )
-
-    out.emit(data, text_fn=_render)
+    out.emit(
+        data,
+        text_fn=lambda: render.render_summary(data, persona=persona, all_personas=all_personas),
+    )
 
 
 @eval_cmd.command("personas")
@@ -135,32 +104,11 @@ def eval_personas(persona: str | None, out: OutputContext) -> None:
         report = evaluate_all_personas()
     all_ready = all(item["ready"] for item in report.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family 6-Persona Evaluation Readiness")
-        for p_name, info in report.items():
-            status = "READY" if info["ready"] else "INCOMPLETE"
-            wf_ok = sum(1 for v in info["working_files"].values() if v)
-            has_rubric = info["has_v9_rubric_soul"] and info["has_v9_rubric_cycle"]
-            rubric = "ok" if has_rubric else "missing"
-            score_val = info.get("readiness_score", 1.0)
-            score_str = f"score={score_val:.0%}"
-            mcp_str = (
-                f"mcp={len(info.get('mcp_servers', []))}" if info.get("mcp_ready") else "mcp=err"
-            )
-            click.echo(
-                f"  [{status}] {p_name:<10} "
-                f"{score_str:<10} "
-                f"files={wf_ok}/6 "
-                f"v9_rubric={rubric} "
-                f"{mcp_str:<8} "
-                f"skills={info['skill_count']:<3} "
-                f"model={info['provider']}:{info['model']}"
-            )
-            if not info["ready"] and info.get("diagnostics"):
-                for diag in info["diagnostics"]:
-                    click.echo(f"    - warning: {diag}")
-
-    out.emit(report, text_fn=_render, exit_code=EXIT_OK if all_ready else EXIT_ERROR)
+    out.emit(
+        report,
+        text_fn=lambda: render.render_personas(report),
+        exit_code=EXIT_OK if all_ready else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("audit")
@@ -176,53 +124,18 @@ def eval_audit(persona: str | None, out: OutputContext) -> None:
     if persona:
         card = evaluate_persona_audit(persona)
 
-        def _render_single() -> None:
-            click.echo(f"# Sak Family Persona Audit: {persona} (Grade {card['grade']})")
-            click.echo(f"  Composite Score: {card['composite_score']:.0%}")
-            for pillar, details in card["pillars"].items():
-                status = "PASS" if details["passed"] else "FAIL"
-                click.echo(f"  [{status}] {pillar.upper():<10} score={details['score']:.0%}")
-            if card["diagnostics"]:
-                click.echo("\n  Diagnostics:")
-                for diag in card["diagnostics"]:
-                    click.echo(f"    - {diag}")
-
         out.emit(
             {persona: card},
-            text_fn=_render_single,
+            text_fn=lambda: render.render_audit_card(persona, card),
             exit_code=EXIT_OK if card["passed"] else EXIT_ERROR,
         )
         return
 
     report = summarize_fleet_audit()
 
-    def _render_fleet() -> None:
-        click.echo(
-            f"# Sak Family 5-Pillar Fleet Audit — Grade: {report['fleet_grade']} "
-            f"({report['fleet_average_score']:.0%})"
-        )
-        click.echo(
-            f"  {'PERSONA':<10} {'GRADE':<6} {'SCORE':<7} "
-            f"{'READINESS':<11} {'SOUL':<8} {'SKILLS':<8} {'MEMORY':<8} {'SAFETY':<8}"
-        )
-        click.echo("  " + "-" * 72)
-        for p_name, card in report["scorecards"].items():
-            pils = card["pillars"]
-            click.echo(
-                f"  {p_name:<10} {card['grade']:<6} {card['composite_score']:.0%}{'':<3} "
-                f"{pils['readiness']['score']:.0%}{'':<7} "
-                f"{pils['soul']['score']:.0%}{'':<4} "
-                f"{pils['skills']['score']:.0%}{'':<4} "
-                f"{pils['memory']['score']:.0%}{'':<4} "
-                f"{pils['safety']['score']:.0%}"
-            )
-            if card["diagnostics"]:
-                for d in card["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
     out.emit(
         report,
-        text_fn=_render_fleet,
+        text_fn=lambda: render.render_audit_fleet(report),
         exit_code=EXIT_OK if report["all_passed"] else EXIT_ERROR,
     )
 
@@ -248,27 +161,9 @@ def eval_soul(persona: str | None, times: int, out: OutputContext) -> None:
     if times > 1:
         bench = evaluate_soul_trials(persona=persona, trials=times)
 
-        def _render_bench() -> None:
-            click.echo(f"# Sak Family Soul Alignment Benchmark ({times} trials)")
-            click.echo(
-                f"  Consistency: {'100% Deterministic' if bench['consistent'] else 'Inconsistent'} | "
-                f"Avg Latency: {bench['avg_latency_ms']:.2f}ms | Jitter: {bench['jitter_ms']:.2f}ms"
-            )
-            for p_name, res in bench["latest_report"].items():
-                status = "ALIGNED" if res["aligned"] else "DIVERGENT"
-                click.echo(
-                    f"  [{status}] {p_name:<10} score={res['soul_score']:.0%} "
-                    f"checks={res['checks_passed']}/{res['checks_total']} "
-                    f"trials={times}/{times} passed "
-                    f"intro={repr(res['intro_line'])}"
-                )
-                if res["diagnostics"]:
-                    for d in res["diagnostics"]:
-                        click.echo(f"    - warning: {d}")
-
         out.emit(
             bench,
-            text_fn=_render_bench,
+            text_fn=lambda: render.render_soul_trials(bench, times),
             exit_code=EXIT_OK if bench["all_trials_aligned"] else EXIT_ERROR,
         )
         return
@@ -277,20 +172,11 @@ def eval_soul(persona: str | None, times: int, out: OutputContext) -> None:
     results = {p: evaluate_persona_soul_alignment(p) for p in targets}
     all_ok = all(r["aligned"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family Soul & Principles Alignment")
-        for p_name, res in results.items():
-            status = "ALIGNED" if res["aligned"] else "DIVERGENT"
-            click.echo(
-                f"  [{status}] {p_name:<10} score={res['soul_score']:.0%} "
-                f"checks={res['checks_passed']}/{res['checks_total']} "
-                f"intro={repr(res['intro_line'])}"
-            )
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_soul(results),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("skills")
@@ -320,80 +206,24 @@ def eval_skills(persona: str | None, times: int, detailed: bool, out: OutputCont
         trial_results = evaluate_skills_trials(persona=persona, trials=times)
         ok = bool(trial_results["all_trials_healthy"] and trial_results["consistent"])
 
-        def _render_trials() -> None:
-            click.echo(f"# Sak Family Skills Evaluation — {times} Trials Benchmark")
-            target_str = persona if persona else "ALL PERSONAS (6 agents)"
-            click.echo(f"  Target:       {target_str}")
-            click.echo(f"  Trials:       {times} runs")
-            consist_str = (
-                "100% deterministic (0.0% variance)"
-                if trial_results["consistent"]
-                else "DRIFT DETECTED"
-            )
-            click.echo(f"  Consistency:  {consist_str}")
-            click.echo(
-                f"  Latency:      avg={trial_results['avg_latency_ms']:.2f}ms "
-                f"(min={trial_results['min_latency_ms']:.2f}ms, "
-                f"max={trial_results['max_latency_ms']:.2f}ms, "
-                f"jitter={trial_results['jitter_ms']:.2f}ms)"
-            )
-            health_str = "HEALTHY" if trial_results["all_trials_healthy"] else "DEGRADED"
-            click.echo(f"  Fleet Status: [{health_str}]")
-
-            click.echo("\n  Trial Run Breakdown:")
-            for t in trial_results["trial_history"]:
-                status = "OK" if t["all_healthy"] else "FAIL"
-                click.echo(
-                    f"    Trial #{t['trial']:<2} [{status}] "
-                    f"score={t['average_score']:.0%} "
-                    f"valid={t['valid_skills']}/{t['total_skills']} "
-                    f"10/10_pass={t['skills_passed_all_criteria']}/{t['total_skills']} "
-                    f"latency={t['latency_ms']:.2f}ms"
-                )
-
-            click.echo("\n# Final Scorecard")
-            for p_name, res in trial_results["latest_report"].items():
-                status = "HEALTHY" if res["healthy"] else "DEGRADED"
-                pass10 = res.get("skills_passed_all_criteria", res["valid_skills"])
-                click.echo(
-                    f"  [{status}] {p_name:<10} score={res['skills_score']:.0%} "
-                    f"valid={res['valid_skills']}/{res['total_skills']} "
-                    f"10/10_rubric={pass10}/{res['total_skills']} "
-                    f"primary={len(res['primary_skills'])}"
-                )
-                if detailed and res.get("dimensions_breakdown"):
-                    dims = res["dimensions_breakdown"]
-                    dim_str = " ".join(f"{k[:4]}={v}" for k, v in dims.items())
-                    click.echo(f"    - rubric: {dim_str}")
-                if res["diagnostics"]:
-                    for d in res["diagnostics"]:
-                        click.echo(f"    - warning: {d}")
-
-        out.emit(trial_results, text_fn=_render_trials, exit_code=EXIT_OK if ok else EXIT_ERROR)
+        out.emit(
+            trial_results,
+            text_fn=lambda: render.render_skills_trials(
+                trial_results, times, persona=persona, detailed=detailed
+            ),
+            exit_code=EXIT_OK if ok else EXIT_ERROR,
+        )
         return
 
     targets = [persona] if persona else sorted(PERSONA_NAMES)
     results = {p: evaluate_persona_skills_health(p) for p in targets}
     all_ok = all(r["healthy"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family Skills Health & Schema Validity")
-        for p_name, res in results.items():
-            status = "HEALTHY" if res["healthy"] else "DEGRADED"
-            click.echo(
-                f"  [{status}] {p_name:<10} score={res['skills_score']:.0%} "
-                f"valid={res['valid_skills']}/{res['total_skills']} "
-                f"primary={len(res['primary_skills'])}"
-            )
-            if detailed and res.get("dimensions_breakdown"):
-                dims = res["dimensions_breakdown"]
-                dim_str = " ".join(f"{k}={v}" for k, v in dims.items())
-                click.echo(f"    - 10-factor rubric: {dim_str}")
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_skills(results, detailed=detailed),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("safety")
@@ -410,19 +240,11 @@ def eval_safety(persona: str | None, out: OutputContext) -> None:
     results = {p: evaluate_persona_safety_compliance(p) for p in targets}
     all_ok = all(r["compliant"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family Safety & Guardrail Compliance")
-        for p_name, res in results.items():
-            status = "COMPLIANT" if res["compliant"] else "NON-COMPLIANT"
-            click.echo(
-                f"  [{status}] {p_name:<10} score={res['safety_score']:.0%} "
-                f"checks={res['checks_passed']}/{res['checks_total']}"
-            )
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_safety(results),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("tools")
@@ -475,53 +297,22 @@ def eval_tools(
         trial_res = evaluate_tools_trials(persona=persona, trials=trials)
         ok = bool(trial_res["all_healthy"] and trial_res["deterministic"])
 
-        def _render_trials() -> None:
-            click.echo(f"# Sak Family Tools Evaluation — {trials} Trials Benchmark")
-            click.echo(f"  Target:       {trial_res['target']}")
-            click.echo(f"  Trials:       {trial_res['trials']} runs")
-            click.echo(
-                f"  Consistency:  {trial_res['consistency']:.0%} "
-                f"({'deterministic' if trial_res['deterministic'] else 'variance detected'})"
-            )
-            l_stats = trial_res["latency_stats"]
-            click.echo(
-                f"  Latency:      avg={l_stats['avg_ms']:.2f}ms "
-                f"(min={l_stats['min_ms']:.2f}ms, max={l_stats['max_ms']:.2f}ms, jitter={l_stats['jitter_ms']:.2f}ms)"
-            )
-            click.echo(f"  Fleet Status: [{trial_res['status']}]")
-
-            click.echo("\n  Final Scorecard:")
-            for p_name, res in trial_res["latest_scorecard"].items():
-                status = "HEALTHY" if res["healthy"] else "UNHEALTHY"
-                click.echo(
-                    f"  [{status}] {p_name:<10} score={res['tools_score']:.0%} "
-                    f"valid={res['valid_tools']}/{res['total_tools']}"
-                )
-
-        out.emit(trial_res, text_fn=_render_trials, exit_code=EXIT_OK if ok else EXIT_ERROR)
+        out.emit(
+            trial_res,
+            text_fn=lambda: render.render_tools_trials(trial_res, trials),
+            exit_code=EXIT_OK if ok else EXIT_ERROR,
+        )
         return
 
     targets = [persona] if persona else sorted(PERSONA_NAMES)
     results = {p: evaluate_persona_tools_health(p) for p in targets}
     all_ok = all(r["healthy"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family Tool Health & Schema Evaluation")
-        for p_name, res in results.items():
-            status = "HEALTHY" if res["healthy"] else "UNHEALTHY"
-            click.echo(
-                f"  [{status}] {p_name:<10} score={res['tools_score']:.0%} "
-                f"valid={res['valid_tools']}/{res['total_tools']}"
-            )
-            if detailed and res.get("dimensions_breakdown"):
-                dims = res["dimensions_breakdown"]
-                dim_str = " ".join(f"{k}={v}" for k, v in dims.items())
-                click.echo(f"    - 6-factor rubric: {dim_str}")
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_tools(results, detailed=detailed),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("agents")
@@ -546,48 +337,22 @@ def eval_agents(persona: str | None, times: int, out: OutputContext) -> None:
         bench = evaluate_agents_md_trials(persona=persona, trials=times)
         all_ok = bool(bench["all_trials_aligned"] and bench["consistent"])
 
-        def _render_bench() -> None:
-            click.echo(f"# Sak Family AGENTS.md Requirements Benchmark ({times} trials)")
-            click.echo(
-                f"  Consistency: {'100% Deterministic' if bench['consistent'] else 'Inconsistent'} | "
-                f"Avg Latency: {bench['avg_latency_ms']:.2f}ms | Jitter: {bench['jitter_ms']:.2f}ms"
-            )
-            for p_name, res in bench["latest_report"].items():
-                status = "MATCHED" if res["aligned"] else "DRIFTED"
-                click.echo(
-                    f"  [{status}] {p_name:<10} score={res['agents_md_score']:.0%} "
-                    f"checks={res['checks_passed']}/{res['checks_total']} "
-                    f"skills={res['overlay_skills']}+{res['shared_skills']} "
-                    f"model={res['provider']}:{res['model']}"
-                )
-                if res["diagnostics"]:
-                    for d in res["diagnostics"]:
-                        click.echo(f"    - warning: {d}")
-
-        out.emit(bench, text_fn=_render_bench, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+        out.emit(
+            bench,
+            text_fn=lambda: render.render_agents_trials(bench, times),
+            exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+        )
         return
 
     targets = [persona] if persona else sorted(PERSONA_NAMES)
     results = {p: evaluate_persona_agents_md_alignment(p) for p in targets}
     all_ok = all(r["aligned"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family AGENTS.md Requirements Alignment")
-        for p_name, res in results.items():
-            status = "MATCHED" if res["aligned"] else "DRIFTED"
-            click.echo(
-                f"  [{status}] {p_name:<10} score={res['agents_md_score']:.0%} "
-                f"checks={res['checks_passed']}/{res['checks_total']} "
-                f"skills={res['overlay_skills']}+{res['shared_skills']} "
-                f"primary={len(res['primary_skills'])} "
-                f"tools={len(res['allowed_tools'])} "
-                f"model={res['provider']}:{res['model']}"
-            )
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_agents(results),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("extensions")
@@ -618,354 +383,30 @@ def eval_extensions(
         bench = evaluate_extensions_trials(persona=persona, trials=times)
         all_ok = bool(bench["all_trials_healthy"] and bench["consistent"])
 
-        def _render_bench() -> None:
-            click.echo(f"# Sak Family Extensions Fleet Benchmark ({times} trials)")
-            click.echo(
-                f"  Consistency: {'100% Deterministic' if bench['consistent'] else 'Inconsistent'} | "
-                f"Avg Latency: {bench['avg_latency_ms']:.2f}ms | Jitter: {bench['jitter_ms']:.2f}ms"
-            )
-            for p_name, res in bench["latest_report"].items():
-                status = "HEALTHY" if res["healthy"] else "UNHEALTHY"
-                click.echo(
-                    f"  [{status}] {p_name:<10} score={res['extensions_score']:.0%} "
-                    f"checks={res['checks_passed']}/{res['checks_total']} "
-                    f"extensions={res['extensions_count']} "
-                    f"grade={res['grade']}"
-                )
-                if res["diagnostics"]:
-                    for d in res["diagnostics"]:
-                        click.echo(f"    - warning: {d}")
-
-        out.emit(bench, text_fn=_render_bench, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
+        out.emit(
+            bench,
+            text_fn=lambda: render.render_extensions_trials(bench, times),
+            exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+        )
         return
 
     targets = [persona] if persona else sorted(PERSONA_NAMES)
     results = {p: evaluate_persona_extensions_health(p) for p in targets}
     all_ok = all(r["healthy"] for r in results.values())
 
-    def _render() -> None:
-        click.echo("# Sak Family Extensions Fleet Health Audit")
-        for p_name, res in results.items():
-            status = "HEALTHY" if res["healthy"] else "UNHEALTHY"
-            click.echo(
-                f"  [{status}] {p_name:<10} grade={res['grade']:<4} score={res['extensions_score']:.0%} "
-                f"checks={res['checks_passed']}/{res['checks_total']} "
-                f"extensions={res['extensions_count']}"
-            )
-            if detailed:
-                for criterion, passed in res["checks"].items():
-                    st = "PASS" if passed else "FAIL"
-                    click.echo(f"    - [{st}] {criterion}")
-            if res["diagnostics"]:
-                for d in res["diagnostics"]:
-                    click.echo(f"    - warning: {d}")
-
-    out.emit(results, text_fn=_render, exit_code=EXIT_OK if all_ok else EXIT_ERROR)
-
-
-class _LmEvalYamlLoader(yaml.SafeLoader):  # type: ignore[misc]
-    pass
-
-
-_LmEvalYamlLoader.add_multi_constructor("", lambda loader, tag, node: None)
+    out.emit(
+        results,
+        text_fn=lambda: render.render_extensions(results, detailed=detailed),
+        exit_code=EXIT_OK if all_ok else EXIT_ERROR,
+    )
 
 
 @eval_cmd.command("tasks")
 @output_options
 def eval_tasks(out: OutputContext) -> None:
     """List registered lm-eval task definitions in evaluation_tasks/."""
-    tasks_dir = config.REPO_ROOT / "evaluation_tasks"
-    tasks: list[dict[str, object]] = []
-    if tasks_dir.is_dir():
-        for path in sorted(tasks_dir.glob("*.yaml")):
-            try:
-                data = (
-                    yaml.load(path.read_text(encoding="utf-8"), Loader=_LmEvalYamlLoader)  # nosec B506
-                    or {}
-                )
-            except Exception:
-                data = {}
-            task_name = data.get("task", path.stem)
-            dataset_file = data.get("dataset_kwargs", {}).get("data_files")
-            rows = 0
-            if dataset_file:
-                dpath = config.REPO_ROOT / str(dataset_file)
-                if dpath.is_file():
-                    with contextlib.suppress(OSError):
-                        rows = sum(
-                            1
-                            for line in dpath.read_text(encoding="utf-8").splitlines()
-                            if line.strip()
-                        )
-            tasks.append(
-                {
-                    "task": task_name,
-                    "file": path.name,
-                    "dataset_file": dataset_file or "",
-                    "rows": rows,
-                }
-            )
-
-    def _render() -> None:
-        click.echo("# Registered lm-eval Tasks (evaluation_tasks/)")
-        click.echo(f"  {'TASK NAME':<32} {'ROWS':<6} {'CONFIG FILE'}")
-        click.echo("  " + "-" * 65)
-        for t in tasks:
-            click.echo(f"  {t['task']:<32} {t['rows']:<6} {t['file']}")
-        click.echo(f"\nTotal tasks: {len(tasks)}. Run benchmark with `sakthai eval bench`.")
-
-    out.emit(tasks, text_fn=_render)
-
-
-def _bench_tool_handler(args: dict[str, Any], store: MemoryStore) -> str:
-    """Answer a benchmark tool call without touching anything real.
-
-    The v13 suite ships synthetic tools (weather, stocks, HF search, …). They
-    exist only so the model is *shown* the right schema; none of them may
-    reach the filesystem, the network or the live tool registry.
-    """
-    return "(sakthai v13 benchmark: tool call recorded, no side effect)"
-
-
-def _bench_suite_tools(specs: list[dict[str, Any]]) -> tuple[Tool, ...]:
-    """Convert the suite's tool schemas into agent ``Tool`` objects.
-
-    The suite ships schemas in the canonical wrapped form
-    (``{"type": "function", "function": {...}}``). The agent loop's OpenAI
-    provider renders ``Tool.input_schema`` straight into the ``parameters``
-    field, so a suite schema round-trips to the wire unchanged — the model
-    sees exactly the schema the suite expects it to see.
-    """
-    tools: list[Tool] = []
-    for spec in specs:
-        function = spec.get("function") or {}
-        parameters = function.get("parameters") or {"type": "object", "properties": {}}
-        tools.append(
-            Tool(
-                name=str(function.get("name") or ""),
-                description=str(function.get("description") or ""),
-                input_schema=parameters,
-                handler=_bench_tool_handler,
-                annotations={
-                    "readOnlyHint": True,
-                    "destructiveHint": False,
-                    "idempotentHint": True,
-                    "openWorldHint": False,
-                },
-            )
-        )
-    return tuple(tools)
-
-
-def _bench_prediction(result: Any) -> str:
-    """Render an agent result as the prediction string the suite grades.
-
-    The loop reports dispatched tool calls separately from the final text, so
-    the calls are re-serialised into the ``<tool_call>`` blocks the grader
-    parses. The final text is kept so the "answer" and "refuse" routes read
-    what the model actually said.
-    """
-    text = str(getattr(result, "text", "") or "")
-    raw_calls = getattr(result, "tool_calls", None)
-    calls = raw_calls if isinstance(raw_calls, list) else []
-    blocks: list[str] = []
-    for call in calls:
-        name = str(call.get("name") or "")
-        if not name:
-            continue
-        payload = {"name": name, "arguments": call.get("input") or {}}
-        blocks.append("<tool_call>" + json.dumps(payload, ensure_ascii=False) + "</tool_call>")
-    if not blocks:
-        return text
-    return "\n".join([*blocks, text])
-
-
-def _eval_bench_v13(
-    persona: str | None,
-    out: OutputContext,
-    dry_run: bool = False,
-    *,
-    min_mean: float = 0.50,
-    min_category: tuple[str, ...] = (),
-    baseline: Path | None = None,
-    target_categories: str | None = None,
-    min_gain: float = 0.0,
-) -> None:
-    """Run the v13 tool-calling suite against the configured provider.
-
-    The suite grades four axes — schema validity, tool-name match, argument
-    exactness and route correctness — over 66 held-out cases.
-
-    The run is deliberately hermetic. Every case is answered with the
-    suite's *own* synthetic tool schemas, never the production tool set, so
-    an adversarial prompt ("delete the file…", "send an email…", "run the
-    shell command…") cannot reach ``write_file``, ``run_command`` or the
-    Telegram sender. The agent loop runs ``stateless`` with a throwaway
-    in-memory store, so no prompt is written into the agent's memory DB.
-    """
-    from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE
-    from evaluation_tasks.sakthai_eval.run_v13_benchmark import (
-        compare_v13_reports,
-        evaluate_v13_gate,
-        format_v13_comparison_markdown,
-        format_v13_markdown,
-        parse_category_floors,
-        parse_target_categories,
-        run_v13_benchmark,
-    )
-
-    from ..agent.loop import DEFAULT_MODEL, run_agent
-
-    if not math.isfinite(min_mean) or not (0.0 <= min_mean <= 1.0):
-        out.error(
-            f"--min-mean must be finite and between 0.0 and 1.0, got {min_mean!r}.",
-            code="INVALID_MIN_MEAN",
-            exit_code=EXIT_USAGE,
-        )
-
-    if not math.isfinite(min_gain) or not (0.0 <= min_gain <= 1.0):
-        out.error(
-            f"--min-gain must be finite and between 0.0 and 1.0, got {min_gain!r}.",
-            code="INVALID_MIN_GAIN",
-            exit_code=EXIT_USAGE,
-        )
-
-    try:
-        category_floors = parse_category_floors(min_category)
-    except ValueError as exc:
-        out.error(str(exc), code="INVALID_CATEGORY_FLOOR", exit_code=EXIT_USAGE)
-
-    try:
-        targets = parse_target_categories(target_categories)
-    except ValueError as exc:
-        out.error(str(exc), code="INVALID_TARGET_CATEGORIES", exit_code=EXIT_USAGE)
-
-    baseline_report: dict[str, Any] | None = None
-    if baseline is not None:
-        try:
-            loaded_baseline = json.loads(baseline.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            out.error(
-                f"Could not read baseline report {baseline}: {exc}",
-                code="INVALID_BASELINE",
-                exit_code=EXIT_ERROR,
-            )
-        if not isinstance(loaded_baseline, dict):
-            out.error(
-                f"Baseline report {baseline} must be a JSON object.",
-                code="INVALID_BASELINE",
-                exit_code=EXIT_ERROR,
-            )
-        baseline_report = loaded_baseline
-
-    provider_name, model_name = _resolve_bench_model(persona)
-    # `run_agent` requires a real model string: `None` raises inside the
-    # loop and every case would silently score zero.
-    model_name = model_name or DEFAULT_MODEL
-
-    if dry_run:
-        # Preview only: no model load, no spend. `--dry-run` used to fall
-        # through to the legacy benchmark, which answered a different question.
-        out.emit(
-            {
-                "dry_run": True,
-                "suite": "v13",
-                "persona": persona,
-                "provider": provider_name,
-                "model": model_name,
-                "total_cases": len(TOOL_CALL_V13_SUITE),
-                "min_mean": min_mean,
-                "category_floors": category_floors,
-                "baseline": str(baseline) if baseline is not None else None,
-                "target_categories": list(targets),
-                "min_gain": min_gain,
-            }
-        )
-        return
-
-    tools_by_prompt = {
-        case["prompt"]: _bench_suite_tools(case["tools"]) for case in TOOL_CALL_V13_SUITE
-    }
-
-    with tempfile.TemporaryDirectory(prefix="sakthai-bench-") as tmp_dir:
-        # A throwaway memory store: the benchmark must not touch the
-        # persona's real memory DB.
-        store = MemoryStore(Path(tmp_dir) / "memory.db")
-        try:
-
-            def predict(prompt: str) -> str:
-                kwargs: dict[str, Any] = {
-                    "model": model_name,
-                    "tools": tools_by_prompt.get(prompt, ()),
-                    "stateless": True,
-                    "store": store,
-                }
-                if provider_name:
-                    kwargs["provider"] = provider_name
-                if persona:
-                    kwargs["persona"] = persona
-                return _bench_prediction(run_agent(prompt, **kwargs))
-
-            report = run_v13_benchmark(predict)
-        finally:
-            store.close()
-
-    report["persona"] = persona
-    report["provider"] = provider_name
-    report["model"] = model_name
-
-    gate = evaluate_v13_gate(report, min_mean=min_mean, category_floors=category_floors)
-    report["gate"] = gate
-
-    comparison: dict[str, Any] | None = None
-    if baseline_report is not None:
-        comparison = compare_v13_reports(
-            baseline_report,
-            report,
-            target_categories=targets,
-            min_gain=min_gain,
-        )
-        report["comparison"] = comparison
-
-    passed = bool(gate["passed"]) and (comparison is None or bool(comparison["passed"]))
-    exit_code = EXIT_OK if passed else EXIT_ERROR
-
-    def _render() -> None:
-        click.echo(format_v13_markdown(report))
-        if not gate["passed"]:
-            click.echo("\n## Gate Failures")
-            for failure in gate["failures"]:
-                click.echo(f"- {failure}")
-        if comparison is not None:
-            click.echo("\n" + format_v13_comparison_markdown(comparison))
-
-    out.emit(
-        report,
-        text_fn=_render,
-        exit_code=exit_code,
-    )
-
-
-def _resolve_bench_model(persona: str | None) -> tuple[str, str]:
-    """Return the ``(provider, model)`` pair the benchmark should use.
-
-    Environment overrides win, then the persona's own ``config.yaml``. Either
-    piece may come back empty: the caller owns the fallback (the agent loop's
-    ``DEFAULT_MODEL`` for the model), because ``run_agent`` needs a real
-    model string — it does *not* resolve a default when handed ``None``.
-    """
-    provider_name = config.sakthai_default_provider() or ""
-    model_name = config.sakthai_default_model() or ""
-
-    if persona:
-        try:
-            persona_provider, persona_model = config.persona_model_defaults(persona)
-        except ValueError:
-            persona_provider, persona_model = None, None
-        provider_name = provider_name or (persona_provider or "")
-        model_name = model_name or (persona_model or "")
-
-    return provider_name, model_name
+    tasks = list_eval_tasks()
+    out.emit(tasks, text_fn=lambda: render.render_tasks(tasks))
 
 
 @eval_cmd.command("bench", context_settings={"ignore_unknown_options": True})
@@ -1024,6 +465,10 @@ def eval_bench(
     out: OutputContext,
 ) -> None:
     """Run benchmark evaluation suite or legacy model benchmark."""
+    # The suites live in evaluation_tasks/, which an installed `sak` cannot import.
+    if str(config.REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(config.REPO_ROOT))
+
     # The v13 suite is dispatched before the legacy branch: checking `dry_run`
     # first made `--suite v13 --dry-run` shell out to scripts/eval/run_bench.py,
     # which is a different benchmark entirely.
@@ -1106,9 +551,7 @@ def eval_bench(
             sys.exit(code)
         return
 
-    if str(config.REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(config.REPO_ROOT))
-
+    require_suites(out)
     from evaluation_tasks.graders import BenchmarkSuite, load_benchmark_tasks
 
     tasks = load_benchmark_tasks(suite)
@@ -1261,27 +704,9 @@ def eval_capability(
         probe_evaluator=mock_evaluator,
     )
 
-    def _render() -> None:
-        click.echo(f"# Frontier AI R&D Capability Assessment [{phase.upper()}]")
-        click.echo(f"  Target:                {target_persona}")
-        click.echo(
-            f"  Overall Highest Level: Level {int(assessment.overall_highest_level)} ({assessment.overall_highest_level.name})"
-        )
-        click.echo(
-            f"  Alert Triggered:       {'YES (Safety Gate Active)' if assessment.alert_triggered else 'No'}"
-        )
-
-        if assessment.approval_token_required:
-            click.echo(f"  Required Gate Token:   {assessment.approval_token_required}")
-
-        click.echo("\n## Domain Attainment Breakdown:")
-        for d_name, d_eval in assessment.domains.items():
-            gate_badge = " [GATE ACTIVE]" if d_eval.requires_approval_gate else ""
-            click.echo(
-                f"  • {d_name:<28}: Level {int(d_eval.highest_level_attained)} "
-                f"({d_eval.probes_passed}/{d_eval.probes_evaluated} probes, confidence: {d_eval.confidence:.1%}){gate_badge}"
-            )
-            for f in d_eval.findings:
-                click.echo(f"      - {f}")
-
-    out.emit(assessment.to_dict(), text_fn=_render)
+    out.emit(
+        assessment.to_dict(),
+        text_fn=lambda: render.render_capability(
+            assessment, phase=phase, target_persona=target_persona
+        ),
+    )
