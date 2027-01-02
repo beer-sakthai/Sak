@@ -40,6 +40,7 @@ from ._eval_bench import (  # noqa: F401 — the unused names keep old import pa
     _eval_bench_v13,
     _resolve_bench_model,
     list_eval_tasks,
+    require_suites,
 )
 from ._output import (
     EXIT_ERROR,
@@ -550,6 +551,7 @@ def eval_bench(
             sys.exit(code)
         return
 
+    require_suites(out)
     from evaluation_tasks.graders import BenchmarkSuite, load_benchmark_tasks
 
     tasks = load_benchmark_tasks(suite)

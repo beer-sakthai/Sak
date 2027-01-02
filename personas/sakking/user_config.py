@@ -220,6 +220,10 @@ def _write_config(
         pass
     except (UnicodeDecodeError, tomllib.TOMLDecodeError):
         backup = target.with_name(f"{target.name}.invalid")
+        number = 1
+        while backup.exists():  # keep every earlier copy
+            number += 1
+            backup = target.with_name(f"{target.name}.invalid-{number}")
         os.replace(target, backup)
         logger.warning("%s was not valid TOML; kept the old file as %s", target, backup.name)
     _write_private(target, _serialize_config(defaults, personas))

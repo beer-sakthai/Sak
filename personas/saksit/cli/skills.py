@@ -44,7 +44,11 @@ def _complete_listed_skill(
     _ctx: click.Context, _param: click.Parameter, incomplete: str
 ) -> list[str]:
     """Complete the names ``skills show`` can find."""
-    return [s.name for s in collect_skills(*_roots("all")) if s.name.startswith(incomplete)]
+    try:
+        found = collect_skills(*_roots("all"))
+    except (OSError, ValueError):
+        return []
+    return [s.name for s in found if s.name.startswith(incomplete)]
 
 
 _SOURCE_OPTION = click.option(

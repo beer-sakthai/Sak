@@ -330,3 +330,41 @@ def test_config_set_makes_no_copy_of_a_valid_file(runner: CliRunner) -> None:
         assert runner.invoke(main, ["config", "set", "model", model]).exit_code == 0
     target = user_config.config_path()
     assert [p.name for p in target.parent.glob("config.toml*")] == ["config.toml"]
+
+
+def test_config_set_keeps_earlier_copies_too(runner: CliRunner) -> None:
+    target = user_config.config_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    for content in ("[one", "[two", "[three"):
+        target.write_text(content, encoding="utf-8")
+        assert runner.invoke(main, ["config", "set", "model", "some/model"]).exit_code == 0
+    kept = {p.name: p.read_text(encoding="utf-8") for p in target.parent.glob("*.invalid*")}
+    assert kept == {
+        "config.toml.invalid": "[one",
+        "config.toml.invalid-2": "[two",
+        "config.toml.invalid-3": "[three",
+    }
+
+
+@pytest.mark.parametrize("args", [["--suite", "v13", "--dry-run"], ["--suite", "sakthai"]])
+def test_eval_bench_without_the_suites_says_so(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> None:
+    # An installed wheel contains only the `sakthai` package.
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    result = runner.invoke(main, ["eval", "bench", *args, "--json"])
+    assert result.exit_code == 1
+    error = _envelope(result.stdout)["error"]
+    assert error["code"] == "SUITE_UNAVAILABLE"
+    assert "checkout" in error["message"]
+
+
+def test_skills_show_completion_survives_an_unreadable_skill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*_args: Any) -> None:
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+
+    monkeypatch.setattr(skills_mod, "collect_skills", broken)
+    ctx = click.Context(click.Command("show"))
+    assert skills_mod._complete_listed_skill(ctx, click.Argument(["name"]), "") == []

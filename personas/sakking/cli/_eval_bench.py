@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import json
 import math
 import tempfile
@@ -23,6 +24,19 @@ class _LmEvalYamlLoader(yaml.SafeLoader):  # type: ignore[misc]
 
 
 _LmEvalYamlLoader.add_multi_constructor("", lambda loader, tag, node: None)
+
+
+def require_suites(out: OutputContext) -> None:
+    """Stop with a clear error when ``evaluation_tasks/`` is not there to import.
+
+    The package does not contain it, so only a repository checkout has it.
+    """
+    if importlib.util.find_spec("evaluation_tasks") is None:
+        out.error(
+            "The benchmark suites are not part of the installed package. "
+            "Run this from a checkout of the Sak repository.",
+            code="SUITE_UNAVAILABLE",
+        )
 
 
 def list_eval_tasks() -> list[dict[str, Any]]:
@@ -147,6 +161,7 @@ def _eval_bench_v13(
     Telegram sender. The agent loop runs ``stateless`` with a throwaway
     in-memory store, so no prompt is written into the agent's memory DB.
     """
+    require_suites(out)
     from evaluation_tasks.sakthai_eval.benchmarks_v13 import TOOL_CALL_V13_SUITE
     from evaluation_tasks.sakthai_eval.run_v13_benchmark import (
         compare_v13_reports,
