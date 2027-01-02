@@ -224,7 +224,8 @@ class OutputContext:
         sys.exit(exit_code)
 
     def warn(self, message: str) -> None:
-        """Record a warning and emit to stderr if not quiet/json."""
+        """Record a warning, without secrets, and emit to stderr if not quiet/json."""
+        message = redact_secrets(message)
         self.warnings.append(message)
         if not self.quiet and not self.json:
             if not self.no_color:

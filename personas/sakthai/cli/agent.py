@@ -217,6 +217,7 @@ def _dry_run(
         )
     if missing:
         problems.append(f"Unresolved --with-skills name(s): {', '.join(missing)}")
+    problems = redacted(problems)  # they quote the command line
 
     def _render() -> None:
         _print_preflight(report)
@@ -234,7 +235,7 @@ def _dry_run(
         "problems": problems,
     }
     exit_code = EXIT_NOT_READY if problems and out.json else EXIT_OK
-    out.emit(payload, text_fn=_render, exit_code=exit_code)
+    out.emit(redacted(payload), text_fn=_render, exit_code=exit_code)
     if problems:
         raise click.ClickException(" ".join(problems))
 

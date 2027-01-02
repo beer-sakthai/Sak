@@ -159,6 +159,13 @@ def test_flags_alone_or_a_mistyped_command_never_call_the_model(
     agent.assert_not_called()
 
 
+@pytest.mark.parametrize("flags", [[], ["--json"], ["--dry-run"], ["--dry-run", "--json"]])
+def test_a_secret_given_as_a_skill_name_is_not_echoed(agent: MagicMock, flags: list[str]) -> None:
+    result = _sak("run", "--with-skills", TOKEN, *flags, "hello")
+    assert "skill" in result.output
+    assert TOKEN not in result.output
+
+
 def test_persona_is_reported(agent: MagicMock) -> None:
     result = _sak("run", "--json", "--no-mcp", "--persona", "saksee", "look")
     assert _envelope(result)["data"]["persona"] == "saksee"
