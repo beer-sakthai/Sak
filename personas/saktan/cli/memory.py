@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from datetime import UTC, datetime
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
@@ -13,16 +12,19 @@ from .. import config
 from ..learn.capture import learn as learn_fact
 from ..memory.backup import backup_memory
 from ..memory.merged import FamilyMemoryView
-from ..memory.store import Fact, MemoryStore, Observation, snapshot_to_csv, snapshot_to_jsonl
+from ..memory.store import Fact, MemoryStore, Observation
+from ._complete import complete_persona_list
+from ._memory_render import render_duplicates, render_family, render_rows, render_stats
+from ._memory_sessions import consolidate_sessions, parse_fact_file
+from ._memory_sync import pull_memory, read_snapshot, snapshot_text, sync_memory
 from ._output import EXIT_ERROR, EXIT_OK, EXIT_USAGE, OutputContext, output_options
 
-_PERSONA_OPTION_HELP = (
-    "Scope this command to a specific persona's memory shard "
-    "(~/.sakthai/<persona>/memory.db). Omit to use the default, unscoped memory.db."
-)
-
-_IMPORT_HINT = (
-    "Only `memory export --format json` files can be imported; csv and jsonl exports are one-way."
+_persona_option = click.option(
+    "--persona",
+    type=click.Choice(config.PERSONA_NAMES),
+    default=None,
+    help="Scope this command to a specific persona's memory shard "
+    "(~/.sakthai/<persona>/memory.db). Omit to use the default, unscoped memory.db.",
 )
 
 
@@ -36,16 +38,6 @@ def _non_blank_kind(_ctx: click.Context, _param: click.Parameter, value: str) ->
 def _open_store(persona: str | None) -> MemoryStore:
     """Open PERSONA's memory shard, or the default unscoped store if None."""
     return MemoryStore(config.persona_memory_db_path(persona)) if persona else MemoryStore()
-
-
-def _fact_line(f: Fact) -> str:
-    head = f"[{f.kind}] {f.key}: " if f.key else f"[{f.kind}] "
-    tags = f"  #{' #'.join(f.tags)}" if getattr(f, "tags", None) else ""
-    return f"  {f.id:>4}  {head}{f.value}{tags}"
-
-
-def _obs_line(o: Observation) -> str:
-    return f"  {o.id:>4}  ({o.weight:.2f}) {o.summary}"
 
 
 @click.command()
@@ -66,9 +58,7 @@ def _obs_line(o: Observation) -> str:
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Read facts from a text/markdown file (one per line/bullet).",
 )
-@click.option(
-    "--persona", type=click.Choice(config.PERSONA_NAMES), default=None, help=_PERSONA_OPTION_HELP
-)
+@_persona_option
 @output_options
 def learn(
     value: str | None,
@@ -102,21 +92,11 @@ def learn(
         )
         return
 
-    learned: list[int] = []
     with _open_store(persona) as store:
-        for raw in file.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#"):
-                continue
-            if line.startswith(("- ", "* ", "+ ")):
-                line = line[2:].strip()
-            elif (
-                "." in line
-                and line.split(".", 1)[0].isdigit()
-                and line.split(".", 1)[1].startswith(" ")
-            ):
-                line = line.split(".", 1)[1].strip()
-            learned.append(store.add_fact(line, kind=kind, key=key, tags=tag_list))
+        learned = [
+            store.add_fact(fact, kind=kind, key=key, tags=tag_list)
+            for fact in parse_fact_file(file.read_text(encoding="utf-8"))
+        ]
 
     def _render_file() -> None:
         if not learned:
@@ -146,9 +126,7 @@ def learn(
     type=click.IntRange(min=1),
     help="Max results to display.",
 )
-@click.option(
-    "--persona", type=click.Choice(config.PERSONA_NAMES), default=None, help=_PERSONA_OPTION_HELP
-)
+@_persona_option
 @output_options
 def recall(
     query: str | None,
@@ -167,19 +145,6 @@ def recall(
         else:
             facts, obs = store.search_memory(cast(str, query), limit=limit)
 
-    def _render() -> None:
-        if not facts and not obs:
-            click.echo(f"no matches found for {f'tag {tag!r}' if tag else repr(query)}")
-            return
-        if facts:
-            click.echo(f"# Facts ({len(facts)})")
-            for f in facts:
-                click.echo(_fact_line(f))
-        if obs:
-            click.echo(f"# Observations ({len(obs)})")
-            for o in obs:
-                click.echo(_obs_line(o))
-
     out.emit(
         {
             "query": query,
@@ -188,14 +153,16 @@ def recall(
             "facts": [vars(f) for f in facts],
             "observations": [vars(o) for o in obs],
         },
-        text_fn=_render,
+        text_fn=lambda: render_rows(
+            facts,
+            obs,
+            empty=f"no matches found for {f'tag {tag!r}' if tag else repr(query)}",
+        ),
     )
 
 
 @click.group()
-@click.option(
-    "--persona", type=click.Choice(config.PERSONA_NAMES), default=None, help=_PERSONA_OPTION_HELP
-)
+@_persona_option
 @click.pass_context
 def memory(ctx: click.Context, persona: str | None) -> None:
     """Inspect and manage persistent memory."""
@@ -212,26 +179,15 @@ def memory_show(ctx: click.Context, limit: int, out: OutputContext) -> None:
         facts = store.list_facts(limit=limit)
         obs = store.top_observations(limit=limit)
 
-    def _render() -> None:
-        if not facts and not obs:
-            click.echo('(memory is empty — try `sakthai learn "..."`)')
-            return
-        if facts:
-            click.echo("# Facts")
-            for f in facts:
-                click.echo(_fact_line(f))
-        if obs:
-            click.echo("# Observations")
-            for o in obs:
-                click.echo(_obs_line(o))
-
     out.emit(
         {
             "persona": ctx.obj,
             "facts": [vars(f) for f in facts],
             "observations": [vars(o) for o in obs],
         },
-        text_fn=_render,
+        text_fn=lambda: render_rows(
+            facts, obs, empty='(memory is empty — try `sakthai learn "..."`)', counts=False
+        ),
     )
 
 
@@ -243,29 +199,7 @@ def memory_stats(ctx: click.Context, out: OutputContext) -> None:
     with _open_store(ctx.obj) as store:
         data = store.stats()
 
-    def _render() -> None:
-        def _ts(value: int | None) -> str:
-            return datetime.fromtimestamp(value, tz=UTC).strftime("%Y-%m-%d") if value else "—"
-
-        facts, obs = data["facts"], data["observations"]
-        click.echo("# Memory stats")
-        click.echo(f"  db: {data['db_path']}")
-        click.echo(f"  facts: {facts['total']}  ({_ts(facts['oldest'])} → {_ts(facts['newest'])})")
-        if facts["by_kind"]:
-            click.echo("  by kind:")
-            for kind, n in facts["by_kind"].items():
-                click.echo(f"    {n:>4}  {kind}")
-        if data["tags"]:
-            click.echo("  tags:")
-            for tag, n in data["tags"].items():
-                click.echo(f"    {n:>4}  #{tag}")
-        click.echo(f"  observations: {obs['total']}  ({_ts(obs['oldest'])} → {_ts(obs['newest'])})")
-        if obs["total"]:
-            click.echo(
-                f"    avg weight: {obs['avg_weight']}  avg confidence: {obs['avg_confidence']}"
-            )
-
-    out.emit(data, text_fn=_render)
+    out.emit(data, text_fn=lambda: render_stats(data))
 
 
 @memory.command("search")
@@ -284,19 +218,6 @@ def memory_search(ctx: click.Context, query: str, limit: int, out: OutputContext
     with _open_store(ctx.obj) as store:
         facts, obs = store.search_memory(query, limit=limit)
 
-    def _render() -> None:
-        if not facts and not obs:
-            click.echo(f"no matches found for '{query}'")
-            return
-        if facts:
-            click.echo(f"# Matching Facts ({len(facts)})")
-            for f in facts:
-                click.echo(_fact_line(f))
-        if obs:
-            click.echo(f"# Matching Observations ({len(obs)})")
-            for o in obs:
-                click.echo(_obs_line(o))
-
     out.emit(
         {
             "query": query,
@@ -304,7 +225,29 @@ def memory_search(ctx: click.Context, query: str, limit: int, out: OutputContext
             "facts": [vars(f) for f in facts],
             "observations": [vars(o) for o in obs],
         },
-        text_fn=_render,
+        text_fn=lambda: render_rows(
+            facts, obs, empty=f"no matches found for '{query}'", label="Matching "
+        ),
+    )
+
+
+def _forget(
+    persona: str | None,
+    out: OutputContext,
+    row_id: int,
+    delete: Callable[[MemoryStore, int], bool],
+    *,
+    noun: str,
+) -> None:
+    with _open_store(persona) as store:
+        found = delete(store, row_id)
+    if not found:
+        if out.json:
+            out.error(f"no {noun} with id {row_id}", code="NOT_FOUND", exit_code=EXIT_ERROR)
+        raise click.ClickException(f"no {noun} with id {row_id}")
+    out.emit(
+        {"id": row_id, "deleted": True, "persona": persona},
+        text_fn=lambda: click.echo("forgotten"),
     )
 
 
@@ -314,16 +257,7 @@ def memory_search(ctx: click.Context, query: str, limit: int, out: OutputContext
 @output_options
 def memory_forget(ctx: click.Context, fact_id: int, out: OutputContext) -> None:
     """Delete a fact by id."""
-    with _open_store(ctx.obj) as store:
-        ok = store.forget_fact(fact_id)
-    if not ok:
-        if out.json:
-            out.error(f"no fact with id {fact_id}", code="NOT_FOUND", exit_code=EXIT_ERROR)
-        raise click.ClickException(f"no fact with id {fact_id}")
-    out.emit(
-        {"id": fact_id, "deleted": True, "persona": ctx.obj},
-        text_fn=lambda: click.echo("forgotten"),
-    )
+    _forget(ctx.obj, out, fact_id, MemoryStore.forget_fact, noun="fact")
 
 
 @memory.command("forget-obs")
@@ -332,16 +266,7 @@ def memory_forget(ctx: click.Context, fact_id: int, out: OutputContext) -> None:
 @output_options
 def memory_forget_obs(ctx: click.Context, obs_id: int, out: OutputContext) -> None:
     """Delete an observation by id."""
-    with _open_store(ctx.obj) as store:
-        ok = store.forget_observation(obs_id)
-    if not ok:
-        if out.json:
-            out.error(f"no observation with id {obs_id}", code="NOT_FOUND", exit_code=EXIT_ERROR)
-        raise click.ClickException(f"no observation with id {obs_id}")
-    out.emit(
-        {"id": obs_id, "deleted": True, "persona": ctx.obj},
-        text_fn=lambda: click.echo("forgotten"),
-    )
+    _forget(ctx.obj, out, obs_id, MemoryStore.forget_observation, noun="observation")
 
 
 @memory.command("backup")
@@ -397,15 +322,9 @@ def memory_export(
         raise click.ClickException(f"{path} already exists. Pass --force to overwrite.")
     with _open_store(ctx.obj) as store:
         snapshot = store.export_to_dict()
-    if fmt == "csv":
-        payload = snapshot_to_csv(snapshot)
-    elif fmt == "jsonl":
-        payload = snapshot_to_jsonl(snapshot)
-    else:
-        payload = json.dumps(snapshot, indent=2, ensure_ascii=False)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(payload, encoding="utf-8")
+        path.write_text(snapshot_text(snapshot, fmt), encoding="utf-8")
     except OSError as exc:
         raise click.ClickException(f"could not write snapshot: {exc}") from exc
     n_facts = len(snapshot["facts"])
@@ -434,17 +353,7 @@ def memory_import(
     ctx: click.Context, path: Path, replace: bool, yes: bool, out: OutputContext
 ) -> None:
     """Restore facts + observations from a JSON snapshot at PATH."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise click.ClickException(f"could not read snapshot: {exc}") from exc
-    except json.JSONDecodeError as exc:
-        raise click.ClickException(f"could not read snapshot: {exc}. {_IMPORT_HINT}") from exc
-    # A one-record jsonl export parses as JSON too; only a json snapshot has a version.
-    if not isinstance(data, dict) or "version" not in data:
-        raise click.ClickException(
-            f"could not read snapshot: {path.name} is not a JSON snapshot. {_IMPORT_HINT}"
-        )
+    data = read_snapshot(path)
     if replace and not yes:
         if out.json:
             out.error(
@@ -498,20 +407,6 @@ def memory_consolidate(ctx: click.Context, age: int, out: OutputContext) -> None
     )
 
 
-_CONSOLIDATE_PROMPT = (
-    "You are a memory-extraction tool. Below is a trace of one session between a user and "
-    "their personal agent. Pull out any new, concrete, durable facts about the *user* worth "
-    "remembering long-term (preferences, habits, environment, identity, recurring goals).\n\n"
-    "Rules:\n"
-    "- Only facts about the human user, not the agent or the task mechanics.\n"
-    "- One fact per line, concise and declarative (e.g. 'User prefers dark mode', "
-    "'User timezone is GMT+7').\n"
-    "- No preamble, bullets, numbering, or commentary.\n"
-    "- If there is nothing worth keeping, output exactly: None\n\n"
-    "Session trace:\n{trace}"
-)
-
-
 @memory.command("consolidate-sessions")
 @click.option(
     "--limit",
@@ -532,108 +427,8 @@ def memory_consolidate_sessions(
     long-term facts about the user, and stores each as a ``consolidated`` fact.
     Already-processed logs are tracked so re-runs are idempotent.
     """
-    from ..agent.loop import DEFAULT_MODEL, run_agent
-    from ..config import sakthai_home, sessions_dir
-    from ..memory.session_search import read_session_text, session_files
-
-    s_dir = sessions_dir()
-    logs = session_files(s_dir) if s_dir.is_dir() else []
-    if not logs:
-        out.emit(
-            {"sessions_processed": 0, "facts_learned": 0, "persona": ctx.obj, "status": "no_logs"},
-            text_fn=lambda: click.echo("No local session logs found."),
-        )
-        return
-
-    state_file = sakthai_home() / "consolidated_sessions.json"
-    processed: set[str] = set()
-    if state_file.exists():
-        try:
-            processed = set(json.loads(state_file.read_text(encoding="utf-8")))
-        except (OSError, ValueError):
-            processed = set()
-
-    pending = [f for f in logs if f.name not in processed][:limit]
-    if not pending:
-        out.emit(
-            {
-                "sessions_processed": 0,
-                "facts_learned": 0,
-                "persona": ctx.obj,
-                "status": "already_consolidated",
-            },
-            text_fn=lambda: click.echo("All local sessions have already been consolidated."),
-        )
-        return
-
-    if not out.json and not out.quiet:
-        click.echo(f"Consolidating {len(pending)} session(s)...")
-    extraction_model = model or DEFAULT_MODEL
-    learned = 0
-    sessions_processed = 0
-
-    with _open_store(ctx.obj) as store:
-        for f in pending:
-            try:
-                data = json.loads(read_session_text(f))
-            except (OSError, ValueError) as exc:
-                msg = f"Skipping unreadable session log {f.name}: {exc}"
-                if out.json:
-                    out.warn(msg)
-                elif not out.quiet:
-                    click.echo(msg)
-                continue
-
-            task = data.get("task", "")
-            result_text = (data.get("result") or {}).get("text", "")
-            trace = f"User: {task}\nAgent: {result_text}"
-
-            try:
-                res = run_agent(
-                    _CONSOLIDATE_PROMPT.format(trace=trace),
-                    model=extraction_model,
-                    max_iterations=1,
-                    tools=(),
-                )
-            except Exception as exc:  # noqa: BLE001 - report and continue, never abort the batch
-                msg = f"Error extracting from {f.name}: {exc}"
-                if out.json:
-                    out.warn(msg)
-                elif not out.quiet:
-                    click.echo(msg)
-                continue
-
-            for raw in res.text.strip().splitlines():
-                line = raw.strip().lstrip("-*+ ").strip()
-                if not line or line.lower() == "none" or line.startswith("#"):
-                    continue
-                store.add_fact(line, kind="consolidated", tags=["consolidated"])
-                learned += 1
-
-            processed.add(f.name)
-            sessions_processed += 1
-
-    try:
-        state_file.write_text(json.dumps(sorted(processed), indent=2), encoding="utf-8")
-    except OSError as exc:
-        msg = f"Warning: could not save consolidation state: {exc}"
-        if out.json:
-            out.warn(msg)
-        elif not out.quiet:
-            click.echo(msg)
-
-    out.emit(
-        {
-            "sessions_processed": sessions_processed,
-            "pending_count": len(pending),
-            "facts_learned": learned,
-            "persona": ctx.obj,
-        },
-        text_fn=lambda: click.secho(
-            f"consolidated {len(pending)} session(s), learned {learned} new fact(s)",
-            fg="green",
-            bold=True,
-        ),
+    consolidate_sessions(
+        out, lambda: _open_store(ctx.obj), persona=ctx.obj, limit=limit, model=model
     )
 
 
@@ -646,30 +441,11 @@ def memory_deduplicate(
     ctx: click.Context, dry_run: bool, verbose: bool, out: OutputContext
 ) -> None:
     """Find and remove duplicate facts and observations."""
-    from ..memory.store import Fact, Observation
-
     with _open_store(ctx.obj) as store:
         facts = cast(list[Fact], store.deduplicate_facts(detailed=True, dry_run=dry_run))
         obs = cast(
             list[Observation], store.deduplicate_observations(detailed=True, dry_run=dry_run)
         )
-
-    def _render() -> None:
-        verb = "Found" if dry_run else "Removed"
-        if facts:
-            click.echo(f"{verb} {len(facts)} duplicate fact(s)")
-            if verbose:
-                for f in sorted(facts, key=lambda x: (x.kind, x.key or "", x.id)):
-                    click.echo(f"  - id {f.id} [{f.kind}] ({f.key or 'no-key'}): {f.value}")
-        else:
-            click.echo("No duplicate facts found.")
-        if obs:
-            click.echo(f"{verb} {len(obs)} duplicate observation(s)")
-            if verbose:
-                for o in sorted(obs, key=lambda x: (x.summary, x.id)):
-                    click.echo(f"  - id {o.id} ({o.summary[:60]}) [w={o.weight}, c={o.confidence}]")
-        else:
-            click.echo("No duplicate observations found.")
 
     out.emit(
         {
@@ -680,7 +456,7 @@ def memory_deduplicate(
             "duplicate_observations": [vars(o) for o in obs],
             "persona": ctx.obj,
         },
-        text_fn=_render,
+        text_fn=lambda: render_duplicates(facts, obs, dry_run=dry_run, verbose=verbose),
     )
 
 
@@ -703,6 +479,7 @@ def memory_deduplicate(
     "--personas",
     "personas",
     default=None,
+    shell_complete=complete_persona_list,
     help="Comma-separated personas to include (default: all six).",
 )
 @click.option(
@@ -754,31 +531,14 @@ def memory_family(
                 else []
             )
 
-    def _render() -> None:
-        if not facts and not obs:
-            click.echo("no matches found" if filtered else "(no persona has any memory yet)")
-            return
-        if facts:
-            click.echo(f"# Facts ({len(facts)})")
-            for sf in facts:
-                click.echo(f"  [{sf.persona}] {_fact_line(sf.fact).strip()}")
-        if obs:
-            click.echo(f"# Observations ({len(obs)})")
-            for so in obs:
-                click.echo(f"  [{so.persona}] {_obs_line(so.observation).strip()}")
-
+    empty = "no matches found" if filtered else "(no persona has any memory yet)"
     out.emit(
         {
             "facts": [{"persona": sf.persona, **vars(sf.fact)} for sf in facts],
             "observations": [{"persona": so.persona, **vars(so.observation)} for so in obs],
         },
-        text_fn=_render,
+        text_fn=lambda: render_family(facts, obs, empty=empty),
     )
-
-
-def _redact_url(url: str | None) -> str | None:
-    """A remote/endpoint URL safe to echo: embedded credentials and secret query values masked."""
-    return config.redact_secrets(url) if url else url
 
 
 @memory.command("sync")
@@ -806,77 +566,7 @@ def memory_sync(
             "--persona is not supported with `memory sync` yet "
             "(git/HTTP sync always targets the unscoped memory.db)."
         )
-    from ..memory.sync import sync_memory_to_git, sync_memory_via_http
-
-    try:
-        if supermemory:
-            if not out.json and not out.quiet:
-                click.echo("Running supermemory canonical regeneration...")
-            import os
-            import subprocess
-            import sys
-
-            from ..config import REPO_ROOT
-
-            script = REPO_ROOT / "scripts" / "regenerate-supermemory-canonicals.py"
-            cmd = [sys.executable, str(script), "--apply", "--quiet"]
-            if out.json or out.quiet:
-                child_env = os.environ.copy()
-                if out.no_color:
-                    child_env["NO_COLOR"] = "1"
-                proc = subprocess.run(
-                    cmd,
-                    env=child_env,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if proc.returncode != 0:
-                    detail = "\n".join(
-                        s for s in ((proc.stderr or "").strip(), (proc.stdout or "").strip()) if s
-                    )
-                    msg = (
-                        f"Supermemory canonical regeneration failed (exit {proc.returncode}): "
-                        f"{detail}"
-                        if detail
-                        else f"Supermemory canonical regeneration failed with exit code "
-                        f"{proc.returncode}"
-                    )
-                    if out.json:
-                        out.error(
-                            msg,
-                            code="SUPERMEMORY_FAILED",
-                            details={
-                                "returncode": proc.returncode,
-                                "stdout": proc.stdout or "",
-                                "stderr": proc.stderr or "",
-                            },
-                            exit_code=EXIT_ERROR,
-                        )
-                    raise click.ClickException(msg)
-            else:
-                subprocess.run(cmd, check=True)
-                click.echo("Supermemory deduplication complete.")
-
-        if not out.json and not out.quiet:
-            click.echo("Syncing memory...")
-        if http_url:
-            result = sync_memory_via_http(http_url, api_key=http_key)
-        else:
-            result = sync_memory_to_git(remote)
-        out.emit(
-            {
-                "mode": "http" if http_url else "git",
-                "remote": _redact_url(http_url or remote),
-                "supermemory": supermemory,
-                "result": result,
-            },
-            text_fn=lambda: click.echo(result),
-        )
-    except click.ClickException:
-        raise
-    except Exception as exc:
-        raise click.ClickException(f"Sync failed: {exc}") from exc
+    sync_memory(out, remote=remote, http_url=http_url, http_key=http_key, supermemory=supermemory)
 
 
 @memory.command("pull")
@@ -890,15 +580,4 @@ def memory_pull(ctx: click.Context, remote: str | None, out: OutputContext) -> N
             "--persona is not supported with `memory pull` yet "
             "(git sync always targets the unscoped memory.db)."
         )
-    from ..memory.sync import pull_memory_from_git
-
-    try:
-        if not out.json and not out.quiet:
-            click.echo("Pulling memory...")
-        result = pull_memory_from_git(remote)
-        out.emit(
-            {"remote": _redact_url(remote), "result": result},
-            text_fn=lambda: click.echo(result),
-        )
-    except Exception as exc:
-        raise click.ClickException(f"Pull failed: {exc}") from exc
+    pull_memory(out, remote=remote)
