@@ -32,7 +32,7 @@
   <img alt="Python 3.11 | 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?logo=python&amp;logoColor=white">
   <a href="#-the-six-personas"><img alt="6 personas" src="https://img.shields.io/badge/personas-6%20online-7C3AED"></a>
   <a href="#-the-six-personas"><img alt="485 skills" src="https://img.shields.io/badge/skills-485%20on--disk-10B981"></a>
-  <a href="#-development--verification"><img alt="349 pytest test files + 30 dashboard suites" src="https://img.shields.io/badge/tests-349%20pytest%20files%20%2B%2030%20dashboard%20suites-brightgreen"></a>
+  <a href="#-development--verification"><img alt="360 pytest test files + 30 dashboard suites" src="https://img.shields.io/badge/tests-360%20pytest%20files%20%2B%2030%20dashboard%20suites-brightgreen"></a>
   <a href=".github/workflows/"><img alt="139 GitHub Actions workflows" src="https://img.shields.io/badge/workflows-139%20SHA--pinned-0EA5E9"></a>
   <a href="LICENSE"><img alt="License: custom IP license" src="https://img.shields.io/badge/license-custom%20IP%20license-4B5563"></a>
 </p>
@@ -51,7 +51,7 @@
 | 🖥️ **Interactive TUI** | Live Textual terminal (`sak chat --ui tui`) | `🟢 LIVE TUI` | Two-phase tool timers & `ConfirmModalScreen` risk gate |
 | ⏱️ **Quota Sentinel** | Free-tier rate limiter (`sakthai.agent.quota`) | `🟢 QUOTA SENTINEL` | Sliding window + SQLite PT reset & 3-tier cascade |
 | 🌈 **CLI Output Contract** | Standard envelope, JSON schema & Rainbow UI | `🟢 CONTRACT ENFORCED` | `sak.cli/v1` envelope, exit codes (0/1/2/3/130), `--json`, `-q`, `--no-color` |
-| 🧪 **Test Quality** | 349 pytest files (`tests/`, 7,834 tests collected) + 30 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
+| 🧪 **Test Quality** | 360 pytest files (`tests/`, 8,236 tests collected) + 30 dashboard suites | `🟢 PASS (≥99.8%)` | Enforced strict coverage floor (`--cov-fail-under=99.8`) |
 | 🛡️ **Security Gates** | Concentric Guardrails, DLP, Secret Scan, CodeQL & Bandit | `🛡️ ENFORCED` | Safe execution, credential isolation & automated scanning |
 | 🏋️ **Model Training & Serving** | LoRA SFT recipes & Ollama export (`training/`, `sakthai train`) | `🟢 OPERATIONAL` | Offline-first fine-tuning & Ollama local deployment |
 | 🚪 **Runtime Gateway** | OpenAI-compatible & REST API (`sakthai.gateway`) | `🟢 RUNTIME READY` | SSE streaming, Team Visualizer, Memory Studio & DLP |
@@ -64,51 +64,59 @@
 ## 🚀 SakThai Model Family — Training, Benchmarks & Live Status
 
 <p align="center">
-  <a href="https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v2"><img alt="Flagship" src="https://img.shields.io/badge/flagship-3b--v2%20merged-FFD700"></a>
+  <a href="https://huggingface.co/Nanthasit/sakthai-context-4b-tools-sft-v9"><img alt="Flagship: SakThai-4B-V9" src="https://img.shields.io/badge/flagship-SakThai--4B--V9-FFD700"></a>
   <a href="https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard"><img alt="Leaderboard" src="https://img.shields.io/badge/leaderboard-live-16A34A"></a>
-  <a href="https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02"><img alt="Family collection" src="https://img.shields.io/badge/family-47%20items-2563EB"></a>
-  <a href="https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1"><img alt="Canonical dataset" src="https://img.shields.io/badge/dataset-cycle--suite--v1%20v1.9.2-7C3AED"></a>
-  <img alt="License" src="https://img.shields.io/badge/license-apache--2.0-4B5563">
+  <a href="https://huggingface.co/collections/Nanthasit/sakthai-model-family-6a64745450b12d421c1f9f02"><img alt="Family collection" src="https://img.shields.io/badge/family-collection-2563EB"></a>
+  <a href="https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1"><img alt="Canonical dataset: cycle-suite-v1 v2.0.5" src="https://img.shields.io/badge/dataset-cycle--suite--v1%20v2.0.5-7C3AED"></a>
 </p>
 
 > **Cost Policy**: $0.00 USD (Local CPU/GPU, free-tier Colab/Kaggle T4 & Hugging Face / ZeroGPU)
 >
 > **Cycle Framework**: Sak 6-Stage Growth Cycle (`💭 Dream ➔ 🌟 Hope ➔ ❤️ Care ➔ 🎉 Joy ➔ 🛡️ Trust ➔ 🚀 Growth`)
+>
+> **Licences**: the 4B, 1.5B and 0.5B models in the table are Apache-2.0. **The 3B models are non-commercial** (Qwen Research License).
 
-### 🏆 Live Results (updated 2026-12-23 10:25 UTC)
+### 🏆 Results (checked against Hugging Face on 2027-01-02)
 
-| Model | Status | Base | bench-v2 (500): sel / strict / held-out | BFCL v3 non-live (n=1240): sel / AST |
-| :--- | :---: | :--- | :---: | :---: |
-| [`sakthai-context-3b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v3) | `🥈 PREV FLAGSHIP (Ep3)` | Qwen2.5-3B | 88.6% / **34.7%** / 78.0% | **94.4% / 74.3%** |
-| [`sakthai-context-3b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v4) (+ [`merged-v4`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v4) +GGUF) | `🥈 PREV FLAGSHIP (v1.6.0 near-miss, Ep2)` | Qwen2.5-3B | **90.6% / 34.3% / 92.7%** | 93.3% / **73.8%** (irrel **73.3%**) |
-| [`sakthai-context-3b-merged-v6`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v6) (+GGUF) | `🏆 FLAGSHIP merged (v1.8.0, Ep2)` | Qwen2.5-3B | 89.4% / 34.0% / 90.2% | 93.1% / **77.3%** (irrel **75.4%**) |
-| `sakthai-context-3b-tools-sft-v7` (in training) | `🧪 v7 (v1.9.2 + tool_schema_variety v1.9.1, Ep2)` | Qwen2.5-3B | — | — |
-| [`sakthai-context-3b-merged-v3`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v3) | `🥈 PREV merged + GGUF` | Qwen2.5-3B | 88.6% / **34.7%** / 78.0% | **94.4% / 74.3%** |
-| [`sakthai-context-3b-merged-v2`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v2) | `🟢 v2 (best held-out)` | Qwen2.5-3B | 88.4% / 33.0% / **85.4%** | 93.4% / 70.4% |
-| [`sakthai-context-3b-tools-sft-v2`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v2) (QLoRA adapter) | `🏆 FLAGSHIP` | Qwen2.5-3B | 88.4% / 33.0% / 85.4% | 93.4% / 70.4% |
-| [`sakthai-context-1.5b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v3) | `🟢 v3 (v1.4.0)` | Qwen2.5-1.5B | **90.2% / 31.7% / 85.4%** | 90.9% / 61.4% |
-| [`sakthai-context-1.5b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v4) | `🧪 v4 (Ep3+parx3)` | Qwen2.5-1.5B | 90.0% / 31.3% / **87.8%** | 90.1% / 61.3% |
-| [`sakthai-context-1.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v5) | `🧪 v5 (v1.5.0 irrelevance ×3 — rejected)` | Qwen2.5-1.5B | 88.4% / 31.3% / 78.0% | 89.6% / 59.6% (irrel 59.6%) |
-| [`sakthai-context-1.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v7) | `⭐ BEST 1.5B (v1.7.0 +parallel-exact)` | Qwen2.5-1.5B | **90.6% / 32.3% / 90.2%** | 88.4% / **65.6%** (irrel 72.5%) |
-| [`sakthai-context-3b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v5) | `🧪 v5 (v1.7.0 +par-exact — below v4 at 3B)` | Qwen2.5-3B | 90.0% / 33.7% / 85.4% | 90.2% / 71.3% (irrel 69.6%) |
-| [`sakthai-context-1.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v6) | `🧪 v6 (v1.6.0 near-miss)` | Qwen2.5-1.5B | 88.8% / 31.0% / 82.9% | 88.8% / 57.8% (irrel **70.4%**) |
-| [`sakthai-context-1.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v8) | `🧪 v8 (v1.8.0 +parallel_complete — rejected at 1.5B)` | Qwen2.5-1.5B | 90.4% / 31.0% / 90.2% | 77.1% / 55.3% (irrel 70.0%) |
-| [`sakthai-context-3b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v6) | `🏆 NEW FLAGSHIP (v1.8.0 parallel_complete, Ep2) — BFCL AST 77.3 vs v4 73.8` | Qwen2.5-3B | 89.4% / 34.0% / 90.2% | 93.1% / **77.3%** (irrel **75.4%**) |
-| [`sakthai-context-3b-merged-v1`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v1) | `🟢 PREV` | Qwen2.5-3B | 89.0% / 36.7% / 85.4% | 89.8% / 68.8% |
-| [`sakthai-context-0.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v5) (v5.3) | `🟢 ZERO-LEAK 0.5B` | Qwen2.5-0.5B | 86.0% / 35.7% / 85.4% | 77.1% / 46.3% |
-| [`sakthai-context-0.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v8) | `🟢 v8` | Qwen2.5-0.5B | 84.4% / 32.0% / 78.0% | 77.7% / **47.6%** |
-| [`sakthai-context-0.5b-tools-sft-v9`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v9) | `⭐ LATEST 0.5B edge (v1.7.0)` | Qwen2.5-0.5B | 83.8% / 30.7% / **85.4%** | 75.8% / 44.3% (irrel **67.1%**) |
-| [`sakthai-context-0.5b-tools-sft-v10`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v10) | `🧪 v10 (v1.8.0 +parallel_complete — rejected, held-out −12)` | Qwen2.5-0.5B | 83.6% / 31.0% / 73.2% | 77.3% / 44.4% (irrel 65.8%) |
-| [`sakthai-context-0.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v6) | `🔬 EXP` | Qwen2.5-0.5B | 83.6% / 34.7% / **87.8%** | 79.6% / 43.4% |
-| [`sakthai-context-0.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v7) | `🔬 EXP` | Qwen2.5-0.5B | 84.2% / 30.7% / 82.9% | — |
+Pick one model per size: the rows in bold. The [live leaderboard](https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard) is the source for these scores and may be newer.
 
-Full history: [`sakthai-bench-v2` results/HISTORY.md](https://huggingface.co/datasets/Nanthasit/sakthai-bench-v2/tree/main/results) · [`eval_results`](https://huggingface.co/datasets/Nanthasit/eval_results) · live board: [SakThai Leaderboard Space](https://huggingface.co/spaces/Nanthasit/sakthai-leaderboard)
+| Model | Status | Base | bench-v2 (500): selection / strict / held-out | BFCL v3: correct call (AST) | BFCL v3: no needless call |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| [`sakthai-context-4b-tools-sft-v9`](https://huggingface.co/Nanthasit/sakthai-context-4b-tools-sft-v9) ([GGUF](https://huggingface.co/Nanthasit/SakThai-4B-V9-GGUF)) | **🏆 Flagship · SakThai-4B-V9** | Qwen3-4B | — | **91.1%** | 88.8% |
+| [`sakthai-context-3b-merged-v8.1`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v8.1) ([GGUF](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v8.1-GGUF)) | **🥇 Best 3B** | Qwen2.5-3B | 86.0% / 30.3% / 82.9% | **86.5%** | 78.8% |
+| [`sakthai-context-3b-merged-v8`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v8) | Superseded by v8.1 | Qwen2.5-3B | — | 83.6% | 80.4% |
+| [`sakthai-context-3b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v6) ([merged](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v6)) | Superseded | Qwen2.5-3B | 89.4% / 34.0% / 90.2% | 77.3% | 75.4% |
+| [`sakthai-context-3b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v5) | Superseded | Qwen2.5-3B | 90.0% / 33.7% / 85.4% | 71.3% | 69.6% |
+| [`sakthai-context-3b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v4) ([merged](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v4)) | Superseded | Qwen2.5-3B | 90.6% / 34.3% / 92.7% | 73.8% | 73.3% |
+| [`sakthai-context-3b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v3) ([merged](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v3)) | Superseded | Qwen2.5-3B | 88.6% / 34.7% / 78.0% | 74.3% | 60.0% |
+| [`sakthai-context-3b-tools-sft-v2`](https://huggingface.co/Nanthasit/sakthai-context-3b-tools-sft-v2) ([merged](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v2)) | Superseded | Qwen2.5-3B | 88.4% / 33.0% / 85.4% | 70.4% | 60.4% |
+| [`sakthai-context-3b-merged-v1`](https://huggingface.co/Nanthasit/sakthai-context-3b-merged-v1) | Superseded | Qwen2.5-3B | 89.0% / 36.7% / 85.4% | 68.8% | 59.6% |
+| [`sakthai-context-1.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v7) | **⚖️ Best 1.5B** | Qwen2.5-1.5B | 90.6% / 32.3% / 90.2% | **65.6%** | 72.5% |
+| [`sakthai-context-1.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v8) | Experiment, below v7 | Qwen2.5-1.5B | 90.4% / 31.0% / 90.2% | 55.3% | 70.0% |
+| [`sakthai-context-1.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v6) | Experiment, below v7 | Qwen2.5-1.5B | 88.8% / 31.0% / 82.9% | 57.8% | 70.4% |
+| [`sakthai-context-1.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v5) | Experiment, below v7 | Qwen2.5-1.5B | 88.4% / 31.3% / 78.0% | 59.6% | 59.6% |
+| [`sakthai-context-1.5b-tools-sft-v4`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v4) | Superseded | Qwen2.5-1.5B | 90.0% / 31.3% / 87.8% | 61.3% | 60.0% |
+| [`sakthai-context-1.5b-tools-sft-v3`](https://huggingface.co/Nanthasit/sakthai-context-1.5b-tools-sft-v3) | Superseded | Qwen2.5-1.5B | 90.2% / 31.7% / 85.4% | 61.4% | 55.8% |
+| [`sakthai-context-0.5b-tools-sft-v8`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v8) ([merged](https://huggingface.co/Nanthasit/sakthai-context-0.5b-merged-v8)) | **⚡ Best 0.5B** | Qwen2.5-0.5B | 84.4% / 32.0% / 78.0% | **47.6%** | 50.8% |
+| [`sakthai-context-0.5b-tools-sft-v10`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v10) | Experiment, below v8 | Qwen2.5-0.5B | 83.6% / 31.0% / 73.2% | 44.4% | 65.8% |
+| [`sakthai-context-0.5b-tools-sft-v9`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v9) ([merged](https://huggingface.co/Nanthasit/sakthai-context-0.5b-merged-v9)) | Newer, but below v8 | Qwen2.5-0.5B | 83.8% / 30.7% / 85.4% | 44.3% | 67.1% |
+| [`sakthai-context-0.5b-tools-sft-v7`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v7) | Experiment | Qwen2.5-0.5B | 84.2% / 30.7% / 82.9% | — | — |
+| [`sakthai-context-0.5b-tools-sft-v6`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v6) | Experiment | Qwen2.5-0.5B | 83.6% / 34.7% / 87.8% | 43.4% | 47.9% |
+| [`sakthai-context-0.5b-tools-sft-v5`](https://huggingface.co/Nanthasit/sakthai-context-0.5b-tools-sft-v5) | Superseded | Qwen2.5-0.5B | 86.0% / 35.7% / 85.4% | 46.3% | 46.3% |
+
+- **BFCL v3** is Berkeley's public test: 1,240 non-live Python questions, scored here with our own copy of the scorer. The official scorer gives SakThai-4B-V9 91.9%. Nothing has been submitted to the official leaderboard.
+- **Against plain Qwen:** SakThai-4B-V9 is about equal to plain Qwen3-4B at calling tools (91.1% against 91.4%). `3b-merged-v8.1` scores 86.5% against 84.1% for plain Qwen2.5-3B, a lead that may be chance, but is clearly better at not calling a tool when none fits (78.8% against 64.6%).
+- **Give SakThai-4B-V9 an "ask first" rule** before connecting tools that send, spend, publish, change or delete. Without a system message, its Q4 file acted without asking on 20 of 22 risky requests; with the rule, 0 of 22. The rule is on the [model card](https://huggingface.co/Nanthasit/sakthai-context-4b-tools-sft-v9).
+- **Some "no needless call" scores are probably too high.** Dataset v1.6.0 to v1.8.0 used tool names from that test. This affects `3b-v4` to `v6`, `1.5b-v6` to `v8`, and `0.5b-v9` and `v10`.
+- **Do not use `3b-tools-sft-v7`.** Its training was stopped because the data was faulty.
+
+Full history: [`sakthai-bench-v2` results](https://huggingface.co/datasets/Nanthasit/sakthai-bench-v2/tree/main/results) · [`eval_results`](https://huggingface.co/datasets/Nanthasit/eval_results) · [SakThai 4B World Showdown](https://huggingface.co/spaces/Nanthasit/sakthai-4b-showdown)
 
 ### 🛠️ Training & Eval Pipeline
 
-- **Data**: [`sakthai-cycle-suite-v1`](https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1) **v1.9.2** — zero-leak (vs bench-v2 + BFCL v3), EN-only, 9 tracks / 14,988 rows: agentic_tools / devops_coding / edge_function_calling / retrieval_pairs / irrelevance_no_tool (v1.5.0) / **irrelevance_near_miss** (v1.6.0, de-leaked in v1.9.2: 0 BFCL-named tools) / **parallel_args_exact** (v1.7.0) / **parallel_complete** (v1.8.0: multi-part requests, 2–4 calls, explicit per-part values) / **tool_schema_variety** (v1.9.1: label-checked 600/60 rows, 18 target tools incl. search/news variants ≠ held-out — do NOT use the noisy v1.9.0 version of this track)
-- **Recipe**: QLoRA (4-bit NF4, r16, rslora), LR 2e-4, 2 epochs, seq 1024–1536, fp16 on T4 — scripts in `training/` + `training/hf-jobs/`; runs on free Colab/Kaggle T4 (HF Jobs/Spaces GPU need credits)
-- **Eval**: `sakthai-bench-v2` (500 tool-calling samples, multiset-selection-v2 scorer) + official **BFCL v3** (non-live AST + irrelevance, n=1240); results auto-published to bench results, `eval_results`, leaderboard Space and model cards (`model-index`)
+- **Data**: [`sakthai-cycle-suite-v1`](https://huggingface.co/datasets/Nanthasit/sakthai-cycle-suite-v1) **v2.0.5**: 18,714 rows in 14 tracks. The models above were trained on v2.0.1 or earlier. Do not train on v1.9.0, whose `tool_schema_variety` track has wrong labels. The dataset card has the full version history.
+- **Recipe**: LoRA / QLoRA, rank 16, mostly on free Colab/Kaggle T4. Settings differ per model and are on each model card; scripts are in `training/` and `training/hf-jobs/`.
+- **Eval**: `sakthai-bench-v2` (500 tool-calling samples, multiset-selection-v2 scorer) and **BFCL v3** (non-live AST + irrelevance, n=1240). SakThai-4B-V9 has not taken bench-v2 yet.
 
 ### 🧪 Evaluation Harness (`evaluation_tasks/sakthai_eval/`)
 
@@ -152,7 +160,7 @@ The loop below is planned work, not implemented behaviour.
 - **5-Pillar Persona Evaluation Framework (`sakthai eval`)** — comprehensive evaluation across Soul Alignment, Skill Ecosystem Health, Memory Store Integrity, Concentric Safety Compliance, and Composite Fleet Audit (`audit`, `soul`, `skills`, `safety`, `tasks`, `bench`) enforcing parity across all six personas.
 - **Repository Task Registry (`sakthai repo`)** — unified declarative task map (`sakthai repo map`) and CLI execution runner (`sakthai repo run <task>`) indexing **10 repository areas** — `scripts`, `eval`, `training`, `dashboard`, `telegram`, `hf`, `infra`, `evolution`, `ci`, and `gateway` — across **52 registered tasks** (registry: `personas/sakthai/cli/repo_registry.py`).
 - **Dashboard** — Next.js 16 frontend backed by the SakThai HTTP and Gateway APIs featuring live KPI telemetry, Pipelines tab (SVG DAG visualizer with SSE token terminal), Memory Shard Studio (6-persona SQLite inspector and injection simulator), and Gateway chat playground.
-- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (349 pytest files, 7,834 tests collected + 30 dashboard suites, coverage floor ≥ 99.8%).
+- **Security and quality gates** — concentric guardrails for tools and file access, strict typing, linting, secret scanning, CodeQL, Bandit, Zizmor, and automated tests (360 pytest files, 8,236 tests collected + 30 dashboard suites, coverage floor ≥ 99.8%).
 
 ---
 
@@ -582,7 +590,7 @@ security/                      Security hardening implementation plans
 assets/                        Dataset templates
 bin/                           Small operator binaries
 .specify/                      Spec-Kit constitution, architectural memory, and multi-agent presets
-tests/                         Pytest suite (349 files, 7,834 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
+tests/                         Pytest suite (360 files, 8,236 tests collected; coverage floor ≥ 99.8% across Python 3.11 & 3.12)
 docs/                          Architecture, capabilities, operations, marketplace catalog, wiki, ADR, plans, and guides
 .github/workflows/             139 GitHub Actions workflow definitions (includes compiled gh-aw agentic workflows)
 ```
